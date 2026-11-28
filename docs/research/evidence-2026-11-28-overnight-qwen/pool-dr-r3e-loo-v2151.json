@@ -1,0 +1,646 @@
+{
+  "baseline": "9321c099",
+  "rulesFingerprint": "c61298e6",
+  "configs": [
+    {
+      "key": "2p-rule",
+      "n": 2,
+      "mode": "standard",
+      "surrogate": "rule",
+      "games": 1000,
+      "seeds": [
+        99501,
+        99502,
+        99503,
+        99504
+      ]
+    },
+    {
+      "key": "2p-legacy",
+      "n": 2,
+      "mode": "standard",
+      "surrogate": "legacy",
+      "games": 1000,
+      "seeds": [
+        99501,
+        99502,
+        99503,
+        99504
+      ]
+    },
+    {
+      "key": "5p-multi",
+      "n": 5,
+      "mode": "multi",
+      "surrogate": "legacy",
+      "games": 400,
+      "seeds": [
+        99501,
+        99502
+      ]
+    },
+    {
+      "key": "5p-long",
+      "n": 5,
+      "mode": "long",
+      "surrogate": "legacy",
+      "games": 400,
+      "seeds": [
+        99501,
+        99502
+      ]
+    },
+    {
+      "key": "8p-multi",
+      "n": 8,
+      "mode": "multi",
+      "surrogate": "legacy",
+      "games": 400,
+      "seeds": [
+        99501,
+        99502
+      ]
+    },
+    {
+      "key": "8p-long",
+      "n": 8,
+      "mode": "long",
+      "surrogate": "legacy",
+      "games": 400,
+      "seeds": [
+        99501,
+        99502
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "variant": "BASE",
+      "config": "2p-rule",
+      "seed": 99501,
+      "hard": 26.9,
+      "regular": 40.1,
+      "sparring": 53.3,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-rule",
+      "seed": 99502,
+      "hard": 31,
+      "regular": 40.5,
+      "sparring": 54.1,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-rule",
+      "seed": 99503,
+      "hard": 30,
+      "regular": 40.7,
+      "sparring": 56.6,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-rule",
+      "seed": 99504,
+      "hard": 30.7,
+      "regular": 38.9,
+      "sparring": 52.6,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-legacy",
+      "seed": 99501,
+      "hard": 20.9,
+      "regular": 25.8,
+      "sparring": 31.7,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-legacy",
+      "seed": 99502,
+      "hard": 21.5,
+      "regular": 23.4,
+      "sparring": 30.4,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-legacy",
+      "seed": 99503,
+      "hard": 18.1,
+      "regular": 26.5,
+      "sparring": 30.2,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "2p-legacy",
+      "seed": 99504,
+      "hard": 22.5,
+      "regular": 23.2,
+      "sparring": 29.3,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "5p-multi",
+      "seed": 99501,
+      "hard": 3,
+      "regular": 8.75,
+      "sparring": 13.75,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "5p-multi",
+      "seed": 99502,
+      "hard": 2.5,
+      "regular": 9.5,
+      "sparring": 12.75,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "5p-long",
+      "seed": 99501,
+      "hard": 3.5,
+      "regular": 6.75,
+      "sparring": 13.25,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "5p-long",
+      "seed": 99502,
+      "hard": 2.5,
+      "regular": 7.5,
+      "sparring": 11.5,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "8p-multi",
+      "seed": 99501,
+      "hard": 10.75,
+      "regular": 15.75,
+      "sparring": 16,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "8p-multi",
+      "seed": 99502,
+      "hard": 13.5,
+      "regular": 10.75,
+      "sparring": 13.25,
+      "ordered": false
+    },
+    {
+      "variant": "BASE",
+      "config": "8p-long",
+      "seed": 99501,
+      "hard": 8.25,
+      "regular": 9.25,
+      "sparring": 9.5,
+      "ordered": true
+    },
+    {
+      "variant": "BASE",
+      "config": "8p-long",
+      "seed": 99502,
+      "hard": 8,
+      "regular": 10.5,
+      "sparring": 10.75,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99501,
+      "hard": 27.7,
+      "regular": 41.3,
+      "sparring": 53.3,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99502,
+      "hard": 31.1,
+      "regular": 39.9,
+      "sparring": 54.1,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99503,
+      "hard": 29.8,
+      "regular": 40.3,
+      "sparring": 56.6,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99504,
+      "hard": 30,
+      "regular": 39.4,
+      "sparring": 52.6,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99501,
+      "hard": 23,
+      "regular": 24.5,
+      "sparring": 31.7,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99502,
+      "hard": 19.5,
+      "regular": 24.6,
+      "sparring": 30.4,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99503,
+      "hard": 18.4,
+      "regular": 27,
+      "sparring": 30.2,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99504,
+      "hard": 19.2,
+      "regular": 24.3,
+      "sparring": 29.3,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-multi",
+      "seed": 99501,
+      "hard": 4,
+      "regular": 9.75,
+      "sparring": 13.75,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-multi",
+      "seed": 99502,
+      "hard": 4,
+      "regular": 8.75,
+      "sparring": 12.75,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-long",
+      "seed": 99501,
+      "hard": 1.75,
+      "regular": 8.25,
+      "sparring": 13.25,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-long",
+      "seed": 99502,
+      "hard": 3,
+      "regular": 6.5,
+      "sparring": 11.5,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-multi",
+      "seed": 99501,
+      "hard": 12.25,
+      "regular": 13.5,
+      "sparring": 16,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-multi",
+      "seed": 99502,
+      "hard": 12.75,
+      "regular": 15.25,
+      "sparring": 13.25,
+      "ordered": false
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-long",
+      "seed": 99501,
+      "hard": 6.5,
+      "regular": 7.5,
+      "sparring": 9.5,
+      "ordered": true
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-long",
+      "seed": 99502,
+      "hard": 6.75,
+      "regular": 10.25,
+      "sparring": 10.75,
+      "ordered": true
+    }
+  ],
+  "rows": [
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99501,
+      "hard": 27.7,
+      "regular": 41.3,
+      "sparring": 53.3,
+      "ordered": true,
+      "deltaHard": 0.8000000000000007,
+      "deltaRegular": 1.1999999999999957,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99502,
+      "hard": 31.1,
+      "regular": 39.9,
+      "sparring": 54.1,
+      "ordered": true,
+      "deltaHard": 0.10000000000000142,
+      "deltaRegular": -0.6000000000000014,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99503,
+      "hard": 29.8,
+      "regular": 40.3,
+      "sparring": 56.6,
+      "ordered": true,
+      "deltaHard": -0.1999999999999993,
+      "deltaRegular": -0.4000000000000057,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-rule",
+      "seed": 99504,
+      "hard": 30,
+      "regular": 39.4,
+      "sparring": 52.6,
+      "ordered": true,
+      "deltaHard": -0.6999999999999993,
+      "deltaRegular": 0.5,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99501,
+      "hard": 23,
+      "regular": 24.5,
+      "sparring": 31.7,
+      "ordered": true,
+      "deltaHard": 2.1000000000000014,
+      "deltaRegular": -1.3000000000000007,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99502,
+      "hard": 19.5,
+      "regular": 24.6,
+      "sparring": 30.4,
+      "ordered": true,
+      "deltaHard": -2,
+      "deltaRegular": 1.2000000000000028,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99503,
+      "hard": 18.4,
+      "regular": 27,
+      "sparring": 30.2,
+      "ordered": true,
+      "deltaHard": 0.29999999999999716,
+      "deltaRegular": 0.5,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "2p-legacy",
+      "seed": 99504,
+      "hard": 19.2,
+      "regular": 24.3,
+      "sparring": 29.3,
+      "ordered": true,
+      "deltaHard": -3.3000000000000007,
+      "deltaRegular": 1.1000000000000014,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-multi",
+      "seed": 99501,
+      "hard": 4,
+      "regular": 9.75,
+      "sparring": 13.75,
+      "ordered": true,
+      "deltaHard": 1,
+      "deltaRegular": 1,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-multi",
+      "seed": 99502,
+      "hard": 4,
+      "regular": 8.75,
+      "sparring": 12.75,
+      "ordered": true,
+      "deltaHard": 1.5,
+      "deltaRegular": -0.75,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-long",
+      "seed": 99501,
+      "hard": 1.75,
+      "regular": 8.25,
+      "sparring": 13.25,
+      "ordered": true,
+      "deltaHard": -1.75,
+      "deltaRegular": 1.5,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "5p-long",
+      "seed": 99502,
+      "hard": 3,
+      "regular": 6.5,
+      "sparring": 11.5,
+      "ordered": true,
+      "deltaHard": 0.5,
+      "deltaRegular": -1,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-multi",
+      "seed": 99501,
+      "hard": 12.25,
+      "regular": 13.5,
+      "sparring": 16,
+      "ordered": true,
+      "deltaHard": 1.5,
+      "deltaRegular": -2.25,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-multi",
+      "seed": 99502,
+      "hard": 12.75,
+      "regular": 15.25,
+      "sparring": 13.25,
+      "ordered": false,
+      "deltaHard": -0.75,
+      "deltaRegular": 4.5,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-long",
+      "seed": 99501,
+      "hard": 6.5,
+      "regular": 7.5,
+      "sparring": 9.5,
+      "ordered": true,
+      "deltaHard": -1.75,
+      "deltaRegular": -1.75,
+      "deltaSparring": 0
+    },
+    {
+      "variant": "DR-R3E",
+      "config": "8p-long",
+      "seed": 99502,
+      "hard": 6.75,
+      "regular": 10.25,
+      "sparring": 10.75,
+      "ordered": true,
+      "deltaHard": -1.25,
+      "deltaRegular": -0.25,
+      "deltaSparring": 0
+    }
+  ],
+  "summary": {
+    "DR-R3E": {
+      "2p-rule": {
+        "nSeeds": 4,
+        "deltaHard": 8.881784197001252e-16,
+        "deltaRegular": 0.17499999999999716,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          1.1999999999999957,
+          -0.6000000000000014,
+          -0.4000000000000057,
+          0.5
+        ],
+        "allRegularSameSign": false,
+        "inversionsBefore": 0,
+        "inversionsAfter": 0
+      },
+      "2p-legacy": {
+        "nSeeds": 4,
+        "deltaHard": -0.7250000000000005,
+        "deltaRegular": 0.3750000000000009,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          -1.3000000000000007,
+          1.2000000000000028,
+          0.5,
+          1.1000000000000014
+        ],
+        "allRegularSameSign": false,
+        "inversionsBefore": 0,
+        "inversionsAfter": 0
+      },
+      "5p-multi": {
+        "nSeeds": 2,
+        "deltaHard": 1.25,
+        "deltaRegular": 0.125,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          1,
+          -0.75
+        ],
+        "allRegularSameSign": false,
+        "inversionsBefore": 0,
+        "inversionsAfter": 0
+      },
+      "5p-long": {
+        "nSeeds": 2,
+        "deltaHard": -0.625,
+        "deltaRegular": 0.25,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          1.5,
+          -1
+        ],
+        "allRegularSameSign": false,
+        "inversionsBefore": 0,
+        "inversionsAfter": 0
+      },
+      "8p-multi": {
+        "nSeeds": 2,
+        "deltaHard": 0.375,
+        "deltaRegular": 1.125,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          -2.25,
+          4.5
+        ],
+        "allRegularSameSign": false,
+        "inversionsBefore": 1,
+        "inversionsAfter": 1
+      },
+      "8p-long": {
+        "nSeeds": 2,
+        "deltaHard": -1.5,
+        "deltaRegular": -1,
+        "deltaSparring": 0,
+        "deltaRegularBySeed": [
+          -1.75,
+          -0.25
+        ],
+        "allRegularSameSign": true,
+        "inversionsBefore": 0,
+        "inversionsAfter": 0
+      }
+    }
+  }
+}

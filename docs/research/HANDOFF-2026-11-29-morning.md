@@ -1,7 +1,7 @@
 # HANDOFF · 2026-11-29 白班
 
-> 交接时间：2026-11-29 01:24（UTC+8）。
-> 当前分支：`main`；最后提交：`dd2c98e8`（本文件与 CHANGELOG 收口提交随后产生）。
+> 交接时间：2026-11-29 06:50（UTC+8）。
+> 当前分支：`main`；最后提交：`9321c099`（最终收口提交随后产生）。
 > 规则指纹：`c61298e6`；池：**35 枚 / hard 17 / soft 18**；本轮训练与 LOO **没有改池**。
 
 ## 1. 已完成
@@ -24,19 +24,19 @@
 - 2P legacy 新 seed：`regular 26.15 / sparring 30.25 / gap 4.10pt`，未复现 1.8pt 窄阶梯；**不调池**。
 - `JN-DR` 降废：四档全绿但废珠 `67.72–76.25%`、`jinshield 20–22`，**淘汰**。
 - hard 备份：proto 探针 `proto0`、mine 探针 `mine0`，均淘汰；`T65-RINGBEAD / MN-PG` 仍是唯一载体。
-- soft 备份：taunt 探针通过；laserEye 探针 `laserEye0` 淘汰；rod 探针首件 `selftest3` 红淘汰。
+- soft 备份：taunt 探针先通过，但完整 Arena B 为 `−5.1671pt`，已淘汰；laserEye `0`、rod/purify 首件结构红，均淘汰。
+- 补充 hard 备份：cannon `6 / win44.83%`、transfer `0 / win36.83%`、purify `0`，均淘汰；hard armor/tank 覆盖 `38/16` 但胜率 `47.50%`、废珠 `93.44%`，淘汰。
+- 补充 soft armor/tank：覆盖 `45/15` 但胜率 `45.67%`、废珠 `78.38%`，淘汰。完整矩阵见 [`RESULTS-2026-11-29-supplemental-carrier-matrix.md`](RESULTS-2026-11-29-supplemental-carrier-matrix.md)。
 - Stretch：4 个无主超期 scratch 目录、52 文件、35,020,408 字节已整体迁到仓外隔离区并留 SHA256；`AR-TK2` 经 4P/5P 摘除监测后**保留**。
+- `DR-R3E` 当前池 LOO：六配置 `Δregular` 最大 `+1.13pt`，方向混杂、无唯一覆盖缺口；登记为条件退役候选，但本班不删、不训练。
 
-## 2. 白班首选候选
+## 2. 补充载体备份结论
 
-### `SOFT-TAUNT-PROBE`
+**本轮没有新的入池候选。**
 
-- 路径：`scratch/arms/SOFT-TAUNT-PROBE.bak`
-- `wid=85eb06cb92d19ac9`
-- 血统：`L1B-S1200 → TN-S5(taunt@0.35) 120 步`
-- `selftest3` 全绿；Stage 1 `winRate=49.50%`、并集 19、`taunt=20`、`ring=15`。
-- 建议白班按完整链评估：六 seed Arena B / A-B-C → `promote --dry --support=2` → 90210/90211 人席 → 同位或新增槽位阶梯。
-- 本班**未入池**；不要直接把探针通过当成准入通过。
+- `SOFT-TAUNT-PROBE` 虽在探针阶段达到 `taunt20 / win49.50%`，但六 seed Arena B `−5.1671pt`，完整验收淘汰。
+- 其余 hard/soft 唯一载体备份全部失败：零覆盖、首件结构红、胜率不足或废珠过高。
+- 简单 120 步受限蒸馏已证明不足以稳定制造备份；下一轮应设计单键课程、明确状态窗、分拆蒸馏与独立降废 PG，而不是继续扫教师份额。
 
 ## 3. 明确未做
 
@@ -50,18 +50,20 @@
 - 首次 LOO 把 `LOO_TARGETS=MT-PG,FC-S1` 误解析成两枚独立单摘；该批文件已移到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-loo-single-repeat\`，未参与裁定。正确联合语法为 `MT-PG+FC-S1`。
 - `JN-DR` Stage 1 一次批量测了四档，而预注册要求首件失败即停；首件已失败、四档也全失败，没有挑档，裁定不变。后续严格首件止损。
 - scratch 清理只迁移、未物理删除；清单见 `evidence-2026-11-28-overnight-qwen/scratch-cleanup-manifest.json`。
+- 最终地图自检曾与 `gate-all --auto` 同时抢 Chrome profile，导致 3D/平面两视图没落 `#selftest`；等门禁结束后单独重跑，四视图均 **101 PASS / 0 FAIL**。该次是仪器并发冲突，不计产品失败。
 
 ## 5. 验证与 CI
 
-- `gate-all --auto`：**5 道全绿**（`np/meta 16/16`、`spec 96/96`、`smoke OK`、`battle OK`、`map OK`）；这是 meta 组定向门，不是整轮认证。
-- `pipeline/validate --quiet`：通过；`map-selfcheck` 四视图 **101/0**。
+- 最终 `gate-all --auto`：**5 道全绿**（`np/meta 16/16`、`spec 96/96`、`smoke OK`、`battle OK`、`map OK`）；这是 meta 组定向门，不是整轮认证。
+- `pipeline/validate --quiet`：通过；单独重跑 `map-selfcheck` 四视图 **101/0**。
 - `pool-add --audit`：`35 / 17+18 / bad=[] / untracked=0 / seatUnknown=0 / arenaUnknown=0`。
 - `knobs --check`：全集 35 / 暗键 0。
-- 远端 CI：`dd2c98e8` 与最终交接提交 `1608e0de` 的 gates 均成功；最终 run 为 [46170483500](https://github.com/Lion-Li-git/Epirus-Web/actions/runs/46170483500)，状态回执见 `evidence-2026-11-28-overnight-qwen/final-ci-status.json`。
+- 远端 CI：补充研究提交 `9321c099` 的 gates 已成功（[46198384697](https://github.com/Lion-Li-git/Epirus-Web/actions/runs/46198384697)）；本次最终文档提交会再触发一轮。
 
 ## 6. 次日建议顺序
 
-1. 完整评估 `SOFT-TAUNT-PROBE`，决定是否作为 soft 第二 taunt 载体或新增槽位。
+1. 不再评估 `SOFT-TAUNT-PROBE`；它已完整淘汰。载体备份转向单键课程与状态窗设计。
 2. 若仍要精简池，先解决 `MT-PG+FC-S1` 联合摘除后 hard `miniT` 单载体风险，再同批替换。
-3. proto/mine 红座备份需要新的单键课程或不同绿色底座预注册；本次简单蒸馏已证明不够。
+3. proto/mine/purify/transfer/laserEye 的零覆盖与 rod/purify 的结构红需要新的方法论，不重复当前 120 步模板。
 4. `AR-TK2` 高废珠但难度角色真实，保留；不要仅凭废珠率退役。
+5. `DR-R3E` LOO 未显示强度关键信号，可列入条件退役候选；有替代包后再做联合摘除预检。

@@ -134,4 +134,4 @@
 2. **文书留痕**：
    - 更新 [`docs/TRAINING-RUN-LOG.md`](../TRAINING-RUN-LOG.md) 与 [`CHANGELOG.md`](../../CHANGELOG.md)（仅当产品池/代码有发布变更时升级版本号）；
    - 新建交接报告 `docs/research/HANDOFF-2026-11-29-morning.md`：按「已完成 / 未达门淘汰 / 新机制结论 / 未动保留项 / 次日白班建议」分栏，逐条写明真实文件路径、产物 `wid`、seed、`rulesFingerprint=c61298e6`、`fixtureKey=fx-pool1126d` 与未跑项说明，严禁编造或跳过失败项。
-- **执行结果（01:24）**：全部主线、补充探针与 Stretch 已收口；`gate-all --auto` 5 道全绿，`map-selfcheck` 四视图 101/0，`pool-add --audit bad=[]`，`knobs` 暗键 0。池仍 35 枚 17/18；唯一白班候选为 `SOFT-TAUNT-PROBE`。详见交接报告。
+- **执行结果（06:55）**：全部主线、补充载体探针与 Stretch 已收口；最终 `gate-all --auto` 5 道全绿，单独 `map-selfcheck` 四视图 101/0，`pool-add --audit bad=[]`，`knobs` 暗键 0。池仍 35 枚 17/18；taunt 候选完整验收淘汰，当前无新入池候选；`DR-R3E` LOO 未触发强度关键门槛，仅列条件退役候选。详见交接报告。
