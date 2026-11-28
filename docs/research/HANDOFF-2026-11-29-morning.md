@@ -58,7 +58,7 @@
 - `pipeline/validate --quiet`：通过；单独重跑 `map-selfcheck` 四视图 **101/0**。
 - `pool-add --audit`：`35 / 17+18 / bad=[] / untracked=0 / seatUnknown=0 / arenaUnknown=0`。
 - `knobs --check`：全集 35 / 暗键 0。
-- 远端 CI：补充研究提交 `9321c099` 的 gates 已成功（[46198384697](https://github.com/Lion-Li-git/Epirus-Web/actions/runs/46198384697)）；本次最终文档提交会再触发一轮。
+- 远端 CI：补充研究提交 `9321c099` 与最终补充收口 `7a8d6fff` 的 gates 均成功；最终 run 为 [46199150277](https://github.com/Lion-Li-git/Epirus-Web/actions/runs/46199150277)，状态回执见 `evidence-2026-11-28-overnight-qwen/final-ci-status-supplement.json`。
 
 ## 6. 次日建议顺序
 
