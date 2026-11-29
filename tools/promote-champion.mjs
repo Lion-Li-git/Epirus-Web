@@ -573,8 +573,8 @@ if (!process.argv.includes('--skip-gate-drafts')) {
         }
       }
       if (m[1] === 'FAIL' && !isRef && (/^G4\[/.test(nm) || /^G5\[/.test(nm))) {
-        /* 同一格曾被 gate-drafts 的汇总行重复打印，导致阻断数翻倍；量具已给汇总加
-         * `汇总│ ` 前缀，这里仍按格名去重，守住 promote 的计数契约。 */
+        /* 历史根因（工具侧已修）：gate-drafts 自己重复打印 —— 同一格会被汇总行印两遍，旧代码把阻断数两遍，N 不可信。
+         * 量具已给汇总加 `汇总│ ` 前缀；这里仍按格名去重，守住 promote 的计数契约。 */
         if (gateDrafts.blocking.indexOf(nm) < 0) {
           gateDrafts.blocking.push(nm);
           fails.push('行为门未过：' + nm + ' ——【一套固定操作能不能稳赢它 / 纯防御能不能收场】不成立');
