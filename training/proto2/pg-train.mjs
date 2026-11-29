@@ -140,8 +140,9 @@ if (BIAS_KEY) {
   if (BIAS_KEY === 'cannon3') BIAS = { label: 'cannon3', key: R.SK.CANNON, cannon3: true };
   else if (BIAS_KEY === 'charge#boom' || BIAS_KEY === 'charge#elec') BIAS = { label: BIAS_KEY, key: R.SK.CHARGE, bead: BIAS_KEY.split('#')[1] };
   else if (BIAS_KEY === 'cannon') BIAS = { label: 'cannon', key: R.SK.CANNON };
+  else if (BIAS_KEY === 'cannon1' || BIAS_KEY === 'cannon2') BIAS = { label: BIAS_KEY, key: R.SK.CANNON, phaseKey: BIAS_KEY };
   else if (BIAS_KEY === 'laserEye') BIAS = { label: 'laserEye', key: R.SK.LASER_EYE };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon3 | charge#boom | charge#elec | laserEye（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | charge#boom | charge#elec | laserEye（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands) {
@@ -157,6 +158,13 @@ function biasCandIndex(state, pid, cands) {
       if ((o.ep || 0) > bestEp) { best = i; bestEp = o.ep || 0; }
     }
     return best;
+  }
+  if (BIAS.phaseKey === 'cannon1' || BIAS.phaseKey === 'cannon2') {
+    const want = BIAS.phaseKey === 'cannon1' ? 0 : 1;
+    if (((me.cannonCount || 0) % 3) !== want) return -1;
+    if (want === 0 && (me.ep || 0) < 2) return -1;
+    if (want === 1 && (me.ep || 0) !== 1) return -1;
+    return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
   }
   if (BIAS.bead) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === BIAS.bead);
   if (BIAS.key === R.SK.LASER_EYE) return cands.findIndex((c) => c.key === R.SK.LASER_EYE);
