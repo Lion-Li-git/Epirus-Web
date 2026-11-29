@@ -277,6 +277,30 @@
 
 ---
 
+## 三·补二、2026-11-29 夜班续训登记（调参 / 融合 / 修复）
+
+> 代码基线：`88ceb399` → `428e8c89`。以下均真实落盘；融合组按同笔扫多个 `t`，产物保留在 `scratch/arms/`。
+
+| 臂 / 组 | 起点与核心变量 | 产物 / wid | 关键读数 | 裁定 |
+|---|---|---|---|---|
+| `MT-H2-CURSE-A1/A2/A3/A4/A5/A6` | MT-H2 起点；诅咒负权 `-0.20→-0.70`，候选级 `avoidCurse` 0.10→0.80，预算 1200→7200 | `scratch/arms/MT-H2-CURSE-A1..A6.bak` | 部署 curse `24→7→12→9→4→4→3`；A6 miniT4/holo25 | 未过线，继续 A7 |
+| `MT-H2-CURSE-A7.seg8400` | A6 起点；`avoidCurse=0.90`、`curse:-0.80`、9600g（超时，取 seg8400） | `scratch/arms/MT-H2-CURSE-A7.seg8400.bak` · `b2b621d2e99a3a44` | selftest3 绿；Stage1 win52.42%/curse1/miniT4/holo28；multi 场B 0、农民胜率0% | ⛔ 场B归零 |
+| `TN-S5-CURSE-A1/A2/A3/A4` | TN-S5 起点；诅咒负权 `-0.20→-0.60`，`avoidCurse` 0.10→0.70，预算 1200→4800 | `scratch/arms/TN-S5-CURSE-A1..A4.bak` | curse `33→14→17→11→5`；A4 taunt30/jinshield30 | 未过线，继续 A5 |
+| `TN-S5-CURSE-A5` | A4 起点；`avoidCurse=0.70`、`curse:-0.60`、4800g | `scratch/arms/TN-S5-CURSE-A5.bak` · `6ac7bc2e88b4e1ef` | selftest3 绿；Stage1 win42.50%/curse2/taunt35/jinshield33；multi 场B 0、农民胜率0% | ⛔ 场B归零 |
+| `TN-S5-CURSE-A6` | A5 起点；农夫重课 + 伤害/防御税，1800g | `scratch/arms/TN-S5-CURSE-A6.bak` | Stage1 win42.33%/curse2/taunt38/jinshield34；multi 场B 0、农民胜率0% | ⛔ 场B仍归零 |
+| `TK-PG2-A0/A1/A2/A3/A4/A5/A6` | TK-PG 起点；盾目标条件塑形 + 候选偏置 0→0.35，预算 1200→3600，后续加珠经济/伤害清理 | `scratch/arms/TK-PG2-A0..A6.bak` | A4 tank12/armor3/废61.8%；A5 tank18/armor4/废44.2%；A6 tank18/armor3/废39.7%/兑现85.2% | A6 Stage1 过线但 multi 场B 0.04，⛔ |
+| `TK-PG2-A7/A8/A9/A10` | A6/A7/A8 起点；农夫席、农夫重课、精确场B桌形与攻击塑形 | `scratch/arms/TK-PG2-A7..A10.bak` | A8 tank28/armor5/废40.8%/兑现88.1%，但 multi 场B 0.07；A9/A10 场B仍 0 | ⛔ 场B不过线 |
+| `TK-PG2-F60/F70/F80` | A8 与 TK-PG 同 basin 融合，t=0.6/0.7/0.8 | `scratch/arms/TK-PG2-F*.bak` | F60 tank16/armor8/废58.1%/场B0.20；F80 tank25/armor7/废49.4%/场B0.08 | ⛔ 无同时过线点 |
+| `PROTO-X2-A1/A2/A3/A4` | PROTO-X2-A0 起点；过期/死电/花珠/电磁炮出口/伤害奖励逐轮加力 | `scratch/arms/PROTO-X2-A1..A4.bak` | A3 proto22/holo54/废82.9%；A4 proto25/holo47/废77.4%；long 场B均退化 | ⛔ 废珠与场B不过线 |
+| `PROTO-TANK-A0` | PROTO-X1 高场B底座 + 盾目标偏置 3600g | `scratch/arms/PROTO-TANK-A0.bak` | 训练 tank#shield 0.62/局，但部署 tank=0；场B multi1.84/long1.37 | ⛔ 覆盖空转 |
+| `TK-PROTO-F70/F80/F90` | TK-PG2-A8 × PROTO-X1 跨谱系融合，t=0.7/0.8/0.9 | `scratch/arms/TK-PROTO-F*.bak` | F90 tank18/armor7/废39.5%，multi 场B0.26；F80 tank8/废50.5%，场B0.47 | F80 转微调 |
+| `TK-PROTO-F70-L/L2` | F70 长程农夫定向精调 | `scratch/arms/TK-PROTO-F70-L*.bak` | L long 农民胜率90%、multi 场B0.29；tank 覆盖仅1 | ⛔ 覆盖不足 |
+| `TK-PROTO-F80-A0` | F80 盾目标偏置微调 1800g | `scratch/arms/TK-PROTO-F80-A0.bak` · `ccfde311b6c1`（终点） | Stage1 tank19/armor5/废59.3%；multi 场B0.48/long农民胜率96%；终点 selftest3 红 | 保留行为，转分段修复 |
+| `TK-PROTO-F80-A0-HYBRID2` | A0 终点 + seg1200：编码/上下文 0..13163 取 seg1200，决策头保留终点 | `docs/artifacts/TK-PROTO-H2.bak` · `ccfde311b6c183ae` | selftest3 绿；Stage1 win51.08%/union20/tank19/armor5/holo51/废59.3%（TK-PG 69.2%）；Stage2 25技/消融9；exam-fb 0.48/0.00，long农民胜率96%；promote 0 blocks；seatKill0；Arena B 均值+6.35pt/中位+8.52pt/4-6正 | ✅ **v2.1.55 soft 替换 TK-PG** |
+| `TK-PROTO-F80-A0b/A1` | HYBRID2 短续训与珠经济清理 | `scratch/arms/TK-PROTO-F80-A0b/A1.bak` | A1 废41.9%/tank19，但 multi 场B0.06；A0b 场B0.10 | ⛔ 清废即伤场B |
+| `TK-PROTO-H50/H70/H85` | HYBRID2 与 A1 插值，t=0.5/0.7/0.85 | `scratch/arms/TK-PROTO-H*.bak` | multi 场B 0.08–0.10，全部退化 | ⛔ 无折中点 |
+| `MT-H2-F70/F80/F90`、`TN-S5-F70/F80/F90`、`TN-PROTO-F70/F80/F90` | 清洗臂与 base/PROTO-X1 融合扫描 | `scratch/arms/*-F*.bak` | MT F90 long农民胜率92%但multi场B0；TN 各融合 multi 场B均0 | ⛔ 未入池 |
+
 ## 四、单次新实验登记卡片模板（每次新建实验复制到本节顶部并填写）
 
 ```markdown

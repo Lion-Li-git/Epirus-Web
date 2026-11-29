@@ -4,6 +4,16 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.55 — 11-29（`TK-PROTO-H2` 入 `soft` 替换 `TK-PG`：坦克覆盖 4→19，保留场B并改善珠经济）
+
+**这一版是什么**：多轮调参、跨谱系融合与饱和段修复后，产出一枚通过 `selftest3`、Stage 1/2、`exam-fb`、`promote --dry --support=2`、`90210/90211` 与 6 粒 Arena B 的 `soft` 新载体。池保持 **35 枚（`hard 17 / soft 18`）**，规则指纹 `c61298e6`。
+
+- **`TK-PROTO-H2`**（`wid=ccfde311b6c183ae`，母本 `TK-PG` 与 `PROTO-X1-S600` 融合谱系）：Stage 1 `win=51.08% / union=20 / tank=19(147) / armor=5(34) / holo=51(901)`，坦克兑现 `86.3%`，废珠 `59.3%`（`TK-PG` 为 `69.2%`）；Stage 2 `25技/消融9`。
+- **行为验收**：`exam-fb` multi `0.48/局`（农民桌胜率 100%）、long `0.00/局`（农民桌胜率 96%）；`promote` 0 阻断（`G4 long 22.3%/60%`、`G4 multi 17%/60%`、`G5 long 20%/25%`、`G5 multi 0%/25%`）；`90210/90211 seatKill=0`；Arena B 配对均值 `+6.35pt`、中位 `+8.52pt`、`4/6` 正。
+- **难度阶梯**：`2p-legacy` `2.7%/9.2%/12.5%`、`2p-rule` `0.2%/5.8%/13.7%`、`5p-multi` `2.6%/8.1%/12.4%`、`5p-long` `2.5%/5.2%/9.7%`（困难/普通/简单），四组均严格单调。
+- **退役与保全**：`TK-PG` 摘出 `soft`，权重、raw 报告与分片保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-tk-proto-h2\`；池表、bundle、技能页与图谱同步重建。
+- **止损分支**：孤儿诅咒清洗臂 `MT-H2-CURSE-A7.seg8400` 达到 `curse=1`，`TN-S5-CURSE-A5/A6` 达到 `curse=2`，但均在 multi 场B 归零，未入池；proto 高覆盖臂 `PROTO-X2-A3` 达到 `proto=22/holo=54`，但废珠 `82.9%` 且 long 场B 退化，未入池。
+
 ## v2.1.54 — 11-29（清零全池最后 1 枚 `obs5`、`hard` 带 `tank/armor/proto` 双载体扩编，并退除相对线复算触红的 `AR-TK2`）
 
 **这一版是什么**：在 `v2.1.53` 基础上围绕「最后 1 枚 `obs5` 替换」与「`tank / armor / proto` 覆盖扩编」完成 4 枚绿色 `obs6` 新载体入池，池规模保持 **35 枚（`hard 17 / soft 18`）**、**`35/35` 全部 `obs6`**、规则指纹 `c61298e6`。详见 [`docs/research/RESULTS-2026-11-29-evening-pool-gaps.md`](docs/research/RESULTS-2026-11-29-evening-pool-gaps.md)。
