@@ -1119,6 +1119,19 @@ export function laserEyePayoff(events, seat, R) {
   return paid;
 }
 
+export function curseOrphanStats(events, seat, R) {
+  let attempts = 0, paid = 0, seenFire = false;
+  for (let i = (events || []).length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.type === 'firestorm' && e.pid === seat && (e.n || 0) > 0) seenFire = true;
+    else if (e.type === 'action' && e.pid === seat && e.outcome === 'ok' && e.key === R.SK.CURSE) {
+      attempts++;
+      if (seenFire) paid++;
+    }
+  }
+  return { attempts, paid, orphan: attempts - paid };
+}
+
 export function fieldBPair(baseClear, candidateClear, tolerance = 0) {
   const b = baseClear == null || baseClear === '' ? NaN : Number(baseClear);
   const c = candidateClear == null || candidateClear === '' ? NaN : Number(candidateClear);

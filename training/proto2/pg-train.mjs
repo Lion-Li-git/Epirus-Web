@@ -137,28 +137,51 @@ const resolveSk = (rawKey, flagName) => {
   console.error('⛔ --' + flagName + ' 含未知技能键 "' + rawKey + '"' + hint);
   process.exit(2);
 };
+function protoThreat(state, pid) {
+  let incoming = 0, attackers = 0;
+  for (const q of state.p || []) {
+    if (!q || q.id === pid || q.hp <= 0) continue;
+    const def = q.lastSkill && R.byKey[q.lastSkill];
+    let dmg = def && def.dmg ? (def.dmg.amt || 0) : 0;
+    if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
+    if ((q.elec || 0) > 0) dmg = Math.max(dmg, 2);
+    if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+    if (dmg > 0) { incoming += dmg; attackers++; }
+  }
+  return { incoming, attackers };
+}
+const TANK_SHIELD = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.SHIFT, R.SK.TRANSFER]);
+const TANK_BAD = new Set([R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO]);
 const SHAPE_ITEMS = SHAPE_KEY
   ? SHAPE_KEY.split(',').map((s) => s.trim()).filter(Boolean).map((ent) => {
       const parts = ent.split(':');
       const rawKey = parts[0].trim();
-      let key = rawKey, bead = null, cannon3 = false, label = rawKey;
+      let key = rawKey, bead = null, cannon3 = false, protoMode = null, tankMode = null, label = rawKey;
       if (rawKey === 'cannon3') { key = R.SK.CANNON; cannon3 = true; }
+      else if (rawKey === 'proto#threat' || rawKey === 'proto#quiet') { key = R.SK.PROTO; protoMode = rawKey.split('#')[1]; }
+      else if (rawKey === 'tank#shield' || rawKey === 'tank#bad') { key = R.SK.TANK; tankMode = rawKey.split('#')[1]; }
       else if (rawKey.indexOf('#') >= 0) {
         const bits = rawKey.split('#');
         if (bits.length !== 2 || bits[0] !== R.SK.CHARGE || ['elec', 'boom'].indexOf(bits[1]) < 0) {
-          console.error('⛔ --shapeKey 候选后缀只认 charge#elec / charge#boom（收到 "' + rawKey + '"）');
+          console.error('⛔ --shapeKey 候选后缀只认 charge#elec / charge#boom / proto#threat / proto#quiet / tank#shield / tank#bad（收到 "' + rawKey + '"）');
           process.exit(2);
         }
         key = R.SK.CHARGE; bead = bits[1];
       } else key = resolveSk(rawKey, 'shapeKey');
       const w = parts.length > 1 ? Number(parts[1]) : SHAPE_W;
       if (parts.length > 2 || !Number.isFinite(w)) { console.error('⛔ --shapeKey 格式错 "' + ent + '"（认 key 或 key:weight）'); process.exit(2); }
-      return { key, bead, cannon3, label, w };
+      if ((protoMode === 'quiet' || tankMode === 'bad') && w >= 0) { console.error('⛔ --shapeKey ' + rawKey + ' 必须给负权'); process.exit(2); }
+      if ((protoMode === 'threat' || tankMode === 'shield') && w <= 0) { console.error('⛔ --shapeKey ' + rawKey + ' 必须给正权'); process.exit(2); }
+      return { key, bead, cannon3, protoMode, tankMode, label, w };
     })
   : [];
 function shapeHit(d, it) {
   if (d.key !== it.key || (it.bead && d.bead !== it.bead)) return false;
   if (it.cannon3) return ((d.cannonCount || 0) % 3) === 2 && (d.targetEp || 0) >= 3 && d.targetEp === d.oppMaxEp;
+  if (it.protoMode === 'threat') return d.protoIncoming >= 2 || (d.protoIncoming >= 1 && d.hp <= 2) || d.protoAttackers >= 2;
+  if (it.protoMode === 'quiet') return d.protoIncoming < 2 && !(d.protoIncoming >= 1 && d.hp <= 2) && d.protoAttackers < 2;
+  if (it.tankMode === 'shield') return TANK_SHIELD.has(d.targetLastSkill);
+  if (it.tankMode === 'bad') return TANK_BAD.has(d.targetLastSkill);
   return true;
 }
 let BIAS = null;
@@ -468,6 +491,7 @@ function collector(state, pid, legal) {
   }
   const target = cands[idx].target == null ? null : state.p[cands[idx].target];
   const targetEp = target ? (target.ep || 0) : 0;
+  const threat = protoThreat(state, pid);
   const meanOppHp = oppN > 0 ? sumOppHp / oppN : (me ? me.hp : 0);
   const FEAT = PROBE_CAP ? [
     Math.min(1, state.round / 40),
@@ -487,8 +511,10 @@ function collector(state, pid, legal) {
   ] : null;
   curGame.decs.push({ push: false, tape: fr.tape, idx, key: cands[idx].key, bead: cands[idx].bead || null, forced,
       target: cands[idx].target == null ? null : cands[idx].target, targetEp, oppMaxEp,
+      targetLastSkill: target ? (target.lastSkill || null) : null,
+      protoIncoming: threat.incoming, protoAttackers: threat.attackers,
       cannonCount: me ? (me.cannonCount || 0) : 0,
-      ep: me ? (me.ep || 0) : 0, elec: me ? (me.elec || 0) : 0, H, q: fr.q,
+      hp: me ? (me.hp || 0) : 0, ep: me ? (me.ep || 0) : 0, elec: me ? (me.elec || 0) : 0, H, q: fr.q,
       xinArr: PROBE_CAP ? Float64Array.from(fr.tape.xin) : null, hctxArr: null, feat: FEAT, gid: curGame.gid,
       qR: BASELINE === 'ridge' ? (RFIT ? ridgeV(RFIT, (RFEAT === 'small' ? FEAT : fr.tape.xin)) : null) : null });
   return asAct(cands[idx]);
@@ -513,7 +539,7 @@ console.log('# pg-train（B 臂） ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + '
   (DMG_W > 0 ? ' ‖ dmgW ' + DMG_W : '') +
   (BEAD_SPEND_W > 0 ? ' ‖ beadSpendW ' + BEAD_SPEND_W : '') +
   (DEF_TAX > 0 ? ' ‖ defTax ' + DEF_TAX : '') +
-  (SHAPE_ITEMS.length ? ' ‖ shape ' + SHAPE_ITEMS.map((x) => x.key + ':' + x.w).join(',') : '') +
+  (SHAPE_ITEMS.length ? ' ‖ shape ' + SHAPE_ITEMS.map((x) => x.label + ':' + x.w).join(',') : '') +
   (SHAPE_MODES.size ? ' ‖ shapeModes ' + [...SHAPE_MODES].join(',') : '') +
   (BIAS ? ' ‖ bias ' + BIAS.label + ' p=' + BIAS_PROB + ' w=' + BIAS_W : '') +
   (SEED_WINDOW ? ' ‖ seedWindow ' + SEED_WINDOW : '') +
@@ -532,7 +558,7 @@ function savePack(to) {
     ts: new Date().toISOString(), arm: to.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
     up: UP, hotstartFrom: HF || UP, seed: SEED, games, batch: BATCH, lr: LR,
     biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, seedWindow: SEED_WINDOW || null,
-    lamC: LAMC, lamF: LAMF, baseline: BASELINE, seatDrop: SEAT_DROP, seatL2: SEAT_L2,
+    lamC: LAMC, lamF: LAMF, shapeKey: SHAPE_KEY || null, baseline: BASELINE, seatDrop: SEAT_DROP, seatL2: SEAT_L2,
   };
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
     'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(P.pack(pv)) + ';\n', 'utf8');
@@ -665,7 +691,7 @@ while (games < GAMES) {
         const q0 = {};
         let q0sum = 0;
         for (const k of new Set(d.tape.keys)) {
-          const mul = NEG_SHAPE_KEYS.has(k) ? 0 : (KL_TILT.indexOf(k) >= 0 ? KL_TILT_MUL : 1);
+          const mul = (k === R.SK.CURSE && NEG_SHAPE_KEYS.has(k)) ? 0 : (KL_TILT.indexOf(k) >= 0 ? KL_TILT_MUL : 1);
           q0[k] = (t0.kProb[k] || 0) * mul;
           q0sum += q0[k];
         }

@@ -23,7 +23,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sandbox, loadChamp, cardUsageProfile, rejectUnknownFlags, laserEyePayoff } from './audit-lib.mjs';
+import { sandbox, loadChamp, cardUsageProfile, rejectUnknownFlags, laserEyePayoff, curseOrphanStats } from './audit-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { OPP_SPECS } from '../training/server/opp-pool.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
@@ -145,6 +145,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
      *   stickGames = 本局贴到过（`curse` 事件 owner=被测席）；loopGames = 贴过且本局至少一次引爆真吃到符（`n>0`）；
      *   boomGames = 本局出过引爆手（不管吃没吃到）；emptyBoomGames = 出手引爆但 `n=0`（空转）的次数。 */
     stickGames: 0, loopGames: 0, boomGames: 0, emptyBoomGames: 0,
+    curseOrphanOk: 0, cursePaidOk: 0,
     /* 机会 vs 出手（11-24 夜班加 · 分两种病的唯一办法）：R64（`js/core/state.js:160-172`）把
      *   "没有自己贴出的可引爆符咒"的天火**挡在 legal 之外**，所以
      *     `fsLegalDecisions` = 决策点上天火**可用**（既合法又买得起才算，legal 已过滤）的次数；
@@ -268,6 +269,9 @@ function stage1(W, pack, oppDesc, gamesCensus) {
               else { bead.elecExpired += cnt; cell.bead.elecExpired += cnt; }
             }
           }
+          const orphan = curseOrphanStats(r.state && r.state.events, seat, R);
+          curseStats.curseOrphanOk += orphan.orphan;
+          curseStats.cursePaidOk += orphan.paid;
           for (const k of laserEyePayoff(r.state && r.state.events, seat, R)) paid.add(k);
           for (const k of used) {
             const row = cell.closure[k] || (cell.closure[k] = { uses: 0, paid: 0, wasted: 0, unit: 'games' });

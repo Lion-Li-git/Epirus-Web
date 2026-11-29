@@ -63,6 +63,9 @@ for (const l of P.slice(1)) {
   const takeRate = (legal && legal > 0) ? taken / legal : null;
   const onlyStick = !!(cs.curseOk >= CURSE_FLOOR && detRate !== null && detRate < DET_BAD);
   const noGrab = !!(legal >= LOOP_FLOOR && takeRate !== null && takeRate < TAKE_BAD);
+  const orphanAttempts = cs.curseOrphanOk != null && cs.cursePaidOk != null ? cs.curseOrphanOk + cs.cursePaidOk : null;
+  const orphanRate = orphanAttempts > 0 ? cs.curseOrphanOk / orphanAttempts : null;
+  const curseOrphanFlag = !!(orphanAttempts >= 10 && orphanRate >= 0.90);
   rows.push({
     id, tier, fp, measuredAt: (j.measuredAt || '').slice(0, 16),
     cells: s1.totalCells || 0, cover: Object.keys(s1.coverage || {}).filter((k) => (s1.coverage[k] || 0) > 0).length,
@@ -70,6 +73,8 @@ for (const l of P.slice(1)) {
     detRate, dudRate, legal, taken, takeRate, noGrab,
     loop: (cs.stickGames > 0 ? cs.loopGames / cs.stickGames : null),
     onlyStick, neverTouched: cs.curseOk === 0 && cs.firestormOk === 0,
+    orphanAttempts, orphanOk: cs.curseOrphanOk == null ? null : cs.curseOrphanOk,
+    orphanPaid: cs.cursePaidOk == null ? null : cs.cursePaidOk, orphanRate, curseOrphanFlag,
   });
 }
 
@@ -78,14 +83,16 @@ say('池表 ' + POOL + ' 成员 ' + (P.length - 1) + ' 枚 ‖ 有 stage1 读数
 say('报告指纹分布（' + Object.keys(fpSeen).length + ' 种）：' + Object.entries(fpSeen).map(([k, v]) => k.slice(0, 8) + '=' + v).join(' ‖ '));
 say('');
 say('枚ID'.padEnd(22) + '带'.padEnd(6) + '贴手'.padStart(7) + '爆手'.padStart(7) + '引爆率'.padStart(9) +
-  '机会'.padStart(7) + '出手'.padStart(7) + '抓手率'.padStart(9) + '局闭环'.padStart(9) + '  判读');
+  '机会'.padStart(7) + '出手'.padStart(7) + '抓手率'.padStart(9) + '局闭环'.padStart(9) + '孤儿率'.padStart(9) + '  判读');
 for (const r of rows) {
   say(r.id.padEnd(22) + r.tier.padEnd(6) + String(r.stick).padStart(7) + String(r.boom).padStart(7) +
     (r.detRate === null ? '  —' : (100 * r.detRate).toFixed(0) + '%').padStart(9) +
     (r.legal === null ? '  未量' : String(r.legal)).padStart(7) + (r.taken === null ? '  未量' : String(r.taken)).padStart(7) +
     (r.takeRate === null ? '   —' : (100 * r.takeRate).toFixed(0) + '%').padStart(9) +
     (r.loop === null ? '   —' : (100 * r.loop).toFixed(0) + '%').padStart(9) +
-    '  ' + (r.noGrab ? '⚠ 有机会不抓手（机会≥' + LOOP_FLOOR + ' ∧ 抓手率<' + (100 * TAKE_BAD) + '%）'
+    (r.orphanRate === null ? '  未量' : (100 * r.orphanRate).toFixed(0) + '%').padStart(9) +
+    '  ' + (r.curseOrphanFlag ? '⛔ 决策级孤儿贴符≥90%（n≥10）'
+      : r.noGrab ? '⚠ 有机会不抓手（机会≥' + LOOP_FLOOR + ' ∧ 抓手率<' + (100 * TAKE_BAD) + '%）'
       : r.legal === 0 ? '— 从没造出可引爆局面（要治的是贴的时机，不是闭环）'
         : r.neverTouched ? '— 从不碰这套（不贴也不爆，符合"宁可不贴"）'
           : r.onlyStick ? '△ 聚合率低但抓手率不差（贴得比爆得多）' : ''));
@@ -120,12 +127,14 @@ if (meas.length) {
 } else say('  ℹ 这批报告还没有"机会"这一维（Stage1 未重烘）⇒ 抓手率**读不出**，不是"0%"：要跑 node tools/pool-skill-report.mjs --stage=1 --all-pool --out=<目录>');
 if (missing.length) say('⚠ 没读到的枚（不是"干净"，是没结论）：' + missing.join(' ‖ '));
 
-const head = ['pack_id', 'tier', 'rulesFingerprint', 'measuredAt', 'cells', 'skillCover', 'curseOk', 'curseLanded', 'firestormOk', 'firestormHits', 'detRate', 'dudRate', 'fsLegalDecisions', 'fsTakenWhenLegal', 'takeRate', 'loopRate', 'noGrab', 'onlyStick', 'neverTouched'];
+const head = ['pack_id', 'tier', 'rulesFingerprint', 'measuredAt', 'cells', 'skillCover', 'curseOk', 'curseLanded', 'firestormOk', 'firestormHits', 'detRate', 'dudRate', 'fsLegalDecisions', 'fsTakenWhenLegal', 'takeRate', 'loopRate', 'noGrab', 'onlyStick', 'neverTouched', 'curseOrphanOk', 'cursePaidOk', 'curseOrphanRate', 'curseOrphanFlag'];
 const out = [head.join('\t')];
 for (const r of rows) out.push([r.id, r.tier, r.fp, r.measuredAt, r.cells, r.cover, r.stick, r.land, r.boom, r.hit,
   r.detRate === null ? '' : r.detRate.toFixed(6), r.dudRate === null ? '' : r.dudRate.toFixed(6),
   r.legal === null ? '' : r.legal, r.taken === null ? '' : r.taken,
   r.takeRate === null ? '' : r.takeRate.toFixed(6), r.loop === null ? '' : r.loop.toFixed(6),
-  r.noGrab ? '1' : '0', r.onlyStick ? '1' : '0', r.neverTouched ? '1' : '0'].join('\t'));
+  r.noGrab ? '1' : '0', r.onlyStick ? '1' : '0', r.neverTouched ? '1' : '0',
+  r.orphanOk === null ? '' : r.orphanOk, r.orphanPaid === null ? '' : r.orphanPaid,
+  r.orphanRate === null ? '' : r.orphanRate.toFixed(6), r.curseOrphanFlag ? '1' : '0'].join('\t'));
 writeFileSync(OUT, out.join('\n') + '\n');
 say('已落盘：' + OUT + '（' + rows.length + ' 行 + 表头）');

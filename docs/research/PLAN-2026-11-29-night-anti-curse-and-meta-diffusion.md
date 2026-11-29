@@ -31,8 +31,8 @@
 ### Track A：工程先手——非 `FS` 空贴诊断加牙与默认配方规范化
 
 1. **在 `audit-lib.mjs` / `pool-skill-report.mjs` 加第 7 道空贴红标统计（只加诊断列，不改既有通过包历史账）**
-   - 在 `firestormProfile` 与 `pool-skill-report` 输出显式列出 `curseOrphanFlag = (curseUses >= 10 && firestormUses === 0)` 或 `自对局 贴 >= 10 && 局闭环 === 0%` 的成员；
-   - **新入池软规范**：凡**非 `FS`（天火）专精线**的新候选包，若 40 局自对局 `curseOk >= 10 && firestormOk === 0` 或 Stage 1 非 `FS` `curse >= 3 格`，必须先经过 `Track B` 洗去空贴，才许进入正式入池审定。
+   - 在 `firestormProfile` 与 `pool-skill-report` 输出显式列出 `curseOrphanOk / cursePaidOk / curseOrphanRate / curseOrphanFlag`；判据是**决策级**“本次成功贴符之后，本席没有成功天火”且 `孤儿率 >= 90%`、分母 `>=10`，不再用聚合 `firestormOk/curseOk` 代替；
+   - **新入池软规范**：凡**非 `FS`（天火）专精线**的新候选包，若 40 局自对局触发 `curseOrphanFlag` 或 Stage 1 非 `FS` `curse >= 3 格`，必须先经过 `Track B` 洗去空贴，才许进入正式入池审定。
 2. **统一 `pg-train` 非天火线模板**：
    - 将 `--shapeKey=...,curse:-0.15` 设为后续常规 PG（除明确做 `FS` 天火线外）的标准参数片段，并用同 seed 只改此项做一臂对照验证（`AGENTS.md §18`），确认能把孤儿 `curse` 压至 `≤1` 格而不伤主技能和 `Arena B`。
 
@@ -48,7 +48,7 @@
 | **B2** | **`TN-S5`**（`hard`） ＆ **`TM-S5-a40`**（`soft`） | `TN-S5` `curse=33(210), fs=0`；`TM-S5-a40` `curse=25(212), fs=0` | 各自原包起步，KL 锚剔除 `curse`，`--klTilt=taunt,holo,jinshield,ring,drain`（`TM` 另含 `miniT,transfer`）+ **`--shapeKey=curse:-0.20`**，`1200g`, `segEvery=600` | `TN` 保住 `taunt >= 25` 与 `seatKill=0`（注意 `TN` 线易踩 `90210 全程只防御 >=25%` 红线）；`TM` 保住 `miniT >= 4, jinshield >= 35, transfer >= 15`；两包 `curse <= 2` 格 |
 | **B3** | **`TF-DR`**（`hard`） ＆ **`L1B-S1200 / L1B-S600`**（`soft`） | `TF-DR` `curse=9(69)` 且废珠 **`94.1%`**；`L1B-S1200/S600` 自对局 `贴 26/22 爆 0` | `TF-DR` 同时加 `--lamExp=0.80 --penDeadElec=0.45 --beadSpendW=0.15` 降废 + `--shapeKey=curse:-0.20`；`L1B` 用轻量 KL + `--shapeKey=curse:-0.15`（注意保住 `L1B-S1200` `soft` 仅有的 `taunt:1` 或用新挑衅包配合） | `TF-DR` 保 `transfer >= 20`、废珠 `≤ 50%`、`curse <= 1`；`L1B` 保 `win >= 52%` 与低废 `≤ 25%` |
 
-> **止损约定**：若某臂洗掉 `curse` 后导致 `Arena B` 跌超 `10pt` 或 `exam-fb` `SOFT_REGRESS`（`农民桌 < 95%`），改调降 `--shapeKey=curse` 至 `-0.08` 跑 `1` 次轻量对照；仍不稳则止损留原包、优先换更易清洗的槽位，不死磕。
+> **止损约定（两个条件分开判）**：① `exam-fb` 农民桌胜率 `<95%`；② 同 seed 配对 `deltaFieldB < -tol`（`tol` 开臂前写死，默认 0）。另看 `Arena B` 是否跌超 `10pt`。任一触发则调降 `--shapeKey=curse` 至 `-0.08` 跑 `1` 次轻量对照；仍不稳则止损留原包、优先换更易清洗的槽位，不死磕。
 
 ---
 
@@ -60,8 +60,8 @@
    - `--arenaPool=names:pack:PG-CN,pack:PG-CN-S1200,pack:DG-H1-S1200,pack:R-GD12,pack:FS2-LE26,heavyfire,gunspam,combocounter,mix`
    - 桌形权重偏向真桌高频交火环境：`2:multi,3:multi@2,5:multi@3,5:long@2,8:long`
 2. **两类低风险起点试训（每次先跑 `1` 批 `2` 臂 `1200g`, `segEvery=600`）**：
-   - **C1 · 多功能常规包扩 `proto`（解决集中度）**：选本身已在真池且带全息/盾基底、泛用强度高的 **`DG-PG2.bak` / `PH-PG3-S600.bak` / `L1B-S1200.bak`** 或 **`MT-H2-S600` 清洗版**；其中对已经具备微弱 `proto` logit 的 `PH-PG3-S600`（`5` 格）已证实有效，下一步优先对 **`PH-S2` / `L1B-S1200` / `PG-DR`** 尝试 **真包池 + `--klTilt=...,proto,holo`（`--klTiltMul=6–8`）+ `--shapeKey=proto:0.25,curse:-0.15`**（注：无初值 `proto` logit 的包若 `KL` 全候选锚过死则 `proto` 仍难从 `0` 抬起，先用 `supfit-gd` 无退化微剂量（`5–10%` 标签仅在「场上多席持电珠 / 存在 `ep>=2` 高威胁」条件触发）作 **对照探针 `1` 臂**，若 `exam-fb` 不跌 0 再接真包池 `ridge PG` 收敛）。
-   - **C2 · `PROTO-X1-S600` 降废版本（`PROTO-X2`）**：`PROTO-X1-S600` 当前 `win=51.33%, proto=15(90), Arena B=+32.48pt`，唯一小瑕疵是废珠 `60.7%`。从 `docs/artifacts/PROTO-X1-S600.bak` 出发，用上述真包+重火力混合对手池接 `lamExp=0.75, penDeadElec=0.45, klW=0.35, klCand=0.25, klTilt=proto,holo,ring,drain @5, shapeKey=curse:-0.15`，目标把废珠压至 `≤ 42%` 同时保住 `proto >= 12` 格。
+   - **C1 · 多功能常规包扩 `proto`（解决集中度）**：选本身已在真池且带全息/盾基底、泛用强度高的 **`DG-PG2.bak` / `PH-PG3-S600.bak` / `L1B-S1200.bak`** 或 **`MT-H2-S600` 清洗版**；其中对已经具备微弱 `proto` logit 的 `PH-PG3-S600`（`5` 格）已证实有效，下一步优先对 **`PH-S2` / `L1B-S1200` / `PG-DR`** 尝试 **真包池 + `--klTilt=...,proto,holo`（`--klTiltMul=6–8`）+ `--shapeKey=proto#threat:0.25,proto#quiet:-0.10,curse:-0.15`**。`proto#threat` 只在可观测威胁窗（有来源伤害总额 `>=2`、低血且 `>=1`、或至少 2 个攻击者）奖励；安静窗口用负权压高频防御反射。无初值 `proto` logit 的包先用同条件候选偏置热启动，不再走整网 `supfit-gd`。
+   - **C2 · `PROTO-X1-S600` 降废版本（`PROTO-X2`）**：`PROTO-X1-S600` 当前 `win=51.33%, proto=15(90), Arena B=+32.48pt`，唯一小瑕疵是废珠 `60.7%`。从 `docs/artifacts/PROTO-X1-S600.bak` 出发，用上述真包+重火力混合对手池接 `lamExp=0.75, penDeadElec=0.45, klW=0.35, klCand=0.25, klTilt=proto,holo,ring,drain @5, shapeKey=proto#threat:0.20,proto#quiet:-0.08,curse:-0.15`，目标把废珠压至 `≤ 42%` 同时保住 `proto >= 12` 格。
 3. **准入与替换落点**：
    - 若跑出 1–2 枚非 `PH` 家族的新绿色 `proto` 载体（`proto >= 6–15` 格、`win >= 48%`、`废珠 <= 45%`、`promote 0 blocks`、`seatKill=0`、`exam-fb` 不退化），优先进 `soft` 替换高废 `nov21-armor-tzt2d`（`97.2%` 废珠）或 `SOFT-RING-C3G25`（`win=35.42%, arR=-22.72pt`），或替换同质化的 `TA-S1` 使 `proto` 在全池分散到 `5–6` 枚（涵盖多家族角色）。
 
@@ -74,9 +74,10 @@
 1. **对手池配方（高 `guard / jinshield / transfer` 真包席）**：
    - `--arenaPool=names:pack:TK-PG,pack:PUR-H1-S600,pack:LE-S2,pack:TN-S5,pack:TM-S5-a40,pack:TF-DR,guardgun,guardspam,protowall,prototransfer,mix`
    - 刻意降低 `reflectspam` 比重（留 `1` 席 `wall/reflectmix` 防止变成无脑碰反弹的自杀包，保证能过 `promote` 反弹墙门）。
+   - **泛化留出**：上述真包席只作训练；`FS2-LE26` 与 `DG-H1-S1200` 不进入本轨训练桌，留作跨环境复核，避免把同池 memorization 当技能提升。
 2. **两路试点**：
    - **D1 · 从已有轻度 `tank` 绿底扩张（最快最稳）**：
-     - **`TK-PG.bak`**（现役 `soft`，`win=48.67%`, `union=19/30`, `tank=4(23)`, `armor=1(23)` —— **先天几乎不带藤甲却有 `tank` 种子！**）：从 `TK-PG.bak` 起跑高盾真包对手池 + `--klModes=standard,multi,long --klW=0.35 --klCand=0.25 --klTilt=tank,sword,snipe,holo,ring --klTiltMul=6 --shapeKey=tank:0.20,curse:-0.15 --lamExp=0.65 --penDeadElec=0.40 --segEvery=600`，检验能否在 **`armor <= 5` 格** 下把 `tank` 拉到 `12–25` 格且保持 `win >= 48%`、`废珠 <= 42%`、`反弹墙 > 0`、`Arena B >= +20pt`。若成，既升级了 `TK-PG` 本身，还能分流到 `hard` 或替下 `TA-S1` 减少藤甲同质化。
+     - **`TK-PG.bak`**（现役 `soft`，`win=48.67%`, `union=19/30`, `tank=4(23)`, `armor=1(23)` —— **先天几乎不带藤甲却有 `tank` 种子！**）：从 `TK-PG.bak` 起跑高盾真包对手池 + `--klModes=standard,multi,long --klW=0.35 --klCand=0.25 --klTilt=tank,sword,snipe,holo,ring --klTiltMul=6 --shapeKey=tank#shield:0.20,tank#bad:-0.10,curse:-0.15 --lamExp=0.65 --penDeadElec=0.40 --segEvery=600`，检验能否在 **`armor <= 5` 格** 下把 `tank` 拉到 `12–25` 格且保持 `win >= 48%`、`废珠 <= 42%`、`反弹墙 > 0`、`Arena B >= +20pt`。若成，既升级了 `TK-PG` 本身，还能分流到 `hard` 或替下 `TA-S1` 减少藤甲同质化。
    - **D2 · 给 `TK-FS4` 破局或替换 `TA-S1` 解同门**：
      - 若 `D1`（`TK-PG → TK-PG2`）成功拿到非藤甲强 `tank`，先用来替换 `soft` 里同质化的 `TA-S1`（保留 `TA-H1-S600` 在 `hard` + `TA-R9` 在 `soft` 即可）或高废 `nov21-armor-tzt2d`；
      - 若需进一步替换 `hard` `win=39.58%` 的 `TK-FS4`，优先把高盾真包池复用到 `TK-FS4` 低 KL 重训（保 `armor+tank+firestorm`，拉高对盾桌胜率，且用 `100` 局 `seatSymmetry` 复验不过再弃），不盲目提高 `dmgW` 破坏 `G4/G5`。
@@ -96,7 +97,7 @@
 1. **两路并行与血统即刻自检（`AGENTS.md §12, §16`）**：同时最多开 `2` 路训练；第一枚产物写盘立刻验证 `v:92 / arch=S1o / 参数 16561` + `selftest3` 全绿（出现腿 C 红立即弃用该段，只挑全绿 `seg` 快照）。
 2. **四道入池前硬门槛**：
    - `pool-skill-report --stage=1 --candidate=...`：目标技能达标，非 `FS` 包不新增孤儿 `curse`；
-   - `exam-fb --base=<起点>`：`multi` 与 `long` 对农民桌胜率 `100%` 且 `场B` 不归零退化；
+   - `exam-fb --base=<起点> --tol=0`：`multi` 与 `long` 农民桌胜率均 `>=95%`，且同 seed 配对 `deltaFieldB >= 0`；两个条件分开报；
    - `promote-champion --dry --support=2`：**0 阻断**（`G4 <= 60%`、`G5 <= 25%`、`反弹墙 > 0`、`不偏座`）；
-   - `probe-human-seat`（`90210 + 90211`）+ **6 粒 `Arena B`（`--dose=page`）**：**`seatKill = 0`**（特别复核替换后同带其余成员不会因中位数移动反手踩出相对线 `seatKill`，参考本次 `AR-TK2` 案例）。
+   - `probe-human-seat`（`90210 + 90211`）+ **6 粒 `Arena B`（`--dose=page`）**：**`seatKill = 0`**，Arena B 按目标带位地板判，并同时报均值/中位数/正号数，不设脱离带位的统一 `+20pt`（特别复核替换后同带其余成员不会因中位数移动反手踩出相对线 `seatKill`，参考本次 `AR-TK2` 案例）。
 3. **完整入池链（`AGENTS.md §20, §24`）**：退役旧包资产一律保留相对路径迁入仓外隔离区 → `measure-point --bake` → `pool-add` → 若池前 4 `hard` / 前 1 `soft` 顺序有变则先升 `fixtures.tsv` 再跑 35 枚 `Stage 1+2` → `check-canonical-seat` → `pool-add --audit` → `build-pool-bundle --split` → 四组难度阶梯严格单调 → `rebuild-map` + `map-selfcheck` → `gate-all --auto` 全绿。
