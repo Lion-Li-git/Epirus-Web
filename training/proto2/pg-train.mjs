@@ -193,12 +193,28 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'cannonChain') BIAS = { label: 'cannonChain', key: R.SK.CANNON, chain: true };
   else if (BIAS_KEY === 'laserChain') BIAS = { label: 'laserChain', key: R.SK.LASER_EYE, laserChain: true };
   else if (BIAS_KEY === 'laserEye') BIAS = { label: 'laserEye', key: R.SK.LASER_EYE };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else if (BIAS_KEY === 'tank#shield') BIAS = { label: 'tank#shield', key: R.SK.TANK, tankMode: 'shield' };
+  else if (BIAS_KEY === 'proto#threat') BIAS = { label: 'proto#threat', key: R.SK.PROTO, protoMode: 'threat' };
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands) {
   if (!BIAS) return -1;
   const me = state.p[pid] || {};
+  if (BIAS.tankMode === 'shield') {
+    let best = -1, bestHp = Infinity;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i], o = c.target == null ? null : state.p[c.target];
+      if (c.key !== R.SK.TANK || c.affordable === false || !o || !TANK_SHIELD.has(o.lastSkill)) continue;
+      if ((o.hp || 0) < bestHp) { bestHp = o.hp || 0; best = i; }
+    }
+    return best;
+  }
+  if (BIAS.protoMode === 'threat') {
+    const t = protoThreat(state, pid);
+    if (t.incoming < 2 && !(t.incoming >= 1 && (me.hp || 0) <= 2) && t.attackers < 2) return -1;
+    return cands.findIndex((c) => c.key === R.SK.PROTO && c.affordable !== false);
+  }
   if (BIAS.cannon3) {
     if (((me.cannonCount || 0) % 3) !== 2) return -1;
     let best = -1, bestEp = 2;
