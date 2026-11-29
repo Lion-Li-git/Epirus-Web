@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.56 — 11-29（命名纠正：`TK-PROTO-H2` → `TK-FIELD-H2`，权重不变）
+
+**这一版是什么**：`v2.1.55` 的载体实际是「坦克＋场B」包，不是原型制控载体。实测 `proto` 覆盖为 **0**，`holo=51` 但兑现仅 **6.4%**；原名称 `TK-PROTO-H2` 只反映了 `PROTO-X1` 父本来源，容易误读。本版仅更正池成员 ID、报告与交付文案，**权重 `wid=ccfde311b6c183ae` 与全部行为读数不变**。
+
+- `TK-FIELD-H2` 继续在 `soft` 替换 `TK-PG`：`tank=19 / armor=5 / holo=51 / proto=0`，multi 场B `0.48/局`、long 农民胜率 `96%`、废珠 `59.3%`、Arena B 配对均值 `+6.35pt`、seatKill 0。
+- 池保持 **35 枚（`hard 17 / soft 18`）**；manifest、bundle、skill-report、registry、pool-history、seat/promote 账与图谱同步重建。
+- 旧名资产保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-tk-proto-h2\`；`v2.1.55` 的实测结果仍作为历史记录保留。
+
 ## v2.1.55 — 11-29（`TK-PROTO-H2` 入 `soft` 替换 `TK-PG`：坦克覆盖 4→19，保留场B并改善珠经济）
 
 **这一版是什么**：多轮调参、跨谱系融合与饱和段修复后，产出一枚通过 `selftest3`、Stage 1/2、`exam-fb`、`promote --dry --support=2`、`90210/90211` 与 6 粒 Arena B 的 `soft` 新载体。池保持 **35 枚（`hard 17 / soft 18`）**，规则指纹 `c61298e6`。

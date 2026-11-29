@@ -296,7 +296,7 @@
 | `TK-PROTO-F70/F80/F90` | TK-PG2-A8 × PROTO-X1 跨谱系融合，t=0.7/0.8/0.9 | `scratch/arms/TK-PROTO-F*.bak` | F90 tank18/armor7/废39.5%，multi 场B0.26；F80 tank8/废50.5%，场B0.47 | F80 转微调 |
 | `TK-PROTO-F70-L/L2` | F70 长程农夫定向精调 | `scratch/arms/TK-PROTO-F70-L*.bak` | L long 农民胜率90%、multi 场B0.29；tank 覆盖仅1 | ⛔ 覆盖不足 |
 | `TK-PROTO-F80-A0` | F80 盾目标偏置微调 1800g | `scratch/arms/TK-PROTO-F80-A0.bak` · `ccfde311b6c1`（终点） | Stage1 tank19/armor5/废59.3%；multi 场B0.48/long农民胜率96%；终点 selftest3 红 | 保留行为，转分段修复 |
-| `TK-PROTO-F80-A0-HYBRID2` | A0 终点 + seg1200：编码/上下文 0..13163 取 seg1200，决策头保留终点 | `docs/artifacts/TK-PROTO-H2.bak` · `ccfde311b6c183ae` | selftest3 绿；Stage1 win51.08%/union20/tank19/armor5/holo51/废59.3%（TK-PG 69.2%）；Stage2 25技/消融9；exam-fb 0.48/0.00，long农民胜率96%；promote 0 blocks；seatKill0；Arena B 均值+6.35pt/中位+8.52pt/4-6正 | ✅ **v2.1.55 soft 替换 TK-PG** |
+| `TK-FIELD-H2`（原 `TK-PROTO-H2`） | A0 终点 + seg1200：编码/上下文 0..13163 取 seg1200，决策头保留终点 | `docs/artifacts/TK-FIELD-H2.bak` · `ccfde311b6c183ae` | selftest3 绿；Stage1 win51.08%/union20/tank19/armor5/holo51/废59.3%（TK-PG 69.2%）；Stage2 25技/消融9；exam-fb 0.48/0.00，long农民胜率96%；promote 0 blocks；seatKill0；Arena B 均值+6.35pt/中位+8.52pt/4-6正 | ✅ **v2.1.55 soft 替换 TK-PG；v2.1.56 更正命名，权重不变** |
 | `TK-PROTO-F80-A0b/A1` | HYBRID2 短续训与珠经济清理 | `scratch/arms/TK-PROTO-F80-A0b/A1.bak` | A1 废41.9%/tank19，但 multi 场B0.06；A0b 场B0.10 | ⛔ 清废即伤场B |
 | `TK-PROTO-H50/H70/H85` | HYBRID2 与 A1 插值，t=0.5/0.7/0.85 | `scratch/arms/TK-PROTO-H*.bak` | multi 场B 0.08–0.10，全部退化 | ⛔ 无折中点 |
 | `MT-H2-F70/F80/F90`、`TN-S5-F70/F80/F90`、`TN-PROTO-F70/F80/F90` | 清洗臂与 base/PROTO-X1 融合扫描 | `scratch/arms/*-F*.bak` | MT F90 long农民胜率92%但multi场B0；TN 各融合 multi 场B均0 | ⛔ 未入池 |

@@ -115,5 +115,5 @@
 - **诅咒清洗**：`avoidCurse` 候选偏置加到 0.90 后，`MT-H2-CURSE-A7.seg8400` 达到 `curse=1`，`TN-S5-CURSE-A5/A6` 达到 `curse=2`；但三者 multi 场B 均归零，未入池。
 - **proto 降废**：`PROTO-X2-A1/A2` 提升覆盖到 `proto=22–25/holo=47–54`，但废珠 `77.4%–82.9%`，且 long 场B 退化，未入池。
 - **坦克 carrier 突破**：TK-PG 谱系多次训练能把 `tank` 拉到 28 格，却反复在 multi 场B 掉到 0.07；改用 `TK-PG2-A8 × PROTO-X1` 跨谱系融合并把融合率降到 0.80 后，得到 `TK-PROTO-F80-A0`。其终点行为门全过但 selftest3 腿C红，按失败参数段（编码/上下文 0..13163）从绿色 `seg1200` 回填、保留终点决策头，得到 `TK-PROTO-F80-A0-HYBRID2`，selftest3 恢复全绿且行为读数不变。
-- **正式入池**：`HYBRID2` 以 `TK-PROTO-H2` 入 `soft` 替换 `TK-PG`：`tank=19/armor=5/holo=51`、废珠 `59.3%`（TK-PG `69.2%`）、multi 场B `0.48`、long 农民胜率 `96%`、promote 0 blocks、seatKill 0、Arena B 均值 `+6.35pt`。池保持 `35 枚 / hard17 soft18`，版本升 `v2.1.55`。
+- **正式入池**：`HYBRID2` 以 `TK-FIELD-H2`（原名 `TK-PROTO-H2`，v2.1.56 更正）入 `soft` 替换 `TK-PG`：`tank=19/armor=5/holo=51`、废珠 `59.3%`（TK-PG `69.2%`）、multi 场B `0.48`、long 农民胜率 `96%`、promote 0 blocks、seatKill 0、Arena B 均值 `+6.35pt`。池保持 `35 枚 / hard17 soft18`，v2.1.55 入池，v2.1.56 更正命名。
 - **结论**：本批最终产出 1 枚入池载体；关键不是继续加同一族权重，而是跨谱系融合找回场B，再用分段 selftest3 修复饱和梯度。
