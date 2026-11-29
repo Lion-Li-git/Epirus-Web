@@ -470,6 +470,19 @@ const cannonPick = (state, pid, cs) => {
   }
   return best;
 };
+const cannon12Pick = (state, pid, cs) => {
+  const me = state.p[pid] || {};
+  const phase = ((me.cannonCount || 0) % 3) + 1;
+  if (phase === 1) {
+    const c = cs.find((x) => x.key === R.SK.CANNON && x.affordable !== false);
+    return (me.ep || 0) >= 2 && c ? c : null;
+  }
+  if (phase === 2) {
+    const c = cs.find((x) => x.key === R.SK.CANNON && x.affordable !== false);
+    return (me.ep || 0) === 1 && c ? c : null;
+  }
+  return null;
+};
 const cannon3Pick = (state, pid, cs) => {
   const me = state.p[pid] || {};
   if (((me.cannonCount || 0) % 3) + 1 !== 3) return null;
@@ -980,6 +993,8 @@ function buildTeacherPick(name) {
      *   火线标签照旧（ration 骨架优先）。GD5「叠加蒸馏洗键层」不适用：这是单教师单轨迹，不是两次蒸馏。 */
   : name === 'cannon'
     ? (state, pid, cs) => cannonPick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'cannon12'
+    ? (state, pid, cs) => cannon12Pick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'cannon3'
     ? (state, pid, cs) => cannon3Pick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'transfer'
@@ -1070,7 +1085,7 @@ const teacherPick = (state, pid, cs, legal) => {
   return cs.find((c) => _DEFK.has(c.key) && c.affordable !== false) || a;
 };
 /* ⛔ 教师名单响亮闸（11-01 千问）：写错名字原先会**静默落回默认 chain** ⇒ "我换了教师"是假读数。 */
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && TEACHER.indexOf('pack:') !== 0) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
