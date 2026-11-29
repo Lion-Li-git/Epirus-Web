@@ -19,7 +19,7 @@ import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP, dropObs6
 import { runSelftest3 } from './selftest3.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'arenaPool', 'arenaShapes'], 'pg-train');
+rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'arenaPool', 'arenaShapes'], 'pg-train');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('up', arg('upstream', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -66,6 +66,11 @@ let klL1 = 0, klN = 0;   /* 键频锚诊断：锚两侧键分布的平均 L1 距
  *   见 shape 块注记）。SHAPE_W 默认 0 = 不塑形（旧调用逐字不变）。 */
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
 const SHAPE_W = Number(arg('shapeW', 0)) || 0;
+/* --biasKey/--biasW/--biasProb：训练期候选级确定性课程。
+ * 只影响**采样/模仿项**，不改推理包；默认关 ⇒ 旧路径逐字不变。 */
+const BIAS_KEY = String(arg('biasKey', '') || '').trim();
+const BIAS_W = Number(arg('biasW', 0)) || 0;
+const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
 /* `--klW=<w>`（11-14 晚 · ZCode · 用户点单的宽之路①）：**批级键频锚**——每决策对**冻结起点策略**的键分布
  *   做交叉熵拉力（−Σ q0_k·log kProb_k，梯度 = (π_cur−π_start) 的键级版，经 dLogKeyP 进 tapeBackward）。
  *   为什么不用逐决策塑形（第二轮 --shapeKey 判负）：ring 的 logit 在 PG 头 250 局就塌了，采样归零 ⇒
@@ -129,6 +134,33 @@ function shapeHit(d, it) {
   if (d.key !== it.key || (it.bead && d.bead !== it.bead)) return false;
   if (it.cannon3) return ((d.cannonCount || 0) % 3) === 2 && (d.targetEp || 0) >= 3 && d.targetEp === d.oppMaxEp;
   return true;
+}
+let BIAS = null;
+if (BIAS_KEY) {
+  if (BIAS_KEY === 'cannon3') BIAS = { label: 'cannon3', key: R.SK.CANNON, cannon3: true };
+  else if (BIAS_KEY === 'charge#boom' || BIAS_KEY === 'charge#elec') BIAS = { label: BIAS_KEY, key: R.SK.CHARGE, bead: BIAS_KEY.split('#')[1] };
+  else if (BIAS_KEY === 'cannon') BIAS = { label: 'cannon', key: R.SK.CANNON };
+  else if (BIAS_KEY === 'laserEye') BIAS = { label: 'laserEye', key: R.SK.LASER_EYE };
+  else { console.error('⛔ --biasKey 只认 cannon | cannon3 | charge#boom | charge#elec | laserEye（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
+}
+function biasCandIndex(state, pid, cands) {
+  if (!BIAS) return -1;
+  const me = state.p[pid] || {};
+  if (BIAS.cannon3) {
+    if (((me.cannonCount || 0) % 3) !== 2) return -1;
+    let best = -1, bestEp = 2;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (c.key !== R.SK.CANNON || c.target == null) continue;
+      const o = state.p[c.target]; if (!o) continue;
+      if ((o.ep || 0) > bestEp) { best = i; bestEp = o.ep || 0; }
+    }
+    return best;
+  }
+  if (BIAS.bead) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === BIAS.bead);
+  if (BIAS.key === R.SK.LASER_EYE) return cands.findIndex((c) => c.key === R.SK.LASER_EYE);
+  return cands.findIndex((c) => c.key === BIAS.key);
 }
 for (const tk of KL_TILT) resolveSk(tk, 'klTilt');
 const NEG_SHAPE_KEYS = new Set(SHAPE_ITEMS.filter((x) => x.w < 0).map((x) => x.key));
@@ -344,6 +376,9 @@ function collector(state, pid, legal) {
   const r = curGame.rng();
   let acc = 0, idx = fr.probs.length - 1;
   for (let i = 0; i < fr.probs.length; i++) { acc += fr.probs[i]; if (r < acc) { idx = i; break; } }
+  const biasIdx = BIAS ? biasCandIndex(state, pid, cands) : -1;
+  let forced = false;
+  if (biasIdx >= 0 && r < BIAS_PROB) { idx = biasIdx; forced = true; }
   let H = 0; for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
   const me = state.p[pid];
   /* 桌形/残局/自身状态标量基线（14 维）：跨人数/模式混训时把初始人数、存活人数、模式血量、血差与 1v1 残局标识一并送入岭回归。 */
@@ -377,7 +412,7 @@ function collector(state, pid, legal) {
     aliveLen <= 2 ? 1 : 0,
     Math.min(oppMaxEp, 6) / 6,
   ] : null;
-  curGame.decs.push({ push: false, tape: fr.tape, idx, key: cands[idx].key, bead: cands[idx].bead || null,
+  curGame.decs.push({ push: false, tape: fr.tape, idx, key: cands[idx].key, bead: cands[idx].bead || null, forced,
       target: cands[idx].target == null ? null : cands[idx].target, targetEp, oppMaxEp,
       cannonCount: me ? (me.cannonCount || 0) : 0,
       ep: me ? (me.ep || 0) : 0, elec: me ? (me.elec || 0) : 0, H, q: fr.q,
@@ -407,6 +442,7 @@ console.log('# pg-train（B 臂） ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + '
   (DEF_TAX > 0 ? ' ‖ defTax ' + DEF_TAX : '') +
   (SHAPE_ITEMS.length ? ' ‖ shape ' + SHAPE_ITEMS.map((x) => x.key + ':' + x.w).join(',') : '') +
   (SHAPE_MODES.size ? ' ‖ shapeModes ' + [...SHAPE_MODES].join(',') : '') +
+  (BIAS ? ' ‖ bias ' + BIAS.label + ' p=' + BIAS_PROB + ' w=' + BIAS_W : '') +
   (ONLY_SEG.length ? ' ‖ onlySeg ' + ONLY_SEG.join(',') : '') +
   ' ‖ 基线 ' + BASELINE + ' ‖ seed ' + SEED);
 const arenaShapeTxt = A2.shapes.map((s) => s.n + ':' + s.mode + (s.weight > 1 ? '@' + s.weight : '')).join(',');
@@ -421,6 +457,7 @@ function savePack(to) {
   const meta = {
     ts: new Date().toISOString(), arm: to.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
     up: UP, hotstartFrom: HF || UP, seed: SEED, games, batch: BATCH, lr: LR,
+    biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null,
     lamC: LAMC, lamF: LAMF, baseline: BASELINE, seatDrop: SEAT_DROP, seatL2: SEAT_L2,
   };
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
@@ -533,6 +570,14 @@ while (games < GAMES) {
     const act = tapeForward(tp, pv, ly);
     const t = tailOf(act.logits, tp.keys, TEMP);
     const g = dLogPi(d.idx, act.logits, tp.keys, TEMP, t);
+    /* 候选级课程：被强制选中的决策不走 off-policy 的 REINFORCE，而是做一次
+     * 目标候选 logπ 上升（pv -= LR*g；g = -BIAS_W*dLogPi）；其余决策路径逐字不变。 */
+    if (d.forced && BIAS_W > 0) {
+      for (let j = 0; j < g.length; j++) g[j] *= -BIAS_W;
+      tapeBackward(tp, pv, ly, act, g, grad);
+      stat.biasHits = (stat.biasHits || 0) + 1;
+      continue;
+    }
     /* dLogPi 返回 +∂logπ/∂logits，下方 Adam 做 pv -= LR*grad（与 supfit-gd 的 -w·dLogPi 及 KL 锚的 -qk·dLogKeyP 同口径：最小化损失 J_loss = -A·logπ ⇒ 乘 -A）。 */
     for (let j = 0; j < g.length; j++) g[j] *= -A;
     tapeBackward(tp, pv, ly, act, g, grad);
@@ -646,6 +691,7 @@ savePack(OUT);
 const packed = P.pack(pv);   /* 容器形状从**产物自己**读，不在 meta 里写死代/v（Stage A 之后 91/92 两代同时在盘上） */
 writeFileSync(OUT + '.meta.json', JSON.stringify({
   tool: 'pg-train', tag: TAG || null, parent: UP, seed: SEED, games, batch: BATCH, lr: LR, temp: TEMP,
+  biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, biasHits: stat.biasHits || 0,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP || null, penDeadElec: PEN_DEAD_ELEC || null, dmgW: DMG_W || null, beadSpendW: BEAD_SPEND_W || null, defTax: DEF_TAX || null, shapeKey: SHAPE_KEY || null, shapeW: SHAPE_W || null, shapeModes: SHAPE_MODES_RAW || null, klModes: KL_MODES_RAW || null, onlySeg: ONLY_SEG_RAW || null, klW: KL_W || null, klCand: KL_CAND || null, klTilt: KL_TILT.length ? KL_TILT.join(',') : null, klTiltMul: KL_TILT.length ? KL_TILT_MUL : null, klL1Final: KL_W > 0 ? +(klL1 / Math.max(1, klN)).toFixed(4) : null, cur: 'net', updates: upd, wallSecs: Math.round(secs),
   baseline: BASELINE, ridgeFeat: BASELINE === 'ridge' ? RFEAT : null, ridgeFitN: BASELINE === 'ridge' ? XsN : null, valueCapacityR2: CAPR2, ridgeL2: BASELINE === 'ridge' ? RL2 : null, ridgeDim: BASELINE === 'ridge' ? (RFIT ? RFIT.m : 0) : null, probe: PROBE || null, rollbackTol: RBTOL,
   rollbackCount: rbCount, probeGames, bestProbeScore: Number.isFinite(bestProbe) ? +bestProbe.toFixed(4) : null,
