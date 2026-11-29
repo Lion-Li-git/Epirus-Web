@@ -195,12 +195,25 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'laserEye') BIAS = { label: 'laserEye', key: R.SK.LASER_EYE };
   else if (BIAS_KEY === 'tank#shield') BIAS = { label: 'tank#shield', key: R.SK.TANK, tankMode: 'shield' };
   else if (BIAS_KEY === 'proto#threat') BIAS = { label: 'proto#threat', key: R.SK.PROTO, protoMode: 'threat' };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else if (BIAS_KEY === 'avoidCurse') BIAS = { label: 'avoidCurse', avoidCurse: true };
+  else if (BIAS_KEY === 'railgun') BIAS = { label: 'railgun', key: R.SK.RAILGUN };
+  else if (BIAS_KEY === 'firestorm') BIAS = { label: 'firestorm', key: R.SK.FIRESTORM };
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
-function biasCandIndex(state, pid, cands) {
+function biasCandIndex(state, pid, cands, probs) {
   if (!BIAS) return -1;
   const me = state.p[pid] || {};
+  if (BIAS.avoidCurse) {
+    let best = -1, bestP = -1;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (c.key === R.SK.CURSE || c.affordable === false) continue;
+      const p = probs && probs[i] != null ? probs[i] : 0;
+      if (p > bestP) { bestP = p; best = i; }
+    }
+    return best;
+  }
   if (BIAS.tankMode === 'shield') {
     let best = -1, bestHp = Infinity;
     for (let i = 0; i < cands.length; i++) {
@@ -488,7 +501,8 @@ function collector(state, pid, legal) {
   const r = curGame.rng();
   let acc = 0, idx = fr.probs.length - 1;
   for (let i = 0; i < fr.probs.length; i++) { acc += fr.probs[i]; if (r < acc) { idx = i; break; } }
-  const biasIdx = BIAS ? biasCandIndex(state, pid, cands) : -1;
+  let biasIdx = BIAS ? biasCandIndex(state, pid, cands, fr.probs) : -1;
+  if (BIAS && BIAS.avoidCurse && cands[idx].key !== R.SK.CURSE) biasIdx = -1;
   let forced = false;
   if (biasIdx >= 0 && r < BIAS_PROB) { idx = biasIdx; forced = true; }
   let H = 0; for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
