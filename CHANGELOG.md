@@ -4,6 +4,29 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.58 — 11-30（`TK-TAC-C16` 入 `soft` 替下 `nov21-armor-tzt2d`：坦克补位、场B破壁、珠浪费 97.2%→33.3%）
+
+**这一版是什么**：从强 `armor/tank` 父本 `TA-H1-S600` 冻结技能头，只用 `fieldB` 初始窗与决策头续训，产出一枚保留 armor 覆盖、补上 tank 覆盖并修复农民桌清场的 soft 载体。池规模保持 **35 枚（`hard 17 / soft 18`）**，规则指纹 `c61298e6` 不变。
+
+- **候选**：[`docs/artifacts/TK-TAC-C16.bak`](docs/artifacts/TK-TAC-C16.bak)，`wid=fa939f1ff795146a`，`soft`。Stage 1 **`win=47.33% / union=17 / tank=26 / armor=101 / curse=0`**，电珠 `2/3` 花掉；Stage 2 **23 技 / 消融 7**。
+- **行为验收**：`exam-fb` multi **`1.64/局（Δ+1.57，农民胜率 100%）`**、long **`0.00/局（农民胜率 100%）`**；`promote --dry --support=2` **0 阻断**（G4 long `34.3%`、multi `5.3%`，G5 long `10%`、multi `0%`）；`90210/90211 seatKill=0`（max `12.5%`）。
+- **Arena B**：6 粒 seed 均值 **`48.88pt`**，同口径旧包 `nov21-armor-tzt2d` 为 **`−15.90pt`**，配对提升 **`+64.78pt`**；中位数 `47.53pt` vs `−12.20pt`。建图 `FAM27`，`H=46.1 / S=1.99`。同角色 `TA-S1` 均值 `45.66pt`，因此本版选择提升更大的高废旧包，不冒充对 `TA-S1` 的 +10pt 升级。
+- **退役与保全**：`nov21-armor-tzt2d` 摘出 `soft`；raw 报告与分片保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-30-overnight-qwen\`，`.bak` 与 registry/lineage 父链保留。
+- **四条难度阶梯**：`2p-rule 33.0/38.5/53.8`、`2p-legacy 22.1/24.4/25.8`、`5p-multi 3.7/5.3/10.8`、`5p-long 2.5/3.8/11.0`（困难/普通/简单），全部严格单调；地图四视图 **101 PASS / 0 FAIL**，`pool-add --audit bad=[]`。
+- **未入池止损**：`TK-TAC-C15` 人席修好但 Arena 均值仅 `9.61pt`；原型经济臂 `PROTO-TAC-D 系列第六至第八臂` 的废珠分别为 `100%`、`87.9%`、`90.9%`，均未达 42%。`cannon#spend` 与 `beadSpend` 初始窗能触发 2161 次持珠开炮课程，但部署未泛化，该线先 parking。
+
+## v2.1.57 — 11-30（`MT-TAC-B2K` 入 `hard` 替下 `MT-H2-S600`：诅咒空贴 24→2，保住小雷与场B）
+
+**这一版是什么**：在 `v2.1.56` 与 `obs6.5 tacBias` 训练线上完成一枚绿色 MT 载体。它从 `MT-TAC-B2J` 冻结技能头，只修 `tacBias/policyHead/cand`，把 Stage 1 `curse` 覆盖从旧包的 24 格降到 2 格，同时保留 `miniT=4` 与 multi 场B。池规模保持 **35 枚（`hard 17 / soft 18`）**，规则指纹 `c61298e6` 不变。
+
+- **候选**：[`docs/artifacts/MT-TAC-B2K.bak`](docs/artifacts/MT-TAC-B2K.bak)，`wid=862e238343791344`，`hard`。Stage 1 **`win=55.25% / union=18 / curse=2(22) / miniT=4(39)`**，电珠 `20/36` 花掉；Stage 2 **25 技 / 消融 9**。
+- **行为验收**：`exam-fb` multi **`3.88/局（Δ+0.46，农民胜率 100%）`**、long **`0.19/局（Δ+0.19，农民胜率 100%）`**；`promote --dry --support=2` **0 阻断**（G4 long `0.3%`、multi `2.3%`，G5 两模式均 `0%`）；`90210/90211 seatKill=0`（max `5.5%`）。
+- **Arena B**：6 粒 seed 配对均值 **`+20.16pt`**（候选 `+13.83pt` vs 旧包 `−6.33pt`）；建图 `FAM27`，`H=50.7 / S=1.55`。旧包未进入头部前四，`fixtures.tsv` 无需升级。
+- **退役与保全**：`MT-H2-S600` 摘出 `hard`；其 raw 报告与 `js/pool-packs/` 分片保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-30-overnight-qwen\`，`.bak` 与 registry/lineage 父链保留。`pool-add --audit`：**35 枚 / hard 17 + soft 18 / bad=[] / untracked=0 / seatUnknown=0 / arenaUnknown=0**。
+- **四条难度阶梯**：`2p-rule 33.0/40.7/54.3`、`2p-legacy 22.1/23.9/25.0`、`5p-multi 3.7/9.2/12.5`、`5p-long 2.5/5.5/9.7`（困难/普通/简单），全部严格单调；地图四视图 **101 PASS / 0 FAIL**。
+- **量具修复**：人席判据现有七格，末格「重火力+反弹」与「攒钱+反弹」在 canonical 两批 204 行逐字相同；`seat-rule.mjs` 改为按实际六个独立格命名，数值口径不变，`check-canonical-seat.mjs` 新增列偏移与末格重复性断言。`build-trends.mjs` 改为同目录临时文件原子替换，消除 Windows 重建子进程覆盖 `trends.html` 的句柄错误，生成哈希前后一致。
+- **未入池止损**：`TK-TAC-C15` 修好 long 只防御人席但六 seed Arena 仅 `+9.61pt`，低于现役 `TK-FIELD-H2` 的 `+24.11pt`；`PROTO-TAC-D 系列第五臂` 保住 `proto=15/curse=0/seatKill=0` 且单 seed Arena `+57.65pt`，但废珠 `80.6%` 仍未达 42%。继续跟踪强父本坦克与 cannon 强制学习臂。
+
 ## v2.1.56 — 11-29（命名纠正：`TK-PROTO-H2` → `TK-FIELD-H2`，权重不变）
 
 **这一版是什么**：`v2.1.55` 的载体实际是「坦克＋场B」包，不是原型制控载体。实测 `proto` 覆盖为 **0**，`holo=51` 但兑现仅 **6.4%**；原名称 `TK-PROTO-H2` 只反映了 `PROTO-X1` 父本来源，容易误读。本版仅更正池成员 ID、报告与交付文案，**权重 `wid=ccfde311b6c183ae` 与全部行为读数不变**。

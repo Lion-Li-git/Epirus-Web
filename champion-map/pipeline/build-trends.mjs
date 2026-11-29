@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 const ROOT = process.cwd();
 const D = join(ROOT, 'champion-map', 'data', 'build', 'coords-view.tsv');
@@ -162,5 +162,9 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>
 '<div class="card"><h2>首尾 25% 与斜率（每 100 点）</h2><table><thead><tr><th>列</th><th>early</th><th>late</th><th>Δ</th><th>slope/100</th></tr></thead><tbody>' + summary(SER) + '</tbody></table></div>' +
 '<div class="note">实线 = 短程，虚线 = 长程；曲线 = LOWESS span 0.08，保留局部起伏但不画原始噪声。</div>' +
 '</main></body></html>';
-writeFileSync(join(ROOT, 'champion-map', 'trends.html'), html, 'utf8');
+const target = join(ROOT, 'champion-map', 'trends.html');
+// Windows 下重建子进程覆盖旧页会撞文件句柄；同目录原子替换避开它。
+const tmp = target + '.tmp-' + process.pid;
+writeFileSync(tmp, html, 'utf8');
+renameSync(tmp, target);
 console.log('已写 champion-map/trends.html：' + (html.length / 1024).toFixed(1) + ' KB');

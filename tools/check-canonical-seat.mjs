@@ -7,7 +7,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { rdTable, seatKillIndexBand } from '../champion-map/seat-rule.mjs';
+import { rdTable, seatKillIndexBand, CELLS, CELL_OFFSET } from '../champion-map/seat-rule.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -21,6 +21,18 @@ const batches = SEAT.map((p) => {
   return rdTable(p, readFileSync(abs, 'utf8'));
 });
 if (batches.length < 2 || batches.length % 2) { console.error('⛔ 需要成对的两批 seat 表'); process.exit(2); }
+for (const [i, table] of batches.entries()) {
+  for (let j = 0; j < CELLS.length; j++) {
+    if (table.h[CELLS[j]] !== CELL_OFFSET + j) {
+      console.error('⛔ 第 ' + (i + 1) + ' 批人席表列偏移不符：' + CELLS[j] + ' 应在 ' + (CELL_OFFSET + j));
+      process.exit(2);
+    }
+  }
+  if (table.h['重火力+反弹'] !== table.h['攒钱+反弹(会玩)'] + 1) {
+    console.error('⛔ 第 ' + (i + 1) + ' 批人席表末列不再是重复反射格，seat-rule 的六格口径需重新审定');
+    process.exit(2);
+  }
+}
 const widBands = {};
 for (const r of pool.rows) widBands[r[pool.h.wid]] = r[pool.h.tier];
 const readWid = (rel) => {

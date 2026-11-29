@@ -75,8 +75,8 @@ const BIAS_KEY = String(arg('biasKey', '') || '').trim();
 const BIAS_W = Number(arg('biasW', 0)) || 0;
 const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
 const SEED_WINDOW = String(arg('seedWindow', '') || '').trim();
-if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB', 'fieldBHard'].indexOf(SEED_WINDOW) < 0) {
-  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB | fieldBHard（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
+if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB', 'fieldBHard', 'beadSpend'].indexOf(SEED_WINDOW) < 0) {
+  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB | fieldBHard | beadSpend（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
 }
 function seedWindowState(st, seat) {
   const me = st.p[seat]; if (!me) return;
@@ -103,6 +103,13 @@ function seedWindowState(st, seat) {
       opps[k].hp = k === 0 ? 1 : 2;
       opps[k].ep = 0;
       opps[k].lastSkill = R.SK.JI;
+    }
+  } else if (SEED_WINDOW === 'beadSpend') {
+    me.hp = Math.max(3, me.hp || 3); me.ep = 2; me.elec = 1; me.boom = 0;
+    for (const opp of opps) {
+      opp.hp = 2;
+      opp.ep = 0;
+      opp.lastSkill = R.SK.JI;
     }
   } else if (SEED_WINDOW === 'fieldBHard') {
     me.hp = Math.max(3, me.hp || 3); me.ep = Math.max(5, me.ep || 0);
@@ -206,6 +213,7 @@ if (BIAS_KEY) {
   if (BIAS_KEY === 'cannon3') BIAS = { label: 'cannon3', key: R.SK.CANNON, cannon3: true };
   else if (BIAS_KEY === 'charge#boom' || BIAS_KEY === 'charge#elec') BIAS = { label: BIAS_KEY, key: R.SK.CHARGE, bead: BIAS_KEY.split('#')[1] };
   else if (BIAS_KEY === 'cannon') BIAS = { label: 'cannon', key: R.SK.CANNON };
+  else if (BIAS_KEY === 'cannon#spend') BIAS = { label: 'cannon#spend', key: R.SK.CANNON, spend: true };
   else if (BIAS_KEY === 'cannon1' || BIAS_KEY === 'cannon2') BIAS = { label: BIAS_KEY, key: R.SK.CANNON, phaseKey: BIAS_KEY };
   else if (BIAS_KEY === 'cannonChain') BIAS = { label: 'cannonChain', key: R.SK.CANNON, chain: true };
   else if (BIAS_KEY === 'laserChain') BIAS = { label: 'laserChain', key: R.SK.LASER_EYE, laserChain: true };
@@ -216,7 +224,7 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'railgun') BIAS = { label: 'railgun', key: R.SK.RAILGUN };
   else if (BIAS_KEY === 'firestorm') BIAS = { label: 'firestorm', key: R.SK.FIRESTORM };
   else if (BIAS_KEY === 'mine') BIAS = { label: 'mine', key: R.SK.MINE };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm | mine（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else { console.error('⛔ --biasKey 只认 cannon | cannon#spend | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm | mine（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands, probs) {
@@ -245,6 +253,10 @@ function biasCandIndex(state, pid, cands, probs) {
     const t = protoThreat(state, pid);
     if (t.incoming < 2 && !(t.incoming >= 1 && (me.hp || 0) <= 2) && t.attackers < 2) return -1;
     return cands.findIndex((c) => c.key === R.SK.PROTO && c.affordable !== false);
+  }
+  if (BIAS.spend) {
+    if ((me.elec || 0) < 1) return -1;
+    return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
   }
   if (BIAS.cannon3) {
     if (((me.cannonCount || 0) % 3) !== 2) return -1;

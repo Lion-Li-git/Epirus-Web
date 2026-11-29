@@ -341,7 +341,7 @@
 |---|---|---|---|
 | `MT-TAC-B2G/H/I/J` | 从 T2 起只训 skillHead，高 lr + avoidCurse p=1.0 + clearW0.50 | curse `14→11→8→4→2`；B2J win55.25/miniT4/multi场B3.91/long0.21/农民100%；人席两批低 | 主目标达成，但 Arena rAll0.035，低于 incumbent0.139，⛔ |
 | `MT-TAC-F20/F30/F35/F40/F50` | T2 与 B2J 融合 | F20 curse4/Arena0.186；F30 curse3/Arena0.156；F35/F40 curse4；F50 curse10 | 融合非单调，未找到兼得点 |
-| `MT-TAC-B2K` | 冻结 B2J skillHead，只修 tacBias/policyHead/cand | 运行中 | 目标：保 curse2、恢复 Arena |
+| `MT-TAC-B2K` | 冻结 B2J skillHead，只修 tacBias/policyHead/cand | 已结束；最终读数见本节补记 B2K 行 | 保 curse2 并恢复 Arena，已入池 |
 | `TK-TAC-C4/C5/C6/C7` | fieldB/fieldBHard 低血被动桌课程 | C6 tank37/场B0.33/Arena0.302；C7 tank31/场B0.24/农民67% | C6 保留为强度底座 |
 | `TK-TAC-C8/C9/C10/C11` | 反射真包池修复人席 | C10 场B0.46/农民98%，人席26.0/25.5；C11 场B0.90/农民100%，人席22.5/23.5 | 场B与人席达标，但 Arena 0.035/0.035，⛔ |
 | `TK-TAC-CF20/CF25/CF50/CF75` | C6/C8 与 C6/C11 融合 | CF20 场B0.89/人席24.0/22.5，Arena0.035；其余未兼得 | 融合未解决强度代价 |
@@ -352,6 +352,18 @@
 | `TF-TAC-E1/E2` | 空贴 + 经济出口 | E1 curse3/废93%；E2 curse3/废94% | 经济 shaping 不改部署废珠，⛔ |
 | `L1B-TAC-E1/E2` | 空贴轻清 / avoidCurse0.50 | E1 curse4/场B−0.03；E2 curse4/场B−0.12 | 清理幅度不足且伤场B，⛔ |
 | `MN-TAC-E1/E2/E3` | mine/railgun 出口 | E1 mine39/废83%；E2 mine39/废81%；E3 mine40/废79% | mine 覆盖达成，废珠仍不达标，⛔ |
+| `MT-TAC-B2K` | 冻结 B2J skillHead，只修 tacBias/policyHead/cand | win55.25/curse2/miniT4/multi场B3.88/long0.19/农民100%；人席max5.5%；6-seed Arena均值0.1383 vs incumbent−0.0633 | ✅ Stage 2 25技（消融9）、promote 0阻断、FAM27 建图、hard 入池并原位替下 MT-H2-S600 |
+| `MT-TAC-B2L/B2M` | B2K 接 KL0.30/0.60、clearW0.20 | curse均3；人席max3.5/3.0%；单seed Arena0.1265/0.0963 | 人席更低但空贴目标回弹，保留 B2K |
+| `TK-TAC-M050/M100` | 只降 modeBias[long,reflect] 0.50/1.00 | long反射41.5→38.0/35.0%；long场B均0；multi场B0.33 | 手术能降人席但破坏场B，⛔ |
+| `TK-TAC-CF10/C13` | C6/C11 融合与决策头续训 | CF10 场B0.83/农民100%；C13 0.62/100%；两者带内 seatKill=1 | 唯一否决格均为 long「全程只防御」；此前“人席通过”口径作废 |
+| `TK-TAC-C14` | C6 冻结技能头，farmer+reflectspam+guardgun 决策头修复 | tank32/armor7/废45.5%；multi场B0.18/long农民82%；人席long反射29%+ | 场B与农民线均退步，⛔ 不再沿 C14 加档 |
+| `TK-TAC-C15` | CF10 只训决策头，defend+balanced 长程课程 | tank33/armor3/废41.9%；multi场B0.33/long农民100%；seatKill0；6-seed Arena均值0.0961 vs 现役0.2411 | 人席修好但强度低14.5pt，⛔ 改从强坦克父本训练 |
+| `PROTO-TAC-D5` | D2 只训决策头，λexp3/beadSpend1.5 | win56.42/proto15/curse0/废80.6%；multi场B1.97（−0.15 SOFT_REGRESS）/long1.26；seatKill0；单seed Arena0.5765 | 废珠仍高于42%，⛔ D6 加 cannon 候选强制 |
+| `TK-TAC-C16` | TA-H1-S600 冻结技能头，fieldB 决策头修复 | win47.33/tank26/armor101/废33.3%；multi场B1.64/long农民100%；seatKill0；6-seed Arena均值0.4888 vs nov21-armor-tzt2d −0.1590 | ✅ Stage 2 23技（消融7）、promote 0阻断、FAM27 建图、soft 入池并原位替下高废旧包 |
+| `PROTO-TAC-D6` | D5 无条件 cannon 强制 | proto15/curse1/废100%；multi场B1.08/long0.67；seatKill0；单seed Arena0.4959 | 废珠与场B双退步，⛔ 改为有珠条件强制 D7 |
+| `PROTO-TAC-D7` | D5 加 cannon#spend 条件强制 | proto14/curse0/废87.9%；multi场B1.48/long1.30；seatKill0；单seed Arena0.6294 | 自然珠窗仅5次触发，废珠仍失败；D8 改持珠初始窗 |
+| `PROTO-TAC-D8` | beadSpend 初始窗 + cannon#spend 条件强制 | proto14/curse0/废90.9%；multi场B1.10/long1.18；biasHits2161 | 持珠开炮课程已触发但部署未泛化，原型经济线 parking |
+| `TN-TAC-C1` | TN-S5 冻结技能头，fieldB 决策头修复 | win44/taunt33/jin22/curse32；multi场B2.84/long农民1%；seatKill1；单seed Arena0.3583 | long农民与人席双失败，⛔ C2 改 long modeBias + 强诅咒负权 |
 
 ---
 
