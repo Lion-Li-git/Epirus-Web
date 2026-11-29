@@ -57,7 +57,7 @@
 **核心逻辑**：利用全池 **`snipe` `75,631` 次 + `railgun` `1,535` 次** 的真实分布，让常规高胜率包在训练桌里**直接面对现役重狙击 / 电磁炮冠军席**，迫使模型自然学会用 `1ジ` `proto` 挡下 `snipe / railgun` 并在多人齐射（`≥ 3` 有源伤）时吃满反伤，而不是盲目套 `0ジ` `guard/reflect` 被一枪穿死。
 
 1. **对手池配方（真包为主、攻击脚本为辅）**：
-   - `--arenaPool=names:pack:PG-CN,pack:PG-CN-S1200,pack:DG-H1-S1200,pack:R-GD12,pack:FS2-LE26,heavyfire,gunspam,combocounter,mix`
+   - `--arenaPool=names:pack:PG-CN,pack:PG-CN-S1200,pack:R-GD12,pack:PG-DR,pack:PH-S2,heavyfire,gunspam,combocounter,mix`（`FS2-LE26` 与 `DG-H1-S1200` 留作泛化复核，不进训练桌）
    - 桌形权重偏向真桌高频交火环境：`2:multi,3:multi@2,5:multi@3,5:long@2,8:long`
 2. **两类低风险起点试训（每次先跑 `1` 批 `2` 臂 `1200g`, `segEvery=600`）**：
    - **C1 · 多功能常规包扩 `proto`（解决集中度）**：选本身已在真池且带全息/盾基底、泛用强度高的 **`DG-PG2.bak` / `PH-PG3-S600.bak` / `L1B-S1200.bak`** 或 **`MT-H2-S600` 清洗版**；其中对已经具备微弱 `proto` logit 的 `PH-PG3-S600`（`5` 格）已证实有效，下一步优先对 **`PH-S2` / `L1B-S1200` / `PG-DR`** 尝试 **真包池 + `--klTilt=...,proto,holo`（`--klTiltMul=6–8`）+ `--shapeKey=proto#threat:0.25,proto#quiet:-0.10,curse:-0.15`**。`proto#threat` 只在可观测威胁窗（有来源伤害总额 `>=2`、低血且 `>=1`、或至少 2 个攻击者）奖励；安静窗口用负权压高频防御反射。无初值 `proto` logit 的包先用同条件候选偏置热启动，不再走整网 `supfit-gd`。
@@ -101,3 +101,11 @@
    - `promote-champion --dry --support=2`：**0 阻断**（`G4 <= 60%`、`G5 <= 25%`、`反弹墙 > 0`、`不偏座`）；
    - `probe-human-seat`（`90210 + 90211`）+ **6 粒 `Arena B`（`--dose=page`）**：**`seatKill = 0`**，Arena B 按目标带位地板判，并同时报均值/中位数/正号数，不设脱离带位的统一 `+20pt`（特别复核替换后同带其余成员不会因中位数移动反手踩出相对线 `seatKill`，参考本次 `AR-TK2` 案例）。
 3. **完整入池链（`AGENTS.md §20, §24`）**：退役旧包资产一律保留相对路径迁入仓外隔离区 → `measure-point --bake` → `pool-add` → 若池前 4 `hard` / 前 1 `soft` 顺序有变则先升 `fixtures.tsv` 再跑 35 枚 `Stage 1+2` → `check-canonical-seat` → `pool-add --audit` → `build-pool-bundle --split` → 四组难度阶梯严格单调 → `rebuild-map` + `map-selfcheck` → `gate-all --auto` 全绿。
+
+## 五、2026-11-29 夜班执行回执
+
+- **量具与课程**：`88ceb399` 增加决策级孤儿贴符统计、`proto#threat/proto#quiet`、`tank#shield/tank#bad` 条件塑形；默认路径同 seed 双跑逐位一致。`537a28ff` 补 `proto#threat` / `tank#shield` 候选偏置，解决稀有候选采样空转。
+- **B1/B2 空贴清洗**：`MT-H2-CURSE-A0`、`TN-S5-CURSE-A0`、`TM-S5-CURSE-A0` 全部 selftest3 绿。孤儿贴符分别 `152→69`、`210→135`、`212→131`，但 Stage 1 `curse` 仍为 `14/17/13` 格，均未达 `<=2`；MT/TM 的 miniT 覆盖同时下滑，全部拒收。
+- **D1 非藤甲坦克**：`TK-PG2-A0` 无偏置时盾目标命中 `0.00/局`，判塑形空转；A1/A2 加候选偏置后训练命中 `0.23/0.30` 局，A2 Stage 1 `tank=5`、兑现 `92.3%`、`armor=0`，但未达 `12` 格目标，拒收。
+- **C2 proto 降废**：`PROTO-X2-A0` selftest3 绿，Stage 1 `win=51.50%/proto=15/holo=29`，Stage 2 `25技/消融6`；exam-fb `+1.13/+0.21`，promote 0 blocks，人席 max `5%`，Arena B 配对均值 `+0.91pt`、中位 `+2.84pt`、`4/6` 正。**但废珠仅 `60.7%→60.0%`，未达 `<=42%`，拒收**。
+- **结论**：本批 7 臂全部未入池；池保持 `v2.1.54 / 35 枚 / hard17 soft18`。条件塑形与候选偏置已验证能改变训练期命中，但“训练命中→部署覆盖/经济闭环”仍是断点；下一步不再扫同组权重，应改状态窗或联合教师。
