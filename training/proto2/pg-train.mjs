@@ -78,12 +78,22 @@ if (SEED_WINDOW && ['cannon3', 'laser'].indexOf(SEED_WINDOW) < 0) {
 function seedWindowState(st, seat) {
   const me = st.p[seat]; if (!me) return;
   me.hp = Math.max(1, me.hp || 3);
+  const opps = [];
+  for (let i = 0; i < st.p.length; i++) if (i !== seat && st.p[i]) opps.push(st.p[i]);
   if (SEED_WINDOW === 'cannon3') {
     me.cannonCount = 2; me.ep = 0;
-    for (let i = 0; i < st.p.length; i++) if (i !== seat && st.p[i]) { st.p[i].ep = 3; st.p[i].hp = Math.max(1, st.p[i].hp || 3); }
+    /* 对手给非对称 EP（3..4 vs 0..1），避免全员同 EP=3 造成 targetEp === oppMaxEp 无区分度。 */
+    for (let k = 0; k < opps.length; k++) {
+      opps[k].hp = Math.max(1, opps[k].hp || 3);
+      opps[k].ep = k === 0 ? 4 : (k === 1 && opps.length >= 3 ? 2 : (k % 2));
+    }
   } else if (SEED_WINDOW === 'laser') {
-    me.boom = 1; me.ep = 0;
-    for (let i = 0; i < st.p.length; i++) if (i !== seat && st.p[i]) { st.p[i].lastSkill = R.SK.GUARD; st.p[i].hp = Math.max(1, st.p[i].hp || 3); }
+    /* 规则要求首次激光眼消耗 1 ジ + 1 爆破珠（ep=0 会直接不合法并使 boom 当回合过期）；同时保留部分防御与非防御对手以学目标区分。 */
+    me.boom = 1; me.ep = Math.max(1, me.ep || 0);
+    for (let k = 0; k < opps.length; k++) {
+      opps[k].hp = Math.max(1, opps[k].hp || 3);
+      opps[k].lastSkill = (k === 0 || (opps.length >= 4 && k === 2)) ? R.SK.GUARD : R.SK.JI;
+    }
   }
   st.round = 1;
 }
@@ -205,18 +215,24 @@ function biasCandIndex(state, pid, cands) {
     }
     return best;
   }
-  if (BIAS.laserChain) {
-    if ((me.boom || 0) <= 0) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === 'boom');
+  const guardLaserIdx = () => {
     for (let i = 0; i < cands.length; i++) {
       const c = cands[i];
-      if (c.key !== R.SK.LASER_EYE || c.target == null) continue;
+      if (c.key !== R.SK.LASER_EYE || c.target == null || c.affordable === false) continue;
       const o = state.p[c.target];
       if (o && (R.GUARD_FAMILY || []).indexOf(o.lastSkill) >= 0) return i;
     }
     return -1;
+  };
+  if (BIAS.laserChain) {
+    if ((me.boom || 0) <= 0) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === 'boom');
+    return guardLaserIdx();
   }
   if (BIAS.bead) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === BIAS.bead);
-  if (BIAS.key === R.SK.LASER_EYE) return cands.findIndex((c) => c.key === R.SK.LASER_EYE);
+  if (BIAS.key === R.SK.LASER_EYE) {
+    const gi = guardLaserIdx();
+    return gi >= 0 ? gi : cands.findIndex((c) => c.key === R.SK.LASER_EYE && c.affordable !== false);
+  }
   return cands.findIndex((c) => c.key === BIAS.key);
 }
 for (const tk of KL_TILT) resolveSk(tk, 'klTilt');

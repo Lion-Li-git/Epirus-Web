@@ -2917,7 +2917,11 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
       g.beginPath(); g.arc(p[0], p[1], rr + 2.2 * st.size, 0, 6.284); g.stroke(); }   /* §E677 环 = 当前桌形那把闸过了 */
     g.globalAlpha = 1;
   }
-  /* 池层与选中/对比环放在点填充之后二遍叠加，避免同簇邻点填充压掉早绘节点的池环；仍保留 §E590 选中/对比压在池环之上 */
+  labelReset();
+  var ls = labelSet();
+  for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
+    putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  /* 池层与选中/对比环放在点填充及标签之后叠加，避免密簇（如 fam=27 右端）的邻点填充与标签描边压掉池环；仍保留 §E590 选中/对比压在池环之上 */
   if (!NOPTS) {
     for (i = 0; i < N; i++) { var d = P[i], p = scr[i]; if (!p || !(d.pt && POOL_COL[d.pt])) continue;
       var al = alphaOf(d), rr = dotR(d, TKX);
@@ -2936,10 +2940,6 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
     }
     g.globalAlpha = 1;
   }
-  labelReset();
-  var ls = labelSet();
-  for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
-    putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
   g.restore();   /* §E314 数据层的裁剪到这里收口（点与点标签都不许滑进左栏）*/
   /* §E379 这里原来是"数据画完之后按同一仿射把左栏那一条回贴一遍"（§E377 加的，为了让点糊不住家族名）。
    *   撤掉：左栏现在是纸上的墨，与点同进同退，"糊住"这件事只能靠层序（纸在下、点在上）表达，

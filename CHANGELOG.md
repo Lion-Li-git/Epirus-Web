@@ -4,6 +4,28 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.54 — 11-29（清零全池最后 1 枚 `obs5`、`hard` 带 `tank/armor/proto` 双载体扩编，并退除相对线复算触红的 `AR-TK2`）
+
+**这一版是什么**：在 `v2.1.53` 基础上围绕「最后 1 枚 `obs5` 替换」与「`tank / armor / proto` 覆盖扩编」完成 4 枚绿色 `obs6` 新载体入池，池规模保持 **35 枚（`hard 17 / soft 18`）**、**`35/35` 全部 `obs6`**、规则指纹 `c61298e6`。详见 [`docs/research/RESULTS-2026-11-29-evening-pool-gaps.md`](docs/research/RESULTS-2026-11-29-evening-pool-gaps.md)。
+
+- **`hard` 补齐第 2 枚 `tank + armor`（`TA-H1-S600` 替零独享弱包 `FS-G2`）**：[`docs/artifacts/TA-H1-S600.bak`](docs/artifacts/TA-H1-S600.bak)（`wid=f633fffbd6642f26`，母本 `TA-R9`）。`fx-pool1129c` Stage 1 `win=47.50% / 并集 19/30 / tank=27(252) / armor=102(3060) / 废珠 0.0%`，`exam-fb` `multi 1.51/局 (Δ+0.03 OK)`，`promote` 0 阻断（`G4 21%/5.3%, G5 10%/0%`），`90210/90211` `seatKill=0`（max `9.5% / 11.0%`），Arena B 6 粒均分 **`+52.8684pt`**（6/6 正）。`hard` 带现同时拥有 `TA-H1-S600` 与 `TK-FS4` 两枚 `tank + armor` 载体。
+- **`hard` `proto` 三倍扩容并成双载体（`PROTO-X1-S600` 替零独享 `HL-G1`）**：[`docs/artifacts/PROTO-X1-S600.bak`](docs/artifacts/PROTO-X1-S600.bak)（`wid=e64e72098df613e9`，母本 `PH-PG3-S600`；攻击型对手池 + `--shapeKey=proto:0.40` + `--klTiltMul=8`）。`fx-pool1129c` Stage 1 **`win=51.33% / 并集 17/30 / proto=15(90) / holo=24`**，`exam-fb` `long 1.21/局 (Δ+0.60 OK)`，`promote` 0 阻断（`G4 1.7%/0%, G5 0%/0%, 反制者期望损失 mean=0.2%/0.0%`），`90210/90211` `seatKill=0`（max `10.5% / 6.0%`），Arena B 6 粒均分 **`+33.77pt` 中位 / `+32.4797pt` 均值**（6/6 正）。
+- **全池 `obs5` 清零与 `soft` 顺手纠偏（`PH-PG3-S600` 替 `MSB11-R1S130778313`、`TA-S1` 替触发相对线 `seatKill=2` 的 `AR-TK2`）**：
+  - [`docs/artifacts/PH-PG3-S600.bak`](docs/artifacts/PH-PG3-S600.bak)（`wid=7c7babb2d78951b5`，母本 `PH-S2`）：`fx-pool1129c` Stage 1 `win=49.17% / 并集 17/30 / proto=5(46) / holo=32 / 废珠 43.3%`，`promote` 0 阻断，`90210/90211 max 2.0%/1.5%`（`seatKill=0`），Arena B `+28.7513pt`（6/6 正）。替出全池最后 1 枚 `obs5`（`MSB11-R1S130778313`），且 `soft proto` 由 `PH-S2 (9 格)` 与 `PH-PG3-S600 (5 格)` 双保底。
+  - [`docs/artifacts/TA-S1.bak`](docs/artifacts/TA-S1.bak)（`wid=5437ad3d4eb90b07`，母本 `TA-R9`）：`fx-pool1129c` Stage 1 `win=46.33% / 并集 18/30 / tank=23(230) / armor=100(3003)`（注 `elecGained=1`），`promote` 0 阻断，`90210/90211 max 9.5%/8.0%`（`seatKill=0`），Arena B `+45.6616pt`（6/6 正）。因替换后 `soft` 中位数下移、`check-canonical-seat` 检出旧包 `AR-TK2`（`90210/90211 long 全程刷反弹 25%`）升为 `seatKill=2`，按门红改退 `AR-TK2`、保留 `nov21-armor-tzt2d`（`seatKill=0`），实现 `35 × 1` 对人席全对账通过。
+- **未入池止损分支**：`TK-H1`（1200g 偏座 `22pt`；`seg600` `Arena B -4.85pt` 不及淘汰门槛）、`TN-S6`（`multi 场B SOFT_REGRESS -1.90`）、`TN-S7`（`90210 全程只防御 26.5% seatKill`）、`PH-PG4`（`proto=4`、废珠升至 `60.0%`）。
+- **夹具升级与阶梯复核**：`fixtures.tsv` 升为 `fx-pool1129c`（`real-opponents DG-H1-S1200,DG-PG2,DR-R3E,FS-DR,FS2-LE26`）全量 35 枚重扫（`35/35 pass, fail=0, fp=c61298e6`）；退役包迁入仓外隔离区 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-evening-carriers\`；`2p-legacy` / `2p-rule` / `5p-multi` / `5p-long` 四组难度阶梯全单调。
+
+## v2.1.53 — 11-29（`hard` 带三次升级与绿座清红：`DG-H1-S1200` 替 `nov22-ring3-gd6a18`、`PUR-H1-S600` 替 `PUR-2P`、`PROTO-H2` 替红座 `T65-RINGBEAD`；修 `pg-train` `--seedWindow` 并重扫 `fx-pool1129a`）
+
+**这一版是什么**：修复 `training/proto2/pg-train.mjs` `--seedWindow=laser|cannon3` 漏洞并验证默认路径同种子等价后，对三条机制探索臂完成实证止损，并从 `soft` 绿底底座经全模式 KL 岭 PG 产得 3 枚无红块、全人席零否决的 `hard` 新载体入池，池规模保持 **35 枚（`hard 17 / soft 18`）**、全池红座降至仅余 `MN-PG`（`1` 枚）。详见 [`docs/research/RESULTS-2026-11-29-afternoon-multi-track.md`](docs/research/RESULTS-2026-11-29-afternoon-multi-track.md)。
+
+- **`hard` 首次打通 `dualGun + mirror`（`DG-H1-S1200` 替 `nov22-ring3-gd6a18`）**：[`docs/artifacts/DG-H1-S1200.bak`](docs/artifacts/DG-H1-S1200.bak)（`wid=536c66b97f968b29`，母本 `DG-PG2`）。入池前 Stage 1 `win=51.00% / 并集 18 / 电珠浪费 38.5% / dualGun=12(94), mirror=4(30), rod=4(33), ring=14`（`fx-pool1129a` 重扫后并集 `17/30, js=0.048, Stage 2 23技/消融6`），`exam-fb` `multi 2.17/局 (100% win)`、`long 0.11/局 (100% win)`，`promote --dry --support=2` 0 blocks，90210/90211 `seatKill=0`（max `4.0% / 3.0%`），Arena B **`+17.4969pt`**（5/6 正）。
+- **`hard` 补齐多/长人强 `purify`（`PUR-H1-S600` 替 `PUR-2P`）**：[`docs/artifacts/PUR-H1-S600.bak`](docs/artifacts/PUR-H1-S600.bak)（`wid=5a08fa121d5cda8a`，母本 `PUR-DR`）。入池前 Stage 1 `win=49.08% / 并集 15 / 电珠浪费 38.1% / purify=6(31, 97% 闭环), drain=19, ring=36`（`fx-pool1129a` 重扫后并集 `15/30, js=0.0646, Stage 2 22技/消融8`），`exam-fb` `multi 3.47/局`、`long 0.35/局`（`100% win`），`promote --dry --support=2` 0 blocks，90210/90211 `seatKill=0`（max `10.5% / 11.0%`），Arena B **`+16.5694pt`**（4/6 正）。
+- **`hard` 绿座 `proto` 替红座 `T65-RINGBEAD`（`PROTO-H2`）**：[`docs/artifacts/PROTO-H2.bak`](docs/artifacts/PROTO-H2.bak)（`wid=d9003e7f7564ece5`，母本 `PH-S2`）。入池前 Stage 1 `win=47.25% / 并集 17 / 电珠浪费 42.9% / proto=5(48), holo=28`（`fx-pool1129a` 重扫后并集 `17/30, js=0.0705, Stage 2 25技/消融6`），`exam-fb` **`multi 3.35/局 (+0.63 OK)`**、`long 0.27/局`（`100% win`），`promote --dry --support=2` 0 blocks，90210/90211 `seatKill=0`（max `7.5% / 6.0%`），Arena B **`+23.3236pt`**（5/6 正）。
+- **`seedWindow` 修复与止损**：修复 `pg-train.mjs` 中 `--seedWindow=laser`（补充 `me.boom = 1`、非对称对手 `GUARD/JI` 与 `guardLaserIdx()` 复用）及 `--seedWindow=cannon3`（非对称 `oppMaxEp`），同种子默认路径双跑 `wid=94553779ecbaca5d` 完全一致；重测 `LASER-WINDOW-B` / `CANNON-WINDOW-C` 与地雷试验 `MINE-H1` 未达自然对局 / `selftest3` / 废珠门线，全部止损拒收。
+- **夹具升级、图谱与阶梯复核**：`fixtures.tsv` 升为 `fx-pool1129a`（`real-opponents AR-TK2,DG-H1-S1200,DR-R3E,FS-DR,FS-G2`）全量 35 枚重扫（`35/35 pass, fp=c61298e6`）；退役包资产迁入仓外隔离区 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-afternoon-carriers\`；`2p-legacy` / `2p-rule` / `5p-multi` / `5p-long` 四组难度阶梯全单调。
+
 ## v2.1.52 — 11-29（多轨换代与破壁入池：`MT-H2-S600` 替红座 `MT-PG`、`DG-PG2` 打破 `dualGun/mirror` 零覆盖、`TA-R9` 升级 `TA-S3-R8`）
 
 **这一版是什么**：在 `v2.1.51` 与 2.0 投影修复之后，按三路实训完成三个在册槽位升级，池维持 **35 枚（`hard 17 / soft 18`）**、规则指纹保持 `c61298e6`。
