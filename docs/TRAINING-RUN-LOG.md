@@ -333,6 +333,28 @@
 
 ---
 
+## 三·补五、2026-11-30 01:48–03:18 通宵攻坚（机制迭代 / 融合 / 止损）
+
+> 代码基线：`5e520723` → `b7278ce7`。新增 `biasKey=mine` 与 `seedWindow=fieldB|fieldBHard`；默认路径不变。本批仍以研究臂为主，尚未入池。
+
+| 臂 / 组 | 机制变量 | 关键读数 | 裁定 |
+|---|---|---|---|
+| `MT-TAC-B2G/H/I/J` | 从 T2 起只训 skillHead，高 lr + avoidCurse p=1.0 + clearW0.50 | curse `14→11→8→4→2`；B2J win55.25/miniT4/multi场B3.91/long0.21/农民100%；人席两批低 | 主目标达成，但 Arena rAll0.035，低于 incumbent0.139，⛔ |
+| `MT-TAC-F20/F30/F35/F40/F50` | T2 与 B2J 融合 | F20 curse4/Arena0.186；F30 curse3/Arena0.156；F35/F40 curse4；F50 curse10 | 融合非单调，未找到兼得点 |
+| `MT-TAC-B2K` | 冻结 B2J skillHead，只修 tacBias/policyHead/cand | 运行中 | 目标：保 curse2、恢复 Arena |
+| `TK-TAC-C4/C5/C6/C7` | fieldB/fieldBHard 低血被动桌课程 | C6 tank37/场B0.33/Arena0.302；C7 tank31/场B0.24/农民67% | C6 保留为强度底座 |
+| `TK-TAC-C8/C9/C10/C11` | 反射真包池修复人席 | C10 场B0.46/农民98%，人席26.0/25.5；C11 场B0.90/农民100%，人席22.5/23.5 | 场B与人席达标，但 Arena 0.035/0.035，⛔ |
+| `TK-TAC-CF20/CF25/CF50/CF75` | C6/C8 与 C6/C11 融合 | CF20 场B0.89/人席24.0/22.5，Arena0.035；其余未兼得 | 融合未解决强度代价 |
+| `TK-TAC-C12` | 只训 tacBias 的反射修复 | 场B0.33；人席23.5/28.0；Arena0.096 | 第二批人席仍红，⛔ |
+| `TK-TAC-R025..R200` | 只降 reflect×tgtReflect 单格偏置 | 0.25–2.00 均对人席无读数变化 | 该特征不是反射席主因，停止此手术 |
+| `PROTO-TAC-D2/D3/D4` | threat 偏置 + 经济出口加强 | D2 win56.83/proto15/废77%；D3 win56/proto15/废75%；D4 win54.75/proto15/废84% | proto 保住，废珠仍远高于42%，⛔ |
+| `PROTO-DIFF-D1/D2/D3` | DG-PG2/L1B-S1200/PG-DR 非 PH 扩散 | 三臂 proto 覆盖均为0 | 非 PH 扩散线 parking |
+| `TF-TAC-E1/E2` | 空贴 + 经济出口 | E1 curse3/废93%；E2 curse3/废94% | 经济 shaping 不改部署废珠，⛔ |
+| `L1B-TAC-E1/E2` | 空贴轻清 / avoidCurse0.50 | E1 curse4/场B−0.03；E2 curse4/场B−0.12 | 清理幅度不足且伤场B，⛔ |
+| `MN-TAC-E1/E2/E3` | mine/railgun 出口 | E1 mine39/废83%；E2 mine39/废81%；E3 mine40/废79% | mine 覆盖达成，废珠仍不达标，⛔ |
+
+---
+
 ## 四、单次新实验登记卡片模板（每次新建实验复制到本节顶部并填写）
 
 ```markdown

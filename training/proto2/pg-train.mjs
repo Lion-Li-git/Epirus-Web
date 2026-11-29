@@ -75,8 +75,8 @@ const BIAS_KEY = String(arg('biasKey', '') || '').trim();
 const BIAS_W = Number(arg('biasW', 0)) || 0;
 const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
 const SEED_WINDOW = String(arg('seedWindow', '') || '').trim();
-if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB'].indexOf(SEED_WINDOW) < 0) {
-  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
+if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB', 'fieldBHard'].indexOf(SEED_WINDOW) < 0) {
+  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB | fieldBHard（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
 }
 function seedWindowState(st, seat) {
   const me = st.p[seat]; if (!me) return;
@@ -103,6 +103,13 @@ function seedWindowState(st, seat) {
       opps[k].hp = k === 0 ? 1 : 2;
       opps[k].ep = 0;
       opps[k].lastSkill = R.SK.JI;
+    }
+  } else if (SEED_WINDOW === 'fieldBHard') {
+    me.hp = Math.max(3, me.hp || 3); me.ep = Math.max(5, me.ep || 0);
+    for (const opp of opps) {
+      opp.hp = 1;
+      opp.ep = 0;
+      opp.lastSkill = R.SK.JI;
     }
   }
   st.round = 1;
