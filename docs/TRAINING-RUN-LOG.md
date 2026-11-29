@@ -379,6 +379,8 @@
 | `TM-TAC-C1` | TM-S5-a40 skillHead 清洗诅咒 | win45.83/curse20/miniT2/jin50/transfer22；multi场B1.28/long农民100%；seatKill0；单seed Arena0.4139 | 诅咒反升，TM 线 parking |
 | `PROTO-SUP-D9` | beadSpend 教师蒸馏 policyHead/cand | win15.58/proto109/废92.3%；教师标签仅 ji/proto/cannon 三类 | 高一致率但部署一维坍缩，⛔ D10 改原包教师各半轨迹 |
 | `TM-SUP-C2` | noCurse 教师蒸馏 skillHead/policyHead/cand | win29.08/curse2/jin64/transfer4；multi场B0.16/long农民82% | 诅咒清零但行为崩，⛔ C3 改低 lr 单 skillHead |
+| `TM-SUP-C3` | noCurse 教师只训 skillHead，lr0.003/300步 | win31.17/curse0/miniT1/jin41/transfer0/废89.1%；multi场B0.95/long农民0% | 低剂量仍洗掉 transfer 与 long 场B，⛔ 改原包条件教师 |
+| `PROTO-SUP-D10` | beadSpend 与原包教师各半轨迹，lr0.003/400步 | win40.25/proto86/curse6/废81.1%；multi场B0/long0，multi农民69% | 混合教师仍破坏场B，⛔ 改原包条件教师 |
 
 ---
 

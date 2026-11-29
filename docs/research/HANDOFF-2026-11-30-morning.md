@@ -13,13 +13,13 @@
 
 ## DOING
 
-- `PROTO-SUP-D10`：`beadSpend` 与原包教师各半轨迹，低 lr/400 步，避免 D9 的一维坍缩。
-- `TM-SUP-C3`：`noCurse` 教师只训 skillHead、lr0.003/300 步，避免 C2 洗掉 transfer 与场B。
+- 两条温和蒸馏均已止损：`TM-SUP-C3` 把 transfer 洗成 0、long 农民 0%；`PROTO-SUP-D10` 把 multi 场B 从 2.12 洗到 0。共同根因是 fallback 教师（toolkit/proto）改写了整条行为轨迹，而非只改目标键。
+- 下一轮改为“原包自身动作 + 条件覆写”教师：保留原包 transfer/miniT/fieldB，只覆写诅咒或持珠开炮；先小样本验证标签分布，再开训练。
 - `MN-TAC-F2` 已止损（mine16/废92.1%/场B0）；`MN-PG` 上游 selftest3 红，不能直接续训。
 
 ## NEXT
 
-1. 验收 `PROTO-SUP-D10` / `TM-SUP-C3`；过线才走完整入池链，否则按预注册止损。
+1. 实现并验收原包条件教师（`packNoCurse` / `packBeadSpend`），过线才走完整入池链，否则按预注册止损。
 2. `TN`（long农民0%）、`L1B`（curse5–6/jin0）、`TF`（废珠89.5–95.8%）三线已 parking，不再重复同族加档。
 3. 非藤甲 tank 仍未解决：C15/C17 人席0但 Arena 低，C19 强度恢复却 seatKill2；C16 是 armor/tank 强化，不冒充 `armor<=6` 的非藤甲替代。
 4. 浏览器结构检查已确认 `v2.1.58`、manifest 含两枚新包且旧包不在、地图无控制台错误；Qoder 内置 Browser 面板未打开，指针点击/截图不可用，因此“实际手点一局”尚未验证。
