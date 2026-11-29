@@ -248,6 +248,22 @@ const tkWeakPick = (state, pid, cs) => {
   }
   return best || null;
 };
+const protoPick = (state, pid, cs) => {
+  if (castCount(state, pid, R.SK.PROTO) >= 2) return null;
+  const me = state.p[pid] || {};
+  let incoming = 0, attackers = 0;
+  for (const q of state.p || []) {
+    if (!q || q.id === pid || q.hp <= 0) continue;
+    const d = q.lastSkill && R.byKey[q.lastSkill];
+    let dmg = d && d.dmg ? (d.dmg.amt || 0) : 0;
+    if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
+    if ((q.elec || 0) > 0) dmg = Math.max(dmg, 2);
+    if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+    if (dmg > 0) { incoming += dmg; attackers++; }
+  }
+  if (incoming < 2 && !(incoming >= 1 && (me.hp || 0) <= 2) && attackers < 2) return null;
+  return pickKey(cs, R.SK.PROTO);
+};
 const mirrorPick = (state, pid, cs, legal) => {
   if (castCount(state, pid, R.SK.MIRROR) >= 2) return null;
   const lg = (legal && legal.length >= 2) ? legal : cs.map((c) => ({ key: c.key, affordable: c.affordable !== false }));
@@ -886,6 +902,8 @@ function buildTeacherPick(name) {
     ? (state, pid, cs) => rodPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'armor'
     ? (state, pid, cs) => armorPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'proto'
+    ? (state, pid, cs) => protoPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'tkWeak'
     ? (state, pid, cs) => tkWeakPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'mirror'
@@ -1009,7 +1027,7 @@ const teacherPick = (state, pid, cs, legal) => {
   return cs.find((c) => _DEFK.has(c.key) && c.affordable !== false) || a;
 };
 /* ⛔ 教师名单响亮闸（11-01 千问）：写错名字原先会**静默落回默认 chain** ⇒ "我换了教师"是假读数。 */
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'transfer', 'ring', 'ringEcon', 'charge', 'purify', 'taunt', 'rod', 'armor', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'transfer', 'ring', 'ringEcon', 'charge', 'purify', 'taunt', 'rod', 'armor', 'proto', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && TEACHER.indexOf('pack:') !== 0) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
