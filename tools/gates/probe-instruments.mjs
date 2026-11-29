@@ -2,7 +2,7 @@
 {"file":"tools/gates/probe-instruments.mjs","part":"probe-instruments","group":"probe","ranges":[[3662,3696],[5111,5126],[5303,5314],[6946,7059],[7435,7472],[7531,7660],[7744,7786],[7824,7928],[8052,8077],[8462,8497],[9121,9175],[9332,9373],[9507,9553],[9680,9994],[10313,10390],[10418,10449],[10468,10489],[10507,10513],[10783,10897],[11242,11361],[11419,11525],[11855,12020]],"gates":[3662,5111,5303,6946,7015,7435,7531,7595,7637,7744,7824,7850,8052,8462,9121,9140,9332,9507,9680,9716,9921,9959,10313,10418,10468,10783,10875,11242,11262,11303,11419,11484,11855],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
-import { humanPrototypes } from '../audit-lib.mjs';
+import { humanPrototypes, laserEyePayoff, fieldBPair } from '../audit-lib.mjs';
 /* §改（2026-10-22 千问·第九批）：D178 原来用三条正则钉 `probe-human-seat.mjs` 的**源码形状**
  * （必须 import duelAssembly ‖ 不许出现 autoGameN( ‖ 不许写 `pickDefend ||` 兜底链）⇒ 换成**数值同一性**。
  * §再改（2026-10-23 千问·v1.8.18）：那"一遍重算"以前是在**门自己的进程**里做的 ⇒ 整轮里被前面某条门留在共享沙箱的
@@ -698,6 +698,17 @@ t('D106 场A/场B 打印器必须真的能工作（`probe-aggr` 曾长期每行�
       k + ' 必须带诊断字段（clearedPerGame / jiShare / forced）—— 反事实读数要靠 forced 判空枪');
     ok(one[k].forced === 0, '默认关闭诊断钩子时 ' + k + '.forced 必须是 0（钩子不得改变基线读数）');
   }
+  const lp = laserEyePayoff([
+    { type: 'action', pid: 0, key: R.SK.LASER_EYE, outcome: 'ok' },
+    { type: 'voided', pid: 1, by: R.SK.LASER_EYE, byPid: 0, voids: R.SK.GUARD },
+    { type: 'voided', pid: 2, by: R.SK.LASER_EYE, byPid: 1, voids: R.SK.GUARD },
+  ], 0, R);
+  ok(lp.has(R.SK.LASER_EYE), '激光眼成功无效化目标防御必须计兑现；只出 action 不算');
+  const lpOther = laserEyePayoff([{ type: 'voided', pid: 1, by: R.SK.LASER_EYE, byPid: 1 }], 0, R);
+  ok(!lpOther.has(R.SK.LASER_EYE), '别人放的激光眼不许记到本席账上');
+  ok(fieldBPair(0.65, 0, 0).regress === true && fieldBPair(0.65, 0.65, 0).regress === false &&
+    fieldBPair(0.65, 0.60, 0.10).regress === false && fieldBPair(null, 0, 0).regress === null,
+    '场B 配对检查必须区分退化、不退化、容差内与缺值；缺值不许当 0');
 });
 
 /* 〔撤编 2026-11-19〕原 D158 产物自证 EPIRUS_* 配方 —— 主语 train-3p（EFFECTIVE_ENV）已删；pg-train/supfit-gd 的配方自证走 --flag 与 meta，见 training/README.md */

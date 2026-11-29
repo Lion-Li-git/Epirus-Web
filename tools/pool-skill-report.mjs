@@ -23,7 +23,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sandbox, loadChamp, cardUsageProfile, rejectUnknownFlags } from './audit-lib.mjs';
+import { sandbox, loadChamp, cardUsageProfile, rejectUnknownFlags, laserEyePayoff } from './audit-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { OPP_SPECS } from '../training/server/opp-pool.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
@@ -184,7 +184,8 @@ function stage1(W, pack, oppDesc, gamesCensus) {
   const NS = [2, 3, 5, 8], MODES = ['multi', 'long'];
   const closureKeys = new Set([R.SK.CURSE, R.SK.FIRESTORM, R.SK.MINE, R.SK.TAUNT, R.SK.ROD, R.SK.HOLO,
     R.SK.TRANSFER, R.SK.PURIFY, R.SK.GUARD, R.SK.REFLECT, R.SK.BAGUA, R.SK.SHIFT, R.SK.JINSHIELD,
-    R.SK.ARMOR, R.SK.PROTO, R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.TANK, R.SK.RAILGUN, R.SK.MINI_T, R.SK.BIG_T]);
+    R.SK.ARMOR, R.SK.PROTO, R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.TANK, R.SK.RAILGUN, R.SK.MINI_T, R.SK.BIG_T,
+    R.SK.LASER_EYE, R.SK.CANNON]);
   const cells = [];
   for (const [oname, oppCh, isReal] of oppChoosers) {
     for (const n of NS) for (const mode of MODES) {
@@ -267,6 +268,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
               else { bead.elecExpired += cnt; cell.bead.elecExpired += cnt; }
             }
           }
+          for (const k of laserEyePayoff(r.state && r.state.events, seat, R)) paid.add(k);
           for (const k of used) {
             const row = cell.closure[k] || (cell.closure[k] = { uses: 0, paid: 0, wasted: 0, unit: 'games' });
             row.uses++;

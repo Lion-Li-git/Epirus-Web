@@ -1111,6 +1111,23 @@ export function aggressionProfile(W, params, GAMES, opts) {
   return { fieldA: A, fieldB: B, atk: A.atk, dealtPerGame: A.dealtPerGame, winRate: A.winRate };
 }
 
+export function laserEyePayoff(events, seat, R) {
+  const paid = new Set();
+  for (const e of events || []) {
+    if (e.type === 'voided' && e.by === R.SK.LASER_EYE && e.byPid === seat) paid.add(R.SK.LASER_EYE);
+  }
+  return paid;
+}
+
+export function fieldBPair(baseClear, candidateClear, tolerance = 0) {
+  const b = baseClear == null || baseClear === '' ? NaN : Number(baseClear);
+  const c = candidateClear == null || candidateClear === '' ? NaN : Number(candidateClear);
+  const tol = Math.max(0, Number(tolerance) || 0);
+  if (!isFinite(b) || !isFinite(c)) return { base: isFinite(b) ? b : null, candidate: isFinite(c) ? c : null, delta: null, regress: null };
+  const delta = c - b;
+  return { base: b, candidate: c, delta, regress: delta < -tol };
+}
+
 /* ===== 技能广度 S 的**权威定义**（v1.5.91，用户裁定的口径）=====
  * 用户要的目标形状：**`目标 = H + T·S`**，其中
  *   H = 与**胜率**相关的强度项（本项目 fit 的主项就是自对局回报均值 `fitAvg`；外部标尺是 A 考卷 1st%）；
