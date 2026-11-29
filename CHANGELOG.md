@@ -11,6 +11,7 @@
 - `TK-FIELD-H2` 继续在 `soft` 替换 `TK-PG`：`tank=19 / armor=5 / holo=51 / proto=0`，multi 场B `0.48/局`、long 农民胜率 `96%`、废珠 `59.3%`、Arena B 配对均值 `+6.35pt`、seatKill 0。
 - 池保持 **35 枚（`hard 17 / soft 18`）**；manifest、bundle、skill-report、registry、pool-history、seat/promote 账与图谱同步重建。
 - 旧名资产保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-tk-proto-h2\`；`v2.1.55` 的实测结果仍作为历史记录保留。
+- **文档修正（11-29 夜复核）**：`v2.1.55` 节四组难度阶梯原数字有抄列错误；按 v2.1.56 同池复跑改为 `2p-legacy 22.6/24.1/25.0`、`2p-rule 36.2/42.2/54.3`、`5p-multi 2.7/9.2/12.5`、`5p-long 2.5/5.2/9.7`（困难/普通/简单）。权重、池、规则未变。详见 [RESULTS-2026-11-29-v2155-ladder-correction.md](docs/research/RESULTS-2026-11-29-v2155-ladder-correction.md)。
 
 ## v2.1.55 — 11-29（`TK-PROTO-H2` 入 `soft` 替换 `TK-PG`：坦克覆盖 4→19，保留场B并改善珠经济）
 
@@ -18,7 +19,7 @@
 
 - **`TK-PROTO-H2`**（`wid=ccfde311b6c183ae`，母本 `TK-PG` 与 `PROTO-X1-S600` 融合谱系）：Stage 1 `win=51.08% / union=20 / tank=19(147) / armor=5(34) / holo=51(901)`，坦克兑现 `86.3%`，废珠 `59.3%`（`TK-PG` 为 `69.2%`）；Stage 2 `25技/消融9`。
 - **行为验收**：`exam-fb` multi `0.48/局`（农民桌胜率 100%）、long `0.00/局`（农民桌胜率 96%）；`promote` 0 阻断（`G4 long 22.3%/60%`、`G4 multi 17%/60%`、`G5 long 20%/25%`、`G5 multi 0%/25%`）；`90210/90211 seatKill=0`；Arena B 配对均值 `+6.35pt`、中位 `+8.52pt`、`4/6` 正。
-- **难度阶梯**：`2p-legacy` `2.7%/9.2%/12.5%`、`2p-rule` `0.2%/5.8%/13.7%`、`5p-multi` `2.6%/8.1%/12.4%`、`5p-long` `2.5%/5.2%/9.7%`（困难/普通/简单），四组均严格单调。
+- **难度阶梯（11-29 夜复核修正）**：`2p-legacy` `22.6%/24.1%/25.0%`、`2p-rule` `36.2%/42.2%/54.3%`、`5p-multi` `2.7%/9.2%/12.5%`、`5p-long` `2.5%/5.2%/9.7%`（困难/普通/简单），四组均严格单调。原稿四行数字存在抄列错误，已按当前同池复跑替换；池与权重未变。
 - **退役与保全**：`TK-PG` 摘出 `soft`，权重、raw 报告与分片保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-tk-proto-h2\`；池表、bundle、技能页与图谱同步重建。
 - **止损分支**：孤儿诅咒清洗臂 `MT-H2-CURSE-A7.seg8400` 达到 `curse=1`，`TN-S5-CURSE-A5/A6` 达到 `curse=2`，但均在 multi 场B 归零，未入池；proto 高覆盖臂 `PROTO-X2-A3` 达到 `proto=22/holo=54`，但废珠 `82.9%` 且 long 场B 退化，未入池。
 
