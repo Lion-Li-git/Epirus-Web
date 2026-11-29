@@ -427,6 +427,18 @@ if (existsSync(poolP)) {
       Object.entries(POOL_ALIAS).map(([a, m]) => a + '→' + m.join('/')).join(' ‖ ') : '') +
     (POOL_CLASH.length ? ' ‖ ⛔ 同枚给了不同档：' + POOL_CLASH.join(' ‖ ') : ''));
 } else console.log('提示：没有 pool-members.tsv ⇒ 池层不可用（跑 node tools/pool-add.mjs 生成）');
+const poolHistP = join(HERE, 'data/page/pool-history.tsv');
+const POOL_HIST = new Set(Object.keys(POOLM));
+const POOL_HIST_WID = new Set();
+if (existsSync(poolHistP)) {
+  const hl = String(readFileSync(poolHistP, 'utf8')).replace(/\r?\n$/, '').split('\n'); const hh = hl[0].split('\t');
+  const hId = hh.indexOf('id'), hWid = hh.indexOf('wid');
+  for (const l of hl.slice(1)) { const c = l.split('\t'); if (!c[hId]) continue;
+    POOL_HIST.add(mainOf(c[hId]));
+    POOL_HIST.add(c[hId]);
+    if (hWid >= 0 && c[hWid]) POOL_HIST_WID.add(c[hWid]); }
+  console.log('历史进池总计 ' + POOL_HIST_WID.size + ' 枚权重（含已退役成员，用于"真当过线上冠军"与家族冠军数统计）');
+}
 /* §E310 决斗着色/字段已整体删除（用户 2026-11-11）。 */
 /* §E313 部署口径表 = 图上第 5 条腿："页面开着**默认档那条剂量**还值多少"（§E597 起 = lv:regular 的斜坡 0→0.05→0.1 ‖ k5 ‖ soft；
  *   旧写法 ε=0.2 常数在今天等于**简单档**，所以那句"页面口径"必须点名到档 id 才成立）。
@@ -659,6 +671,7 @@ const DATA = rows.map(r => ({
   /* §E590 池层：pt = 该枚在池里的档（hard/mid/low），不在池里 = ''；psk = 人席否决格数（-1 = 没量过）；pi = 用户点名越过门槛 */
   pt: r.id in POOLM ? POOLM[r.id].tier : '', psk: r.id in POOLM ? POOLM[r.id].sk : null,
   ppv: r.id in POOLM ? POOLM[r.id].pv : '', pi: r.id in POOLM ? POOLM[r.id].inv : false,
+  ph: (POOL_HIST.has(r.id) || (LIN[r.id] && LIN[r.id].wid && POOL_HIST_WID.has(LIN[r.id].wid)) || (r.id in POOLM)) ? 1 : 0,
   /* §E313 部署口径：`hp` = 页面（默认档 lv:regular 的剂量）夺1率 ‖ `de` = Δε = 考卷 − 页面（正 = 开探索就掉）*/
   /* 11-07 H5 撤场：hp/he/de（部署口径）与 hl2/hpl2/fl（长程 H5）不再进页面 —— 四格卷 X 系是唯一读数 */
   /* §E615 长程桌那一档（`eps-full --mode=long` 同 seed 同档重测，由 `attach-hlong.mjs` 挂进表）：
@@ -1668,7 +1681,7 @@ function tip(d) {
   *   §E571（用户 10-10 21:1x：「我们的考卷目标是分析冠军的特性而不是单纯拿几个数字比」）
   *   ⇒ 卡片 = **身份 + 特性剖面**。总分那一行（F 与"高于地板"）与所有解释性旁注都拿掉了：
   *     F 是图上那根轴，名次行已经带着它；剖面才是这张卡要回答的问题。 */
-  return d.id + (d.lin ? ' 【' + d.lin + '】' : '') + (d.kin ? ' 〔' + d.kin + '〕' : '') +
+  return d.id + (d.lin ? ' 【' + d.lin + '】' : (!d.pt && d.ph ? ' 【曾入冠军池】' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '') +
     (d.dn > 1 ? '\\n本枚代表 ' + d.dn + ' 份同一权重（面板原占 ' + d.dn + ' 行）：' + d.dups : '') +
     '\\n家族 ' + d.fam +
     '\\nRNG seed 后缀=' + d.seed + ' ‖ META.seed=' + (d.ms || '—') + ' ‖ 训出 ' + (d.ts || '—') +
@@ -2202,6 +2215,8 @@ function isLabOn(d) { return d.lin === '历代上槽' || !!d.pt; }
  *   看起来和「历代上槽」一模一样。现在统一成 isShipped：**真进过活槽**（sh 有值）或血统就是「历代上槽」。
  *   「旧槽位冠军」都有 sh ⇒ 照旧有圈；「代3臂产物」没有 sh ⇒ 圈和柱子都撤掉。 */
 function isShipped(d) { return !!(d.sh || d.lin === '历代上槽'); }
+/** 曾经以单包上过槽（历代上槽/旧槽位冠军）或曾经/正在冠军池中。 */
+function isEverChamp(d) { return !!(d.lin || d.pt || d.ph); }
 /* §E606-D 「用户自己点名的那几枚」—— 选中 / 加进对比 / 搜索命中 / 被高亮。
  *   它们与常驻名单一样**挤了也要画**：避让只该丢"顺手多标的那些"，不该把用户刚搜到的那枚藏起来
  *   （牙口：复原避让之后页检当场红在搜索框那条 —— 片段「eco2」命中 6 枚只上了 4 个名字）。 */
@@ -2512,7 +2527,7 @@ function paintChrome(t, w, h, fams, rowH, padL, padT, padB, tmin, tmax, X, ff, d
   t.font = ff(11);
   for (i = 0; i < fams.length; i++) {
     var f = fams[i], mem = P.filter(function (d, mi) { return d.fam === f && VIS[mi]; });
-    var nOk = mem.filter(function (d) { return RSUBJ(d) === 1; }).length, nCh = mem.filter(function (d) { return d.lin; }).length;
+    var nOk = mem.filter(function (d) { return RSUBJ(d) === 1; }).length, nCh = mem.filter(isEverChamp).length;
     var best = Math.min.apply(null, mem.map(function (d) { return d.rk; }));
     t.fillStyle = i % 2 ? bandFillFor(st.bg) : 'rgba(255,255,255,.0)';
     t.fillRect(0, padT + i * rowH, w, rowH);
@@ -3661,8 +3676,7 @@ function drawBody() {
     if (_sp && _lg && _sp.style.display !== 'none') _sp.style.top = (_lg.offsetTop + _lg.offsetHeight + 10) + 'px'; }
   var n = 0; for (var kk in st.hi) if (st.hi[kk]) n++;
   ringTally();   /* §E677 表头要说得出"当前这圈环是哪把闸"，顺带把计数刷新（按桌形缓存 ⇒ 仍是状态的纯函数，§E622 那条判得住）*/
-  document.getElementById('stat').textContent = N + ' 种打法（同一份权重只画一枚 ‖ 面板原始 ' + NRAW + ' 行）· 投影 xt/yt（轴无固定含义 ‖ t-SNE）· 真当过线上冠军 ' + P.filter(function (d) { return d.lin; }).length +
-    ' 枚 · 训练衍生 ' + P.filter(function (d) { return d.kin === '续训现役'; }).length +
+  document.getElementById('stat').textContent = N + ' 种打法（同一份权重只画一枚 ‖ 面板原始 ' + NRAW + ' 行）· 投影 xt/yt（轴无固定含义 ‖ t-SNE）· 真当过线上冠军 ' + P.filter(isEverChamp).length +
     ' 枚 · 父链 ' + P.filter(function (d) { return d.kin === '父链'; }).length + ' 枚 · 父边 ' + P.filter(function (d) { return !!d.pof && d.pof !== d.id; }).length + ' 条可画 · T = ' + st.T.toFixed(2) + ' · ' + (st.ftab === 'long' ? ('F = 长程桌（5血；已测 ' + NHP() + '/' + N + '）') : 'F = 默认桌（3血）') + ' · 环 = ' + RSUBNAME() + '（过 ' + OKL.length + '/' + POKJ + ' ‖ 没量 ' + (N - POKJ) + '）' + ' · ' + (st.mode === 'map' && st.color !== 'fam' ? ('底图 = ' + colorTitle() + '（点=素点）') : ('颜色 = ' + colorTitle())) +
     (st.mode === 'map' || st.mode === 'tree' ? ' · ' + (st.elev < 0.5 ? '平面' : '立体') : '') +
     /* §E371 窗口不是"关着"的状态就必须报出来：只画了 312 枚却写着"901 枚候选"，读图人会把一张局部图当全库。
@@ -3894,7 +3908,7 @@ function paintCard() {
   var i = st.sel === null ? -1 : nOf(st.sel);
   if (i < 0 || !P[i]) { el.style.display = 'none'; el.textContent = ''; return; }
   var d = P[i];
-  var head = d.id + (d.lin ? ' 【' + d.lin + '】' : '') + (d.pt ? ' ‖ ' + d.pt + ' 带成员' : '') + (d.kin ? ' 〔' + d.kin + '〕' : '')
+  var head = d.id + (d.lin ? ' 【' + d.lin + '】' : '') + (d.pt ? ' ‖ ' + d.pt + ' 带成员' : (d.ph ? ' ‖ 曾入冠军池' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '')
     + (d.sv && String(d.id).indexOf('SLOT-') === 0 ? '（版本号 ' + d.sv + ' ‖ 标签上写的就是它）' : '');   /* §E463 卡上给全身份 */
   /* 家族标签用**截断版**：famLab 全串里带一整列"父"权重哈希（实测 20 个 ≈ 700 字符），
    *   直接拼进来这张卡会横贯整个画布，把下面的页脚与投影判据全盖住（第一版截图就是这样）。

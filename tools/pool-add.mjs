@@ -59,7 +59,9 @@ if (process.argv[1] && process.argv[1].endsWith("pool-add.mjs")) {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const MAP = join(ROOT, 'champion-map', 'data/page/pool-members.tsv');
+const HIST_MAP = join(ROOT, 'champion-map', 'data/page/pool-history.tsv');
 const COLS = ['id', 'wid', 'path', 'tier', 'invited', 'promoteVerdict', 'seatKill', 'addedAt', 'note'];
+const HIST_COLS = ['id', 'wid', 'firstTier', 'lastTier', 'firstAddedAt', 'retiredAt'];
 /* 11-18 第三道留痕（头注⑤）**不在这里加列**：前线读数住在测量原件 `data/arena-noise-floor-1118.tsv` 一份，
  *   账本只按 id 引用它。理由是同一天刚为这件事红过一次——同一个数存两处 ⇒ 单向同步迟早选错方向
  *   （`champion-map/pipeline/migrate-drop-family-from-sidecar.mjs` 头注）。*/
@@ -79,6 +81,27 @@ function loadMap() {
   return t;
 }
 function saveMap(t) { writeFileSync(MAP, [COLS.join('\t')].concat(t.rows.map(r => r.join('\t'))).join('\n') + '\n'); }
+/** Append or update historical pool membership ledger in champion-map/data/page/pool-history.tsv. */
+function syncPoolHistory(id, wid, tier, ts, retiredAt) {
+  let rows = [];
+  if (existsSync(HIST_MAP)) {
+    const t = rd(HIST_MAP);
+    rows = t.rows.filter(r => r[0]);
+  }
+  const ix = rows.findIndex(r => r[0] === id);
+  if (ix < 0) {
+    rows.push([id, wid, tier || '', tier || '', ts || '', retiredAt || '']);
+  } else {
+    const r = rows[ix];
+    r[1] = wid || r[1];
+    if (!r[2] && tier) r[2] = tier;
+    if (tier) r[3] = tier;
+    if (!r[4] && ts) r[4] = ts;
+    r[5] = retiredAt || '';
+  }
+  rows.sort((a, b) => a[0].localeCompare(b[0]));
+  writeFileSync(HIST_MAP, [HIST_COLS.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n') + '\n');
+}
 /* §E599（用户 10-12：「你搞一个自动同步到实际冠军池的东西吧」）：池表一改，**演化图的池层必须跟着走**。
  *   图是**烘焙期**从这张表抄的（`champion-map/viewer.mjs` 把每枚的 `tier` 写进内联 `var DATA` 的 `pt`），
  *   以前全靠人记得重烘 —— 本仓手工重烘过多次，还整整落后过一个名册（图里 20 枚 7/6/7 vs 真源 27 枚 9/7/11）。
@@ -330,6 +353,7 @@ if (arg('retire', '')) {
   if (rix < 0) { console.error('⛔ --retire：池表里没有 ' + rid + '（现 ' + t2.rows.length + ' 枚）'); process.exit(2); }
   const row = t2.rows.splice(rix, 1)[0];
   saveMap(t2);
+  syncPoolHistory(rid, row[1], row[3], row[7], new Date().toString());
   const rawPath = join(ROOT, 'champion-map', 'data', 'skill-report', rid + '.json');
   let rawNote = '（本就没有 raw）';
   if (existsSync(rawPath)) {
@@ -400,6 +424,7 @@ if (has('dry')) { console.log('（--dry：没写表）将落这一行：\n   ' +
 t.rows.push(row);
 t.rows.sort((a, b) => (TIERS.indexOf(a[3]) - TIERS.indexOf(b[3])) || a[0].localeCompare(b[0]));
 saveMap(t);
+syncPoolHistory(ID, WID, TIER, row[7], '');
 console.log('✔ 已写 champion-map/pool-members.tsv（现 ' + t.rows.length + ' 枚）');
 if (has('run-promote')) {
   const ps = spawnSync(process.execPath, [join(ROOT, 'champion-map', 'promscan.mjs')], { cwd: ROOT, encoding: 'utf8' });

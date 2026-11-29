@@ -119,8 +119,8 @@
   对账 registry/lineage 后，4 个无主超期目录、52 文件、35,020,408 字节已整体迁至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-scratch\`，SHA256 清单已落盘；`scratch/` 476MB → 443MB，无物理删除。
 - **Stretch 2 · `AR-TK2` 低优先级监测复核（已完成，保留）**：
   4P/5P 摘除显示 `4P long Δregular=+0.88 / Δsparring=+1.13`，`5P multi/long Δregular=−1.50/−1.75`，方向混合但仍有真实难度角色；`armor=120 / tank=22`，废珠 `97.27%`。裁定保留，不开训练、不改池。
-- **Stretch 3 · `dualGun/mirror` 只读诊断（跳过重复）**：
-  11-28 已完成 35 池运行时诊断，本班不重跑已有结论；用户已明确其优先级低，不开训练、不入池、不改规则引擎。
+- **Stretch 3 · `dualGun/mirror` 降级顺延项（11-29 午班已完成）**：
+  11-28 的 35 池运行时诊断不重复跑，但“降级”只表示排在主线之后，不表示取消；午班沿用既有诊断完成 `DG-RD-WARM2 → DG-PG2`，`DG-PG2` 已替 `FC-S1` 入 `soft`，`dualGun=17`、`mirror=4`，规则引擎未改。
 
 ---
 

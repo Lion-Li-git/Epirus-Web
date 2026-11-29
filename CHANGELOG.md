@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.52 — 11-29（多轨换代与破壁入池：`MT-H2-S600` 替红座 `MT-PG`、`DG-PG2` 打破 `dualGun/mirror` 零覆盖、`TA-R9` 升级 `TA-S3-R8`）
+
+**这一版是什么**：在 `v2.1.51` 与 2.0 投影修复之后，按三路实训完成三个在册槽位升级，池维持 **35 枚（`hard 17 / soft 18`）**、规则指纹保持 `c61298e6`。
+
+- **轨道 1（`hard` 绿色强小雷替 `MT-PG`）**：`PG-DR` 底座双师混合蒸馏 `MT-PG + TM-S2` 得 `MT-H1.snap0` 后，经 `600` 局岭基线 PG 产得 [`docs/artifacts/MT-H2-S600.bak`](docs/artifacts/MT-H2-S600.bak)（`wid=c26cb4db5d5131b2`）。`selftest3` 六腿全绿、Stage 1 **49.67% / 并集 18/30 / 电珠浪费 34.0% / `miniT` 5 格 31 次（小雷有效性 24 分、`0.774`/次：`railgun:20, tank:2, ring:1`）**、`promote` 0 阻断、90210/90211 `seatKill=0`、Arena B `−2.37pt`，原位替换 `selftest3` 红座且 0 有效分的 `MT-PG` 进入 `hard`。同轨 `PROTO-H1` 因高剂量下 `selftest3` 腿 C 变红止损淘汰，保留 `T65-RINGBEAD`。
+- **轨道 3（`dualGun / mirror` 零池破壁替 `FC-S1`）**：定位 `RD-PG` 上两张双目标卡 `P.candidatesFor` logit 落后 `-54 / -48` 且高 EP 富余窗口稀缺后，用 `modeBias` 热启动加全模式 KL（`standard,multi,long`）产得 [`docs/artifacts/DG-PG2.bak`](docs/artifacts/DG-PG2.bak)（`wid=56b5149bd92f2fb5`）。Stage 1 **50.33% / 并集 18/30 / 电珠浪费 56.3% / `dualGun` 17 格 117 次（93 次命中、`reason='双枪射手'`） / `mirror` 4 格 35 次 / `rod` 6 格 35 次**、Arena B **+6.83pt**（5/6 正）、`promote` 0 阻断、90210/90211 `seatKill=0`，原位替换无独享覆盖的退役建议包 `FC-S1` 进入 `soft`。
+- **轨道 2（`TA-R9` 升级 `TA-S3-R8`；`TK-ARM2` 止损）**：`TA-S3-R8` 短程 `1200` 局 PG 产得 [`docs/artifacts/TA-R9.bak`](docs/artifacts/TA-R9.bak)（`wid=d940327eeb477271`），Stage 1 **47.00% / armor 99 / tank 28 / jin 24 / bagua 92**、Arena B **+50.19pt**（6 粒全正）、`promote` 0 阻断、90210/90211 `seatKill=0`（`long` 反弹席分别从 `8.0%→1.0%` 与 `6.5%→4.0%`），原位替换 `TA-S3-R8`。`TK-ARM1 → TK-ARM2` 因 `promote` 触发反弹墙 0 伤害与 `G5[long]=28%>25%` 双阻断淘汰，保留 `AR-TK2`。
+- **产物隔离与验证**：退役包 `MT-PG`、`FC-S1`、`TA-S3-R8` 的 `skill-report` 原始报告与 `js/pool-packs/` 历史残留分片已整体备份/迁移至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-29-carriers\`（`AGENTS.md §24`）。三枚新包已建图入 `fam=27` 并烘焙四视图自检 **101 PASS / 0 FAIL**；四条难度阶梯严格单调（2P legacy 2400 局 **20.4% < 24.4% < 27.8%**、2P rule **33.3% < 41.7% < 54.0%**、5P multi **3.3% < 7.2% < 11.8%**、5P long **1.7% < 9.0% < 12.5%**）；完整结果见 [`docs/research/RESULTS-2026-11-29-training-and-admissions.md`](docs/research/RESULTS-2026-11-29-training-and-admissions.md)。
+
 ## Unreleased — 11-29（地图 2.0 投影塌缩修复；无池变更）
 
 **问题**：版本切到 2.0 后二维点云被少数尾点压成一条带。根因是小表 t-SNE 沿用大表学习率 180，且 0.5%/99.5% 尾部缩放只排除约 1 枚离群点；不是运行时回退到旧力导向。
