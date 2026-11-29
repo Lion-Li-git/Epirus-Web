@@ -28,3 +28,9 @@
 
 ## 产物
 本文件只记录研究；未改池、未改 bundle、未推送。
+
+## laser 状态窗
+
+起点 LASER-CHAIN-A，1200 局，seedWindow=laser、biasKey=laserEye：训练期 laserEye 仍为 0.00/局，未形成部署命中；不进入 Stage 1。
+
+说明：把“有爆珠 + 对手是防御族”作为初始状态仍不够，爆炸窗口之外的目标/时机没有被策略学到。
