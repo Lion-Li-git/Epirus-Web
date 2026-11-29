@@ -10,7 +10,7 @@
 |---|---|---|
 | **统一 2.0 训练总入口**（一键分发下述各路 / 自检） | `node training/train.mjs --mode=pg\|supfit\|fuse\|selftest` | 直接传 env 旋钮给 2.0 产线（改走 `--flag`） |
 | **2.0 (obs6) 包的强化/塑形后训练**（现役主力） | `proto2/pg-train.mjs`（REINFORCE + `--shapeKey` 事件塑形 + `--klW/--klTilt` 键频锚 + `--segEvery` 多节点） | ❌ klTilt 抬不起**零覆盖键**（放大起点分布，3×0=0）——零覆盖键走蒸馏 |
-| **2.0 包的教师蒸馏 / DAgger / 多教师** | `proto2/supfit-gd.mjs`（`--teacher=toolkit\|chain\|v7mix\|pack:<任意包>` + `--teacher2/3/4` 键道轮替 + `--winOnly` 胜局语境；EQ-S4/TZ2C/DIV/night2 系全出自它） | ❌ 从融合/插值产物出发时教师必须 ⊇ 两父系键道（METHODOLOGY §148.6） |
+| **2.0 包的教师蒸馏 / DAgger / 多教师** | `proto2/supfit-gd.mjs`（`--teacher=toolkit\|chain\|v7mix\|beadSpend\|noCurse\|pack:<任意包>` + `--teacher2/3/4` 键道轮替 + `--winOnly` 胜局语境；EQ-S4/TZ2C/DIV/night2 系全出自它） | ❌ 从融合/插值产物出发时教师必须 ⊇ 两父系键道（METHODOLOGY §148.6） |
 | 浏览器页面本地 SSE 训练服务 | `node training/server/train-server.mjs`（或双击 `training/start-train-server.cmd`） | 启动后把控制台打印的随机令牌填入训练页；启动/停止只接受带令牌的 POST |
 | 融合两枚同形状包 | `tools/pack-fuse.mjs`（--a --b --t --out；产物只当教师/候选） | ❌ 融合产物不能当自由巩固起点（单教师巩固 = 洗掉融合） |
 | 旋钮改了/加了 | `node training/knobs.mjs` 重生成册（**--check 供 CI**） | — |
@@ -36,10 +36,10 @@
 
 1. **教师蒸馏 + DAgger（`proto2/supfit-gd.mjs`，`--mode=supfit|distill`）—— 注入新技能与纠正零覆盖键**
    - **采样**：在 `arena2` 桌面上收集 `(状态, 合法候选, 教师动作)`，支持 `--shapeBal=1` 按桌形均摊配额、`--arenaShapes=2:multi@2,...` 只改训练环逐格权重（评测菜单不增格）、`--winOnly=1|2` 仅采胜/败局语境、`--classPow/--classCap` 压低稀有类过拟合，以及 `closeCurseStorm` 标签闭环兜底。
-   - **多教师轮替**：支持 `--teacher` 搭配 `--teacher2/3/4`（按比例、指定技能键或桌形切教师，可以是内置脚本专精如 `toolkit`/`cannon`/`detonate`，也可以是任意 `pack:<v7或2.0包>`）；`--shapeTeachers=2:standard=pack:<强包>;5:long=...` 可直接按 `(人数, 模式)` 派专科教师，防止单教师洗塌基础攻防。
+   - **多教师轮替**：支持 `--teacher` 搭配 `--teacher2/3/4`（按比例、指定技能键或桌形切教师，可以是内置脚本专精如 `toolkit`/`cannon`/`detonate`，条件教师 `beadSpend`（持电珠优先开炮，否则回落 proto）或 `noCurse`（toolkit 轨迹剔除诅咒），也可以是任意 `pack:<v7或2.0包>`）；`--shapeTeachers=2:standard=pack:<强包>;5:long=...` 可直接按 `(人数, 模式)` 派专科教师，防止单教师洗塌基础攻防。
    - **seed 契约**：显式 `--seed=N` 同时改变采集 LCG 与局 salt，sidecar 记 `collectionSeed/collectionSalt`；不传时仍走历史 `20261030/4242`，旧配方权重不变。
    - **DAgger（`--dagger=R`）**：第 0 轮只采教师自访轨迹；后续每轮改由**当前学生自己走出来的局面**请教师重标并入训练集再训，消除上线后走偏到陌生局面的协变量漂移。
-   - **梯度更新**：对 `--objective=cand`（推荐）精确最大化 `log π(教师候选)`（`dLogPi` + `tapeBackward` + Adam，可选 `seatDrop` 与 `onlySeg`）。
+   - **梯度更新**：对 `--objective=cand`（推荐）精确最大化 `log π(教师候选)`（`dLogPi` + `tapeBackward` + Adam，可选 `seatDrop` 与 `onlySeg`（单段或逗号分隔多段并集））。
 2. **策略梯度 REINFORCE + 行为塑形 + 键频锚（`proto2/pg-train.mjs`，`--mode=pg`）—— 实战强度拔高**
    - **采样对手池（`--arenaPool`）**：用当前模型以 `--temp`（默认 `0.5`）在 `arena2` 打 `batch` 局；不传时默认为全脚本池 `buildPoolSeeded`。`--arenaPool=names:pack:...,aggro,...` 可摆真包与关键脚本；`human:rule` / `human:legacy` 复用 `tools/human-pool.mjs` 的人席原型，可把训练对手设为脚本替身，用于直接检验对脚本席的强度。
    - **回报与优势**：决策点累积回报 `G_t = 终局 scoreNet + 事后事件塑形`（常驻 `lamC`/`lamF`，以及可选 `lamExp` 废珠罚、`penDeadElec` 死电罚、`--shapeKey=key:w` 正/负塑形如孤儿贴符罚分），减去批均值 `mean` 或闭式岭回归 `ridge` 状态基线，按批内 `G` 标准差标准化得到优势 `A`。

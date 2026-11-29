@@ -956,6 +956,14 @@ function buildTeacherPick(name) {
     ? (state, pid, cs) => armorPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'proto'
     ? (state, pid, cs) => protoPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'beadSpend'
+    ? (state, pid, cs) => (((state.p[pid] || {}).elec || 0) > 0 ? pickKey(cs, R.SK.CANNON) : null)
+      || protoPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'noCurse'
+    ? (state, pid, cs, legal) => {
+      const picked = keyToCand(cs, W.EpirusBots.pickToolKit(state, pid, legal)) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
+      return picked.key === R.SK.CURSE ? (pickChain(state, pid, cs, R) || cs.find((c) => c.key !== R.SK.CURSE) || picked) : picked;
+    }
   : name === 'tank'
     ? (state, pid, cs) => tankPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'tkWeak'
@@ -1085,7 +1093,7 @@ const teacherPick = (state, pid, cs, legal) => {
   return cs.find((c) => _DEFK.has(c.key) && c.affordable !== false) || a;
 };
 /* ⛔ 教师名单响亮闸（11-01 千问）：写错名字原先会**静默落回默认 chain** ⇒ "我换了教师"是假读数。 */
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && TEACHER.indexOf('pack:') !== 0) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
@@ -1603,21 +1611,22 @@ const SEAT_L2 = Math.max(0, Number(arg('seatL2', 0)) || 0);
 const seatEncSeg = ly.L.seg.find((s) => s.name === 'seatEnc');
 const se0 = seatEncSeg ? seatEncSeg.off : -1, se1 = seatEncSeg ? (seatEncSeg.off + seatEncSeg.len) : -1;
 const ONLY_SEG = String(arg('onlySeg', ''));
+const ONLY_SEGS = ONLY_SEG.split(',').map((s) => s.trim()).filter(Boolean);
 let ONLY_MASK = null;   /* 掩码在 adamFit 首轮回填（DIM 要到那时才知道） */
 let DIM0 = 0;
 function adamFit(pvStart, trainList, sentinelLl, roundTag) {
   WKEY = weightOf(trainList);
   const DIM = pvStart.length;
   DIM0 = DIM;   /* onlySeg 掩码按首轮回填（掩码 IIFE 在 DIM0 赋值前执行过一次 ⇒ 这里重建为真尺寸） */
-  if (ONLY_SEG && (!ONLY_MASK || ONLY_MASK.length !== DIM)) {
-    const sgm = ly.L.seg.find((x) => x.name === ONLY_SEG);
-    if (!sgm) {
-      console.error('⛔ --onlySeg 找不到段 "' + ONLY_SEG + '"（可选：' + ly.L.seg.map((x) => x.name).join(',') + '）');
+  if (ONLY_SEGS.length && (!ONLY_MASK || ONLY_MASK.length !== DIM)) {
+    const segs = ONLY_SEGS.map((name) => ly.L.seg.find((x) => x.name === name));
+    if (segs.some((s) => !s)) {
+      console.error('⛔ --onlySeg 找不到段 "' + ONLY_SEGS[segs.findIndex((s) => !s)] + '"（可选：' + ly.L.seg.map((x) => x.name).join(',') + '）');
       process.exit(2);
     }
     ONLY_MASK = new Float64Array(DIM);
-    for (let d = sgm.off; d < sgm.off + sgm.len; d++) ONLY_MASK[d] = 1;
-    console.log('⚑ onlySeg=' + ONLY_SEG + ' ⇒ 只训坐标 [' + sgm.off + ',' + (sgm.off + sgm.len) + ')，其余冻结（掩码重建 ' + DIM + ' 维）');
+    for (const sgm of segs) for (let d = sgm.off; d < sgm.off + sgm.len; d++) ONLY_MASK[d] = 1;
+    console.log('⚑ onlySeg=' + ONLY_SEGS.join(',') + ' ⇒ 只训 ' + segs.reduce((n, s) => n + s.len, 0) + ' 个坐标，其余冻结（掩码重建 ' + DIM + ' 维）');
   }
   const pvR = Float64Array.from(pvStart);
   const m = new Float64Array(DIM), v = new Float64Array(DIM);

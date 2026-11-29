@@ -364,6 +364,21 @@
 | `PROTO-TAC-D7` | D5 加 cannon#spend 条件强制 | proto14/curse0/废87.9%；multi场B1.48/long1.30；seatKill0；单seed Arena0.6294 | 自然珠窗仅5次触发，废珠仍失败；D8 改持珠初始窗 |
 | `PROTO-TAC-D8` | beadSpend 初始窗 + cannon#spend 条件强制 | proto14/curse0/废90.9%；multi场B1.10/long1.18；biasHits2161 | 持珠开炮课程已触发但部署未泛化，原型经济线 parking |
 | `TN-TAC-C1` | TN-S5 冻结技能头，fieldB 决策头修复 | win44/taunt33/jin22/curse32；multi场B2.84/long农民1%；seatKill1；单seed Arena0.3583 | long农民与人席双失败，⛔ C2 改 long modeBias + 强诅咒负权 |
+| `L1B-TAC-E3` | L1B-S1200 冻结技能头，fieldB 决策头修复 | win51.67/curse6/taunt1/jin0/废19.7%；multi场B1.14/long农民100%；seatKill0；单seed Arena0.0963 | long农民修好但诅咒/金刚盾/强度未过线，⛔ E4 加强诅咒清洗 |
+| `L1B-TAC-E4` | E3 思路上改 modeBias + 强诅咒负权 | win53.08/curse6/taunt1/jin0/废19.7%；multi场B1.83/long农民100%；seatKill0；单seed Arena0.0348 | 场B更高但诅咒与强度未改善，⛔ E5 从 E3 直接训 skillHead |
+| `TN-TAC-C2` | TN-S5 long modeBias + 决策头 + 强诅咒负权 | win44.92/taunt31/jin27/curse30；multi场B2.88/long农民0%；seatKill1；单seed Arena0.1861 | long农民仍0，TN 线 parking |
+| `L1B-TAC-E5` | E3 直接训 skillHead/policyHead/cand 清诅咒 | win53/curse5/taunt1/jin0/废21.5%；multi场B2.26/long农民100%；seatKill0；单seed Arena0.0963 | 诅咒仅6→5，仍未过线；E6 单独提高 skillHead 负权 |
+| `TK-TAC-C17` | C15 短程通用巩固，强 KL 保行为 | tank32/armor3/废44.6%；multi场B0.30/long农民100%；seatKill0；单seed Arena−0.1256 | 通用巩固伤强度，⛔ 回 C6 强 KL 微调 |
+| `L1B-TAC-E6` | E5 单独 skillHead，curse:-2.0 | win53.17/curse5/taunt1/jin0/废19.4%；multi场B2.23/long农民100% | 诅咒仍5，L1B 线 parking |
+| `TF-TAC-E3` | TF-DR 冻结技能头，fieldB + transfer/经济出口 | win49.5/curse4/transfer29/废89.5%；multi场B0.94/long1.24；seatKill0；单seed Arena0.4415 | 强度与人席好，废珠仍失败；E4 直接压电珠蓄能 |
+| `TK-TAC-C19` | C6 强 KL 微调 farmer+defend | win52.33/tank32/armor6/废45.5%；multi场B0.17/long农民70%；seatKill2；单seed Arena0.2733 | 强度恢复但场B/人席不过线，非藤甲线 parking |
+| `TF-TAC-E4` | E3 训 skillHead，强压电珠蓄能 | win49.08/curse5/transfer38/废95.8%；multi场B1.03/long1.11；seatKill0；单seed Arena0.4139 | 负蓄能未降部署废珠，TF 线 parking |
+| `MN-TAC-E4` | RG-MN fieldB + mine 强制 + 负蓄能 | win44.67/mine37/废82.2%；multi场B2.90/long2.72；seatKill0；单seed Arena0.4139 | mine/场B/人席好，废珠失败；F1 改 MN-PG 但上游 selftest3 红，F2 改绿色 MN-DR |
+| `TM-TAC-B2B` | TM-S5-a40 强诅咒负权 | win46.58/curse17/miniT2/jin52/transfer22；multi场B1.25/long农民100%；seatKill0；单seed Arena0.4415 | 强度/人席好，诅咒与小雷未过线；C1 从原包训 skillHead 清洗 |
+| `MN-TAC-F2` | MN-DR 决策头修人席 | win54.5/mine16/废92.1%；multi/long场B均0；seatKill0；单seed Arena0.1265 | 经济与场B不过线，MN 线 parking |
+| `TM-TAC-C1` | TM-S5-a40 skillHead 清洗诅咒 | win45.83/curse20/miniT2/jin50/transfer22；multi场B1.28/long农民100%；seatKill0；单seed Arena0.4139 | 诅咒反升，TM 线 parking |
+| `PROTO-SUP-D9` | beadSpend 教师蒸馏 policyHead/cand | win15.58/proto109/废92.3%；教师标签仅 ji/proto/cannon 三类 | 高一致率但部署一维坍缩，⛔ D10 改原包教师各半轨迹 |
+| `TM-SUP-C2` | noCurse 教师蒸馏 skillHead/policyHead/cand | win29.08/curse2/jin64/transfer4；multi场B0.16/long农民82% | 诅咒清零但行为崩，⛔ C3 改低 lr 单 skillHead |
 
 ---
 
