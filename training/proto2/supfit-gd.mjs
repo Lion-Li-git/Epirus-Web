@@ -945,7 +945,7 @@ function buildTeacherPick(name) {
     const stat = PACK_CONDITIONAL_STATS.packBeadSpend;
     stat.calls++;
     if (((state.p[pid] || {}).elec || 0) > 0) {
-      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.CANNON);
+      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.CANNON || c.key === R.SK.RAILGUN);
       if (alt) { stat.overrides++; return alt; }
     }
     return packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
