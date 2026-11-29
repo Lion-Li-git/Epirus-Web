@@ -870,7 +870,10 @@ function buildTeacherPick(name) {
     packPickFiltered = (state, pid, cs, legalIn, predicate) => {
       /* legalIn 可含 affordable:false；只按键过滤会逼教师选唯一不可执行的牌，伪造覆写标签。 */
       const legal = packLegal(cs, legalIn).filter((c) => c.affordable !== false).filter(predicate);
-      return legal.length ? mapPackGot(ptChooser(state, pid, legal), cs) : null;
+      if (!legal.length) return null;
+      /* 包选择器至少要有两张牌；过滤后仅剩一张合法替代牌时必须直选，不能靠不可执行牌凑数。 */
+      if (legal.length === 1) return mapPackGot({ key: legal[0].key, target: legal[0].target, target2: legal[0].target2 }, cs);
+      return mapPackGot(ptChooser(state, pid, legal), cs);
     };
   }
   /* 11-16 P1：反反弹教师——只在**看到反射架势**时优先穿透/非反弹伤害卡；平时返回 null 交给主教师。

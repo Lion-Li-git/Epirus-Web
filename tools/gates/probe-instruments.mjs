@@ -1750,8 +1750,8 @@ t('D211 §E169b 把"屯而不打"与"没钱打"分开数的量具有牙（`beadL
     '⑤′ 仪器必须把三样都读出来（少一样就退化成"看起来像屯"的单边读数）');
   const supfitCode = readFileSync('training/proto2/supfit-gd.mjs', 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  ok(/packPickFiltered[\s\S]*?\.filter\(\(c\) => c\.affordable !== false\)\.filter\(predicate\)/.test(supfitCode),
-    '⑤″ 条件教师的过滤候选必须先剔 affordable:false，再按目标键过滤；否则会伪造不可执行的花珠/清咒标签');
+  ok(/packPickFiltered[\s\S]*?\.filter\(\(c\) => c\.affordable !== false\)\.filter\(predicate\)[\s\S]*?if \(legal\.length === 1\) return mapPackGot/.test(supfitCode),
+    '⑤″ 条件教师必须先剔 affordable:false，且在过滤后仅剩一张合法替代牌时直选；否则会伪造标签或把覆写静默吞成0');
   /* ⑥ 地板：这套计数器**必须真的在真局里有非零读数**，否则前面几条静态钉合起来仍然可能是装饰 */
   const params6 = AUDIT.loadChamp(WIN, FIXTURE_PACK, process.cwd());   /* ⚑ 10-17（R3）活槽 → 在册夹具；这条地板断言"真局里三个计数器必须都活"，换包后仍要成立才算数（本班实测见日志 DONE-15） */
   const T6 = WIN.EpirusTrainer;
