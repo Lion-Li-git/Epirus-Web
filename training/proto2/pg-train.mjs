@@ -109,12 +109,27 @@ const resolveSk = (rawKey, flagName) => {
 const SHAPE_ITEMS = SHAPE_KEY
   ? SHAPE_KEY.split(',').map((s) => s.trim()).filter(Boolean).map((ent) => {
       const parts = ent.split(':');
-      const k = resolveSk(parts[0].trim(), 'shapeKey');
+      const rawKey = parts[0].trim();
+      let key = rawKey, bead = null, cannon3 = false, label = rawKey;
+      if (rawKey === 'cannon3') { key = R.SK.CANNON; cannon3 = true; }
+      else if (rawKey.indexOf('#') >= 0) {
+        const bits = rawKey.split('#');
+        if (bits.length !== 2 || bits[0] !== R.SK.CHARGE || ['elec', 'boom'].indexOf(bits[1]) < 0) {
+          console.error('⛔ --shapeKey 候选后缀只认 charge#elec / charge#boom（收到 "' + rawKey + '"）');
+          process.exit(2);
+        }
+        key = R.SK.CHARGE; bead = bits[1];
+      } else key = resolveSk(rawKey, 'shapeKey');
       const w = parts.length > 1 ? Number(parts[1]) : SHAPE_W;
       if (parts.length > 2 || !Number.isFinite(w)) { console.error('⛔ --shapeKey 格式错 "' + ent + '"（认 key 或 key:weight）'); process.exit(2); }
-      return { key: k, w };
+      return { key, bead, cannon3, label, w };
     })
   : [];
+function shapeHit(d, it) {
+  if (d.key !== it.key || (it.bead && d.bead !== it.bead)) return false;
+  if (it.cannon3) return ((d.cannonCount || 0) % 3) === 2 && (d.targetEp || 0) >= 3 && d.targetEp === d.oppMaxEp;
+  return true;
+}
 for (const tk of KL_TILT) resolveSk(tk, 'klTilt');
 const NEG_SHAPE_KEYS = new Set(SHAPE_ITEMS.filter((x) => x.w < 0).map((x) => x.key));
 const SHAPE_MODES_RAW = String(arg('shapeModes', '') || '').trim();
@@ -334,17 +349,17 @@ function collector(state, pid, legal) {
   /* 桌形/残局/自身状态标量基线（14 维）：跨人数/模式混训时把初始人数、存活人数、模式血量、血差与 1v1 残局标识一并送入岭回归。 */
   const modeHp = (state.mode && state.mode.hp) || 3;
   let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0;
-  if (PROBE_CAP) {
-    for (let i = 0; i < state.p.length; i++) {
-      const q = state.p[i];
-      if (!q || q.hp <= 0) continue;
-      aliveLen++;
-      if (i === pid) continue;
-      if (q.hp > leadHp) leadHp = q.hp;
-      if ((q.ep || 0) > oppMaxEp) oppMaxEp = q.ep || 0;
-      sumOppHp += q.hp; oppN++;
-    }
+  for (let i = 0; i < state.p.length; i++) {
+    const q = state.p[i];
+    if (!q || q.hp <= 0) continue;
+    aliveLen++;
+    if (i === pid) continue;
+    if (q.hp > leadHp) leadHp = q.hp;
+    if ((q.ep || 0) > oppMaxEp) oppMaxEp = q.ep || 0;
+    sumOppHp += q.hp; oppN++;
   }
+  const target = cands[idx].target == null ? null : state.p[cands[idx].target];
+  const targetEp = target ? (target.ep || 0) : 0;
   const meanOppHp = oppN > 0 ? sumOppHp / oppN : (me ? me.hp : 0);
   const FEAT = PROBE_CAP ? [
     Math.min(1, state.round / 40),
@@ -362,7 +377,10 @@ function collector(state, pid, legal) {
     aliveLen <= 2 ? 1 : 0,
     Math.min(oppMaxEp, 6) / 6,
   ] : null;
-  curGame.decs.push({ push: false, tape: fr.tape, idx, key: cands[idx].key, bead: cands[idx].bead || null, ep: me ? (me.ep || 0) : 0, elec: me ? (me.elec || 0) : 0, H, q: fr.q,
+  curGame.decs.push({ push: false, tape: fr.tape, idx, key: cands[idx].key, bead: cands[idx].bead || null,
+      target: cands[idx].target == null ? null : cands[idx].target, targetEp, oppMaxEp,
+      cannonCount: me ? (me.cannonCount || 0) : 0,
+      ep: me ? (me.ep || 0) : 0, elec: me ? (me.elec || 0) : 0, H, q: fr.q,
       xinArr: PROBE_CAP ? Float64Array.from(fr.tape.xin) : null, hctxArr: null, feat: FEAT, gid: curGame.gid,
       qR: BASELINE === 'ridge' ? (RFIT ? ridgeV(RFIT, (RFEAT === 'small' ? FEAT : fr.tape.xin)) : null) : null });
   return asAct(cands[idx]);
@@ -440,9 +458,9 @@ while (games < GAMES) {
         else if (allowPosShape && d.key === R.SK.CHARGE && d.ep >= 3 && d.elec === 0 && (!PEN_DEAD_ELEC || (d.bead || 'elec') === 'elec')) { shape[i] += LAMC; stat.charge++; }
         else if (PEN_DEAD_ELEC > 0 && d.key === R.SK.CHARGE && (d.bead || 'elec') === 'elec' && d.ep < 3) { shape[i] -= PEN_DEAD_ELEC; stat.deadElec++; }
         /* --shapeKey（11-14 晚 · ZCode · 用户令"试试开训练"= 强且宽第二轮）：支持单键或 key:w 多键列表；负权 curse 仅罚"之后无天火引爆"的孤儿贴符 */
-        for (const it of SHAPE_ITEMS) if (d.key === it.key && (it.w < 0 || allowPosShape)) {
+        for (const it of SHAPE_ITEMS) if (shapeHit(d, it) && (it.w < 0 || allowPosShape)) {
           if (it.key === R.SK.CURSE && it.w < 0 && i < lastFireIdx) continue;
-          shape[i] += it.w; stat.shapeHits[it.key] = (stat.shapeHits[it.key] || 0) + 1;
+          shape[i] += it.w; stat.shapeHits[it.label] = (stat.shapeHits[it.label] || 0) + 1;
         }
         if (DEF_TAX > 0 && allowPosShape && (d.key === R.SK.GUARD || d.key === R.SK.REFLECT || d.key === R.SK.BAGUA)) { shape[i] -= DEF_TAX; }
       }
@@ -593,7 +611,7 @@ while (games < GAMES) {
   }
   upd++;
   if (upd % 25 === 0 || games >= GAMES) {
-    const shStr = SHAPE_ITEMS.length ? (' ‖ ' + SHAPE_ITEMS.map((it) => it.key + ' ' + ((stat.shapeHits[it.key] || 0) / Math.max(1, games)).toFixed(2)).join('/')) : '';
+    const shStr = SHAPE_ITEMS.length ? (' ‖ ' + SHAPE_ITEMS.map((it) => it.label + ' ' + ((stat.shapeHits[it.label] || 0) / Math.max(1, games)).toFixed(2)).join('/')) : '';
     console.log('  局 ' + games + ' ‖ 步 ' + upd + ' ‖ 平均净分 ' + (stat.score / Math.max(1, games)).toFixed(3) +
       ' ‖ 炮 ' + (stat.fire / Math.max(1, games)).toFixed(2) + '/局 ‖ 纪律蓄 ' + (stat.charge / Math.max(1, games)).toFixed(2) + '/局' +
       (PEN_DEAD_ELEC > 0 ? ' ‖ 死电 ' + (stat.deadElec / Math.max(1, games)).toFixed(2) + '/局' : '') +
