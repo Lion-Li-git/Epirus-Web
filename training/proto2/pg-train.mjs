@@ -75,8 +75,8 @@ const BIAS_KEY = String(arg('biasKey', '') || '').trim();
 const BIAS_W = Number(arg('biasW', 0)) || 0;
 const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
 const SEED_WINDOW = String(arg('seedWindow', '') || '').trim();
-if (SEED_WINDOW && ['cannon3', 'laser'].indexOf(SEED_WINDOW) < 0) {
-  console.error('⛔ --seedWindow 只认 cannon3 | laser（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
+if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB'].indexOf(SEED_WINDOW) < 0) {
+  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
 }
 function seedWindowState(st, seat) {
   const me = st.p[seat]; if (!me) return;
@@ -96,6 +96,13 @@ function seedWindowState(st, seat) {
     for (let k = 0; k < opps.length; k++) {
       opps[k].hp = Math.max(1, opps[k].hp || 3);
       opps[k].lastSkill = (k === 0 || (opps.length >= 4 && k === 2)) ? R.SK.GUARD : R.SK.JI;
+    }
+  } else if (SEED_WINDOW === 'fieldB') {
+    me.hp = Math.max(2, me.hp || 3); me.ep = Math.max(3, me.ep || 0);
+    for (let k = 0; k < opps.length; k++) {
+      opps[k].hp = k === 0 ? 1 : 2;
+      opps[k].ep = 0;
+      opps[k].lastSkill = R.SK.JI;
     }
   }
   st.round = 1;
@@ -201,7 +208,8 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'avoidCurse') BIAS = { label: 'avoidCurse', avoidCurse: true };
   else if (BIAS_KEY === 'railgun') BIAS = { label: 'railgun', key: R.SK.RAILGUN };
   else if (BIAS_KEY === 'firestorm') BIAS = { label: 'firestorm', key: R.SK.FIRESTORM };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else if (BIAS_KEY === 'mine') BIAS = { label: 'mine', key: R.SK.MINE };
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm | mine（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands, probs) {
