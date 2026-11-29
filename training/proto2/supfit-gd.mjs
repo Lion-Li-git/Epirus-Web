@@ -868,7 +868,8 @@ function buildTeacherPick(name) {
       return mp;
     };
     packPickFiltered = (state, pid, cs, legalIn, predicate) => {
-      const legal = packLegal(cs, legalIn).filter(predicate);
+      /* legalIn 可含 affordable:false；只按键过滤会逼教师选唯一不可执行的牌，伪造覆写标签。 */
+      const legal = packLegal(cs, legalIn).filter((c) => c.affordable !== false).filter(predicate);
       return legal.length ? mapPackGot(ptChooser(state, pid, legal), cs) : null;
     };
   }
