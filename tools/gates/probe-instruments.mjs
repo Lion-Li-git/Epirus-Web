@@ -2,7 +2,7 @@
 {"file":"tools/gates/probe-instruments.mjs","part":"probe-instruments","group":"probe","ranges":[[3662,3696],[5111,5126],[5303,5314],[6946,7059],[7435,7472],[7531,7660],[7744,7786],[7824,7928],[8052,8077],[8462,8497],[9121,9175],[9332,9373],[9507,9553],[9680,9994],[10313,10390],[10418,10449],[10468,10489],[10507,10513],[10783,10897],[11242,11361],[11419,11525],[11855,12020]],"gates":[3662,5111,5303,6946,7015,7435,7531,7595,7637,7744,7824,7850,8052,8462,9121,9140,9332,9507,9680,9716,9921,9959,10313,10418,10468,10783,10875,11242,11262,11303,11419,11484,11855],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
-import { humanPrototypes, laserEyePayoff, curseOrphanStats, fieldBPair } from '../audit-lib.mjs';
+import { humanPrototypes, laserEyePayoff, curseOrphanStats, preShrinkClearStats, fieldBPair } from '../audit-lib.mjs';
 /* §改（2026-10-22 千问·第九批）：D178 原来用三条正则钉 `probe-human-seat.mjs` 的**源码形状**
  * （必须 import duelAssembly ‖ 不许出现 autoGameN( ‖ 不许写 `pickDefend ||` 兜底链）⇒ 换成**数值同一性**。
  * §再改（2026-10-23 千问·v1.8.18）：那"一遍重算"以前是在**门自己的进程**里做的 ⇒ 整轮里被前面某条门留在共享沙箱的
@@ -720,6 +720,44 @@ t('D106 场A/场B 打印器必须真的能工作（`probe-aggr` 曾长期每行�
   ], 0, R);
   ok(orp.attempts === 2 && orp.paid === 1 && orp.orphan === 1,
     '孤儿贴符只认后续本席成功天火；爆在贴前、别人爆、失败出手均不能兑现');
+  const clearDirect = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: 0, to: 1, amt: 3 },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearDirect.rewarded === 1 && clearDirect.rewards[0].decision === 0,
+    'clearW 只奖励本席同一决策造成的收缩前真实死亡');
+  const clearShrink = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: 0, to: 1, amt: 1 },
+    { type: 'damage', source: null, to: 1, amt: 1, reason: '终局收缩' },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearShrink.rewarded === 0 && clearShrink.shrink === 1,
+    'clearW 不许把收缩致死算成本席清场');
+  const clearForeign = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: 0, to: 1, amt: 1 },
+    { type: 'damage', source: 2, to: 1, amt: 2 },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearForeign.rewarded === 0 && clearForeign.foreign === 1,
+    'clearW 不许在本席之后还有别人伤害时抢别人的击杀');
+  const clearStale = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: 0, to: 1, amt: 1 },
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 2);
+  ok(clearStale.rewarded === 0 && clearStale.stale === 1,
+    'clearW 不许把旧回合伤害延记到新决策');
+  const clearUnattributed = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: 0, to: 2, amt: 1 },
+    { type: 'death', pid: 1, reason: '回魂回合结束' },
+  ], 0, 1);
+  ok(clearUnattributed.rewarded === 0 && clearUnattributed.unattributed === 1,
+    'clearW 无目标伤害或回魂结束死亡时不许兜底奖励最近攻击');
 });
 
 /* 〔撤编 2026-11-19〕原 D158 产物自证 EPIRUS_* 配方 —— 主语 train-3p（EFFECTIVE_ENV）已删；pg-train/supfit-gd 的配方自证走 --flag 与 meta，见 training/README.md */

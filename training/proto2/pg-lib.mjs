@@ -36,6 +36,7 @@ export function assertObsArch(cfg, rawObsSpec, runner, packPath) {
     }
     return;
   }
+  /* obs6.5 是尾部扩展族名：modeBias 与 tacBias 都是合法成员；精确段表仍由包内 dims/layout 自证。 */
   if (spec === 'obs6.5') {
     if (actualInput !== 'obs6' || (!hasModeBias && !hasTacBias)) {
       console.error('⛔ [' + runner + '] 观测架构校验失败：底座 ' + packPath + ' 是 input=' + actualInput +

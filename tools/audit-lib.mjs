@@ -1132,6 +1132,31 @@ export function curseOrphanStats(events, seat, R) {
   return { attempts, paid, orphan: attempts - paid };
 }
 
+export function preShrinkClearStats(events, seat, actionCount) {
+  let ai = -1, shrinkStarted = false;
+  const lastDamage = new Map();
+  const stats = { deaths: 0, rewarded: 0, shrink: 0, foreign: 0, stale: 0, unattributed: 0, rewards: [] };
+  for (const e of events || []) {
+    if (e.type === 'action' && e.pid === seat) { ai++; continue; }
+    if (e.type === 'damage') {
+      const shrink = e.reason === '终局收缩';
+      if (shrink) shrinkStarted = true;
+      lastDamage.set(e.to, { source: e.source == null ? null : e.source, ai, shrink });
+      continue;
+    }
+    if (e.type !== 'death' || e.pid === seat) continue;
+    stats.deaths++;
+    const d = lastDamage.get(e.pid);
+    if (e.reason === '回魂回合结束' || !d) { stats.unattributed++; continue; }
+    if (shrinkStarted || d.shrink) { stats.shrink++; continue; }
+    if (d.source !== seat) { stats.foreign++; continue; }
+    if (d.ai !== ai || d.ai < 0 || d.ai >= actionCount) { stats.stale++; continue; }
+    stats.rewarded++;
+    stats.rewards.push({ decision: d.ai, pid: e.pid });
+  }
+  return stats;
+}
+
 export function fieldBPair(baseClear, candidateClear, tolerance = 0) {
   const b = baseClear == null || baseClear === '' ? NaN : Number(baseClear);
   const c = candidateClear == null || candidateClear === '' ? NaN : Number(candidateClear);

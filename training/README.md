@@ -29,7 +29,7 @@
 ### 1. 网络前向结构（`proto2/arch2.mjs` · `obs6`）
 
 1. **席位集合与注意力（人数无关）**：己方全局/私有/3 回合记忆特征走 `selfEnc`；场上每名存活玩家走同一套 `seatEnc` → 2 头自注意力（`attnQ/K/V/O` + `RMSNorm` + `rff1/2` 残差前馈）→ 对我方做交叉注意力（`xattnQ/K/V`）并与对手 `oppMax` 池化拼接过 `ctx` 得到局面隐状态 `hctx`。
-2. **候选动作编码与交互打分**：每个合法候选过 `actEnc`，与 `hctx` 及双目标席位编码 `(te1, te2)` 拼接过 `cand` + `policyHead`；再叠加 `skillHead`（技能全局偏置）与 `tBilin`（动作 × 目标双线性项；可选 `modeBias` 分桌形模式偏置）。
+2. **候选动作编码与交互打分**：每个合法候选过 `actEnc`，与 `hctx` 及双目标席位编码 `(te1, te2)` 拼接过 `cand` + `policyHead`；再叠加 `skillHead`（技能全局偏置）与 `tBilin`（动作 × 目标双线性项；可选 `modeBias` 分桌形模式偏置、`tacBias` 技能 × 6 维规则上下文交互偏置）。
 3. **两级 Softmax 输出**：先按决策键 `DK(cand)`（`keySplit=1` 时把 `蓄能#elec` 与 `蓄能#boom` 拆成独立决策键）取组内最大 logit 做技能层 softmax，再在键内做候选层 softmax。
 
 ### 2. 三条训练通路（均在单粒子上做，不做交叉变异）

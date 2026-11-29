@@ -10,7 +10,7 @@
  */
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { sandbox, loadChamp, rejectUnknownFlags } from '../../tools/audit-lib.mjs';
+import { sandbox, loadChamp, rejectUnknownFlags, preShrinkClearStats } from '../../tools/audit-lib.mjs';
 import { widOf } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { createArena2 } from './arena2.mjs';
@@ -572,7 +572,7 @@ const VOF = (d, mu) => (BASELINE === 'ridge' ? (d.qR == null ? mu : d.qR) : mu);
 let capDone = false, vDiag = { mv: 0, sv: 0, mg: 0, sg: 0 };
 if (BASELINE === 'ridge') console.log('  ⚑ 基线 = 观测侧闭式岭回归 V(xin)（住在训练器里，不进包 ‖ l2 ' + RL2 + ' ‖ 每批重拟合 ‖ 采集用上一次拟合 ⇒ 不自家打分自家）');
 let games = 0, upd = 0, zeroGrad = 0;
-const stat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0, clearKills: 0, shapeHits: {}, ent: 0, decs: 0, snap8k: false };
+const stat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0, clearKills: 0, clearDeaths: 0, clearShrink: 0, clearForeign: 0, clearStale: 0, clearUnattributed: 0, shapeHits: {}, ent: 0, decs: 0, snap8k: false };
 const ZIP = { games: 0, bad: 0 };
 console.log('# pg-train（B 臂） ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ 面=' + (got.cfg.input || '?') +
   (TAC_BIAS || got.cfg.tacBias ? '+tacBias' : '') +
@@ -648,19 +648,13 @@ while (games < GAMES) {
       if (!d.push) { stat.ent += d.H; stat.decs++; }
     }
     if (LAM_EXP > 0 || (allowPosShape && (DMG_W > 0 || CLEAR_W > 0 || BEAD_SPEND_W > 0))) {
-      let ai = -1, shrinkStarted = false, lastHitAi = -1;
-      const lastDamager = {};
+      let ai = -1;
       const lastChg = { elec: -1, boom: -1 };
       for (const e of (row.evs || [])) {
         if (e.type === 'damage') {
-          if (e.reason === '终局收缩') shrinkStarted = true;
           if (allowPosShape && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (DMG_W > 0) { shape[ai] += DMG_W * Math.min(2, e.amt); stat.dmgAmt += e.amt; }
-            if (CLEAR_W > 0 && !shrinkStarted) { lastHitAi = ai; lastDamager[e.to] = ai; }
           }
-        } else if (CLEAR_W > 0 && allowPosShape && !shrinkStarted && e.type === 'death' && e.pid !== seat) {
-          const kai = lastDamager[e.pid] != null ? lastDamager[e.pid] : lastHitAi;
-          if (kai >= 0 && kai < ds.length && !ds[kai].push) { shape[kai] += CLEAR_W; stat.clearKills++; }
         }
         if (e.pid !== seat) continue;
         if (e.type === 'action') { ai++; continue; }
@@ -677,6 +671,16 @@ while (games < GAMES) {
           stat.beadExp++;
           lastChg[e.kind] = -1;
         }
+      }
+      if (CLEAR_W > 0 && allowPosShape) {
+        const cs = preShrinkClearStats(row.evs || [], seat, ds.length);
+        for (const r of cs.rewards) shape[r.decision] += CLEAR_W;
+        stat.clearKills += cs.rewarded;
+        stat.clearDeaths += cs.deaths;
+        stat.clearShrink += cs.shrink;
+        stat.clearForeign += cs.foreign;
+        stat.clearStale += cs.stale;
+        stat.clearUnattributed += cs.unattributed;
       }
     }
     let acc = 0;
@@ -846,6 +850,7 @@ const secs = (Date.now() - t0) / 1000;
 console.log('  终：局 ' + games + ' ‖ 平均净分 ' + (stat.score / Math.max(1, games)).toFixed(3) +
   ' ‖ 炮/局 ' + (stat.fire / Math.max(1, games)).toFixed(3) + ' ‖ 纪律蓄/局 ' + (stat.charge / Math.max(1, games)).toFixed(3) +
   (PEN_DEAD_ELEC > 0 ? ' ‖ 死电/局 ' + (stat.deadElec / Math.max(1, games)).toFixed(3) : '') +
+  (CLEAR_W > 0 ? ' ‖ 清场/死亡 ' + (stat.clearKills / Math.max(1, games)).toFixed(3) + '/' + (stat.clearDeaths / Math.max(1, games)).toFixed(3) : '') +
   (LAM_EXP > 0 ? ' ‖ 花珠/废珠 ' + (stat.beadSpent / Math.max(1, games)).toFixed(2) + '/' + (stat.beadExp / Math.max(1, games)).toFixed(2) : '') +
   ' ‖ zip 坏 ' + ZIP.bad + '/' + ZIP.games + ' ‖ 耗时 ' + secs.toFixed(0) + 's');
 savePack(OUT);
@@ -853,11 +858,11 @@ const packed = P.pack(pv);   /* 容器形状从**产物自己**读，不在 meta
 writeFileSync(OUT + '.meta.json', JSON.stringify({
   tool: 'pg-train', tag: TAG || null, parent: UP, seed: SEED, games, batch: BATCH, lr: LR, temp: TEMP,
   biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, seedWindow: SEED_WINDOW || null, biasHits: stat.biasHits || 0,
-  lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP || null, penDeadElec: PEN_DEAD_ELEC || null, dmgW: DMG_W || null, beadSpendW: BEAD_SPEND_W || null, defTax: DEF_TAX || null, shapeKey: SHAPE_KEY || null, shapeW: SHAPE_W || null, shapeModes: SHAPE_MODES_RAW || null, klModes: KL_MODES_RAW || null, onlySeg: ONLY_SEG_RAW || null, klW: KL_W || null, klCand: KL_CAND || null, klTilt: KL_TILT.length ? KL_TILT.join(',') : null, klTiltMul: KL_TILT.length ? KL_TILT_MUL : null, klL1Final: KL_W > 0 ? +(klL1 / Math.max(1, klN)).toFixed(4) : null, cur: 'net', updates: upd, wallSecs: Math.round(secs),
+  lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP || null, penDeadElec: PEN_DEAD_ELEC || null, dmgW: DMG_W || null, clearW: CLEAR_W || null, beadSpendW: BEAD_SPEND_W || null, defTax: DEF_TAX || null, shapeKey: SHAPE_KEY || null, shapeW: SHAPE_W || null, shapeModes: SHAPE_MODES_RAW || null, klModes: KL_MODES_RAW || null, onlySeg: ONLY_SEG_RAW || null, klW: KL_W || null, klCand: KL_CAND || null, klTilt: KL_TILT.length ? KL_TILT.join(',') : null, klTiltMul: KL_TILT.length ? KL_TILT_MUL : null, klL1Final: KL_W > 0 ? +(klL1 / Math.max(1, klN)).toFixed(4) : null, cur: 'net', updates: upd, wallSecs: Math.round(secs),
   baseline: BASELINE, ridgeFeat: BASELINE === 'ridge' ? RFEAT : null, ridgeFitN: BASELINE === 'ridge' ? XsN : null, valueCapacityR2: CAPR2, ridgeL2: BASELINE === 'ridge' ? RL2 : null, ridgeDim: BASELINE === 'ridge' ? (RFIT ? RFIT.m : 0) : null, probe: PROBE || null, rollbackTol: RBTOL,
   rollbackCount: rbCount, probeGames, bestProbeScore: Number.isFinite(bestProbe) ? +bestProbe.toFixed(4) : null,
   lastR2: BASELINE === 'mean' ? null : +lastR2.toFixed(4),
-  loop: { meanScore: stat.score / Math.max(1, games), firePerGame: stat.fire / Math.max(1, games), discChargePerGame: stat.charge / Math.max(1, games), deadElecPerGame: PEN_DEAD_ELEC > 0 ? stat.deadElec / Math.max(1, games) : null, beadSpentPerGame: LAM_EXP > 0 ? stat.beadSpent / Math.max(1, games) : null, beadExpPerGame: LAM_EXP > 0 ? stat.beadExp / Math.max(1, games) : null, shapeHits: Object.keys(stat.shapeHits).length ? stat.shapeHits : null, entropy: stat.ent / Math.max(1, stat.decs), zipBad: ZIP.bad },
+  loop: { meanScore: stat.score / Math.max(1, games), firePerGame: stat.fire / Math.max(1, games), discChargePerGame: stat.charge / Math.max(1, games), deadElecPerGame: PEN_DEAD_ELEC > 0 ? stat.deadElec / Math.max(1, games) : null, clearKillsPerGame: CLEAR_W > 0 ? stat.clearKills / Math.max(1, games) : null, clearDeathsPerGame: CLEAR_W > 0 ? stat.clearDeaths / Math.max(1, games) : null, clearIgnoredPerGame: CLEAR_W > 0 ? { shrink: stat.clearShrink / Math.max(1, games), foreign: stat.clearForeign / Math.max(1, games), stale: stat.clearStale / Math.max(1, games), unattributed: stat.clearUnattributed / Math.max(1, games) } : null, beadSpentPerGame: LAM_EXP > 0 ? stat.beadSpent / Math.max(1, games) : null, beadExpPerGame: LAM_EXP > 0 ? stat.beadExp / Math.max(1, games) : null, shapeHits: Object.keys(stat.shapeHits).length ? stat.shapeHits : null, entropy: stat.ent / Math.max(1, stat.decs), zipBad: ZIP.bad },
   container: { v: packed.v, input: got.cfg.input, dof: got.cfg.dof, gen: packed.dims.gen, keySplit: packed.dims.keySplit || 0, n: packed.n },
   lineage: { parent: UP, gen: packed.dims.gen, recipe: { objective: (LAMC || LAMF) ? 'scoreNet + λc·discCharge + λf·railgun (resident)' : 'scoreNet only (λ=0 negative control)', solver: 'REINFORCE+Adam (pg-lib, selftest3 6 legs)', baseline: BASELINE } },
 }, null, 1), 'utf8');
