@@ -1644,6 +1644,7 @@ function supportPriorRand(state, pid, salt) {
   function oneGameN(choosers, seed, n, opts) {
     /* v1.4.0：模式可传（默认 'multi'）—— 5 血长程模式的评测要在这里换考卷 */
     const st = S.createState((opts && opts.mode) || 'multi', { next: mulberry32(seed) }, n, opts);
+    if (opts && opts.seedState) opts.seedState(st);
     st.slotSalt = slotSaltFor(seed);
     Play.autoGameN(st, choosers, undefined, (opts && opts.onRoundStart) || undefined, (opts && opts.onPicks) || undefined);
     const dmg = [];

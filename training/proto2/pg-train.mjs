@@ -19,7 +19,7 @@ import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP, dropObs6
 import { runSelftest3 } from './selftest3.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'arenaPool', 'arenaShapes'], 'pg-train');
+rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'arenaPool', 'arenaShapes'], 'pg-train');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('up', arg('upstream', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -71,6 +71,22 @@ const SHAPE_W = Number(arg('shapeW', 0)) || 0;
 const BIAS_KEY = String(arg('biasKey', '') || '').trim();
 const BIAS_W = Number(arg('biasW', 0)) || 0;
 const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
+const SEED_WINDOW = String(arg('seedWindow', '') || '').trim();
+if (SEED_WINDOW && ['cannon3', 'laser'].indexOf(SEED_WINDOW) < 0) {
+  console.error('⛔ --seedWindow 只认 cannon3 | laser（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
+}
+function seedWindowState(st, seat) {
+  const me = st.p[seat]; if (!me) return;
+  me.hp = Math.max(1, me.hp || 3);
+  if (SEED_WINDOW === 'cannon3') {
+    me.cannonCount = 2; me.ep = 0;
+    for (let i = 0; i < st.p.length; i++) if (i !== seat && st.p[i]) { st.p[i].ep = 3; st.p[i].hp = Math.max(1, st.p[i].hp || 3); }
+  } else if (SEED_WINDOW === 'laser') {
+    me.boom = 1; me.ep = 0;
+    for (let i = 0; i < st.p.length; i++) if (i !== seat && st.p[i]) { st.p[i].lastSkill = R.SK.GUARD; st.p[i].hp = Math.max(1, st.p[i].hp || 3); }
+  }
+  st.round = 1;
+}
 /* `--klW=<w>`（11-14 晚 · ZCode · 用户点单的宽之路①）：**批级键频锚**——每决策对**冻结起点策略**的键分布
  *   做交叉熵拉力（−Σ q0_k·log kProb_k，梯度 = (π_cur−π_start) 的键级版，经 dLogKeyP 进 tapeBackward）。
  *   为什么不用逐决策塑形（第二轮 --shapeKey 判负）：ring 的 logit 在 PG 头 250 局就塌了，采样归零 ⇒
@@ -484,6 +500,7 @@ console.log('# pg-train（B 臂） ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + '
   (SHAPE_ITEMS.length ? ' ‖ shape ' + SHAPE_ITEMS.map((x) => x.key + ':' + x.w).join(',') : '') +
   (SHAPE_MODES.size ? ' ‖ shapeModes ' + [...SHAPE_MODES].join(',') : '') +
   (BIAS ? ' ‖ bias ' + BIAS.label + ' p=' + BIAS_PROB + ' w=' + BIAS_W : '') +
+  (SEED_WINDOW ? ' ‖ seedWindow ' + SEED_WINDOW : '') +
   (ONLY_SEG.length ? ' ‖ onlySeg ' + ONLY_SEG.join(',') : '') +
   ' ‖ 基线 ' + BASELINE + ' ‖ seed ' + SEED);
 const arenaShapeTxt = A2.shapes.map((s) => s.n + ':' + s.mode + (s.weight > 1 ? '@' + s.weight : '')).join(',');
@@ -498,7 +515,7 @@ function savePack(to) {
   const meta = {
     ts: new Date().toISOString(), arm: to.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
     up: UP, hotstartFrom: HF || UP, seed: SEED, games, batch: BATCH, lr: LR,
-    biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null,
+    biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, seedWindow: SEED_WINDOW || null,
     lamC: LAMC, lamF: LAMF, baseline: BASELINE, seatDrop: SEAT_DROP, seatL2: SEAT_L2,
   };
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
@@ -512,7 +529,7 @@ while (games < GAMES) {
     const slot = A2.loopShapes[gameSeq % A2.loopShapes.length];
     const seat = gameSeq % slot.n;
     curGame = { decs: [], gid: gameSeq, rng: mulberry32((SEED * 2654435761 ^ gameSeq * 40503) >>> 0) };
-    const row = A2.playOne(collector, slot.idx, gameSeq, 101);
+    const row = A2.playOne(collector, slot.idx, gameSeq, 101, undefined, SEED_WINDOW ? seedWindowState : undefined);
     const ds = curGame.decs;
     curGame = null;
     stat.score += row.scoreNet;
@@ -732,7 +749,7 @@ savePack(OUT);
 const packed = P.pack(pv);   /* 容器形状从**产物自己**读，不在 meta 里写死代/v（Stage A 之后 91/92 两代同时在盘上） */
 writeFileSync(OUT + '.meta.json', JSON.stringify({
   tool: 'pg-train', tag: TAG || null, parent: UP, seed: SEED, games, batch: BATCH, lr: LR, temp: TEMP,
-  biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, biasHits: stat.biasHits || 0,
+  biasKey: BIAS ? BIAS.label : null, biasW: BIAS ? BIAS_W : null, biasProb: BIAS ? BIAS_PROB : null, seedWindow: SEED_WINDOW || null, biasHits: stat.biasHits || 0,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP || null, penDeadElec: PEN_DEAD_ELEC || null, dmgW: DMG_W || null, beadSpendW: BEAD_SPEND_W || null, defTax: DEF_TAX || null, shapeKey: SHAPE_KEY || null, shapeW: SHAPE_W || null, shapeModes: SHAPE_MODES_RAW || null, klModes: KL_MODES_RAW || null, onlySeg: ONLY_SEG_RAW || null, klW: KL_W || null, klCand: KL_CAND || null, klTilt: KL_TILT.length ? KL_TILT.join(',') : null, klTiltMul: KL_TILT.length ? KL_TILT_MUL : null, klL1Final: KL_W > 0 ? +(klL1 / Math.max(1, klN)).toFixed(4) : null, cur: 'net', updates: upd, wallSecs: Math.round(secs),
   baseline: BASELINE, ridgeFeat: BASELINE === 'ridge' ? RFEAT : null, ridgeFitN: BASELINE === 'ridge' ? XsN : null, valueCapacityR2: CAPR2, ridgeL2: BASELINE === 'ridge' ? RL2 : null, ridgeDim: BASELINE === 'ridge' ? (RFIT ? RFIT.m : 0) : null, probe: PROBE || null, rollbackTol: RBTOL,
   rollbackCount: rbCount, probeGames, bestProbeScore: Number.isFinite(bestProbe) ? +bestProbe.toFixed(4) : null,
