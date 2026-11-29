@@ -573,11 +573,8 @@ if (!process.argv.includes('--skip-gate-drafts')) {
         }
       }
       if (m[1] === 'FAIL' && !isRef && (/^G4\[/.test(nm) || /^G5\[/.test(nm))) {
-        /* v1.5.283（DS · Qoder §F-1 点名交给我）：**同一格会被印两遍** ⇒ 旧代码把阻断**数两遍**，
-         * 于是 "⛔ 体检未过（N 项阻断）" 里的 N 不可信（判定不受影响，但人会被数字误导）。
-         * 实测根因（不是 stdout+stderr 拼接）：`node tools/gate-drafts.mjs <pack> >out 2>err` 下
-         *   stdout 里 `G4[…]` 共 **8 行**、唯一格名 **5 个**（每包 long/multi 各出现 2 次），**stderr 0 行**
-         *   ⇒ 是 **gate-drafts 自己重复打印**（工具侧待修，见 §F-1 的后续；promote 侧先按名字去重，保证计数可信）。 */
+        /* 同一格曾被 gate-drafts 的汇总行重复打印，导致阻断数翻倍；量具已给汇总加
+         * `汇总│ ` 前缀，这里仍按格名去重，守住 promote 的计数契约。 */
         if (gateDrafts.blocking.indexOf(nm) < 0) {
           gateDrafts.blocking.push(nm);
           fails.push('行为门未过：' + nm + ' ——【一套固定操作能不能稳赢它 / 纯防御能不能收场】不成立');
