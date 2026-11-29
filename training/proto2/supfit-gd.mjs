@@ -826,14 +826,20 @@ const ringEconPick = (state, pid, cs) => {
   if (sn && ep >= 3) return sn;
   return pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
 };
+const PACK_CONDITIONAL_STATS = {
+  packNoCurse: { calls: 0, overrides: 0 },
+  packBeadSpend: { calls: 0, overrides: 0 },
+};
 function buildTeacherPick(name) {
   /* v2.0.7（11-13 · 双教师轮替）：教师链提成为函数——一份实现，主教师与 `--teacher2` 各构一份 picker。
    *   不传 teacher2 时第二份为 null ⇒ 主路径逐字节不变（回归腿：teacher=chain 冒烟 md5 对表）。 */
-  const isPack = name.indexOf('pack:') === 0;
-  let packPick = null;
+  const packMatch = /^(pack|packNoCurse|packBeadSpend):(.+)$/.exec(name);
+  const isPack = !!packMatch;
+  const packMode = packMatch ? packMatch[1] : '';
+  let packPick = null, packPickFiltered = null;
   if (isPack) {
-    const ptParams = loadChamp(W0, name.slice(5), '.');
-    if (!ptParams) { console.error('⛔ 教师包读不出：' + name.slice(5)); process.exit(2); }
+    const ptParams = loadChamp(W0, packMatch[2], '.');
+    if (!ptParams) { console.error('⛔ 教师包读不出：' + packMatch[2]); process.exit(2); }
     /* DS 21:42：教师温度 0.15 → 0.05（与 `breadth.mjs` 同口径）。0.15 下 V7L 的防御族概率被压到 ~0，
      *   800 组标签里 0 条防御 ⇒ 蒸馏把宽度蒸没；同一枚包在 temp 0.05 的量具里 defender 占 9%。 */
     /* DS 21:46：与 `scratch/breadth.mjs` 完全同形（temp 0.05, eps 0, epsK 5, epsMode 'soft'）。
@@ -843,19 +849,27 @@ function buildTeacherPick(name) {
      *   （实测 GD16m-D1 变成 ji/gun，T12 t2Hits 1/40292；CB3-s13 变成 66% 龟壳）。
      *   用 W0 原生双代分发器 + 保留 .p2 ⇒ 任意代/观测面教师逐字保真。 */
     const ptChooser = W0.EpirusTrainer.policyChooserN(ptParams, 0.05, 0, 5, 'soft');
-    packPick = (state, pid, cs, legalIn) => {
-      /* ⚠ 传 `cs` 给 chooser 会全落 ji：v7 chooser 要的是**合法键表**（entry.affordable），而 cs 是候选（带 target/bead）。
-       * ⚑ DS 21:40：优先用调用方递进来的**引擎原始 legal**（含 v7 chooser 需要的全部字段）；
-       *   之前一律从 cs 重建 ⇒ 防御族被系统性丢掉（11-03 实测：V7L-s13 教师 800 组标签里 0 条防御）。 */
-      const legal = (legalIn && legalIn.length >= 2) ? legalIn : cs.map((c) => ({ key: c.key, affordable: c.affordable !== false }));
-      const got = ptChooser(state, pid, legal);
+    const mapPackGot = (got, cs) => {
       const gk = got && (got.key || got);
       const exactTgt = (got && got.target != null)
         ? cs.find((c) => c.key === gk && c.target === got.target && (got.target2 == null || c.target2 === got.target2))
         : null;
-      const mp = exactTgt || keyToCand(cs, gk) || null;
+      return exactTgt || keyToCand(cs, gk) || null;
+    };
+    const packLegal = (cs, legalIn) => (legalIn && legalIn.length >= 2)
+      ? legalIn : cs.map((c) => ({ key: c.key, affordable: c.affordable !== false }));
+    packPick = (state, pid, cs, legalIn) => {
+      /* ⚠ 传 `cs` 给 chooser 会全落 ji：v7 chooser 要的是**合法键表**（entry.affordable），而 cs 是候选（带 target/bead）。
+       * ⚑ DS 21:40：优先用调用方递进来的**引擎原始 legal**（含 v7 chooser 需要的全部字段）；
+       *   之前一律从 cs 重建 ⇒ 防御族被系统性丢掉（11-03 实测：V7L-s13 教师 800 组标签里 0 条防御）。 */
+      const got = ptChooser(state, pid, packLegal(cs, legalIn));
+      const mp = mapPackGot(got, cs);
       if (!mp && process.env.SUPFIT_DBG && (globalThis.__dbgN = (globalThis.__dbgN || 0) + 1) <= 8) console.error('[dbg] teacher=' + (got && got.key) + ' cs=' + cs.map((c) => c.key).join(','));
       return mp;
+    };
+    packPickFiltered = (state, pid, cs, legalIn, predicate) => {
+      const legal = packLegal(cs, legalIn).filter(predicate);
+      return legal.length ? mapPackGot(ptChooser(state, pid, legal), cs) : null;
     };
   }
   /* 11-16 P1：反反弹教师——只在**看到反射架势**时优先穿透/非反弹伤害卡；平时返回 null 交给主教师。
@@ -916,7 +930,27 @@ function buildTeacherPick(name) {
     }
     return picked;
   };
-  return isPack
+  return isPack && packMode === 'packNoCurse'
+  ? (state, pid, cs, legal) => {
+    const stat = PACK_CONDITIONAL_STATS.packNoCurse;
+    stat.calls++;
+    const picked = packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
+    if (picked.key !== R.SK.CURSE) return picked;
+    const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key !== R.SK.CURSE);
+    if (alt) { stat.overrides++; return alt; }
+    return picked;
+  }
+  : isPack && packMode === 'packBeadSpend'
+  ? (state, pid, cs, legal) => {
+    const stat = PACK_CONDITIONAL_STATS.packBeadSpend;
+    stat.calls++;
+    if (((state.p[pid] || {}).elec || 0) > 0) {
+      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.CANNON);
+      if (alt) { stat.overrides++; return alt; }
+    }
+    return packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
+  }
+  : isPack
   ? (state, pid, cs, legal) => closeCurseStorm(state, pid, cs, packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0])
   : name === 'v7mix'
   ? (state, pid, cs) => pickChain(state, pid, cs, R) || v7Pick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
@@ -1093,8 +1127,9 @@ const teacherPick = (state, pid, cs, legal) => {
   return cs.find((c) => _DEFK.has(c.key) && c.affordable !== false) || a;
 };
 /* ⛔ 教师名单响亮闸（11-01 千问）：写错名字原先会**静默落回默认 chain** ⇒ "我换了教师"是假读数。 */
+const isPackTeacher = (name) => /^(pack|packNoCurse|packBeadSpend):/.test(name);
 const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
-if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && TEACHER.indexOf('pack:') !== 0) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
+if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
  *   但不打 bigT/环 ⇒ 单教师各有天花板，轮替各取所长。teacher2 缺省 ⇒ 路径逐字节不变。 */
@@ -1170,17 +1205,17 @@ if (ROLLOUT_MODE !== 'step' && ROLLOUT_MODE !== 'game') { console.error('⛔ --r
 const WINONLY = Number(arg('winOnly', 0));
 if (!(WINONLY === 0 || WINONLY === 1 || WINONLY === 2)) { console.error('⛔ --winOnly 只认 0|1|2（1=只留 @me 胜局，2=只留败局；平局都丢）'); process.exit(2); }
 if (TEACHER2) {
-  if (TEACHER_KNOWN.indexOf(TEACHER2) < 0 && TEACHER2.indexOf('pack:') !== 0) { console.error('⛔ --teacher2 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER2 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER2) < 0 && !isPackTeacher(TEACHER2)) { console.error('⛔ --teacher2 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER2 + '）'); process.exit(2); }
   if (TEACHER2 === TEACHER) { console.error('⛔ --teacher2 与 --teacher 相同 ⇒ 轮替无意义'); process.exit(2); }
 }
 if (TEACHER3) {
-  if (TEACHER_KNOWN.indexOf(TEACHER3) < 0 && TEACHER3.indexOf('pack:') !== 0) { console.error('⛔ --teacher3 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER3 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER3) < 0 && !isPackTeacher(TEACHER3)) { console.error('⛔ --teacher3 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER3 + '）'); process.exit(2); }
   const clash = [TEACHER, TEACHER2].filter((x) => x === TEACHER3);
   if (clash.length) { console.error('⛔ --teacher3=' + TEACHER3 + ' 与既有教师重名 ⇒ 轮替无意义'); process.exit(2); }
   if (!T3KEYS.size && !T3SHAPES.size) { console.error('⛔ --teacher3 必须配 --teacher3keys 或 --teacher3Shapes（不相交轴二选一：键道或桌形）'); process.exit(2); }
 }
 if (TEACHER4) {
-  if (TEACHER_KNOWN.indexOf(TEACHER4) < 0 && TEACHER4.indexOf('pack:') !== 0) { console.error('⛔ --teacher4 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:<路径>（收到 ' + TEACHER4 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER4) < 0 && !isPackTeacher(TEACHER4)) { console.error('⛔ --teacher4 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER4 + '）'); process.exit(2); }
   const clash = [TEACHER, TEACHER2, TEACHER3].filter((x) => x === TEACHER4);
   if (clash.length) { console.error('⛔ --teacher4=' + TEACHER4 + ' 与既有教师重名 ⇒ 轮替无意义'); process.exit(2); }
   if (!T4KEYS.size && !T4SHAPES.size) { console.error('⛔ --teacher4 必须配 --teacher4keys 或 --teacher4Shapes'); process.exit(2); }
@@ -1220,7 +1255,7 @@ if (SHAPE_TEACHERS_RAW) {
       const at = sp.lastIndexOf('@');
       const tName = (at > 0 ? sp.slice(0, at) : sp).trim();
       const w = at > 0 ? Number(sp.slice(at + 1)) : 1;
-      if (TEACHER_KNOWN.indexOf(tName) < 0 && tName.indexOf('pack:') !== 0) {
+      if (TEACHER_KNOWN.indexOf(tName) < 0 && !isPackTeacher(tName)) {
         console.error('⛔ --shapeTeachers[' + sk + '] 含未知教师 "' + tName + '"'); process.exit(2);
       }
       if (!Number.isFinite(w) || w <= 0) {
@@ -1773,6 +1808,9 @@ if (TEACHER4) console.log('  ⚑ teacher4 = ' + TEACHER4 + '，frac ' + TEACHER4
   }
   if (LABEL.rareFallbackShapes) console.log('  ⚑ rareOnly 缺货平滑回退正常：' + JSON.stringify(LABEL.rareFallbackShapes));
   console.log('  ⚑ 教师标签的种类：共 ' + ks.length + ' 键（非ジ ' + nonJi.length + ' 类）‖ ' + hist);
+  for (const [mode, st] of Object.entries(PACK_CONDITIONAL_STATS)) {
+    if (st.calls) console.log('  ⚑ 原包条件教师 ' + mode + '：调用 ' + st.calls + '，条件覆写 ' + st.overrides + '（' + (100 * st.overrides / st.calls).toFixed(2) + '%）');
+  }
   const rare = nonJi.length ? nonJi.reduce((a, k) => (LABEL.byKey[k] < LABEL.byKey[a] ? k : a), nonJi[0]) : null;
   console.log('  ⚑ 最稀有的非ジ标签 = ' + (rare ? (R.byKey[rare] && R.byKey[rare].name || rare) + ' ' + LABEL.byKey[rare] + '/' + LABEL.keys +
     '（' + (100 * LABEL.byKey[rare] / LABEL.keys).toFixed(2) + '%）' : '读不出（非ジ类为 0）') +
@@ -1847,10 +1885,12 @@ writeFileSync(OUT, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify({
   ts: new Date().toISOString(), arm: OUT.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
   up: UP, hotstartFrom: HF || UP, seed: SEED, steps: STEPS, lr: LR,
   teacher: TEACHER, objective: OBJ, keySplit: KS, detDose: DET_CURSE_DOSE_RAW,
+  teacherConditionalStats: PACK_CONDITIONAL_STATS,
 }) + ';\n' + 'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(packed) + ';\n', 'utf8');
 writeFileSync(OUT + '.meta.json', JSON.stringify({
   tool: 'supfit-gd', tag: TAG || null, parent: UP, seed: SEED, collectionSeed: COLLECTION_SEED, collectionSalt: COLLECTION_SALT, lr: LR, steps: STEPS, groups: groups.length, trainG: cut, testG: test.length,
   objective: OBJ, dagger: DAG, dagTemp: DAG_TEMP, pool: POOL, shapeBal: SHAPEBAL, rolloutMode: ROLLOUT_MODE, classPow: CLASS_POW, classCap: CLASS_CAP, teacher: TEACHER, keySplit: KS, rareOnly: RARE.length ? RARE.join(",") : null, rareFrac: RARE_FRAC || null,
+  teacherConditionalStats: PACK_CONDITIONAL_STATS,
   /* 11-15 白班：训练环境（对手表/桌形）入 meta——环境轮换配方的复现与"1/8 形覆盖"类事故的查账依据 */
   arenaPool: A2_POOL_ARG || null, arenaShapes: A2_SHAPES && A2_SHAPES.length ? arg('arenaShapes', '') || null : null,
   arenaShapeWeights: HAS_SHAPE_WEIGHTS ? A2.shapes.map((s) => ({ shape: s.n + ':' + s.mode, weight: s.weight })) : null,
