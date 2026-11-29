@@ -74,7 +74,7 @@
 ## 二、禁止踩坑与硬纪律（`AGENTS.md §15–§24`）
 
 1. **明确禁止重复失败路径（`§15`）**
-   - ❌ 禁止再开 `avoidCurse=0.70–0.90` 重度强制替代（已证会把无威胁局面的主动进攻欲洗死、令 `multi 场B` 归零）；
+   - ❌ 禁止再开 `avoidCurse=0.70–0.90` 重度强制替代（已证会把无威胁局面的主动进攻欲洗死、令 `multi 场B` 归零）；**仅限例外**是 `MT-TAC-B2E/B2F`（`p=0.85/1.00、w=0.20、clearW=0.50`，同 seed 单臂），用于验证新 pre-shrink clearW 能否救回旧禁区；若 `multi 场B < 3.20` 或农民胜率 `<95%` 立即止损，不再加码；
    - ❌ 禁止在 `arenaPool=names:...` 里写入 `only:ji`（[`roster-lib.mjs`](../../training/proto2/roster-lib.mjs) `names:` 只认 `OPP_SPECS` 名字与 `pack:<id>`；需 `only:ji` 混合对抗请用默认 `arena2` 池，或把 `farmer/cautious` 配高 `--clearW` 与默认混合池两阶段配合）；
    - ❌ 禁止继续对外科拼接过渡包 [`TK-FIELD-H2`](../../docs/artifacts/TK-FIELD-H2.bak) 做降废续训或同族插值（`TK-PROTO-F80-A0b/A1` 与 `H50..H85` 已证一压废珠 `场B` 立即掉回 `0.06–0.10`）；
    - ❌ 禁止在只训小头部（`--onlySeg=tacBias` / `tacBias,skillHead`）时沿用 `lr=0.0005 × 25 步`（最大步长仅 `0.0125`，拉不动主网 3–15 量级 logit；只训头部须配 `batch=24` 与 `lr=0.005–0.015`，若放开 `cand/policyHead` 则压低到 `lr=0.00015–0.0003`）；
@@ -105,7 +105,7 @@
 
 1. 检查 `git status --short`（应在 `e840ee0b` 或本计划提交上干净起步），运行 `node training/knobs.mjs --check` 验证 `暗键 0`。
 2. 盘点现有可复用绿底底座：`scratch/arms/MT-H2-TAC-A2.bak`、`scratch/arms/TK-PG2-TAC-A2.bak`、`scratch/arms/TK-PG2-A8.bak`、`docs/artifacts/MT-H2-S600.bak`、`docs/artifacts/TN-S5.bak`、`docs/artifacts/TM-S5-a40.bak`、`docs/artifacts/PROTO-X1-S600.bak`、`docs/artifacts/RG-MN.bak`、`docs/artifacts/DG-PG2.bak`、`docs/artifacts/L1B-S1200.bak`。
-3. 用 `MT-H2-S600` 做 600 局 mean/ridge 同 seed 校准；只有 ridge 的 `valueCapacityR2.gX/gF` 均 >0 才允许正式臂用 ridge，否则全部主臂显式 `--baseline=mean`。
+3. 用 `MT-H2-S600` 做 1000 局 mean/ridge 同 seed 校准（`pg-train` 当前下限为 1000 局）；只有 ridge 的 `valueCapacityR2.gX/gF` 均 >0 才允许正式臂用 ridge，否则全部主臂显式 `--baseline=mean`。
 4. 建立 `scratch/carrier-eval/<ARM>/` 目录规范，先跑一臂 T0/T1/T2 烟雾链，确认 `.bak`、meta、命令、日志、Stage 1、exam-fb、seat、Arena B 八件都能落盘后再放量。
 
 ---

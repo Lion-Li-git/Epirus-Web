@@ -314,6 +314,25 @@
 
 ---
 
+## 三·补四、2026-11-30 00:40–01:48 通宵首轮（四 Track 并行）
+
+> 代码基线：`7efb7985`。所有臂显式 `--baseline=mean` 与 seed；完整命令、日志、meta、Stage 1、exam-fb、双人席、Arena B 均落 `scratch/carrier-eval/<ARM>/`。本批未改池、未入池。
+
+| 臂 / 组 | 起点与核心变量 | 产物 / wid | 关键读数 | 裁定 |
+|---|---|---|---|---|
+| `MT-CAL-MEAN/RIDGE-A0` | MT-H2-S600；同 seed 20261354；1000g；只训 skillHead | `scratch/arms/MT-CAL-*.bak` | mean 净分0.360；ridge 净分0.383但 `gX=-1.233/gF=-0.363` | ridge 不可用，正式臂统一 mean |
+| `MT-T0/T1/T2-A0` | 同起点同 seed；T0 无 tacBias/clearW，T1 tacBias，T2 tacBias+clearW0.25 | `scratch/arms/MT-T*-A0.bak` | T0 win54.33/curse18/场B3.38/Arena0.156；T1 55.67/17/3.35/0.215；T2 54.58/16/3.50/0.245 | T2 最平衡，后续父本 |
+| `MT-TAC-B1/B2A/B2B/B2C/B2D/B2E/B2F` | T2 父本；负权/KL、中度/重度候选强制、clearW0.25→0.50 | `scratch/arms/MT-TAC-B*.bak` | curse 始终14；B2F `avoidCurse p=1.0` 仍14，但 multi场B3.52、农民100% | 候选强制改采样不改部署关键偏置；MT 清零线 parking |
+| `TN-TAC-B1/B2A/B2B` | TN-S5；curse 负权逐阶加力；B2A farmer/长局权重，B2B 强KL | `scratch/arms/TN-TAC-B*.bak` | B2B win44.42/curse27/multi场B3.09（+0.20）/Arena0.358；long农民0%；人席只防御26%+ | ⛔ 三阶后按预注册 parking |
+| `TM-TAC-B1/B2A` | TM-S5-a40；B2A clearW0.45+桌形权重 | `scratch/arms/TM-TAC-B*.bak` | B2A win46.17/curse19/miniT2/jinshield51/transfer22/multi场B−0.06/Arena0.414 | 保护项不足，B2B 待评 |
+| `TK-TAC-C0/C1/C2/C3` | TK-PG2-A8；C0无clearW，C1 clearW0.60，C2 farmer重课，C3 farmer+反射真包 | `scratch/arms/TK-TAC-C*.bak` | C1 tank24/armor5/废约44%；C2 tank31；C3 tank27；multi场B最高仍0.07，long反射30%+ | ⛔ 场B与人席未兼得，C3 后再定状态窗课程 |
+| `PROTO-TAC-D0/D1/D2` | PROTO-X1-S600；D2 加 threat 候选偏置与强经济出口 | `scratch/arms/PROTO-TAC-D*.bak` | D2 win56.83/proto15/curse0/multi场B2.11/long1.26；废珠34/44≈77% | proto 保住，废珠仍未达42%；D3 加强经济出口 |
+| `TF-TAC-E1` | TF-DR；clearW0.20+lamExp0.80+beadSpend0.15 | `scratch/arms/TF-TAC-E1.bak` · `7ef2a907dfd6c497` | win48.58/curse3/transfer30；废83/89≈93%；multi场B−0.10/long+0.09；人席低 | ⛔ 废珠与multi场B不过线，E2 加强经济 |
+| `L1B-TAC-E1` | L1B-S1200；clearW0.20+curse:-0.40 | `scratch/arms/L1B-TAC-E1.bak` | win51.75/curse4/taunt1/废12/63≈19%；multi场B−0.03/long0；人席最大8% | 最接近过线，E2 再压诅咒 |
+| `MN-TAC-E1` | RG-MN；clearW0.20+lamExp0.55 | `scratch/arms/MN-TAC-E1.bak` · `b43019d59f4559e8` | mine39/curse0/multi场B2.78（+0.22）/long2.45；win43.42/废402/485≈83% | ⛔ 强度与经济不过线，E2 加 mine 出口 |
+
+---
+
 ## 四、单次新实验登记卡片模板（每次新建实验复制到本节顶部并填写）
 
 ```markdown
