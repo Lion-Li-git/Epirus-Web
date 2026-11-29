@@ -141,8 +141,10 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'charge#boom' || BIAS_KEY === 'charge#elec') BIAS = { label: BIAS_KEY, key: R.SK.CHARGE, bead: BIAS_KEY.split('#')[1] };
   else if (BIAS_KEY === 'cannon') BIAS = { label: 'cannon', key: R.SK.CANNON };
   else if (BIAS_KEY === 'cannon1' || BIAS_KEY === 'cannon2') BIAS = { label: BIAS_KEY, key: R.SK.CANNON, phaseKey: BIAS_KEY };
+  else if (BIAS_KEY === 'cannonChain') BIAS = { label: 'cannonChain', key: R.SK.CANNON, chain: true };
+  else if (BIAS_KEY === 'laserChain') BIAS = { label: 'laserChain', key: R.SK.LASER_EYE, laserChain: true };
   else if (BIAS_KEY === 'laserEye') BIAS = { label: 'laserEye', key: R.SK.LASER_EYE };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | charge#boom | charge#elec | laserEye（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands) {
@@ -165,6 +167,37 @@ function biasCandIndex(state, pid, cands) {
     if (want === 0 && (me.ep || 0) < 2) return -1;
     if (want === 1 && (me.ep || 0) !== 1) return -1;
     return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
+  }
+  if (BIAS.chain) {
+    /* 三连课程：同一轮强制 1→2→3，避免 phase1/phase2 之间被别的出手打断。 */
+    const phase = (me.cannonCount || 0) % 3;
+    if (phase === 0) {
+      /* 三连需要 phase1 后留下 1 ジ给 phase2，所以起手至少 3，不是 2。 */
+      if ((me.ep || 0) < 3) return -1;
+      return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
+    }
+    if (phase === 1) {
+      if ((me.ep || 0) !== 1) return -1;
+      return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
+    }
+    let best = -1, bestEp = 2;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (c.key !== R.SK.CANNON || c.target == null) continue;
+      const o = state.p[c.target]; if (!o) continue;
+      if ((o.ep || 0) > bestEp) { best = i; bestEp = o.ep || 0; }
+    }
+    return best;
+  }
+  if (BIAS.laserChain) {
+    if ((me.boom || 0) <= 0) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === 'boom');
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (c.key !== R.SK.LASER_EYE || c.target == null) continue;
+      const o = state.p[c.target];
+      if (o && (R.GUARD_FAMILY || []).indexOf(o.lastSkill) >= 0) return i;
+    }
+    return -1;
   }
   if (BIAS.bead) return cands.findIndex((c) => c.key === R.SK.CHARGE && (c.bead || 'elec') === BIAS.bead);
   if (BIAS.key === R.SK.LASER_EYE) return cands.findIndex((c) => c.key === R.SK.LASER_EYE);
