@@ -179,6 +179,11 @@ let eBad = 0, eN = 0;
         if (fa.tape.keys[i] !== fb.tape.keys[i]) eBad++;
         if (fa.tape.t1[i] !== fb.tape.t1[i] || fa.tape.t2[i] !== fb.tape.t2[i]) eBad++;
         for (let j = 0; j < fa.tape.afs[i].length; j++) if (fa.tape.afs[i][j] !== fb.tape.afs[i][j]) eBad++;
+        if (fa.tape.tfs || fb.tape.tfs) {
+          const ta = fa.tape.tfs && fa.tape.tfs[i], tb = fb.tape.tfs && fb.tape.tfs[i];
+          if (!ta || !tb || ta.length !== tb.length) eBad++;
+          else for (let j = 0; j < ta.length; j++) if (ta[j] !== tb[j]) eBad++;
+        }
       }
       for (let j = 0; j < fa.tape.xin.length; j++) if (fa.tape.xin[j] !== fb.tape.xin[j]) eBad++;
       for (let s = 0; s < fa.tape.svs.length; s++) {

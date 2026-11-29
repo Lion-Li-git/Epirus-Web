@@ -206,6 +206,9 @@ export function layout(opts) {
   const modeBiasOn = is6 && Number(o.modeBias || 0) > 0 && Array.isArray(o.modeKeys) && o.modeKeys.length > 0;
   if (Number(o.modeBias || 0) > 0 && !is6) throw new Error('layout: modeBias 只接 obs6 输入面（input=' + input + '）');
   if (Number(o.modeBias || 0) > 0 && (!Array.isArray(o.modeKeys) || !o.modeKeys.length)) throw new Error('layout: modeBias 需要 dims.modeKeys=[…]（模式冻结序）');
+  /* 11-29（obs6.5 第二刀）：tacBias = skills × 6 通用规则上下文交互偏置（零初始化 = 老包偏移逐位不变）。 */
+  const tacBiasOn = is6 && Number(o.tacBias || 0) > 0;
+  if (Number(o.tacBias || 0) > 0 && !is6) throw new Error('layout: tacBias 只接 obs6 输入面（input=' + input + '）');
   const seg = is6 ? [
     { name: 'selfEnc', off: 0, len: hid * selfDim + hid },
     { name: 'seatEnc', off: 0, len: seatH * seatIn + seatH },
@@ -241,6 +244,7 @@ export function layout(opts) {
   if (tinterK > 0) seg.push({ name: 'tinter', off: 0, len: tinterK * tinterStride });
   if (keyHeadOn) seg.push({ name: 'keyHead', off: 0, len: skills * (hid + 1) });
   if (modeBiasOn) seg.push({ name: 'modeBias', off: 0, len: skills * o.modeKeys.length });
+  if (tacBiasOn) seg.push({ name: 'tacBias', off: 0, len: skills * 6 });
   let off = 0;
   for (const s of seg) { s.off = off; off += s.len; }
   /* E1（DS · 11-02 晚，用户裁「输入标准化」）：ctx 输入的逐维标准化统计量（由固定语料离线算，随包存取）
@@ -255,6 +259,7 @@ export function layout(opts) {
     /* 11-16：modeBias 元数据（训练/评分按 modeKeys 查下标；pg-lib layoutOf 从这里透传） */
     modeBiasOn, modeKeys: modeBiasOn ? o.modeKeys.slice() : null,
     modeIdx: modeBiasOn ? Object.fromEntries(o.modeKeys.map((k, i) => [k, i])) : null,
+    tacBiasOn: tacBiasOn ? 1 : 0, tacK: tacBiasOn ? 6 : 0,
     /* 每段的"扇入"—— 段感知变异要用它给 σ 定标（扇入越大、同样 σ 造成的输出扰动越大） */
     fanIn: {
       selfEnc: selfDim, seatEnc: seatIn,
@@ -262,7 +267,7 @@ export function layout(opts) {
       rff1: seatH, rff2: FFH, xattnQ: hid, xattnK: seatH, xattnV: seatH,
       actEnc: actIn, ctx: ctxDim, skillHead: hid, tBilin: actH,
       cand: candIn, policyHead: hid2, inter: hid, tinter: seatH, keyHead: hid, attn: seatH, pma: seatH,
-      modeBias: 1,
+      modeBias: 1, tacBias: 1,
     },
   };
 }
@@ -724,6 +729,35 @@ export function install(W, opts) {
     for (let j = 0; j < row.length; j++) w[j] /= s;
     return w;
   }
+  function tacContext6(state, pid, sc) {
+    let incoming = 0, attackers = 0;
+    const ps = state.p || [];
+    for (let i = 0; i < ps.length; i++) {
+      const q = ps[i];
+      if (!q || q.id === pid || q.hp <= 0) continue;
+      const def = q.lastSkill && R.byKey[q.lastSkill];
+      let dmg = def && def.dmg ? (def.dmg.amt || 0) : 0;
+      if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
+      if ((q.elec || 0) > 0 || (q.boom || 0) > 0) dmg = Math.max(dmg, 2);
+      if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+      if (dmg > 0) { incoming += dmg; attackers++; }
+    }
+    const me = ps[pid];
+    const hp = me ? (me.hp || 0) : 0;
+    return {
+      threatHigh: (incoming >= 2 || (incoming >= 1 && hp <= 2) || attackers >= 2) ? 1 : 0,
+      threatQuiet: incoming === 0 ? 1 : 0,
+      ownStickers: (sc && sc.selfPhase && sc.selfPhase[5] > 0) ? 1 : 0,
+    };
+  }
+  function tacFeats6(state, tc, cand) {
+    const t1 = cand.target != null && state.p ? state.p[cand.target] : null;
+    const lk = t1 && t1.lastSkill ? t1.lastSkill : '';
+    const tgtShield = t1 && (lk === R.SK.GUARD || lk === R.SK.JINSHIELD || lk === R.SK.BAGUA || lk === R.SK.SHIFT || lk === R.SK.TRANSFER || !!t1.baguaExtra) ? 1 : 0;
+    const tgtReflect = t1 && (lk === R.SK.REFLECT || lk === R.SK.ARMOR) ? 1 : 0;
+    const tgtFireWeak = (t1 && t1.fireWeakNow) ? 1 : 0;
+    return [tc.threatHigh, tc.threatQuiet, tgtShield, tgtReflect, tgtFireWeak, tc.ownStickers];
+  }
   /* 11-16：modeBias 行选择。新包可有 '2:long' 独立行；老包只有 'long' 时逐字回落。
  *   2P 标准局 modeKey='standard'，2P 长局 modeKey='long' 且 state.p.length=2 ⇒ 优先 '2:long'。 */
 function mbRowOf(L, state) {
@@ -847,6 +881,8 @@ function forwardObs6(state, pid, cands, params, opts2) {
     /* 11-16（obs6.5）：modeBias 偏移与当前模式档（提到循环外，段查找每次决策一次） */
     const oMB6 = L.modeBiasOn ? segOff('modeBias') : 0;
     const mbMi6 = L.modeBiasOn ? mbRowOf(L, state) : 0;
+    const oTAC6 = L.tacBiasOn ? segOff('tacBias') : 0;
+    const tc6 = L.tacBiasOn ? tacContext6(state, pid, sc) : null;
     for (let i = 0; i < n; i++) {
       const cp = obs3CandOf(sc, cands[i]);
       let m2 = 0;
@@ -862,7 +898,11 @@ function forwardObs6(state, pid, cands, params, opts2) {
       const hc = lin6(params, ci, L.candIn, L.hid2, oCand, true);
       if (phis) phis[i] = Float64Array.from(hc);
       const ki = KH.has(cands[i].key) ? KH.get(cands[i].key) : -1;
-      if (TP) { TP.afs.push(Float64Array.from(afbuf)); TP.t1.push(t1); TP.t2.push(t2); TP.skillIdx.push(ki); TP.keys.push(DK(cands[i])); }
+      const tf = L.tacBiasOn ? tacFeats6(state, tc6, cands[i]) : null;
+      if (TP) {
+        TP.afs.push(Float64Array.from(afbuf)); TP.t1.push(t1); TP.t2.push(t2); TP.skillIdx.push(ki); TP.keys.push(DK(cands[i]));
+        if (tf) { if (!TP.tfs) TP.tfs = []; TP.tfs.push(Uint8Array.from(tf)); }
+      }
       let v = params[oHead + L.hid2];
       for (let j = 0; j < L.hid2; j++) v += params[oHead + j] * hc[j];
       if (ki >= 0 && ki < L.skills) {
@@ -871,6 +911,7 @@ function forwardObs6(state, pid, cands, params, opts2) {
         for (let j = 0; j < L.hid; j++) sk += params[wRow + j] * hctx[j];
         /* 11-16（obs6.5）：modeBias 推理侧加性项——与 policy2 forwardObs6 / pg-lib tapeForward6 同式（三处打分同源） */
         if (L.modeBiasOn) sk += params[oMB6 + mbMi6 * L.skills + ki];
+        if (L.tacBiasOn) { const tbOff = oTAC6 + ki * 6; for (let m = 0; m < 6; m++) if (tf[m]) sk += params[tbOff + m]; }
         v += sk;
       }
       let b1 = 0, b2 = 0;
@@ -1098,6 +1139,7 @@ function forwardObs6(state, pid, cands, params, opts2) {
   function packDims() {
     const d = { seatH: L.seatH, actH: L.actH, hid: L.hid, hid2: L.hid2, input: L.input, inter: L.interK || 0, tinter: L.tinterK || 0, keyHead: L.keyHeadOn || 0, gen: L.gen, keySplit: L.keySplit };
     if (L.modeBiasOn) { d.modeBias = 1; d.modeKeys = L.modeKeys.slice(); }   /* 11-16（obs6.5）：模式偏置段随包走（漏了 ⇒ checkPack 按 16411 拒 16531） */
+    if (L.tacBiasOn) d.tacBias = 1;                                          /* 11-29（obs6.5）：通用战术偏置段随包走 */
     if (L.input === 'obs4' || L.input === 'obs5') d.dof = 292;   /* obs4/obs5：同一张特征 manifest（8×29 公开 + 60 自块，见 obs3.mjs dims） */
     else if (isO3Input(L.input)) d.dof = obs3Dims(R, L.input);
     if (L.norm) d.norm = L.norm;     /* 观测面维数由引擎卡表算，不让调用方手填（obs3b=505）*/

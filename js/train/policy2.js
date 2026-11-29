@@ -455,6 +455,11 @@
       L.modeBiasOn = 1; L.modeKeys = d.modeKeys.slice();
       L.modeIdx = {}; for (let i = 0; i < L.modeKeys.length; i++) L.modeIdx[L.modeKeys[i]] = i;
     }
+    /* 11-29（obs6.5 第二刀）：tacBias 段（skills × 6 通用规则交互特征，零初始化与老包偏移逐位不变）。 */
+    if (is6 && d.tacBias > 0) {
+      seg.push({ name: 'tacBias', len: skills * 6 });
+      L.tacBiasOn = 1; L.tacK = 6;
+    }
     let off = 0;
     for (const s of seg) { s.off = off; off += s.len; }
     L.seg = seg; L.n = off;
@@ -515,6 +520,7 @@
     const dof = L.input === 'obs6' ? (137 + 5 * R.skills.length) : (DOF[L.input] || 208);
     const dims = { seatH: L.seatH, actH: L.actH, hid: L.hid, hid2: L.hid2, input: L.input, inter: L.interK, tinter: L.tinterK || 0, keyHead: L.keyHeadOn || 0, gen: GEN, keySplit: L.keySplit, dof };
     if (L.modeBiasOn) { dims.modeBias = 1; dims.modeKeys = L.modeKeys.slice(); }   // 11-16 obs6.5：模式偏置段随包走
+    if (L.tacBiasOn) dims.tacBias = 1;                                              // 11-29 obs6.5：通用战术偏置段随包走
     if (L.norm) dims.norm = L.norm;
     return {
       v: V_GEN3, arch: 'S1o', n: L.n, dims,
@@ -563,6 +569,35 @@
     for (let j = 0; j < row.length; j++) w[j] /= s;
     return w;
   }
+  function tacContext6(R, state, pid, sc) {
+    let incoming = 0, attackers = 0;
+    const ps = state.p || [];
+    for (let i = 0; i < ps.length; i++) {
+      const q = ps[i];
+      if (!q || q.id === pid || q.hp <= 0) continue;
+      const def = q.lastSkill && R.byKey[q.lastSkill];
+      let dmg = def && def.dmg ? (def.dmg.amt || 0) : 0;
+      if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
+      if ((q.elec || 0) > 0 || (q.boom || 0) > 0) dmg = Math.max(dmg, 2);
+      if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+      if (dmg > 0) { incoming += dmg; attackers++; }
+    }
+    const me = ps[pid];
+    const hp = me ? (me.hp || 0) : 0;
+    return {
+      threatHigh: (incoming >= 2 || (incoming >= 1 && hp <= 2) || attackers >= 2) ? 1 : 0,
+      threatQuiet: incoming === 0 ? 1 : 0,
+      ownStickers: (sc && sc.selfPhase && sc.selfPhase[5] > 0) ? 1 : 0,
+    };
+  }
+  function tacFeats6(R, state, tc, cand) {
+    const t1 = cand.target != null && state.p ? state.p[cand.target] : null;
+    const lk = t1 && t1.lastSkill ? t1.lastSkill : '';
+    const tgtShield = t1 && (lk === R.SK.GUARD || lk === R.SK.JINSHIELD || lk === R.SK.BAGUA || lk === R.SK.SHIFT || lk === R.SK.TRANSFER || !!t1.baguaExtra) ? 1 : 0;
+    const tgtReflect = t1 && (lk === R.SK.REFLECT || lk === R.SK.ARMOR) ? 1 : 0;
+    const tgtFireWeak = (t1 && t1.fireWeakNow) ? 1 : 0;
+    return [tc.threatHigh, tc.threatQuiet, tgtShield, tgtReflect, tgtFireWeak, tc.ownStickers];
+  }
 
   /* 11-16：modeBias 行选择（与 arch2.mbRowOf 逐字同式）。新包 '2:long' 独立行；老包回落 'long'。 */
 function mbRowOf(L, state) {
@@ -590,6 +625,8 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
      *   无该段的老包 L.modeBiasOn 未定义 ⇒ 加性项跳过，逐位不变。 */
     const oMB = L.modeBiasOn ? segOff('modeBias') : 0;
     const mbMi = L.modeBiasOn ? mbRowOf(L, state) : 0;
+    const oTAC = L.tacBiasOn ? segOff('tacBias') : 0;
+    const tc6 = L.tacBiasOn ? tacContext6(R, state, pid, sc) : null;
 
     const selfVec = new Float64Array(L.selfDim);
     let sp = 0;
@@ -701,7 +738,11 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
       ci.set(hctx, 0); ci.set(ae, L.hid); ci.set(te1, L.hid + L.actH); ci.set(te2, L.hid + L.actH + H6);
       const hc = lin6(params, ci, L.candIn, L.hid2, oCand, true);
       const ki = KH.has(cands[i].key) ? KH.get(cands[i].key) : -1;
-      if (TP) { TP.afs.push(Float64Array.from(afbuf)); TP.t1.push(t1); TP.t2.push(t2); TP.skillIdx.push(ki); TP.keys.push(DK(cands[i])); }
+      const tf = L.tacBiasOn ? tacFeats6(R, state, tc6, cands[i]) : null;
+      if (TP) {
+        TP.afs.push(Float64Array.from(afbuf)); TP.t1.push(t1); TP.t2.push(t2); TP.skillIdx.push(ki); TP.keys.push(DK(cands[i]));
+        if (tf) { if (!TP.tfs) TP.tfs = []; TP.tfs.push(Uint8Array.from(tf)); }
+      }
       let v = params[oHead + L.hid2];
       for (let j = 0; j < L.hid2; j++) v += params[oHead + j] * hc[j];
       if (ki >= 0 && ki < L.skills) {
@@ -709,6 +750,7 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
         const wRow = oSK + ki * L.hid;
         for (let j = 0; j < L.hid; j++) sk += params[wRow + j] * hctx[j];
         if (L.modeBiasOn) sk += params[oMB + mbMi * L.skills + ki];
+        if (L.tacBiasOn) { const tbOff = oTAC + ki * 6; for (let m = 0; m < 6; m++) if (tf[m]) sk += params[tbOff + m]; }
         v += sk;
       }
       let b1 = 0, b2 = 0;

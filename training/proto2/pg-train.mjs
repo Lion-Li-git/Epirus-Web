@@ -19,7 +19,7 @@ import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP, dropObs6
 import { runSelftest3 } from './selftest3.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'arenaPool', 'arenaShapes'], 'pg-train');
+rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'tacBias', 'arenaPool', 'arenaShapes'], 'pg-train');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('up', arg('upstream', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -34,6 +34,9 @@ const PEN_DEAD_ELEC = Number(arg('penDeadElec', 0));
 if (!Number.isFinite(PEN_DEAD_ELEC) || PEN_DEAD_ELEC < 0) { console.error('⛔ --penDeadElec 需 ≥ 0（收到 ' + arg('penDeadElec', '') + '）'); process.exit(2); }
 const DMG_W = Number(arg('dmgW', 0));
 if (!Number.isFinite(DMG_W) || DMG_W < 0) { console.error('⛔ --dmgW 需 ≥ 0（收到 ' + arg('dmgW', '') + '）'); process.exit(2); }
+const CLEAR_W = Number(arg('clearW', 0));
+if (!Number.isFinite(CLEAR_W) || CLEAR_W < 0) { console.error('⛔ --clearW 需 ≥ 0（收到 ' + arg('clearW', '') + '）'); process.exit(2); }
+const TAC_BIAS = arg('tacBias', '0') === '1';
 const BEAD_SPEND_W = Number(arg('beadSpendW', 0));
 if (!Number.isFinite(BEAD_SPEND_W) || BEAD_SPEND_W < 0) { console.error('⛔ --beadSpendW 需 ≥ 0（收到 ' + arg('beadSpendW', '') + '）'); process.exit(2); }
 const DEF_TAX = Number(arg('defTax', 0));
@@ -124,7 +127,7 @@ const raw = readPack2(UP);
 const got = packCfgExit(raw, UP);
 assertObsArch(got.cfg, OBS_SPEC, 'pg-train', UP);
 const W = sandbox();
-installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg));
+installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}));
 const P = W.EpirusPolicy, T = W.EpirusTrainer, S = W.EpirusState, R = W.EpirusRules;
 const VALID_SK = new Set(Object.values(R.SK));
 const SK_TYPO_HINT = { big_t: R.SK.BIG_T, mini_t: R.SK.MINI_T, laser_eye: R.SK.LASER_EYE, dual_gun: R.SK.DUAL_GUN };
@@ -299,8 +302,17 @@ const KL_MODES = new Set(KL_MODES_RAW ? KL_MODES_RAW.split(',').map((s) => s.tri
 for (const md of KL_MODES) {
   if (!R.MODES[md]) { console.error('⛔ --klModes 含未知模式 "' + md + '"（合法：' + Object.keys(R.MODES).join(',') + '）'); process.exit(2); }
 }
-const unpacked = P.unpack(raw, true);
-if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
+const needTacUpgrade = TAC_BIAS && !got.cfg.tacBias;
+const unpackSrc = needTacUpgrade
+  ? Object.assign({}, raw, {
+      dims: Object.assign({}, raw.dims || {}, { tacBias: 1 }),
+      a: Array.isArray(raw.a) ? raw.a.concat(new Array(R.skills.length * 6).fill(0)) : raw.a,
+    })
+  : raw;
+if (needTacUpgrade) delete unpackSrc.layout;
+const unpacked = P.unpack(unpackSrc, true);
+if (!unpacked) { console.error('⛔ 起点读不出：' + UP + (needTacUpgrade ? '（tacBias 零扩充后形状仍不符）' : '')); process.exit(2); }
+if (needTacUpgrade) console.log('  ⚑ tacBias：零初始化扩充尾部 ' + (R.skills.length * 6) + ' 维（起点策略逐位不变）');
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);   /* KL 锚的冻结起点（--klW；起点=UP 本尊的权重） */
 const ly = layoutOf(P);
@@ -560,13 +572,15 @@ const VOF = (d, mu) => (BASELINE === 'ridge' ? (d.qR == null ? mu : d.qR) : mu);
 let capDone = false, vDiag = { mv: 0, sv: 0, mg: 0, sg: 0 };
 if (BASELINE === 'ridge') console.log('  ⚑ 基线 = 观测侧闭式岭回归 V(xin)（住在训练器里，不进包 ‖ l2 ' + RL2 + ' ‖ 每批重拟合 ‖ 采集用上一次拟合 ⇒ 不自家打分自家）');
 let games = 0, upd = 0, zeroGrad = 0;
-const stat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0, shapeHits: {}, ent: 0, decs: 0, snap8k: false };
+const stat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0, clearKills: 0, shapeHits: {}, ent: 0, decs: 0, snap8k: false };
 const ZIP = { games: 0, bad: 0 };
 console.log('# pg-train（B 臂） ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ 面=' + (got.cfg.input || '?') +
+  (TAC_BIAS || got.cfg.tacBias ? '+tacBias' : '') +
   ' ‖ 局 ' + GAMES + ' ‖ 批 ' + BATCH + ' ‖ lr ' + LR + ' ‖ temp ' + TEMP + ' ‖ λc ' + LAMC + ' ‖ λf ' + LAMF +
   (LAM_EXP > 0 ? ' ‖ λexp ' + LAM_EXP : '') +
   (PEN_DEAD_ELEC > 0 ? ' ‖ 死电罚 ' + PEN_DEAD_ELEC : '') +
   (DMG_W > 0 ? ' ‖ dmgW ' + DMG_W : '') +
+  (CLEAR_W > 0 ? ' ‖ clearW ' + CLEAR_W : '') +
   (BEAD_SPEND_W > 0 ? ' ‖ beadSpendW ' + BEAD_SPEND_W : '') +
   (DEF_TAX > 0 ? ' ‖ defTax ' + DEF_TAX : '') +
   (SHAPE_ITEMS.length ? ' ‖ shape ' + SHAPE_ITEMS.map((x) => x.label + ':' + x.w).join(',') : '') +
@@ -633,13 +647,20 @@ while (games < GAMES) {
       }
       if (!d.push) { stat.ent += d.H; stat.decs++; }
     }
-    if (LAM_EXP > 0 || (allowPosShape && (DMG_W > 0 || BEAD_SPEND_W > 0))) {
-      let ai = -1;
+    if (LAM_EXP > 0 || (allowPosShape && (DMG_W > 0 || CLEAR_W > 0 || BEAD_SPEND_W > 0))) {
+      let ai = -1, shrinkStarted = false, lastHitAi = -1;
+      const lastDamager = {};
       const lastChg = { elec: -1, boom: -1 };
       for (const e of (row.evs || [])) {
-        if (DMG_W > 0 && allowPosShape && e.type === 'damage' && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
-          shape[ai] += DMG_W * Math.min(2, e.amt);
-          stat.dmgAmt += e.amt;
+        if (e.type === 'damage') {
+          if (e.reason === '终局收缩') shrinkStarted = true;
+          if (allowPosShape && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (DMG_W > 0) { shape[ai] += DMG_W * Math.min(2, e.amt); stat.dmgAmt += e.amt; }
+            if (CLEAR_W > 0 && !shrinkStarted) { lastHitAi = ai; lastDamager[e.to] = ai; }
+          }
+        } else if (CLEAR_W > 0 && allowPosShape && !shrinkStarted && e.type === 'death' && e.pid !== seat) {
+          const kai = lastDamager[e.pid] != null ? lastDamager[e.pid] : lastHitAi;
+          if (kai >= 0 && kai < ds.length && !ds[kai].push) { shape[kai] += CLEAR_W; stat.clearKills++; }
         }
         if (e.pid !== seat) continue;
         if (e.type === 'action') { ai++; continue; }
@@ -738,11 +759,20 @@ while (games < GAMES) {
         klN++;
       }
       if (KL_CAND > 0) {
-        /* 候选级 CE 锚：目标 = 冻结策略在本决策的全候选分布 probs0[i]（键级 × 键内 within 的乘积，
-         *   tailOf 已给全量），梯度 = −Σ_i probs0[i]·dLogPi(i)（CE 与 KL 梯度同形，klW 同款证法）。 */
+        /* 候选级 CE 锚：目标 = 冻结策略在本决策的全候选分布 probs0[i]。
+         * 11-29 修：当 curse 在 --shapeKey 负权剔除时，候选锚同步过滤 curse 并重归一其余概率，避免一边清零一边拉回。 */
+        const dropCurse = NEG_SHAPE_KEYS.has(R.SK.CURSE);
+        let keepSum = 1;
+        if (dropCurse) {
+          keepSum = 0;
+          for (let i = 0; i < act.logits.length; i++) if (d.tape.keys[i] !== R.SK.CURSE) keepSum += (t0.probs[i] || 0);
+        }
+        const useDrop = dropCurse && keepSum > 1e-12;
+        const normInv = useDrop ? (1 / keepSum) : 1;
         const acc2 = new Float64Array(act.logits.length);
         for (let i = 0; i < act.logits.length; i++) {
-          const p0 = t0.probs[i] || 0;
+          if (useDrop && d.tape.keys[i] === R.SK.CURSE) continue;
+          const p0 = (t0.probs[i] || 0) * normInv;
           if (!(p0 > 0)) continue;
           const u = dLogPi(i, act.logits, tp.keys, TEMP, t);
           for (let j = 0; j < u.length; j++) acc2[j] -= p0 * u[j];
@@ -791,6 +821,7 @@ while (games < GAMES) {
       ' ‖ 炮 ' + (stat.fire / Math.max(1, games)).toFixed(2) + '/局 ‖ 纪律蓄 ' + (stat.charge / Math.max(1, games)).toFixed(2) + '/局' +
       (PEN_DEAD_ELEC > 0 ? ' ‖ 死电 ' + (stat.deadElec / Math.max(1, games)).toFixed(2) + '/局' : '') +
       (DMG_W > 0 ? ' ‖ 伤 ' + (stat.dmgAmt / Math.max(1, games)).toFixed(2) + '/局' : '') +
+      (CLEAR_W > 0 ? ' ‖ 缩前杀 ' + (stat.clearKills / Math.max(1, games)).toFixed(2) + '/局' : '') +
       (LAM_EXP > 0 ? ' ‖ 花珠 ' + (stat.beadSpent / Math.max(1, games)).toFixed(2) + '/废珠 ' + (stat.beadExp / Math.max(1, games)).toFixed(2) : '') + shStr +
       ' ‖ 熵 ' + (stat.ent / Math.max(1, stat.decs)).toFixed(3) + 'nats ‖ zip坏 ' + ZIP.bad + '/' + ZIP.games +
       (KL_W > 0 ? ' ‖ 锚L1 ' + (klN ? (klL1 / klN).toFixed(3) : '-') : '') +
