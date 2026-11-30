@@ -17,17 +17,18 @@
    - `TM-GRAB-F3`（在册正路径：`--teacher2=pack:FS2-LE26 --teacher2keys=firestorm --teacher2frac=0.20`）：新粒 `0ae07a7e9ac6c6e5`，win **48.92%**、curse 18、miniT 5、transfer 22，但 `taken 0 / 197`；查 `label.byKey` 发现**没有 firestorm 标签** ⇒ 漏了 11-24 配方的 `--rareOnly`。
 7. 门禁：`node tools/np-test.mjs --part=probe-instruments` **32/32**（跑过两次，改代码后复跑）。⚠ 这不是整轮；共享树禁 `--auto`；门不许直接 `node tools/gates/*.mjs`（模块，空日志 exit 0 假绿）。
 
-## DOING（两条评测在飞，00:11 时刻）
+## DOING / 已收口（00:5x）
 
-- `TM-GRAB-F4` = F3 + `--rareOnly=firestorm --rareFrac=0.5`（唯一变量）→ `scratch/arms/TM-GRAB-F4.bak`，日志 `scratch/carrier-eval/TM-GRAB-F4/train.log`。判据：`label.byKey` 里必须出现 `firestorm`；Stage 1 必须 `taken > 0`。
-- `P1-A0` = `node tools/promote-champion.mjs docs/artifacts/TA-R9.bak --dry --support=2` → `scratch/carrier-eval/TA-R9-SWAP/promote-dry.log`。判的是"现役 `TA-R9` 直接占 `TK-FS4` 的 hard 席"要不要配套训练臂（连带裁定 `hard 17 / soft 17 = 34` 的缩池）。
+- `TM-GRAB-F4`（F3 + `--rareOnly=firestorm --rareFrac=0.5`）：新粒 `2f2bf35c188e2c0a`，但日志印 **`t2=3094 次咨询 ‖ t2 命中键道 0`** ⇒ `FS2-LE26` 在 `TM-S5-a40` 的轨迹状态里**从不选天火**（它自己当冠军席时 takeRate 52%），`firestorm` 标签为零。⛔ **条件覆写（F1/F2）与双教师轮替（F3/F4）两条路都教不动"抓手"**，机制原因写在台账行里（`teacher2keys` 只问教师自己选什么，学生不用的键道不会被凭空激活）。
+- `P1-A0`：`node tools/promote-champion.mjs docs/artifacts/TA-R9.bak --dry --support=2` ⇒ **自检通过、0 阻断**，所以 `TA-R9` 不需要配套训练臂（P1-A1 不开）。剩下的"退役 `TK-FS4` 换席 + 缩池 34 还是补 soft"属 AGENTS §10 不可逆面 ⇒ **列成提案等用户**，本夜没动池表。
+- 门腿已加：**`D237`**（`tools/gates/probe-instruments.mjs`）钉"现役池在册覆盖 0 缺口 + `--selftest` 必须有牙 + 池表路径漂走必须非零"。加门要同步三处账（`ords`、头里的 `gates`/`ranges`、`np-test.mjs:241` 的 GRP 名单）⇒ `probe-instruments` 现 **33/33**、§E335 **168 条门全部归组**。
 
 ## NEXT（按结果分叉，别顺序盲跑）
 
-1. **F4 若 `taken > 0`**：走 Stage 1 → `exam-fb`（multi + long）→ 人席 `90210/90211` → 6-seed Arena B → `promote --dry --support=2`，并把 **G5[long] ≤25%** 当硬线（11-24 那批全塌在这条上，见台账 §4.29）。达标才谈替 `TM-S5-a40` 自己的 soft 席。
-2. **F4 若仍 0**：抓手这一维对 `TM` 血脉判负并写进 `docs/METHODOLOGY.md` 新节（配 F1/F2/F3/F4 四档剂量 + 11-24 的 G5 代价），下一臂改打 **B 类"盲贴被挡"**（`TK-FS4` 落地率 17% / `FS2-LE26` 30% / `LE-S2` 40%）——那是另一个机制（贴的目标选择），不是少贴。
+1. **F4 已判"仍 0"**（见上）⇒ 下一班第一件事是把这条钉进 `docs/METHODOLOGY.md` 新节：抓手这一维在 `TM` 血脉上四种剂量全空转（`condWeight` 1/8/25/50 + `rareFrac=0.5`），机制原因是 `teacher2keys` 的键道门只看教师自己的选择；**别再扫剂量**。
+2. 然后**换目标**：B 类"盲贴被挡"（`TK-FS4` 落地率 17%、`FS2-LE26` 30%、`LE-S2` 40%）——那是**贴谁/何时贴**的目标选择问题，不是少贴；能动的杠杆是候选条件塑形（`--shapeKey=tank#shield` 一族）与 `--biasKey`，`condWeight` 对这一维同样没有预算。
 3. **P1-A0 结果决定 P1-A1**：只有人席 / `2p-rule` / 场B 任一项退化才开训练臂，且**不许再扫 armor 权重**（下午 `TA-*` 11 臂已证 armor↔2P 在同一梯度预算里互斥）。
-4. 卫生账剩两条**待用户点头**（不可逆面）：`TK-FIELD-H2.bak` 第二段载荷挪出单载荷化；把 `audit-register-coverage` 的 `--selftest 有牙 + 缺口为 0` 加成既有门的一条腿（不新增门号）。
+4. 卫生账：门腿那半条**已完成**（`D237`，见上）。仍待用户点头的只剩 **`TK-FIELD-H2.bak` 单载荷化**（文件里两份不同权重，现役装配读第一份、`wid` 与池表一致 ⇒ 不用改也能跑，但属不可逆面，本夜只让 `D237` 持续点名）。
 5. 早上汇总已交：[AUDIT-2026-11-30-quarantine.md](AUDIT-2026-11-30-quarantine.md)（830 MB 隔离区，可回收 ≈826 MB，**动手前必须先把 `TK-PG.bak` 挪回仓内**；根 `docs/` 38 MB 与 `champion-map/dupes-manifest.tsv` 749 行同笔改账）。
 
 ## 给下一班的坑（本夜踩到/查到的）

@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/probe-instruments.mjs","part":"probe-instruments","group":"probe","ranges":[[3662,3696],[5111,5126],[5303,5314],[6946,7059],[7435,7472],[7531,7660],[7744,7786],[7824,7928],[8052,8077],[8462,8497],[9121,9175],[9332,9373],[9507,9553],[9680,9994],[10313,10390],[10418,10449],[10468,10489],[10507,10513],[10783,10897],[11242,11361],[11419,11525],[11855,12020]],"gates":[3662,5111,5303,6946,7015,7435,7531,7595,7637,7744,7824,7850,8052,8462,9121,9140,9332,9507,9680,9716,9921,9959,10313,10418,10468,10783,10875,11242,11262,11303,11419,11484,11855],"patched":[]}
+{"file":"tools/gates/probe-instruments.mjs","part":"probe-instruments","group":"probe","ranges":[[3662,3696],[5111,5126],[5303,5314],[6946,7059],[7435,7472],[7531,7660],[7744,7786],[7824,7928],[8052,8077],[8462,8497],[9121,9175],[9332,9373],[9507,9553],[9680,9994],[10313,10390],[10418,10449],[10468,10489],[10507,10513],[10783,10897],[11242,11361],[11419,11525],[11855,12020],[2027,2048]],"gates":[3662,5111,5303,6946,7015,7435,7531,7595,7637,7744,7824,7850,8052,9121,9140,9332,9507,9680,9716,9921,9959,10313,10418,10468,10783,10875,11242,11262,11303,11419,11484,11855,11856],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 import { humanPrototypes, laserEyePayoff, curseOrphanStats, preShrinkClearStats, fieldBPair } from '../audit-lib.mjs';
@@ -36,7 +36,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [3662, 5111, 5303, 6946, 7015, 7435, 7531, 7595, 7637, 7744, 7824, 7850, 8052, 9121, 9140, 9332, 9507, 9680, 9716, 9921, 9959, 10313, 10418, 10468, 10783, 10875, 11242, 11262, 11303, 11419, 11484, 11855];
+export const ords = [3662, 5111, 5303, 6946, 7015, 7435, 7531, 7595, 7637, 7744, 7824, 7850, 8052, 9121, 9140, 9332, 9507, 9680, 9716, 9921, 9959, 10313, 10418, 10468, 10783, 10875, 11242, 11262, 11303, 11419, 11484, 11855, 11856];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('D34 旧包"逐位等价嵌入"：embedLegacy 的输出必须与按旧布局手算的参考逐位相同', function () {
@@ -2023,5 +2023,27 @@ try { mkdirSync(join('champion-map', 'data', 'build'), { recursive: true }); } c
  *   ⑨ 回显（`aiInfo`）与决策（`champForSeat`）各判一次池生不生效 ⇒ 本机导入时标签说"池在跑"而实际四席用你那一枚
  * ⚠ 判的是 `pool-add --audit` 吐的 **JSON 里的数**，不是退出码（管道会吃掉退出码 —— 本机栽过两次）。
  * ⚠ 本门的输入全在 git 里（腿①自己就在查这件事）⇒ 它不会变成又一个"CI 上永远 SKIP"（`D231`/`D233` 的教训）。 */
+
+t('D237 池成员在册覆盖必须有牙：`tools/audit-register-coverage.mjs` 对现役池要 0 缺口（11-30 夜班 · 用户抓到"进图之后没测过线"）', () => {
+  /* 病（实测，不是推测）：`R-GD12` 自 11-22 就在池表备注里写着 `arenaB=+15.89pt`，而两张
+   *   `arenaB-conditions-1118*.tsv` 里它**一行都没有**（`grep -c` 双 0）⇒ "有宣称无读数"没有任何判据守着，
+   *   而每换一次池就新增一次机会。本门盯的不是"表在不在"，是**每枚现役包在每张在册表里都有行、
+   *   `.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑**（后两条同一工具顺手抓到 `TK-FIELD-H2` 双载荷、
+   *   `TK-PG` 缺墓碑）。 */
+  const TOOL = 'tools/audit-register-coverage.mjs';
+  ok(existsSync(TOOL), '① 量具本体必须在仓里：' + TOOL);
+  const run = spawnSync(process.execPath, [TOOL, '--quiet'], { encoding: 'utf8', timeout: 240000 });
+  const tail = String(run.stdout || '').trim().split('\n').slice(-2).join(' ‖ ');
+  ok(run.status === 0, '② 现役池必须 0 缺口（实测 exit ' + run.status + '）：' + tail);
+  /* ③ 有牙对照：`--selftest` 改名一枚再跑，缺口必须变多。第一版我把变异锚写到了**表头行** ⇒
+   *   `ix.id` 变 undefined ⇒ 整表被跳过 ⇒ 假"无牙"（同族坑见 §「判腿冗余要摘腿后变异」）。 */
+  const st = spawnSync(process.execPath, [TOOL, '--selftest'], { encoding: 'utf8', timeout: 240000 });
+  ok(st.status === 0 && /有牙/.test(String(st.stdout || '')),
+    '③ `--selftest` 必须判"有牙"（实测 exit ' + st.status + '）：' + String(st.stdout || '').trim().split('\n').pop());
+  /* ④ 反恒真：池表路径漂走时必须响亮失败，不许静默"全绿" */
+  const nf = spawnSync(process.execPath, [TOOL, '--pool=champion-map/data/__no_such_pool__.tsv'],
+    { encoding: 'utf8', timeout: 60000 });
+  ok(nf.status !== 0, '④ 池表缺失必须非零退出（实测 exit ' + nf.status + '）⇒ 否则路径一漂这条门就永远绿');
+});
 }
 
