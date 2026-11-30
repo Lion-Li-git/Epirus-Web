@@ -47,7 +47,7 @@
 | 教抓手（在册配方） | `TM-GRAB-F3/F4` | F4 日志 `t2=3094 次咨询 ‖ 命中键道 0`，`firestorm` 标签为零 | ⛔ 键道门把自己饿死；TM 线停 |
 | B 类盲贴（`LE-S2`） | `LE-SURG-A1/A2/A3/A4` | 设计目标达成（`landRate 40→61%`、过期电珠 `113→42`），但 `laserEye 14 → 3/2/4/5` | ⛔ **定案：塌稀有键与塑形项无关**，是 `skillHead,policyHead,cand` 三头同训的代价（§153 E/F）；这条线停 |
 | proto 扩席 | `PROTO-FUSE-XJ-t50` → `PROTO-XJ-B1/B2` | 融合起点自己就 `proto=0`（win 54.83），两臂蒸馏都养不回 | ⛔ 根因在 `pack-fuse`，X2b 的"双父教师"前提是起点仍带两条键道 |
-| proto 扩席（RL） | `PROTO-DW-C1` | **`proto 29`（现役最高，`PROTO-X1-S600` 只有 15）**、`holo 42`、`union 19`、win 49.92、废珠 `77.4%→63.2%`，但 multi 场B `2.53→0.48`（Δ −2.05） | ⛔ 场B 挡住准入；`PROTO-DW-C2`（零 `shapeKey` 对照）跑中，用来分岔"是 `charge` 负压还是三头代价" |
+| proto 扩席（RL） | `PROTO-DW-C1` | **`proto 29`（现役最高，`PROTO-X1-S600` 只有 15）**、`holo 42`、`union 19`、win 49.92、废珠 `77.4%→63.2%`，但 multi 场B `2.53→0.48`（Δ −2.05） | ⛔ 场B 挡住准入；`PROTO-DW-C2`（零 `shapeKey` 对照）跑中，用来分岔"是 `charge` 负压还是三头代价"。⛔ **C2 已跑完且更糟**：multi 场B `2.53 → 0.02`（Δ −2.51）、`railgun` 归零、废珠回到 83.3% ⇒ 代价不属于塑形项；`PROTO-DW-C3` 正在分离最后一个变量（只训 `policyHead,cand`，冻住 `skillHead`），若场B 保住就证明这套配方的破坏专属于技能选择头被重训 |
 | hard 第二强席 | `P1-A0`（零训练） | `promote --dry --support=2` **0 阻断** | ✅ `TA-R9` 不需要配套臂；换席本身属不可逆面，等用户裁定 |
 
 ## 本夜提交链（按时间）
