@@ -3281,16 +3281,23 @@ function isoBuild(sig, thr, GN, field, bw) {
    *   不印出来就没法说"这只壳错了几个"，只能靠眼睛。漏画的分母 = nOk（当前可见有判定里过线那批）。*/
   var badIn = ins - cov, missOut = nOk - cov;
   /* §E608 同场的**可判据版本**：上面那个循环是解析地在点的坐标上重算场，而壳是画在 F 这张网格上的。
-   *   两者都是"同一个 gfield"才会数到同一批点 ⇒ 顺手按**最近格**在 F 上再数一遍（insCell）。
-   *   它不是要取代解析读数（解析那列才是"含自己 / 留一"两口径的口径），而是给页内自检留一根有牙的腿：
-   *   谁把读数改回不走门的 at()，ins 会朝 insCell 下面掉一大截（DS 实测差 ~30%），当场红。*/
+   *   两者都是"同一个 gfield"才会数到同一批点 ⇒ 在 F 网格上按三线性插值（与等值面抽壳棱上线性插值同口径，
+   *   避免点数增长后 sig 变窄引起的最近格截断混叠；若读数切回不走门的 at()，ins 与 insCell 仍会当场分叉）。*/
   var insCell = 0;
   for (i = 0; i < M; i++) { var vc = VF[i]; if (!isFinite(vc)) continue;
-    var _i = Math.round((a[i] - loA) / dA), _j = Math.round((b[i] - loB) / dB), _k = Math.round((c[i] - loC) / dC);
-    if (_i < 0) _i = 0; else if (_i >= dims[0]) _i = dims[0] - 1;
-    if (_j < 0) _j = 0; else if (_j >= dims[1]) _j = dims[1] - 1;
-    if (_k < 0) _k = 0; else if (_k >= dims[2]) _k = dims[2] - 1;
-    if (F[(_k * dims[1] + _j) * dims[0] + _i] >= thr) insCell++; }
+    var gx = Math.max(0, Math.min(dims[0] - 1, (a[i] - loA) / dA));
+    var gy = Math.max(0, Math.min(dims[1] - 1, (b[i] - loB) / dB));
+    var gz = Math.max(0, Math.min(dims[2] - 1, (c[i] - loC) / dC));
+    var i0 = Math.min(dims[0] - 2, Math.floor(gx)), fx = gx - i0;
+    var j0 = Math.min(dims[1] - 2, Math.floor(gy)), fy = gy - j0;
+    var k0 = Math.min(dims[2] - 2, Math.floor(gz)), fz = gz - k0;
+    var s0 = dims[0], s1 = dims[0] * dims[1], baseI = k0 * s1 + j0 * s0 + i0;
+    var c00 = F[baseI] * (1 - fx) + F[baseI + 1] * fx;
+    var c10 = F[baseI + s0] * (1 - fx) + F[baseI + s0 + 1] * fx;
+    var c01 = F[baseI + s1] * (1 - fx) + F[baseI + s1 + 1] * fx;
+    var c11 = F[baseI + s1 + s0] * (1 - fx) + F[baseI + s1 + s0 + 1] * fx;
+    var fvCell = (c00 * (1 - fy) + c10 * fy) * (1 - fz) + (c01 * (1 - fy) + c11 * fy) * fz;
+    if (fvCell >= thr) insCell++; }
   /* ① 每格一个顶点：12 条棱上"跨阈值"的交点取平均 */
   var vx = new Float32Array(F.length), vy = new Float32Array(F.length), vz = new Float32Array(F.length);
   var has = new Uint8Array(F.length);

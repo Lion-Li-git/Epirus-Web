@@ -4,11 +4,17 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
-## Unreleased — 11-30（2P legacy 退役）
+## v2.1.60 — 11-30（`TF-DEWASTE-A1` 入 `hard` 替 `TF-DR`、`RGMN-SOFT-A1` 入 `soft` 替 `RG-MN`：双路冻结编码器去废蓄、`2P legacy` 退役）
 
-- `tools/probe-diff-ladder.mjs` 的默认/唯一替身改为 **rule（规则理解型）**；`--surrogate=legacy` 现在响亮退出 2，`--tgt` 同步移除。
-- 原因：2P legacy 是 56 局真人日志的粗代理，hard/regular 只有 1.0σ，已不再作为当前难度阶梯尺。历史 CHANGELOG 里的 `2p-legacy` 数字保留为旧记录，不再更新、不再作为现役口径。
-- 当前阶梯只记 `2p-rule`、`5p-multi`、`5p-long`；`tools/diff-ladder-claims.mjs` 的 2P 边界说明同步去掉 legacy。
+**这一版是什么**：在 `v2.1.59` 验证有效的「冻结 `seatEnc..ctx` 编码器 + `railgun#spend` + 负 `charge` 塑形 + 核心技能 `klTilt`（不用 `fieldB`）」去废蓄配方上，一举完成两枚现役高废蓄载体的绿色升级，并正式纳入 `09eda843` 的 `2P legacy` 退役口徑。池规模保持 **35 枚（`hard 17 / soft 18`）**、全池 `selftest3` 全绿，规则指纹 `c61298e6` 不变。
+
+- **`hard` 候选 `TF-DEWASTE-A1`**（[`docs/artifacts/TF-DEWASTE-A1.bak`](docs/artifacts/TF-DEWASTE-A1.bak)，`wid=5ae4e33f2aedf2a0`，替 `TF-DR`）：Stage 1 **`win=51.92% / union=17 / transfer=30 / bigT=20 / drain=10 / curse=2`**（较 `TF-DR` `48.00% / transfer=29 / curse=9` 全面提升），过期电珠 **`94→32（−66.0%）`**（`34/2/32`）；Stage 2 **25 技 / 消融 9 核（日志 10 格，含 `transfer, bigT`）**；`exam-fb` `场B 0.70/局（农民 100%）`；`promote --dry --support=2` **0 阻断**（`G(multi)=4.44 / G(long)=4.98`，墙 `17.9/局`，`G4` 最坏 `9%/60%`，`G5` 最坏 `1%/25%`）；`90210/90211 seatKill=0`（`multi ≤0.5% / long ≤5.0%`）；Arena B 6 粒全正、中位 **`33.2059pt`**（均值 `+34.63pt`）、极差 `57.1328pt`；建图 `FAM27`，`H=53.3 / S=1.51`。
+- **`soft` 候选 `RGMN-SOFT-A1`**（[`docs/artifacts/RGMN-SOFT-A1.bak`](docs/artifacts/RGMN-SOFT-A1.bak)，`wid=be6da7260872ccc4`，替 `RG-MN`）：Stage 1 **`win=49.75% / union=14 / mine=18 / railgun=3 / curse=0`**（较 `RG-MN` `43.33%` 提 `+6.42pt`），过期电珠 **`442→86（−80.5%）`**（`115/26/86`）；Stage 2 **22 技 / 消融 7（含 `mine`）**；`exam-fb` `场B 4.00/局（Δ+1.30 OK）`；`promote --dry --support=2` **0 阻断**（`G(multi)=4.28 / G(long)=3.71`，墙 `12.85/局`，珠经济闭环 `✓ 0.50`，`G4` 最坏 `1.7%/60%`，`G5` 最坏 `1%/25%`）；`90210/90211 seatKill=0`（`multi 0% / long ≤4.0%`）；Arena B 6 粒全正、中位 **`20.8586pt`**（均值 `+24.81pt`、较 `RG-MN` 消除 2 粒负点并涨 `+16.34pt` 均值）；建图 `FAM27`，`H=56.7 / S=1.49`。
+- **`2P legacy` 退役（`09eda843` 并入本版口径）**：`tools/probe-diff-ladder.mjs` 默认并唯一合法替身为 `rule`（`--surrogate=legacy` 响亮退出 2，`--tgt` 移除），[diff-ladder-claims.mjs](tools/diff-ladder-claims.mjs) 同步更新。
+- **演化图 `insCell` 采样修正**：全库增至 `1079` 点（`sig=0.096`）后 [viewer.mjs](champion-map/viewer.mjs#L3283-L3299) `gn=128` 最近格 `Math.round` 截断触发 §E608 混叠（差 9 枚 > 5.5 线），改为在 `F` 网格上做**三线性插值**（与等值面抽壳棱插值同口径，判据线 `max(3, 3%)` 与 `128` 格不变）；[rebuild-map.mjs](champion-map/rebuild-map.mjs) 与 `map-selfcheck` 四视图均 **101 PASS / 0 FAIL**。
+- **退役与保全**：`TF-DR` 与 `RG-MN` 摘出池表（均不在 `fx-pool1129c` 前四真包夹具内，无需升级 `fixtures.tsv`）；raw 报告与分片保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-30-tf-rgmn\`，`.bak` 与 registry/lineage 父链保留。`check-canonical-seat` **35 枚×1 对** 通过，`pool-add --audit` **`bad=[]`**，`skill-report.html`（35 枚，`missing=0`）。
+- **三条现役难度阶梯（600g）**：`2p-rule 36.2/39.5/53.8`、`5p-multi 0.2/6.3/12.5`、`5p-long 2.0/6.8/21.7`（困难/普通/简单），全部严格单调。
+- **同批留档未入池臂**：`DR-DEWASTE-A1`（6-seed Arena B 中位 `29.54pt`/6 粒全正、过期电珠 `266→26` 花珠率 `55.2%`、`promote 0 阻断 / seatKill=0`，因 `DR-R3E` 在 `fx-pool1129c` 前四真包内留作下次换夹具轮换）、`TF-DEWASTE-A2`（`场B 0.37` 退步）与 `JN-DEWASTE-A1`（重蓄惯性待加强斜率，均记入 [TRAINING-RUN-LOG.md](docs/TRAINING-RUN-LOG.md)）。
 
 ## v2.1.59 — 11-30（`MN-H2-FIX2` 入 `hard` 替下 `MN-PG`：全池 `selftest3` 35/35 全绿、去废蓄 `charge 516→116`）
 

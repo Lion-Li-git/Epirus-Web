@@ -406,6 +406,12 @@
 | `MN-H2-FIX3` | `MN-H2-FIX2` 续训（2400 局，`charge:-1.20`） | loop meanScore 0.5051，`discCharge/g 0.0113 / deadElec/g 0.0379` | 蓄能进一步压低但已有收敛趋势，取表现完备的 `MN-H2-FIX2` 入池 |
 | `TAC-AB-TA-*`（下午 11 臂） | `TA-H1-S600` / `TA-S1` / `T1STYLE-S2` 的 armor/waste/2P 修复对比 + `pg-train --seedWindow=armor` | 最优折中 `TA-SKILL-ARMOR` win48.00/union16/tank25/armor98/fieldB1.97；`ARMORWINDOW` win46.75/union17/tank27/armor94/curse3 | 全部 `scratch` 留档未入池；证明单头配方下 `armor≥101` 与高 `2P/fieldB` 互斥（见 [RESULTS-TA](research/RESULTS-2026-11-30-TA-armor-repair.md)） |
 | `2P / 5L` 专科探索（下午 11 臂） | `TA/TK/MN` 针对 `2P` 与 `5P long` 的 `policyHead/cand` 或 `skillHead` 续训（`MN-5L-A1..A4` 等） | `MN-5L-A3` win48.75/union13/mine18/charge12/废76.4%；`MN-5L-A4` win48.83/union13/mine20/charge13/废77.9% | 全部 `scratch` 留档未入池；随后 `09eda843` 已退役 `2p-legacy` 尺（见 [RESULTS-2P-5P](research/RESULTS-2026-11-30-2P-5P-specialists.md)） |
+| `TF-DEWASTE-A1` | `TF-DR` 冻结编码器，`railgun#spend` + `charge:-0.80,curse:-0.20`（2400 局，`seed=20261501`） | win51.92%/union17/transfer30/bigT20/drain10/curse2(原9)；`elec 34/2/32`（过期−66%）；场B0.70/局；promote 0阻断；seatKill0；ArenaB中位33.21pt（均值+34.63pt） | ✅ `selftest3` 6/6 绿、Stage 2 25技、`FAM27(H=53.3/S=1.51)`，`v2.1.60 hard` 入池替 `TF-DR` |
+| `TF-DEWASTE-A2` | `TF-DEWASTE-A1` 降 `charge` 负压加推 `railgun`（1800 局，`seed=20261503`） | win50.67%/union17/transfer29/curse1/`elec 28/2/26`；`场B 0.37/局（Δ−0.50）` | ⛔ `场B` 回落，取 `TF-DEWASTE-A1` 入池 |
+| `TF2-DEWASTE-A1` | `TF2-DR` 冻结编码器，`railgun#spend` + `charge:-0.80`（2400 局，`seed=20261502`） | win46.08%/union15/railgun5/`elec 79/34/43`（花珠翻倍、过期−84.9%）；promote 0阻断；seatKill0；ArenaB中位15.00pt（均值+11.68pt） | 留档对照：降废显著但 Arena 均强略低于母本，同批选用更高性价比的 `RGMN-SOFT-A1` 入 `soft` |
+| `DR-DEWASTE-A1` | `DR-R3E` 冻结编码器，`railgun#spend` + `charge:-0.70`（2400 局，`seed=20261504`） | win51.58%/union17/drain5/curse2/`elec 58/32/26`（过期−90.2%，花珠55.2%）；promote 0阻断；seatKill0；ArenaB全正中位29.54pt（极差34.87pt） | ⏸ 全门已过，因 `DR-R3E` 在 `fx-pool1129c` 前四真包内留作下次换夹具时替代 |
+| `JN-DEWASTE-A1` | `JN-DR` 冻结编码器，`railgun#spend` + `charge:-0.70`（2400 局，`seed=20261505`） | win54.25%/union17/jinshield24/`场B 0.98`；`elec 353/44/304`（废86.1%） | ⏸ `JN-DR` 重蓄惯性单阶段未压开，待加大去蓄斜率或两段训 |
+| `RGMN-SOFT-A1` | `RG-MN` 冻结编码器，`railgun#spend` + `charge:-0.55`（2400 局，`seed=20261506`） | win49.75%（+6.42pt）/mine18/curse0/`elec 115/26/86`（过期−80.5%）；场B4.00/局（Δ+1.30）；珠经济闭环0.50；promote 0阻断；seatKill0；ArenaB全正中位20.86pt（均值+24.81pt） | ✅ `selftest3` 6/6 绿、Stage 2 22技、`FAM27(H=56.7/S=1.49)`，`v2.1.60 soft` 入池替 `RG-MN` |
 
 ---
 
