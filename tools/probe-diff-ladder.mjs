@@ -3,8 +3,8 @@
  * 一问：页面那五档难度（`js/train/bots.js` 的 `DIFF_TIERS`）**真的分级吗**？序在"人数 × 血量"这张格子上会不会翻？
  *
  * 装配（唯一一把尺，全档共用）：**1 席人类形状替身 vs (N-1) 席同一档 AI**，替身的座位逐局轮转（不恒占 0 号座）。
- *   替身 = `tools/human-pool.mjs` 的 `makeMimic`（§E155/§E157/§E168 共用的那一份：56 局真人日志的条件分布，
- *          ⚠ 粗模型，"人类这种打法"的代理，不是真人）
+ *   替身 = `tools/human-pool.mjs` 的 `makeRuleHuman`（规则理解型人类模型；旧的 56 局日志 `makeMimic` 已退役，
+ *          ⚠ 它只是代理，不是真人）
  *   AI 席 = 与页面**同一处调用**：`Trainer.pickChampion(state, pid, legal, params, temp=0.15, eps, epsK, epsMode)`，
  *          剂量四元组直接来自 `DIFF_TIERS`（本工具**不抄第二份表**）；风格档走 `ui.js` 那一行的
  *          `Trainer.wrapBigTPush(style.pick)` ⇒ 上线档的大雷/摄魂注入也在场。
@@ -12,7 +12,7 @@
  * 配对：所有档用**同一批种子**（局 rng 与替身 rng 各自同序）⇒ 跨档的夺冠率差是逐局配对的，一并印 95% CI。
  *
  * 用法：node tools/probe-diff-ladder.mjs [--tiers=lv:hard,lv:regular] [--games=1500] [--n=5] [--mode=multi]
- *       [--pack=auto|2p|3p] [--seed=77000] [--tgt=rand|next] [--extra=eps:epsK:mode,...] [--quiet]
+ *       [--pack=auto|2p|3p] [--seed=77000] [--extra=eps:epsK:mode,...] [--quiet]
  *       [--machine=1 --minGap=2 --except=lv:hard>lv:regular]   （门用的判定档，判据见文件末尾）
  *   `--pack=auto`（默认）= 按页面规则选包（人数=2 ⇒ 2P 那颗；≥3 ⇒ 3P 那颗），所以量的是**玩家真会遇到的那一颗**。
  *   `--extra=` 是给研究用的额外剂量行（不参与"阶梯分级"的判定），格式 `eps:epsK:mode`，逗号分隔多组。
@@ -28,11 +28,11 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, isAbsolute } from 'node:path';
 import { sandbox, mulberry32, ROOT, extractJsonObject, rejectUnknownFlags, loadChamp } from './audit-lib.mjs';
-import { loadPool, makeMimic, makeRuleHuman } from './human-pool.mjs';
+import { makeRuleHuman } from './human-pool.mjs';
 import { loadChampParams } from '../training/server/opp-champs.mjs';
 
 /* 仓规（门 D218）：不认识的 `--` 旗标必须**响亮失败** —— 静默忽略会让"我以为控制住了这个变量"变成假读数。 */
-rejectUnknownFlags(process.argv.slice(2), ['tiers', 'games', 'n', 'mode', 'pack', 'seed', 'tgt', 'surrogate', 'extra',
+rejectUnknownFlags(process.argv.slice(2), ['tiers', 'games', 'n', 'mode', 'pack', 'seed', 'surrogate', 'extra',
   'quiet', 'machine', 'minGap', 'except', 'exceptMin', 'pool', 'poolomit', 'pooltier', 'pairs', 'banddef',
   'mixseats', 'mixids', 'mixadd', 'epsover', 'livedose', 'breakbank', 'breakfirst'], 'probe-diff-ladder');
 
@@ -41,10 +41,9 @@ const GAMES = Math.max(1, Number(flag('games', 1500)) || 1500);
 const N = Math.max(2, Number(flag('n', 5)) || 5);
 const MODE = flag('mode', 'multi');
 const SEED = Number(flag('seed', 77000));
-const TGT = flag('tgt', 'rand');
-const SURROGATE = (flag('surrogate', 'legacy') || 'legacy').trim();
-if (SURROGATE !== 'legacy' && SURROGATE !== 'rule') {
-  console.error('⛔ --surrogate 只认 legacy|rule（收到 ' + SURROGATE + '）');
+const SURROGATE = (flag('surrogate', 'rule') || 'rule').trim();
+if (SURROGATE !== 'rule') {
+  console.error('⛔ --surrogate=legacy 已退役：2P legacy 不再作为当前阶梯尺；唯一合法值是 rule（收到 ' + SURROGATE + '）');
   process.exit(2);
 }
 const PACK = flag('pack', 'auto');
@@ -131,7 +130,7 @@ function packFor(n) {
 }
 const pk = packFor(N);
 if (!pk.p) { console.error('⛔ 冠军包解不开（2P/3P 都不兼容）⇒ 这把尺没有所指'); process.exit(2); }
-const humanPool = loadPool(W, 'human');   // 读一次文件（每局重读会把仪器自己变成 I/O 瓶颈）
+/* legacy 退役：不再加载 56 局日志分布；阶梯只跑 rule 替身。 */
 
 function makeScriptChooser(styleId) {
   /* §E610：这一席是档声明的**脚本席**（`DIFF_TIERS[].scriptMix`，§E600-B 起简单档有 2 席）。
@@ -363,7 +362,7 @@ for (const L of LEVELS) {
     const st = S.createState(MODE, { next: rng }, N);
     st.slotSalt = (Math.floor(rng() * 4294967296)) >>> 0;
     const refSeat = g % N;
-    const mimic = SURROGATE === 'rule' ? makeRuleHuman(W, null, mrng) : makeMimic(W, humanPool, TGT, mrng);
+    const mimic = makeRuleHuman(W, null, mrng);
     /* 池形态：每局按 `state.slotSalt` 抽一次组成（与页面同一份 `compose`），AI 席按 pid 升序领第 0..n-1 枚 ——
      *   这条顺序与 `js/pool-draw.js` 末尾那句"席位号按升序领"以及 `ui.js` 的 `champForSeat` 同源，不许在这儿另排一次。 */
     let comp = null, seatK = 0;
@@ -416,7 +415,7 @@ function pairedDiff(a, b) {
 }
 
 rows.sort((a, b) => a.pct - b.pct);
-const surrTag = SURROGATE === 'rule' ? 'rule·规则理解' : TGT;
+const surrTag = 'rule·规则理解';
 const head = '难度阶梯 · 1 席人类替身(' + surrTag + ') vs ' + (N - 1) + ' 席同档 AI · n=' + N + ' · mode=' + MODE +
   ' · 包=' + pk.tag + ' · ' + GAMES + ' 局/档 · 同批种子（跨档逐局配对）· 上线档带大雷/摄魂注入 · 替身夺冠越低=越强';
 if (QUIET) {

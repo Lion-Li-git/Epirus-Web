@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## Unreleased — 11-30（2P legacy 退役）
+
+- `tools/probe-diff-ladder.mjs` 的默认/唯一替身改为 **rule（规则理解型）**；`--surrogate=legacy` 现在响亮退出 2，`--tgt` 同步移除。
+- 原因：2P legacy 是 56 局真人日志的粗代理，hard/regular 只有 1.0σ，已不再作为当前难度阶梯尺。历史 CHANGELOG 里的 `2p-legacy` 数字保留为旧记录，不再更新、不再作为现役口径。
+- 当前阶梯只记 `2p-rule`、`5p-multi`、`5p-long`；`tools/diff-ladder-claims.mjs` 的 2P 边界说明同步去掉 legacy。
+
 ## v2.1.59 — 11-30（`MN-H2-FIX2` 入 `hard` 替下 `MN-PG`：全池 `selftest3` 35/35 全绿、去废蓄 `charge 516→116`）
 
 **这一版是什么**：接续架构横幅与 `railgun#spend` 规则对齐（`74e2b29e` 恢复 `obs6` 主线口径并修正 `SK.CANNON` 不花电珠误用），从 `RG-MN` 冻结 `seatEnc..ctx` 编码器并只训决策与候选头产出纯 `obs6`（`16,561` 参数）载体 `MN-H2-FIX2`，正式入池 `hard` 替下全池最后一枚 `selftest3` 红座 `MN-PG`。池规模保持 **35 枚（`hard 17 / soft 18`）**、全池 `selftest3` **`35/35` 全绿**，规则指纹 `c61298e6` 不变。
