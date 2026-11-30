@@ -399,6 +399,11 @@
 | `TM-SUP-C2` | noCurse 教师蒸馏 skillHead/policyHead/cand | win29.08/curse2/jin64/transfer4；multi场B0.16/long农民82% | 诅咒清零但行为崩，⛔ C3 改低 lr 单 skillHead |
 | `TM-SUP-C3` | noCurse 教师只训 skillHead，lr0.003/300步 | win31.17/curse0/miniT1/jin41/transfer0/废89.1%；multi场B0.95/long农民0% | 低剂量仍洗掉 transfer 与 long 场B，⛔ 改原包条件教师 |
 | `PROTO-SUP-D10` | beadSpend 与原包教师各半轨迹，lr0.003/400步 | win40.25/proto86/curse6/废81.1%；multi场B0/long0，multi农民69% | 混合教师仍破坏场B，⛔ 改原包条件教师 |
+| `TK-A8-C16A/B/C` | `TK-PG2-A8` 接 `fieldB` 初始窗（A 只训 `policyHead,cand`；B/C 训 `skillHead,policyHead,cand`） | loop meanScore 0.5664/0.5635/0.6005，`tank#shield` 命中 26/26/30，`curse` 10/7/3 | 早班 `TK-TAC-C16` 已入 `soft` 替下高废旧包；A/B/C 留档作参照，未再入池 |
+| `MN-H2-RAIL1` | `RG-MN` 全参数开训 + `railgun#spend`（1800 局，`klW=0.4/klCand=0.25`） | loop meanScore 0.4483，`fire/g 0.0744 / deadElec/g 0.1661`；编码器未冻结 | `MN-H2-FIX` 系列改为冻结 `seatEnc..ctx` 只训头 |
+| `MN-H2-FIX1` | `RG-MN` 冻结编码器，`railgun#spend` + `charge:-0.45,curse:-0.20`（2400 局） | loop meanScore 0.4553，`discCharge/g 0.0733 / deadElec/g 0.1117` | 废蓄显著下降，接续 `FIX2` 加大去废蓄权重 |
+| `MN-H2-FIX2` | `MN-H2-FIX1` 冻结编码器续训（2400 局，`charge:-0.80,curse:-0.20,klW=0.05`） | win50.00%/mine23(407)/curse0/charge116/railgun17（`elec 17/116`）；multi场B3.99/long3.02/墙12.95；seatKill0；6-seed Arena均值+22.28pt（中位+17.97pt） | ✅ `selftest3` 6/6 绿、Stage 2 22技（消融7）、promote 0阻断、FAM27(`H=57.3/S=1.34`)，`hard` 入池替下最后红座 `MN-PG` |
+| `MN-H2-FIX3` | `MN-H2-FIX2` 续训（2400 局，`charge:-1.20`） | loop meanScore 0.5051，`discCharge/g 0.0113 / deadElec/g 0.0379` | 蓄能进一步压低但已有收敛趋势，取表现完备的 `MN-H2-FIX2` 入池 |
 
 ---
 

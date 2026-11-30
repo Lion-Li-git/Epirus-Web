@@ -4,6 +4,17 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.59 — 11-30（`MN-H2-FIX2` 入 `hard` 替下 `MN-PG`：全池 `selftest3` 35/35 全绿、去废蓄 `charge 516→116`）
+
+**这一版是什么**：接续架构横幅与 `railgun#spend` 规则对齐（`74e2b29e` 恢复 `obs6` 主线口径并修正 `SK.CANNON` 不花电珠误用），从 `RG-MN` 冻结 `seatEnc..ctx` 编码器并只训决策与候选头产出纯 `obs6`（`16,561` 参数）载体 `MN-H2-FIX2`，正式入池 `hard` 替下全池最后一枚 `selftest3` 红座 `MN-PG`。池规模保持 **35 枚（`hard 17 / soft 18`）**、全池 `selftest3` **`35/35` 全绿**，规则指纹 `c61298e6` 不变。
+
+- **候选**：[`docs/artifacts/MN-H2-FIX2.bak`](docs/artifacts/MN-H2-FIX2.bak)，`wid=4a4f39c464fa7abb`，`hard`，父链 `RG-MN -> MN-H2-FIX1 -> MN-H2-FIX2`。Stage 1 **`win=50.00% / union=14/30 / mine=23(407) / charge=18(116) / railgun=4(17) / curse=0`**，电珠 `17/116` 花掉（过期 `96`，较 `RG-MN` 的 `charge=516 / elecExpired=442` 显著去废蓄）；Stage 2 **22 技 / 消融 7**。
+- **行为验收**：`promote --dry --support=2` **0 阻断**（`G(multi)=3.65 / G(long)=4.14`，墙 `12.95/局` 0% 零伤，场A 还手率 `39.0%`，场B 清场 multi `3.99/局` 100%，G4 最坏 `1%/60%`，G5 两模式均 `0%/25%`）；`90210/90211 seatKill=0`（multi 全 `0.0%`，long 最坏 `1.5% / 2.0%`）。
+- **Arena B 与建图**：6 粒 seed 均正、均值 **`+22.28pt`**、中位 **`17.9725pt`**、极差 `47.3084pt`（`[49.5937, 37.547, 15.4757, 8.2864, 2.2854, 20.4693]`）；建图 `FAM27`，`H=57.3 / S=1.34`。旧包 `MN-PG` 未入 `fx-pool1129c` 头部前四，`fixtures.tsv` 无需升级。
+- **退役与保全**：`MN-PG` 摘出 `hard`；raw 报告（`champion-map/data/skill-report/MN-PG.json`）与分片（`js/pool-packs/MN-PG.js`）保留相对路径迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-30-mn-h2-fix2\`，`.bak` 与 registry/lineage 父链保留。`check-canonical-seat` **35 枚×1 对** 通过，`pool-add --audit` **`35 枚 / hard 17 + soft 18 / bad=[] / untracked=0 / dupWid=0 / seatKilledAuto=0 / seatUnknown=0 / arenaUnknown=0`**。
+- **四条难度阶梯**：`2p-rule 35.5/40.0/53.8`、`2p-legacy 22.3/24.5/25.8`、`5p-multi 3.0/5.0/10.8`、`5p-long 1.7/4.0/11.0`（困难/普通/简单），全部严格单调；`skill-report.html`（35 枚、`missing=0`）、`rebuild-map`（**101 PASS / 0 FAIL**）与 `map-selfcheck` 四视图均 **0 FAIL**。
+- **同链未入池臂**：`MN-H2-RAIL1`（编码器未冻结）、`MN-H2-FIX1/FIX3` 与 `TK-A8-C16A/B/C` 留档作参照（已记入 [TRAINING-RUN-LOG.md](docs/TRAINING-RUN-LOG.md)）。
+
 ## v2.1.58 — 11-30（`TK-TAC-C16` 入 `soft` 替下 `nov21-armor-tzt2d`：坦克补位、场B破壁、珠浪费 97.2%→33.3%）
 
 **这一版是什么**：从强 `armor/tank` 父本 `TA-H1-S600` 冻结技能头，只用 `fieldB` 初始窗与决策头续训，产出一枚保留 armor 覆盖、补上 tank 覆盖并修复农民桌清场的 soft 载体。池规模保持 **35 枚（`hard 17 / soft 18`）**，规则指纹 `c61298e6` 不变。
