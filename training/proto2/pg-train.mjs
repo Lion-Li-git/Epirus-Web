@@ -17,6 +17,7 @@ import { createArena2 } from './arena2.mjs';
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   /* 对手表/桌形单一来源（与 supfit-gd 同源） */
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP, dropObs6Tape, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
+import { printNetworkBanner } from './net-banner.mjs';
 
 const argv = process.argv.slice(2);
 rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'tacBias', 'arenaPool', 'arenaShapes'], 'pg-train');
@@ -340,6 +341,7 @@ if (needTacUpgrade) delete unpackSrc.layout;
 const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP + (needTacUpgrade ? '（tacBias 零扩充后形状仍不符）' : '')); process.exit(2); }
 if (needTacUpgrade) console.log('  ⚑ tacBias：零初始化扩充尾部 ' + (R.skills.length * 6) + ' 维（起点策略逐位不变）');
+printNetworkBanner({ tool: 'pg-train', source: UP, input: got.cfg.input || '?', params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);   /* KL 锚的冻结起点（--klW；起点=UP 本尊的权重） */
 const ly = layoutOf(P);

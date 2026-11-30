@@ -74,6 +74,7 @@
 - 日常训练：`pg-train` / `supfit-gd`，唯一合法产物形状为 `v:92 / S1o`。
 - 历史 `v7` 线（原 `train-3p.mjs` / `econ-env.mjs` / `train-env.mjs`）：已于 2026-11-28 整体退役，按 `AGENTS.md §24` 迁往仓外隔离区 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-28\`（含 SHA 清单；`training/train.mjs` 已移除 `--mode=v7` 入口）。如需历史复算，请检出相应历史 commit。
 - 页面「🧪 训练场」：`pg` / `supfit` 双模式，通过 `training/server/train-server.mjs` 提供本地控制台页（`/app/?token=...`）与 POST SSE 训练回写。
+- **启动网络横幅（2026-11-30）**：`pg-train` / `supfit-gd` 启动时打印 `输入 / 参数 / modeBias / tacBias / 最新版`。最新训练网络定义为 **`obs6 + tacBias`（16,741 参数）**；起点只有 16,561 参数且无 `tacBias` 时会显式警告“不是最新版”。`pg-train --tacBias=1` 可零扩充尾段；`supfit-gd` 不新增尾段，从无尾段包续训会保持非最新。
 
 ### 已隔离的一次性探针
 
