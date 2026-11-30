@@ -4,6 +4,20 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.61 — 12-01（`TA-R9` 零训练跨档进 `hard` 替 `TK-FS4`：摘掉全池最大"盲贴被挡"源，池 35 → 34）
+
+**这一版是什么**：把现役 `soft` 成员 `TA-R9` 直接跨档进 `hard` 的空出席位，退役 `TK-FS4`——**一克训练算力都没花**。P1-A0 的判定（`docs/research/PLAN-2026-11-30-next-phase.md` §Phase 1）证明瓶颈不是"练不动"而是"没席位"：`TA-R9` 早就是 `tank=27 / armor=101 / curse=0` 且两道闸全过，而 `hard` 里那尊第二 `tank+armor` 载体是全池最差的一枚。池规模 `hard 17 / soft 17 = 34`（**有意缩池，见下**），`fx-pool1129c` 夹具不换代号，规则指纹 `c61298e6` 不变。
+
+- **换席依据（三条读数都是现成的，本批只做了跨档与重烘）**：`TA-R9`（[`docs/artifacts/TA-R9.bak`](docs/artifacts/TA-R9.bak)，`wid=d940327eeb477271`）Arena B 6 粒 **全正、中位 `+50.19pt`、批间极差 `26.35pt`** `[30.19, 31.93, 46.61, 53.77, 56.47, 56.54]`；被替的 `TK-FS4` 是 **中位 `−3.40pt`、极差 `62.76pt`、6 粒里 3 粒负**。`promote --dry --support=2` **0 阻断**（场A 还手率 29.3%、五道地板全过），`90210/90211` 人席 **`seatKill=0`**（multi 最大格 `2.5% / 1.00`、long `7.5% / 3.57`）。
+- **摘掉的是全池最大被挡贴源**：`TK-FS4` 贴出手 `1546` / 落地仅 `270`（落地率 **`17%`**，11-30 夜班给 `tools/firestorm-closure.mjs` 新加的 `landRate` 那一列就是为抓它）；`TA-R9` 同列是 **`0.75`、`blindStick=0`**。`hard` 的天火引爆覆盖**没有退化**——摘除后仍有 `FS-DR`（`firestormOk=587`）与 `FS2-LE26`（`452`）两枚在打，`PG-CN` 6。重烘 `champion-map/data/firestorm-closure-1124.tsv` 到 34 枚（`只贴不爆` 名单里 `TA-R9` 由 soft 改记 hard）。
+- **夹具不换代号的依据（钉死，防下一班误 bump）**：`pool-members.tsv` 的表序约定是「`hard` 块 + `soft` 块，块内按 id 字母序」，而 `real-opponents = hard[:4] + soft[:1]`（表序）。跨档后 `TA-R9` 落 `hard` 第 **15** 位、`hard` 头四仍是 `DG-H1-S1200 / DR-R3E / FS-DR / FS2-LE26`，`soft` 头一仍是 `DG-PG2` ⇒ 与 [`fixtures.tsv`](champion-map/data/skill-report/fixtures.tsv) 声明的五个名字**逐名相符** ⇒ AGENTS §7「不同夹具不混表」的前提成立，旧读数继续可比。
+- **裁定：接受 34 枚，不补 soft**。依据 = 11-30 夜班 15 臂里**没有任何一枚**达到入池线的 soft 级候选（`TM-CW25-F1` 做到 `win 49.25 / curse 25→9` 但 `miniT 4→2`；`LE-SURG-A9` 的 `win 47.17 / 花珠 6→49` 靠动 `cand` 换来，而 `cand` 一动场B 就掉 `−1.71~−2.51`；`PROTO-*` 系列被 §153 结论 J 判成"覆盖与场B 互斥"）。用一枚不达标的包把数字填回 35 = 违反池契约的两道闸，且会让"池有 35 枚"这句话虚高。补 soft 另开一笔，走完 `promote --dry → measure-point --bake → pool-add → 门` 全链再谈。
+- **退役与保全**：`TK-FS4` 摘出池表（`tools/pool-add.mjs --retire`）；raw 报告（曾测于 11-29 · 并集 `15/30`）与 `js/pool-packs/TK-FS4.js` 分片**按原相对路径**迁入 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-01-tk-fs4-retire\`（AGENTS §24：不做物理删除；该目录已加进 `tools/quarantine-prune.mjs` 的保留名单）。`.bak` 与 `registry.tsv` 行按 11-30 `TF-DR / RG-MN` 那笔的先例留在仓内（`status` 仍 `active` ⇒ 墓碑账只登记"文件已不在盘"的产物，本枚不适用）。
+- **验收链（全绿，都不是整轮）**：`map-selfcheck` 四视图 `101 PASS / 0 FAIL` ‖ `pool-add --audit` `members=34 bad=[]`（`dupWid=0 / seatUnknown=0 / arenaUnknown=0`）‖ `check-canonical-seat` **34 枚 × 1 对** ‖ `probe-pool` `hard` 17 枚 840 局 × 2 全同局（`0/840 / 0/840`）‖ 定向门 `ship-pool 1/1 ‖ ship-promote 19/19 ‖ ship-feas 10/10 ‖ probe-instruments 33/33 ‖ ui-contract 8/8` ‖ `audit-register-coverage` exit 0（34/34 覆盖，见 `docs/research/AUDIT-2026-11-30-repo-hygiene.md`）。
+- **难度阶梯当场复测（池一改，账的"过期"判据抓不到，所以自己重跑）**：`node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000`——`multi` 档带 困难 `0.3%` / 普通 `5.1%` / 简单 `11.0%`，相邻配对差 `+4.80 ±0.58`（8.2σ）与 `+5.87 ±0.97`（6.0σ）；`long` 档带 `4.5% / 7.9% / 19.7%`，`+3.47 ±0.90`（3.9σ）与 `+11.73 ±1.25`（9.4σ）⇒ **两条 pool 档阶梯仍严格正序且四步全 ≥2σ**，"现役三条难度阶梯严格单调"这句话有当场出处。`single:*`（不掺池）两档与账同形，未动。
+
+- **同批修掉一条口径分叉（卫生清理的副产物，比换席本身更要紧）**：`champion-map/pack-id.mjs` 的 `packArr` 与 `tools/audit-lib.mjs` 的 `loadChamp` 取 `.bak` 的**第一个** `EPIRUS_CHAMPION_3P =` 赋值，而 `training/proto2/arch2.mjs` 的 `readPack2` 注释明写"只认**最后一个**" ⇒ 一枚历史上被手工叠成两块载荷的文件会在两条链上读成两套权重。修法不是统一取向，是**有歧义就不许跑**：`readPack2` 见到 >1 个赋值直接抛（报字符偏移），`tools/champion-gate.mjs:221` 与 `training/proto2/breadth2.mjs:56` 那两处 `catch { raw = null }` 改成只吞"不是 2.0 容器"这一合法分支。回程对照：37 枚在册/臂产物改前改后 wid 逐位相同。病案与仍未裁的"哪一块才算 TK-FIELD-H2"见 `docs/METHODOLOGY.md` §154。
+
 ## v2.1.60 — 11-30（`TF-DEWASTE-A1` 入 `hard` 替 `TF-DR`、`RGMN-SOFT-A1` 入 `soft` 替 `RG-MN`：双路冻结编码器去废蓄、`2P legacy` 退役）
 
 **这一版是什么**：在 `v2.1.59` 验证有效的「冻结 `seatEnc..ctx` 编码器 + `railgun#spend` + 负 `charge` 塑形 + 核心技能 `klTilt`（不用 `fieldB`）」去废蓄配方上，一举完成两枚现役高废蓄载体的绿色升级，并正式纳入 `09eda843` 的 `2P legacy` 退役口徑。池规模保持 **35 枚（`hard 17 / soft 18`）**、全池 `selftest3` 全绿，规则指纹 `c61298e6` 不变。

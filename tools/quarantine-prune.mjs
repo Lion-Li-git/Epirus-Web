@@ -35,12 +35,14 @@ const KEEP_DIRS = new Set([
   'cleanup-2026-11-30-overnight-qwen',
   'cleanup-2026-11-30-tf-rgmn',
   'cleanup-2026-12-01',
+  'cleanup-2026-12-01-tk-fs4-retire',   /* TK-FS4 退役留证（raw + bundle 分片，§24 要求保相对路径） */
 ]);
 const KEEP_SUBSTR = ['cleanup-2026-11-24/training'];  /* README §81 指定的 zero-ref-probes */
 
 function repoWidSet() {
   const skip = [];
   const s = new Set();
+  const skippedNonPack = [];
   (function walk(dir) {
     let ents; try { ents = readdirSync(dir, { withFileTypes: true }); }
     catch (e) { console.error('⛔ 仓内目录读不了（' + e.code + '）：' + dir); process.exit(2); }
@@ -55,7 +57,7 @@ function repoWidSet() {
       try { w = widOf(readFileSync(p, 'utf8')); }
       catch (e) { readErr = e.code; }
       if (readErr) { skip.push(rel + '(' + readErr + ')'); continue; }
-      if (w) s.add(w);
+      if (w) s.add(w); else skippedNonPack.push(rel);
     }
   })(ROOT);
   if (skip.length > 400) {
@@ -63,7 +65,12 @@ function repoWidSet() {
     console.error('   前 5：' + skip.slice(0, 5).join(' ‖ '));
     process.exit(2);
   }
-  return { s, skip };
+  if (skippedNonPack.length > 900) {
+    console.error('⛔ 仓内有 ' + skippedNonPack.length + ' 个 .bak/.js 解析不出权重（>900 ⇒ 读法或产物面变了，判据不可信）');
+    console.error('   样本：' + skippedNonPack.slice(0, 5).join(' ‖ '));
+    process.exit(2);
+  }
+  return { s, skip, skippedNonPack };
 }
 const RW = repoWidSet();
 const REPO_WID = RW.s;
@@ -72,7 +79,7 @@ if (REPO_WID.size < 1000) {
   process.exit(7);
 }
 const say = (...a) => { if (!QUIET) console.log(...a); };
-say('判据就绪：仓内唯一 wid = ' + REPO_WID.size);
+say('判据就绪：仓内唯一 wid = ' + REPO_WID.size + ' ‖ 读不出内容 ' + RW.skip.length + ' ‖ 非包件（解析不出权重） ' + RW.skippedNonPack.length);
 
 const kept = [], pruned = [], uniq = [];
 let prunedBytes = 0, uniqBytes = 0, keptBytes = 0;

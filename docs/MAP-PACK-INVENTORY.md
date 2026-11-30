@@ -57,47 +57,46 @@
 
 ---
 
-## 三、现役产品冠军池（35 枚 · `hard 17 / soft 18` · 全员在盘 · `v2.1.60`）
+## 三、现役产品冠军池（34 枚 · `hard 17 / soft 17` · 全员在盘 · `v2.1.61`）
 
 > 真源：[`champion-map/data/page/pool-members.tsv`](../champion-map/data/page/pool-members.tsv) → 烘焙产物 [`js/pool-manifest.js`](../js/pool-manifest.js) + [`js/bundled-champion-pool.js`](../js/bundled-champion-pool.js)（`hard 12 / soft 11`，`seatUnknown = 0`；按 `skill-report.html` `totalUses > 0` 口径 `hard 27/30 / soft 29/30 / 并集 29/30`，全池仅 `mirror` 未覆；按 `pool-xray` `cov ≥ 1` 格口径 `hard 25 / soft 24 / 并集 27`）。
 
 | # | `id` | 分带 | `wid` | `invited` | `seatKill` | 产物路径 | 关键角色 / 备注 |
 |---:|---|---|---|---:|---:|---|---|
-| 1 | **`DG-H1-S1200`** | `hard` | `536c66b97f968b29` | 0 | 0 | [`docs/artifacts/DG-H1-S1200.bak`](artifacts/DG-H1-S1200.bak) | v2.1.53 hard 替换 nov22-ring3-gd6a18(0独享高废66%): DG-PG2 全模式KL 1200g 岭PG; selftest3 绿, Stage1 win=51.00%/union18/waste38.5%(… |
-| 2 | **`DR-R3E`** | `hard` | `eae4b0ad4013c202` | 0 | 0 | [`docs/artifacts/DR-R3E.bak`](artifacts/DR-R3E.bak) | v2.1.27 hard摄魂x长程聚能环x珠闭环+2P均衡(R3底座+drain@0.35+ringEcon@0.17+T65@0.25): ArenaB +27.50pt(arR=+0.5229), selftest3 6/6, prom… |
-| 3 | **`FS-DR`** | `hard` | `c46104966cb681fb` | 0 | 0 | [`docs/artifacts/FS-DR.bak`](artifacts/FS-DR.bak) | v2.1.33 hard替换FC-G1: FS2-LE26纯净双闭环(DR/T65去charge教师), Stage1 43.5%/waste54.3%(boom 0%过期)/fs 231/231, 2P 12.0%/23.4%, prom… |
+| 1 | **`DG-H1-S1200`** | `hard` | `536c66b97f968b29` | 0 | 0 | [`docs/artifacts/DG-H1-S1200.bak`](artifacts/DG-H1-S1200.bak) | v2.1.53 hard 替换 nov22-ring3-gd6a18(0独享高废66%): DG-PG2 全模式KL 1200g 岭PG; selftest3 绿, Stage1 win=51.00%/union18/waste38.5%(降17.8pt)/dualGun12(94)/mirror4(30)/rod4(33), promote 0 阻断(A60.8%,G4 0.7/0.3%,G5 0/0%), 90210/90211 seatKill=0(≤4%/≤3%), ArenaB=+17.50pt |
+| 2 | **`DR-R3E`** | `hard` | `eae4b0ad4013c202` | 0 | 0 | [`docs/artifacts/DR-R3E.bak`](artifacts/DR-R3E.bak) | v2.1.27 hard摄魂x长程聚能环x珠闭环+2P均衡(R3底座+drain@0.35+ringEcon@0.17+T65@0.25): ArenaB +27.50pt(arR=+0.5229), selftest3 6/6, promote 0阻断(G4 0%/12.3%, G5 0%, G(long)=5.23, 珠闭环33.3%), Stage1 并集17/30(drain 7/120, 实池36.3%), 2P rule 22.3%/legacy 20.5%, seatKill=0 |
+| 3 | **`FS-DR`** | `hard` | `c46104966cb681fb` | 0 | 0 | [`docs/artifacts/FS-DR.bak`](artifacts/FS-DR.bak) | v2.1.33 hard替换FC-G1: FS2-LE26纯净双闭环(DR/T65去charge教师), Stage1 43.5%/waste54.3%(boom 0%过期)/fs 231/231, 2P 12.0%/23.4%, promote 0阻断, seatKill=0 |
 | 4 | **`FS2-LE26`** | `hard` | `56806d43e003f89b` | 0 | 0 | [`docs/artifacts/FS2-LE26.bak`](artifacts/FS2-LE26.bak) | FS-G2桌形隔离+laserEye290+珠天火双闭环+2P替身rule22.2%/legacy21.4% |
 | 5 | **`JN-DR`** | `hard` | `27923b8d6ee584e8` | 0 | 0 | [`docs/artifacts/JN-DR.bak`](artifacts/JN-DR.bak) | OBS6E9接续DR-R3E补齐jinshield(25/120)+miniT(3/120)+2P强盘 |
-| 6 | **`MN-H2-FIX2`** | `hard` | `4a4f39c464fa7abb` | 0 | 0 | [`docs/artifacts/MN-H2-FIX2.bak`](artifacts/MN-H2-FIX2.bak) | v2.1.59 hard 替换最后红座 MN-PG：RG-MN 冻结编码器去废蓄+railgun#spend 产出纯 obs6 绿座，Stage1 win50.00%/mine407/curse0/multi场B3.99/long3.02/… |
+| 6 | **`MN-H2-FIX2`** | `hard` | `4a4f39c464fa7abb` | 0 | 0 | [`docs/artifacts/MN-H2-FIX2.bak`](artifacts/MN-H2-FIX2.bak) | v2.1.59 hard 替换最后红座 MN-PG：RG-MN 冻结编码器去废蓄+railgun#spend 产出纯 obs6 绿座，Stage1 win50.00%/mine407/curse0/multi场B3.99/long3.02/seatKill0/ArenaB六seed均值+22.28pt（中位+17.97pt） |
 | 7 | **`MT-TAC-B2K`** | `hard` | `862e238343791344` | 0 | 0 | [`docs/artifacts/MT-TAC-B2K.bak`](artifacts/MT-TAC-B2K.bak) | v2.1.57 hard 替换 MT-H2-S600：curse2/miniT4，multi场B3.88/long0.19，农民100%，seatKill0，ArenaB六seed均值+20.16pt |
-| 8 | **`PG-CN`** | `hard` | `7e2ac4666074c364` | 0 | 0 | [`docs/artifacts/PG-CN.bak`](artifacts/PG-CN.bak) | v2.1.35 hard替换CN-DR: CN-DR唤醒3/5/8P railgun后接PG两段闭环, Stage1 56.5%/电珠闭环50.5%(56/111,过期53)/cannon151(18格), 2P rule19.3%/leg… |
-| 9 | **`PG-DR`** | `hard` | `93064163aa5e563b` | 0 | 0 | [`docs/artifacts/PG-DR.bak`](artifacts/PG-DR.bak) | v2.1.34 hard替换nov21-purify-dsp0: DR-R3E修符号PG(--lamExp=0.90 --klModes=standard)+2P抛光, Stage1 52.1%/电珠浪费22.6%(19过期), 2P ru… |
-| 10 | **`PROTO-H2`** | `hard` | `d9003e7f7564ece5` | 0 | 0 | [`docs/artifacts/PROTO-H2.bak`](artifacts/PROTO-H2.bak) | v2.1.53 hard 替换红座 T65-RINGBEAD: PH-S2 全模式KL 1800g 岭PG; selftest3 绿, Stage1 win=47.25%/union17/waste42.9%/proto5(48)/holo… |
+| 8 | **`PG-CN`** | `hard` | `7e2ac4666074c364` | 0 | 0 | [`docs/artifacts/PG-CN.bak`](artifacts/PG-CN.bak) | v2.1.35 hard替换CN-DR: CN-DR唤醒3/5/8P railgun后接PG两段闭环, Stage1 56.5%/电珠闭环50.5%(56/111,过期53)/cannon151(18格), 2P rule19.3%/legacy16.0%, ArenaB +30.38pt(6/6正), promote 0阻断, seatKill=0 |
+| 9 | **`PG-DR`** | `hard` | `93064163aa5e563b` | 0 | 0 | [`docs/artifacts/PG-DR.bak`](artifacts/PG-DR.bak) | v2.1.34 hard替换nov21-purify-dsp0: DR-R3E修符号PG(--lamExp=0.90 --klModes=standard)+2P抛光, Stage1 52.1%/电珠浪费22.6%(19过期), 2P rule21.0%/legacy18.7%, ArenaB +15.91pt, promote 0阻断, seatKill=0 |
+| 10 | **`PROTO-H2`** | `hard` | `d9003e7f7564ece5` | 0 | 0 | [`docs/artifacts/PROTO-H2.bak`](artifacts/PROTO-H2.bak) | v2.1.53 hard 替换红座 T65-RINGBEAD: PH-S2 全模式KL 1800g 岭PG; selftest3 绿, Stage1 win=47.25%/union17/waste42.9%/proto5(48)/holo28, exam-fb multi+0.63(3.35/局), promote 0 阻断(G4 0/0%,G5 0/0%), 90210/90211 seatKill=0(≤7.5%/≤6%), ArenaB=+23.32pt |
 | 11 | **`PROTO-X1-S600`** | `hard` | `e64e72098df613e9` | 0 | 0 | [`docs/artifacts/PROTO-X1-S600.bak`](artifacts/PROTO-X1-S600.bak) | 困难档自动成员 · v2.1.54 攻击池proto扩容替HL-G1 |
-| 12 | **`PUR-H1-S600`** | `hard` | `5a08fa121d5cda8a` | 0 | 0 | [`docs/artifacts/PUR-H1-S600.bak`](artifacts/PUR-H1-S600.bak) | v2.1.53 hard 替换 PUR-2P(1格purify): PUR-DR 全模式KL 600g 岭PG; selftest3 绿, Stage1 win=49.08%/union15/waste38.1%/purify6(31,97… |
+| 12 | **`PUR-H1-S600`** | `hard` | `5a08fa121d5cda8a` | 0 | 0 | [`docs/artifacts/PUR-H1-S600.bak`](artifacts/PUR-H1-S600.bak) | v2.1.53 hard 替换 PUR-2P(1格purify): PUR-DR 全模式KL 600g 岭PG; selftest3 绿, Stage1 win=49.08%/union15/waste38.1%/purify6(31,97%闭环)/drain19/ring36, promote 0 阻断(G4 0.7/0%,G5 0/0%,珠闭环100%), 90210/90211 seatKill=0(≤10.5%/≤11%), ArenaB=+16.57pt |
 | 13 | **`RD-PG`** | `hard` | `653e6bd461e6b6d9` | 0 | 0 | [`docs/artifacts/RD-PG.bak`](artifacts/RD-PG.bak) | 11-27 困难档升级(替ROD-DR)：ROD-DR PG 2700局控废电(exp 121→26, 38.8%)；rod 312(14 cov)；Arena B +19.52pt；0阻断/seatKill=0 |
 | 14 | **`TA-H1-S600`** | `hard` | `f633fffbd6642f26` | 0 | 0 | [`docs/artifacts/TA-H1-S600.bak`](artifacts/TA-H1-S600.bak) | 困难档自动成员 · v2.1.54 TA-R9系低废tank+armor替FS-G2 |
-| 15 | **`TF-DEWASTE-A1`** | `hard` | `5ae4e33f2aedf2a0` | 0 | 0 | [`docs/artifacts/TF-DEWASTE-A1.bak`](artifacts/TF-DEWASTE-A1.bak) | v2.1.60 hard 替换 TF-DR：冻结编码器去废蓄+railgun#spend，Stage1 win51.92%/transfer30/bigT20/curse2(原9)/elec过32(原94)/Stage2 25技/seatK… |
-| 16 | **`TK-FS4`** | `hard` | `ac126b3320bd4ed5` | 0 | 0 | [`docs/artifacts/TK-FS4.bak`](artifacts/TK-FS4.bak) | v2.1.24 hard双闭环x藤甲坦克火弱协同(FS-G2+AR-TK2 armor,tank@0.20 --rareOnly=tank,curse,firestorm,railgun): Stage1珠82.7%/天火79.8%, 5P… |
+| 15 | **`TA-R9`** | `hard` | `d940327eeb477271` | 0 | 0 | [`docs/artifacts/TA-R9.bak`](artifacts/TA-R9.bak) | v2.1.52 soft 替换 TA-S3-R8: TA-S3-R8 短 PG 1200g 精炼; selftest3 绿, Stage1 win=47.00%/armor99/tank28/jin24/bagua92, promote 0 阻断, 90210/90211 long 反弹 8->1%/6.5->4%(seatKill=0), ArenaB=+50.19pt(6/6正) · 12-01 跨档进 hard（替退役的 TK-FS4）：Arena B 6 粒全正 中位 +50.19pt vs TK-FS4 −3.40pt ‖ promote --dry --support=2 0 阻断 ‖ 90210/90211 seatKill=0 |
+| 16 | **`TF-DEWASTE-A1`** | `hard` | `5ae4e33f2aedf2a0` | 0 | 0 | [`docs/artifacts/TF-DEWASTE-A1.bak`](artifacts/TF-DEWASTE-A1.bak) | v2.1.60 hard 替换 TF-DR：冻结编码器去废蓄+railgun#spend，Stage1 win51.92%/transfer30/bigT20/curse2(原9)/elec过32(原94)/Stage2 25技/seatKill0/ArenaB六seed均值+34.63pt(中位33.21pt) |
 | 17 | **`TN-S5`** | `hard` | `4039c918f4cb171b` | 0 | 0 | [`docs/artifacts/TN-S5.bak`](artifacts/TN-S5.bak) | v2.1.49 补 P1: 低剂量重训+PG, Stage1 win42.83%/taunt37/jin21, selftest3绿, promote0阻断, seatKill0 |
-| 18 | **`DG-PG2`** | `soft` | `56b5149bd92f2fb5` | 0 | 0 | [`docs/artifacts/DG-PG2.bak`](artifacts/DG-PG2.bak) | v2.1.52 soft 替换 FC-S1(0独享覆盖/arB-25.7): RD-PG 双目标微调热启动+全模式KL 1800g PG; selftest3 绿, Stage1 win=50.33%/union18/waste56.3%/… |
+| 18 | **`DG-PG2`** | `soft` | `56b5149bd92f2fb5` | 0 | 0 | [`docs/artifacts/DG-PG2.bak`](artifacts/DG-PG2.bak) | v2.1.52 soft 替换 FC-S1(0独享覆盖/arB-25.7): RD-PG 双目标微调热启动+全模式KL 1800g PG; selftest3 绿, Stage1 win=50.33%/union18/waste56.3%/dualGun17(117->93hits)/mirror4(35), promote 0 阻断, 90210/90211 seatKill=0, ArenaB=+6.83pt(5/6正) |
 | 19 | **`L1B-S1200`** | `soft` | `1c5b2d627add3862` | 0 | 0 | [`docs/artifacts/L1B-S1200.bak`](artifacts/L1B-S1200.bak) |  |
 | 20 | **`L1B-S600`** | `soft` | `910b82ecbc976e0f` | 0 | 0 | [`docs/artifacts/L1B-S600.bak`](artifacts/L1B-S600.bak) |  |
-| 21 | **`LE-S2`** | `soft` | `f43d1e2551a4bd7a` | 0 | 0 | [`docs/artifacts/LE-S2.bak`](artifacts/LE-S2.bak) | v2.1.48 soft分担替换MX8-TN35-KL3: FS2-LE26+L1B环+岭基线PG, Stage1 41.25%/废珠27.92%(boom 296/299)/laserEye15/firestorm33, promote … |
-| 22 | **`PG-CN-S1200`** | `soft` | `a4be887766a4eb3a` | 0 | 0 | [`docs/artifacts/PG-CN-S1200.bak`](artifacts/PG-CN-S1200.bak) | v2.1.40 soft fallout: PG-CN 1200局中间快照; v2.1.41: 作为额外 soft 成员保留，不再替换 AR-TK2; 5P long/multi与2P八seed池级正向; promote0阻断/seatKi… |
+| 21 | **`LE-S2`** | `soft` | `f43d1e2551a4bd7a` | 0 | 0 | [`docs/artifacts/LE-S2.bak`](artifacts/LE-S2.bak) | v2.1.48 soft分担替换MX8-TN35-KL3: FS2-LE26+L1B环+岭基线PG, Stage1 41.25%/废珠27.92%(boom 296/299)/laserEye15/firestorm33, promote 0阻断, seatKill=0 |
+| 22 | **`PG-CN-S1200`** | `soft` | `a4be887766a4eb3a` | 0 | 0 | [`docs/artifacts/PG-CN-S1200.bak`](artifacts/PG-CN-S1200.bak) | v2.1.40 soft fallout: PG-CN 1200局中间快照; v2.1.41: 作为额外 soft 成员保留，不再替换 AR-TK2; 5P long/multi与2P八seed池级正向; promote0阻断/seatKill0 |
 | 23 | **`PH-PG3-S600`** | `soft` | `7c7babb2d78951b5` | 0 | 0 | [`docs/artifacts/PH-PG3-S600.bak`](artifacts/PH-PG3-S600.bak) | 陪练档自动成员 · v2.1.54 obs6替最后1枚obs5(MSB11) |
-| 24 | **`PH-S2`** | `soft` | `1fe874c317e3cf6e` | 0 | 0 | [`docs/artifacts/PH-S2.bak`](artifacts/PH-S2.bak) | v2.1.48 soft分担替换MX8-R6B-KL: L1B-S1200+MX8(proto/holo/jinshield)+岭基线PG, Stage1 48.83%/废珠51.72%(15过期)/proto8/holo29/ring20… |
-| 25 | **`PUR-DR`** | `soft` | `7fd8b3c1d487dcdd` | 0 | 0 | [`docs/artifacts/PUR-DR.bak`](artifacts/PUR-DR.bak) | v2.1.28 soft全池净化补盲x摄魂x聚能环(DR-R3E底座+purify@0.40): ArenaB +26.66pt(6/6正,H=59.3), selftest3 6/6, promote 0阻断(G4 long 2.7%/m… |
-| 26 | **`R-GD12`** | `soft` | `7e55abc3894ca3e2` | 0 | 0 | [`docs/artifacts/R-GD12.bak`](artifacts/R-GD12.bak) | GD6ATEACH+ringEcon@0.12(long,lr4e-4): hard带ring新强将, arenaB=+15.89pt, seatKill=0 ‖ 11-26 v2.1.32 已被 JN-DR/MN-DR/PUR-2P 上位… |
-| 27 | **`RGMN-SOFT-A1`** | `soft` | `be6da7260872ccc4` | 0 | 0 | [`docs/artifacts/RGMN-SOFT-A1.bak`](artifacts/RGMN-SOFT-A1.bak) | v2.1.60 soft 替换 RG-MN：冻结编码器去废蓄+railgun#spend，Stage1 win49.75%/mine18/curse0/elec过86(原442)/multi场B4.00/珠经济闭环0.50/seatKill… |
+| 24 | **`PH-S2`** | `soft` | `1fe874c317e3cf6e` | 0 | 0 | [`docs/artifacts/PH-S2.bak`](artifacts/PH-S2.bak) | v2.1.48 soft分担替换MX8-R6B-KL: L1B-S1200+MX8(proto/holo/jinshield)+岭基线PG, Stage1 48.83%/废珠51.72%(15过期)/proto8/holo29/ring20, promote 0阻断, seatKill=0 |
+| 25 | **`PUR-DR`** | `soft` | `7fd8b3c1d487dcdd` | 0 | 0 | [`docs/artifacts/PUR-DR.bak`](artifacts/PUR-DR.bak) | v2.1.28 soft全池净化补盲x摄魂x聚能环(DR-R3E底座+purify@0.40): ArenaB +26.66pt(6/6正,H=59.3), selftest3 6/6, promote 0阻断(G4 long 2.7%/multi 0%, G5 0%), Stage1 purify 6/120(41次,8格)/drain 19/120, seatKill=0, 2P 88.3%进soft |
+| 26 | **`R-GD12`** | `soft` | `7e55abc3894ca3e2` | 0 | 0 | [`docs/artifacts/R-GD12.bak`](artifacts/R-GD12.bak) | GD6ATEACH+ringEcon@0.12(long,lr4e-4): hard带ring新强将, arenaB=+15.89pt, seatKill=0 ‖ 11-26 v2.1.32 已被 JN-DR/MN-DR/PUR-2P 上位替出 hard，下放平衡 2P/soft |
+| 27 | **`RGMN-SOFT-A1`** | `soft` | `be6da7260872ccc4` | 0 | 0 | [`docs/artifacts/RGMN-SOFT-A1.bak`](artifacts/RGMN-SOFT-A1.bak) | v2.1.60 soft 替换 RG-MN：冻结编码器去废蓄+railgun#spend，Stage1 win49.75%/mine18/curse0/elec过86(原442)/multi场B4.00/珠经济闭环0.50/seatKill0/ArenaB六seed均值+24.81pt(中位20.86pt) |
 | 28 | **`SOFT-RING-C3G25`** | `soft` | `8c7030eb03258b17` | 0 | 0 | [`docs/artifacts/SOFT-RING-C3G25.bak`](artifacts/SOFT-RING-C3G25.bak) | c3g+ring+天火闭环93%+2P替身rule14.35%/legacy36.0% |
-| 29 | **`TA-R9`** | `soft` | `d940327eeb477271` | 0 | 0 | [`docs/artifacts/TA-R9.bak`](artifacts/TA-R9.bak) | v2.1.52 soft 替换 TA-S3-R8: TA-S3-R8 短 PG 1200g 精炼; selftest3 绿, Stage1 win=47.00%/armor99/tank28/jin24/bagua92, promote 0… |
-| 30 | **`TA-S1`** | `soft` | `5437ad3d4eb90b07` | 0 | 0 | [`docs/artifacts/TA-S1.bak`](artifacts/TA-S1.bak) | 陪练档自动成员 · v2.1.54 低废tank+armor替AR-TK2；保留nov21-armor-tzt2d |
-| 31 | **`TF2-DR`** | `soft` | `97430ee6cf744e0f` | 0 | 0 | [`docs/artifacts/TF2-DR.bak`](artifacts/TF2-DR.bak) | transfer2接续DR-R3E长程广度 |
-| 32 | **`TF2-RD`** | `soft` | `ccc8268b8e386077` | 0 | 0 | [`docs/artifacts/TF2-RD.bak`](artifacts/TF2-RD.bak) | transfer2接续ROD-DR补齐rod+transfer |
-| 33 | **`TK-FIELD-H2`** | `soft` | `ccfde311b6c183ae` | 0 | 0 | [`docs/artifacts/TK-FIELD-H2.bak`](artifacts/TK-FIELD-H2.bak) | v2.1.56 命名纠正（原 TK-PROTO-H2，权重不变）soft 替换 TK-PG：TK-PG2-A8 与 PROTO-X1 融合修复，tank19/armor5/废59.3%(基线69.2%)/场B multi0.48 long胜… |
-| 34 | **`TK-TAC-C16`** | `soft` | `fa939f1ff795146a` | 0 | 0 | [`docs/artifacts/TK-TAC-C16.bak`](artifacts/TK-TAC-C16.bak) | v2.1.58 soft 替换 nov21-armor-tzt2d：tank26/armor101，multi场B1.64/long农民100%，seatKill0，ArenaB六seed均值0.4888 vs 旧包−0.1590（+64.… |
-| 35 | **`TM-S5-a40`** | `soft` | `922277a50709854e` | 0 | 0 | [`docs/artifacts/TM-S5-a40.bak`](artifacts/TM-S5-a40.bak) | v2.1.49 补 P0: TM-S3/TM-S4 插值 a40, Stage1 win42.75%/miniT6(4+)/transfer20/jin48, selftest3绿, promote0阻断, seatKill0 |
+| 29 | **`TA-S1`** | `soft` | `5437ad3d4eb90b07` | 0 | 0 | [`docs/artifacts/TA-S1.bak`](artifacts/TA-S1.bak) | 陪练档自动成员 · v2.1.54 低废tank+armor替AR-TK2；保留nov21-armor-tzt2d |
+| 30 | **`TF2-DR`** | `soft` | `97430ee6cf744e0f` | 0 | 0 | [`docs/artifacts/TF2-DR.bak`](artifacts/TF2-DR.bak) | transfer2接续DR-R3E长程广度 |
+| 31 | **`TF2-RD`** | `soft` | `ccc8268b8e386077` | 0 | 0 | [`docs/artifacts/TF2-RD.bak`](artifacts/TF2-RD.bak) | transfer2接续ROD-DR补齐rod+transfer |
+| 32 | **`TK-FIELD-H2`** | `soft` | `ccfde311b6c183ae` | 0 | 0 | [`docs/artifacts/TK-FIELD-H2.bak`](artifacts/TK-FIELD-H2.bak) | v2.1.56 命名纠正（原 TK-PROTO-H2，权重不变）soft 替换 TK-PG：TK-PG2-A8 与 PROTO-X1 融合修复，tank19/armor5/废59.3%(基线69.2%)/场B multi0.48 long胜率96%/ArenaB均值+6.35pt/seatKill0 |
+| 33 | **`TK-TAC-C16`** | `soft` | `fa939f1ff795146a` | 0 | 0 | [`docs/artifacts/TK-TAC-C16.bak`](artifacts/TK-TAC-C16.bak) | v2.1.58 soft 替换 nov21-armor-tzt2d：tank26/armor101，multi场B1.64/long农民100%，seatKill0，ArenaB六seed均值0.4888 vs 旧包−0.1590（+64.78pt） |
+| 34 | **`TM-S5-a40`** | `soft` | `922277a50709854e` | 0 | 0 | [`docs/artifacts/TM-S5-a40.bak`](artifacts/TM-S5-a40.bak) | v2.1.49 补 P0: TM-S3/TM-S4 插值 a40, Stage1 win42.75%/miniT6(4+)/transfer20/jin48, selftest3绿, promote0阻断, seatKill0 |
 
 > 本表由 `champion-map/data/page/pool-members.tsv` 于 11-30 夜班直接生成（备注列取池表 `note`，超 120 字截断）。核验：`node tools/audit-register-coverage.mjs` ⇒ 覆盖 / `wid` 对账 / 载荷唯一，当前**全绿**。
 
@@ -155,3 +154,4 @@ node tools/map-audit.mjs          # 核对 registry / loss / alias / stale / orp
 node tools/pool-skill-report.mjs  # 复测现役池技能覆盖观察层与强度层
 node tools/gate-all.mjs --auto    # 提交前门禁自检
 ```
+
