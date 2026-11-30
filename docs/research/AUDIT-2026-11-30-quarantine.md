@@ -20,6 +20,11 @@
 
 ## 二、`.bak` 对账三分类（`*` 子代理计数，依据 = `registry.tsv` 1,079 行 / `pool-members.tsv` 35 枚 / `page/lineage.tsv` / 现役文档）
 
+> ⛔ **本节口径 12-01 已作废**，留着只为记"当时怎么判错的"。这张表按"是否在 registry/lineage 在册"分 B/C 两类判可删，
+> 而**在册 ≠ 有副本**：12-01 用逐文件 `widOf` 与仓内全量 wid 集合硬碰（`tools/quarantine-prune.mjs` 的判据），
+> 实测 `cleanup-2026-11-24` 里 **241 枚**、根 `docs/` 里 **134 枚**权重的仓内副本根本不存在 ⇒ 那 50.2 + 14.3 MB 是**唯一副本**，
+> 按本表的 B/C 分类会被当成废品清掉。修订后的名单与执行结果见 §六。
+
 | 类 | 枚数 | 体积 | 判定 |
 |---|---:|---:|---|
 | A 在册有主 | 28 | ~9 MB | 13 枚池权重在两份快照里各存一份副本 + `scratch/arms/R-GD12.bak`（wid 与池表同）+ `TK-PROTO-H2.bak`（wid == 现 soft 席 `TK-FIELD-H2`，字节相同）⇒ **都是冗余副本**，删了也不丢在册件 |
@@ -34,10 +39,12 @@
 | 依赖 | 位置 | 后果 |
 |---|---|---|
 | 锚挽回扫描源 | [tools/anchor-recover.mjs:24](../../tools/anchor-recover.mjs#L24) 的 `--sources` 默认含 `D:/code/Epirus-Web-artifacts-quarantine`（还有 `Epirus-Web-tables-quarantine`、`wt-repro-1114/1115`） | 删空后，11-19 那次 `docs/ARTIFACT-LOSS-1119.tsv` 的 `missing` 行就再也挽回不了 |
-| 去重台账的回连路径 | [tools/dedupe-artifacts.mjs:164](../../tools/dedupe-artifacts.mjs#L164) 的 `quarantineTo` 列 + `--restore/--check`，账在 [champion-map/dupes-manifest.tsv](../../champion-map/dupes-manifest.tsv)（749 行） | 删根目录 `docs/`（38 MB）会让这 748 条账指向空路径 ⇒ **必须同笔改账**，否则 `--check` 永远红 |
+| 去重台账的回连路径 | [tools/dedupe-artifacts.mjs:164](../../tools/dedupe-artifacts.mjs#L164) 的 `quarantineTo` 列 + `--restore/--check`，账在 [champion-map/dupes-manifest.tsv](../../champion-map/dupes-manifest.tsv)（749 行） | ⛔ 本行结论 12-01 更正：`--check` **不**会把账本当引用源（同文件 `:89-91` 的注释正是在规避这件事），所以清掉副本 `--check` 不会红；真实损失只有 `--restore` 对这些行变成 no-op。且 12-01 逐行 `existsSync` 实测：412 行指向隔离区的账里 **393 行的 `quarantineTo` 早就不存在** ⇒ 这本账在本次清理之前就是坏的，"必须同笔改账"的前提不成立 |
 | 文档指定的恢复源 | `training/README.md` §75/§81 点名 `cleanup-2026-11-28`（v7 整体退役归档）与 `cleanup-2026-11-24/training/zero-ref-probes` | 这两处是"文档承认的存档位"，保留 |
 
 ## 四、可删清单（等用户点头；本轮一格没动）
+
+> 12-01 已按 §六 的字节级修订名单执行完毕（本表的"依据/风险"两列是 11-30 的判断，保留作历史）。
 
 | 路径 | 体积 | 依据 | 风险 |
 |---|---:|---|---|
@@ -57,3 +64,25 @@
 2. 删 = 再挪一层，不是抹除：整体挪进 `Epirus-Web-artifacts-quarantine\_pruned-2026-12-01\`（或回收站），保留相对路径，等用户确认空间后再谈物理清盘。
 3. 根 `docs/` 若动，`champion-map/dupes-manifest.tsv` 同笔改账并重跑 `tools/dedupe-artifacts.mjs --check`。
 4. 删完再跑一次 `node tools/audit-register-coverage.mjs`——在册有主的那 28 枚副本被删后，池包与 registry 必须仍然全绿。
+
+## 六、12-01 执行记录（用户令「这几个都做吧」）
+
+**判据换掉**：不再按"在册"判可删，改按**字节级唯一性**——一台 `tools/quarantine-prune.mjs` 先把仓内（含 `scratch/`）所有 `.bak/.js` 的 `widOf` 收成集合（实测 3,103 个唯一 wid），再对隔离区每个文件问一句"这枚权重在仓内还有另一份吗"。缺省是干跑，`--apply` 才动；仓内 wid 少于 1,000 或读不出内容的文件超过 400 个 ⇒ 直接拒动（防止判据本身坏了还照着它清）。
+
+| 结果 | 数值 |
+|---|---:|
+| 挪走 | 14,304 个文件 / **725.1 MB** |
+| 判为唯一副本、留在原位 | 392 枚 / 68.6 MB |
+| 整棵未动（文档指定的恢复源 + 当天新笔） | 53 个文件 |
+| 隔离区总体积 | **830 MB → 79 MB** |
+
+- 挪 = 同卷改名进 `_pruned-2026-12-01/`（保留原相对路径 + `PRUNE-MANIFEST.tsv` 逐文件记原因），再把这一只目录整体送进**回收站**（AGENTS §24 明写的"或进回收站"档）。要还原就从回收站放回，不必经过我。
+- 唯一副本的分布：`cleanup-2026-11-24` 241 枚（50.2 MB，`scratch/arms/` 的历史臂）‖ 根 `docs/` 134 枚（14.3 MB，多为 `e513-out/*.js` 旧链产物）‖ 根目录 12 枚 `baseline-*`（每枚 0.3 MB，其中 9 枚本来就没有侧车）‖ `cleanup-2026-11-23` 2 枚。
+- 整棵保留：`cleanup-2026-11-28`（`training/README.md` §75/§81 指定的 v7 退役归档）、`cleanup-2026-11-24/training`（同一文档指定的 zero-ref-probes）、`cleanup-2026-11-29-tk-proto-h2`、11-30 的三笔新退役、`cleanup-2026-12-01`（今天的手术留证）。
+- **两份整树快照（420 MB）确认零唯一副本**：852 枚包件的 wid 全在仓内另有副本，且"快照里有、仓内没有"的 26 条路径**逐条在 git 历史里可取**（21 枚 `skill-report/*.json` + `training/train-3p.mjs` 等 5 个已退役代码面）⇒ 删掉等于把同一棵工作树少存一遍。
+
+**TK-PG 的处置改了方向**：§五.1 原写"先按原相对路径挪回 `docs/artifacts/`"——12-01 复核本仓约定后**不成立**：`archived-pack-meta.tsv` 20 行里 19 行的表路径都不在盘，退役包不留仓内副本才是既有形状（挪回反而造出唯一例外）。改成：`.bak` 挪去 `cleanup-2026-12-01/docs/artifacts/`（与被删的两份快照逐字节同 sha，另有 `cleanup-2026-11-29-tk-proto-h2` 一份），墓碑行的 `meta_json` 按本表约定换成**原侧车逐字**（侧车一直都在，昨晚"侧车缺失"是我只核了一份），仓内的 `TK-PG.bak.meta.json` 是 git 跟踪件、保留不动。
+
+**清理后的验证**：`audit-register-coverage.mjs` exit 0（35/35）‖ `dedupe-artifacts.mjs --check` 251 条断链，全是仓内侧（11-19 TRIM 与 v7 退役的产物路径），本次一个仓内路径都没动过 ⇒ 条数与清理前同源 ‖ `anchor-recover.mjs --dry` 报「可恢复 0 ‖ 无源 133」——**这个 0 在清理之前就是 0**（清理前我用同一判据扫过整棵隔离区：133 枚 `missing` 锚点在这里一份副本都没有，`tools/anchor-recover.mjs:24` 把这个目录列进 `--sources` 属历史遗留）。控制组跑了：拿 178 枚"在册且在盘"的 wid 当靶，隔离区命中 135 枚 / 288 个文件 ⇒ 匹配链是通的，0 不是接错线。
+
+**留给白班裁的一件事**：`champion-map/dupes-manifest.tsv` 里 393 行 `quarantineTo` 指向已不存在的路径（其中绝大多数在我动手之前就坏了）。要么给这台账加一条"回连路径必须在场"的判据并把死行标出来，要么明确它只当"当时挪走过什么"的历史账——现在它是既不判红也不可用，属 §153 那类"静默空转的账"。
