@@ -8,14 +8,17 @@
 ## 一、量具当前抓到的三项（`node tools/audit-register-coverage.mjs` ⇒ exit 7）
 
 ```text
-⚑ 一枚 .bak 里出现多个权重载荷：TK-FIELD-H2(2)
-⛔ 缺读数的池成员 1 枚：
-  R-GD12 缺：champion-map/data/arenaB-conditions-1118.tsv ‖ champion-map/data/arenaB-conditions-1118-page.tsv
+首跑 00:0x：⛔ 缺读数的池成员 1 枚 R-GD12（两张 arenaB-conditions 表 0 行）‖ ⚑ TK-FIELD-H2(2) 载荷
+补数据后 00:2x：⛔ `status=archived` 但无墓碑行：TK-PG(wid=4fb5b59cb4e5a446) ‖ ⚑ TK-FIELD-H2(2)
+补墓碑后（本笔）：✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上 ‖ 只剩 ⚑ 双载荷一条待裁
 ```
 
-1. **`R-GD12` = 用户说的那枚**。11-22 入 `soft`，[pool-members.tsv](../../champion-map/data/page/pool-members.tsv) 第 27 行的备注写着 `arenaB=+15.89pt`，但两张 Arena B 条件表 `grep -c R-GD12` 都是 **0**（35 枚里唯一）。⇒ 备注有宣称、在册表无读数。修法（择一，不许两不做）：跑 [tools/arena-eval.mjs](../../tools/arena-eval.mjs)（写表处 `:159`）回补两张条件表；或把那句 pt 从备注里删掉。
+1. **`R-GD12` = 用户说的那枚**。11-22 入 `soft`，[pool-members.tsv](../../champion-map/data/page/pool-members.tsv) 第 27 行的备注写着 `arenaB=+15.89pt`，但两张 Arena B 条件表 `grep -c R-GD12` 都是 **0**（35 枚里唯一）。⇒ 备注有宣称、在册表无读数。修法（择一，不许两不做）：跑 [tools/arena-eval.mjs](../../tools/arena-eval.mjs)（写表处 `:159`）回补两张条件表；或把那句 pt 从备注里删掉。**本笔已按第一条回补**：`--pack` 跑 exam 与 `--dose=page` 各落 1 行（两张表成为 111 / 1,135 行），量具现在对 35 枚全绿。
 2. **`TK-FIELD-H2.bak` 里躺着两份不同权重**。体积 559,191 B，而其余 34 枚池包都是 332,000–333,100 B；文件内 `EPIRUS_CHAMPION_3P =` 出现 **两次**（字节偏移 419 与 280128，两段 sha 不同）。读侧 `widOf` 取第一段 ⇒ 与池表 `ccfde311b6c183ae` 一致，**当前装配面无恙**，但任何"取最后一个载荷"的读法都会静默换人。修法：单载荷化（第二段按原相对路径挪去隔离区留证），或在 [champion-map/pack-id.mjs](../../champion-map/pack-id.mjs) 的 `packArr` 里对多载荷响亮拒。
-3. **8 枚退役包没进归档账**。[archived-pack-meta.tsv](../../champion-map/data/archived-pack-meta.tsv) 只有 20 行，且 `MN-PG / TF-DR / RG-MN / nov21-armor-tzt2d / MX8-R6C-KL / MT-DR / MN-DR / ROD-DR` **一条都不在里面**（`grep -c` = 0）。⇒ 退役只写了 CHANGELOG，没登记归档元数据；"这批能不能删"就没有依据（对接 [AUDIT-2026-11-30-quarantine.md](AUDIT-2026-11-30-quarantine.md)）。
+3. **墓碑账差一行（我 00:2x 先写的"8 枚退役包没进归档账"是错的，已按口径复核更正）**。`archived-pack-meta.tsv` 的口径是「**文件已不在盘**的 `status=archived` 产物的元数据留证」（11-14 定，见 [STATUS-2026-11-14-day-zcode.md](STATUS-2026-11-14-day-zcode.md)），不是"退役包名册"：
+   - 退役但仍在盘的 `MN-PG / TF-DR / RG-MN / MT-DR / MN-DR / ROD-DR / nov21-armor-tzt2d / FC-G1 / FC-S1 / FS-G2` 全部 `status=active` 且 `.bak` 在盘 ⇒ **本就不该进墓碑账**，不是缺陷。
+   - `status=active` 却不在盘的 **133 行**（`fgtA-35 / fstA-* / rwd0-32 / v7aim1f-*` 等）全部能在 `docs/ARTIFACT-LOSS-1119.tsv`（1,004 行）里对上 ⇒ 那是 11-19 TRIM 事故的损失账，`tools/anchor-recover.mjs` 就照它扫盘，**也不是缺陷**。
+   - **真缺口只有一个**：`registry.tsv` 的 `status=archived` 共 20 行、20 行都不在盘，其中 **`TK-PG`（`wid=4fb5b59cb4e5a446`）没有墓碑行**——而它是 `arenaB-conditions-1118*.tsv` 那 1 + 13 行读数的出处，现存副本只在仓外隔离区（见另一份审计 §硬依赖）。**本笔已补登墓碑行**（`rules_fp` 留空并注明侧车缺失，不猜数），量具的 ④ 号判据就是为此加的。
 
 ## 二、文档漂移（现状面写了旧账，违反 AGENTS §14）
 
@@ -45,8 +48,8 @@
 
 ## 六、修法清单（按代价从小到大）
 
-1. `arena-eval` 回补 `R-GD12` 两张条件表 ⇒ 覆盖先齐。
-2. `MAP-PACK-INVENTORY.md` §三 由 `pool-members.tsv` 重烘 + `README.md:31` 那半句改成现役三枚。
-3. `TK-FIELD-H2.bak` 单载荷化（第二段挪隔离区留证），并给 `packArr` 加多载荷断言。
-4. 8 枚退役包补 `archived-pack-meta.tsv`。
-5. 门腿：给既有门加**一条**断言（不新增门号，遵「尽量少加门」）——跑 `tools/audit-register-coverage.mjs --selftest` 必须"有牙"，且现役覆盖缺口为 0。
+1. ✅ 已做：`arena-eval` 回补 `R-GD12` 两张条件表（exam + page），覆盖 35/35 齐。
+2. ✅ 已做：`MAP-PACK-INVENTORY.md` §三 按 `pool-members.tsv` 重烘成现役 35 枚（旧 23 枚表降级为 `### 3.1 11-24 旧表快照`，没删任何谱系信息）；`README.md:31` 那句改成 `TF-DEWASTE-A1 / RGMN-SOFT-A1 / MN-H2-FIX2`。
+3. ✅ 已做：`TK-PG` 补登墓碑行（原第 4 条按口径收敛成这一行，"8 枚退役包"那条作废）。
+4. ⏳ 待做（不可逆面，先提案）：`TK-FIELD-H2.bak` 第二段载荷挪去隔离区留证并单载荷化。**注意**：现役装配读的是第一段（`wid` 与池表一致），动权重文件属 AGENTS §10 的"不可逆面"，等用户点头；在此之前由量具的 `⚑` 持续点名。
+5. ⏳ 待做：门腿——给既有门（`meta-repo` 或 `ship-pool`）加**一条**断言（不新增门号，遵「尽量少加门」）：`tools/audit-register-coverage.mjs --selftest` 必须"有牙"且现役缺口为 0。

@@ -104,10 +104,29 @@ if (SELFTEST) {
 }
 
 const A = audit(readFileSync(POOL, 'utf8'));
+
+/* ④ 墓碑账：`registry.tsv` 里 `status=archived` 且文件已不在盘的行，必须在
+ *   `champion-map/data/archived-pack-meta.tsv` 有一行留证（11-14 定的口径：清路径靠墓碑，不靠旧路径重扫）。
+ *   `status=active` 但不在盘的那批**不算缺口**——它们是 11-19 TRIM 事故，账在 `docs/ARTIFACT-LOSS-1119.tsv`。 */
+const TOMB = 'champion-map/data/archived-pack-meta.tsv';
+const lostArchived = [];
+if (existsSync('champion-map/data/registry.tsv') && existsSync(TOMB)) {
+  const R = readFileSync('champion-map/data/registry.tsv', 'utf8').replace(/\r/g, '').split('\n');
+  const rh = R[0].split('\t'), ri = Object.fromEntries(rh.map((c, i) => [c, i]));
+  const tomb = new Set(readFileSync(TOMB, 'utf8').replace(/\r/g, '').split('\n').slice(1)
+    .filter((x) => x.trim()).map((l) => l.split('\t')[0]));
+  for (const l of R.slice(1).filter((x) => x.trim())) {
+    const c = l.split('\t');
+    if (c[ri.status] !== 'archived') continue;
+    if (c[ri.path] && existsSync(c[ri.path])) continue;
+    if (!tomb.has(c[0])) lostArchived.push(c[0] + '(wid=' + c[ri.wid] + ')');
+  }
+}
 say('== 池成员 × 在册读数表覆盖对账（基线：' + POOL + '，' + A.packs + ' 枚）==');
 if (A.missingTables.length) say('⚠ 在册表本身缺失：' + A.missingTables.join(' ‖ '));
 if (A.dupPayload.length) say('⚑ 一枚 .bak 里出现多个权重载荷：' + A.dupPayload.map((x) => x[0] + '(' + x[1] + ')').join(' ‖ '));
 if (A.badSrc.length) say('⛔ 出处异常：\n  ' + A.badSrc.map((x) => x[0] + ' → ' + x[1]).join('\n  '));
+if (lostArchived.length) say('⛔ `status=archived` 但无墓碑行（读数出处只剩隔离区副本）：' + lostArchived.join(' ‖ '));
 if (A.gaps.length) {
   const byPack = {};
   for (const [id, f] of A.gaps) (byPack[id] = byPack[id] || []).push(f);
@@ -115,6 +134,6 @@ if (A.gaps.length) {
   for (const [id, fs2] of Object.entries(byPack)) say('  ' + id + ' 缺：' + fs2.join(' ‖ '));
 } else say('✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一');
 if (arg('json', '')) writeFileSync(arg('json'), JSON.stringify(A, null, 1) + '\n');
-const bad = A.gaps.length + A.badSrc.length;
+const bad = A.gaps.length + A.badSrc.length + lostArchived.length;
 say(bad ? '结论：' + bad + ' 项缺口 ⇒ exit 7（点名到包 × 表，不阻断只报）' : '结论：全绿');
 process.exit(bad ? 7 : 0);
