@@ -28,7 +28,7 @@
   ② **桌上是谁**：2–8 人统一从冠军池清单 `js/pool-manifest.js` 逐席抽取对应带位成员（允许同席型重复、不许整桌全同；装配与降级规则见 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md)）。HTTP 下只懒加载本局抽到的 N−1 枚分片（`js/pool-packs/<id>.js`，Pages 构建时生成）；本地双击 `file://` 回退整表 `js/bundled-champion-pool.js`。
 - **脚本掺席与风格**：简单档按桌概率掺脚本席（`p=0.35`、逐席最多 1 席：`st:mix` / `st:toolkit`）；普通档 `p=0.1`、逐席最多 1 席（`st:toolkit`），推导仅在 `js/pool-draw.js` 的 `scriptSeats` 一处。脚本风格共 6 种（`EpirusBots.STYLES`），其中「杂货铺」带显式计划层。
 - **对局信息与辅助**：HP（含 0.5 血）、ジ、电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
-- **当前边界**：6–8 人已有建局与实战回归；冠军池 35 枚全员 `obs6` 线覆盖 30 张卡完备且 `selftest3` 全绿（`35/35`），`hard` 与 `soft` 主力载体已完成高废蓄清理（`TF`、`RG-MN`、`MN`）且现役三条难度阶梯全部严格单调。下一步继续补强 `purify / mirror / dualGun` 单系孤岛载体与 `DR / JN` 等高废蓄老将升级。
+- **当前边界**：6–8 人已有建局与实战回归；冠军池 35 枚全员 `obs6` 线覆盖 30 张卡完备且 `selftest3` 全绿（`35/35`），`hard` 与 `soft` 主力载体已完成高废蓄清理（`TF-DEWASTE-A1`、`RGMN-SOFT-A1`、`MN-H2-FIX2`）且现役三条难度阶梯全部严格单调。下一步继续补强 `purify / mirror / dualGun` 单系孤岛载体与 `DR / JN` 等高废蓄老将升级。
 
 ### 训练场
 

@@ -482,8 +482,14 @@ const fsStatus = fsE.curseOk === 0
   : (feas.firestorm && feas.firestorm.firestormLoopClosed === true
     ? '（闭环 ✓：局闭环 ' + (100 * fsE.loopRate).toFixed(0) + '%、空爆 ' + (fsE.games ? (fsE.emptyBoom / fsE.games).toFixed(1) : '—') + '/局）'
     : '（**未闭环**：有贴但没引爆闭环）');
+/* 落地率（11-30 夜班加，与 `tools/firestorm-closure.mjs` 同口径 = curseLanded/curseOk）：
+ *   把「贴了不爆」与「贴被防手挡住」在 promote 摘要里就分开——前者治抓手，后者治贴的时机。 */
+const landRatePct = (fsE.curseOk > 0 && fsE.curseLanded != null) ? 100 * fsE.curseLanded / fsE.curseOk : null;
+const landTag = landRatePct === null ? '' : (landRatePct < 50 ? '，盲贴被挡' : '');
 console.log('   〔贴出的符有没有用天火引爆闭环〕天火经济（' + fsE.games + ' 局）：贴出手 ' + fsE.curseOk +
-  ' · 贴落地 ' + fsE.curseLanded + ' · **引爆 ' + fsE.firestormOk + '**（命中 ' + fsE.firestormHits +
+  ' · 贴落地 ' + fsE.curseLanded +
+  (landRatePct === null ? '' : '（落地率 ' + landRatePct.toFixed(0) + '%' + landTag + '）') +
+  ' · **引爆 ' + fsE.firestormOk + '**（命中 ' + fsE.firestormHits +
   ' / 空爆 ' + fsE.emptyBoom + '）· 引爆率 ' + (fsE.detRate != null ? (100 * fsE.detRate).toFixed(0) + '%' : '—') +
   ' · 抓手率 ' + (fsE.takeRate != null ? (100 * fsE.takeRate).toFixed(0) + '%' : '—') +
   '（机会 ' + fsE.fsLegalDecisions + '）· **局闭环 ' + (fsE.loopRate != null ? (100 * fsE.loopRate).toFixed(0) + '%' : '—') +

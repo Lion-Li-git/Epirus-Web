@@ -11,9 +11,12 @@
  *   语义见 `js/core/resolve.js:1263`（贴，事件 type=curse）与 `:1268-1282`（爆，事件 type=firestorm，
  *   `n` = 本次吃掉的己方符咒数；**n=0 就是"出手而未爆"**）。
  *
- * ⚠ 口径边界（别把这张表当"局闭环率"）：detRate 是**次数比**，可以 >100%（一枚贴被多次引爆/换目标），
- *   它量的是"引爆这手用得够不够勤"，不量"贴过的局里有多少比例真闭环"。后者要在 stage1() 里按局记
- *   curseLatched&&detonated —— 那是另活，见 docs/research/STATUS-2026-11-24-night-qoder.md §四。
+ * ⚠ 口径边界（三条尺各管一件事，别互相顶替）：
+ *   · detRate 是**次数比**，可以 >100%（一枚贴被多次引爆/换目标）⇒ 量"引爆这手用得够不够勤"，不是"贴得冤不冤"。
+ *   · landRate（11-30 夜班加）= curseLanded/curseOk ⇒ 量**贴出手里真贴中的比例**，即"盲贴被挡"这一维；
+ *     boomOnLand = firestormOk/curseLanded ⇒ 只在贴中之后算引爆强度。TK-FS4 的病是 landRate 17%，
+ *     TM-S5-a40 / TN-S5 的病是 landRate 高但 boomOnLand=0 —— 同一个"引爆率低"两种成因，靠这两列才分得开。
+ *   · loopRate（11-24 STATUS §四 那件"另活"已落地）= loopGames/stickGames ⇒ 按**席局**算闭环，分母不是物理对局。
  *
  * 用法：node tools/firestorm-closure.mjs [--pool=champion-map/data/page/pool-members.tsv]
  *                                     [--out=champion-map/data/firestorm-closure-1124.tsv] [--quiet]
@@ -32,6 +35,8 @@ const OUT = arg('out', 'champion-map/data/firestorm-closure-1124.tsv');
 const REPORT_DIR = arg('reports', 'champion-map/data/skill-report');
 /* 页面告警那两条常量（build-skill-page.mjs:138）——本工具照抄阈值，但**只报不判**，判它的是门 */
 const CURSE_FLOOR = 3, DET_BAD = 0.25;
+/* 落地率阈值（11-30 夜班加，只报不判）：低于它就提示"盲贴被挡"，与"贴了不爆"是两种病 */
+const LAND_BAD = 0.50;
 /* 机会口径的两个阈值（先给保守值，等全池分布出来再定线；**别拿单枚的数当线**） */
 const LOOP_FLOOR = 10, TAKE_BAD = 0.30;
 
@@ -56,6 +61,12 @@ for (const l of P.slice(1)) {
   if (!cs) { missing.push(id + '(无 curseStats)'); continue; }
   const detRate = cs.curseOk > 0 ? cs.firestormOk / cs.curseOk : null;
   const dudRate = cs.firestormOk > 0 ? (cs.firestormOk - cs.firestormHits) / cs.firestormOk : null;
+  /* 落地口径（11-30 夜班加，AGENTS §8 新尺=新列族）：landRate = 贴出手里真贴中的比例（1 − 被挡率），
+   *   boomOnLand = 贴中之后的引爆强度。detRate 的原义（次数比、可 >100%）一律不动 ——
+   *   改它的分母等于把在册表 11-24 起的旧行悄悄换成另一把尺。 */
+  const landRate = cs.curseOk > 0 ? (cs.curseLanded || 0) / cs.curseOk : null;
+  const boomOnLand = (cs.curseLanded || 0) > 0 ? cs.firestormOk / cs.curseLanded : null;
+  const blindStick = !!(cs.curseOk >= CURSE_FLOOR && landRate !== null && landRate < LAND_BAD);
   /* 机会口径（11-24 加）：R64 已把"无可引爆符咒"的天火挡在 legal 外 ⇒ legal 里出现就是"既能出也该出"。
    *   takeRate = 出手/机会，**这才是裁定要管的那个数**；聚合引爆率(detRate)会把"贴得比爆得多"误读成病。 */
   const legal = cs.fsLegalDecisions != null ? cs.fsLegalDecisions : null;
@@ -70,7 +81,7 @@ for (const l of P.slice(1)) {
     id, tier, fp, measuredAt: (j.measuredAt || '').slice(0, 16),
     cells: s1.totalCells || 0, cover: Object.keys(s1.coverage || {}).filter((k) => (s1.coverage[k] || 0) > 0).length,
     stick: cs.curseOk, land: cs.curseLanded, boom: cs.firestormOk, hit: cs.firestormHits,
-    detRate, dudRate, legal, taken, takeRate, noGrab,
+    detRate, dudRate, landRate, boomOnLand, blindStick, legal, taken, takeRate, noGrab,
     loop: (cs.stickGames > 0 ? cs.loopGames / cs.stickGames : null),
     onlyStick, neverTouched: cs.curseOk === 0 && cs.firestormOk === 0,
     orphanAttempts, orphanOk: cs.curseOrphanOk == null ? null : cs.curseOrphanOk,
@@ -82,11 +93,15 @@ rows.sort((a, b) => (a.detRate === null ? 1 : b.detRate === null ? -1 : a.detRat
 say('池表 ' + POOL + ' 成员 ' + (P.length - 1) + ' 枚 ‖ 有 stage1 读数 ' + rows.length + ' ‖ 无报告/无字段 ' + missing.length);
 say('报告指纹分布（' + Object.keys(fpSeen).length + ' 种）：' + Object.entries(fpSeen).map(([k, v]) => k.slice(0, 8) + '=' + v).join(' ‖ '));
 say('');
-say('枚ID'.padEnd(22) + '带'.padEnd(6) + '贴手'.padStart(7) + '爆手'.padStart(7) + '引爆率'.padStart(9) +
+say('枚ID'.padEnd(22) + '带'.padEnd(6) + '贴手'.padStart(7) + '落地'.padStart(7) + '落地率'.padStart(9) + '爆手'.padStart(7) + '引爆率'.padStart(9) +
   '机会'.padStart(7) + '出手'.padStart(7) + '抓手率'.padStart(9) + '局闭环'.padStart(9) + '孤儿率'.padStart(9) + '  判读');
 for (const r of rows) {
-  say(r.id.padEnd(22) + r.tier.padEnd(6) + String(r.stick).padStart(7) + String(r.boom).padStart(7) +
-    (r.detRate === null ? '  —' : (100 * r.detRate).toFixed(0) + '%').padStart(9) +
+  const cStick = String(r.stick).padStart(7);
+  const cLand = (r.land == null ? '  —' : String(r.land)).padStart(7);
+  const cLandRate = (r.landRate === null ? '  —' : (100 * r.landRate).toFixed(0) + '%').padStart(9);
+  const cBoom = String(r.boom).padStart(7);
+  const cDet = (r.detRate === null ? '  —' : (100 * r.detRate).toFixed(0) + '%').padStart(9);
+  say(r.id.padEnd(22) + r.tier.padEnd(6) + cStick + cLand + cLandRate + cBoom + cDet +
     (r.legal === null ? '  未量' : String(r.legal)).padStart(7) + (r.taken === null ? '  未量' : String(r.taken)).padStart(7) +
     (r.takeRate === null ? '   —' : (100 * r.takeRate).toFixed(0) + '%').padStart(9) +
     (r.loop === null ? '   —' : (100 * r.loop).toFixed(0) + '%').padStart(9) +
@@ -95,7 +110,8 @@ for (const r of rows) {
       : r.noGrab ? '⚠ 有机会不抓手（机会≥' + LOOP_FLOOR + ' ∧ 抓手率<' + (100 * TAKE_BAD) + '%）'
       : r.legal === 0 ? '— 从没造出可引爆局面（要治的是贴的时机，不是闭环）'
         : r.neverTouched ? '— 从不碰这套（不贴也不爆，符合"宁可不贴"）'
-          : r.onlyStick ? '△ 聚合率低但抓手率不差（贴得比爆得多）' : ''));
+          : r.onlyStick ? '△ 聚合率低但抓手率不差（贴得比爆得多）' : '') +
+    (r.blindStick ? ' ⚠ 盲贴被挡（落地率 ' + (100 * r.landRate).toFixed(0) + '%：贴手 ' + r.stick + ' 只落地 ' + r.land + '）' : ''));
 }
 
 const touched = rows.filter((r) => r.stick >= CURSE_FLOOR && r.detRate !== null).map((r) => r.detRate);
@@ -127,7 +143,11 @@ if (meas.length) {
 } else say('  ℹ 这批报告还没有"机会"这一维（Stage1 未重烘）⇒ 抓手率**读不出**，不是"0%"：要跑 node tools/pool-skill-report.mjs --stage=1 --all-pool --out=<目录>');
 if (missing.length) say('⚠ 没读到的枚（不是"干净"，是没结论）：' + missing.join(' ‖ '));
 
-const head = ['pack_id', 'tier', 'rulesFingerprint', 'measuredAt', 'cells', 'skillCover', 'curseOk', 'curseLanded', 'firestormOk', 'firestormHits', 'detRate', 'dudRate', 'fsLegalDecisions', 'fsTakenWhenLegal', 'takeRate', 'loopRate', 'noGrab', 'onlyStick', 'neverTouched', 'curseOrphanOk', 'cursePaidOk', 'curseOrphanRate', 'curseOrphanFlag'];
+const head = ['pack_id', 'tier', 'rulesFingerprint', 'measuredAt', 'cells', 'skillCover', 'curseOk', 'curseLanded',
+  'firestormOk', 'firestormHits', 'detRate', 'dudRate', 'fsLegalDecisions', 'fsTakenWhenLegal', 'takeRate', 'loopRate',
+  'noGrab', 'onlyStick', 'neverTouched', 'curseOrphanOk', 'cursePaidOk', 'curseOrphanRate', 'curseOrphanFlag',
+  /* 11-30 夜班加列：只追加在表尾，旧列位置不动（在册旧行仍按原口径读，AGENTS §8） */
+  'landRate', 'boomOnLand', 'blindStick'];
 const out = [head.join('\t')];
 for (const r of rows) out.push([r.id, r.tier, r.fp, r.measuredAt, r.cells, r.cover, r.stick, r.land, r.boom, r.hit,
   r.detRate === null ? '' : r.detRate.toFixed(6), r.dudRate === null ? '' : r.dudRate.toFixed(6),
@@ -135,6 +155,8 @@ for (const r of rows) out.push([r.id, r.tier, r.fp, r.measuredAt, r.cells, r.cov
   r.takeRate === null ? '' : r.takeRate.toFixed(6), r.loop === null ? '' : r.loop.toFixed(6),
   r.noGrab ? '1' : '0', r.onlyStick ? '1' : '0', r.neverTouched ? '1' : '0',
   r.orphanOk === null ? '' : r.orphanOk, r.orphanPaid === null ? '' : r.orphanPaid,
-  r.orphanRate === null ? '' : r.orphanRate.toFixed(6), r.curseOrphanFlag ? '1' : '0'].join('\t'));
+  r.orphanRate === null ? '' : r.orphanRate.toFixed(6), r.curseOrphanFlag ? '1' : '0',
+  r.landRate == null ? '' : r.landRate.toFixed(6), r.boomOnLand == null ? '' : r.boomOnLand.toFixed(6),
+  r.blindStick ? '1' : '0'].join('\t'));
 writeFileSync(OUT, out.join('\n') + '\n');
 say('已落盘：' + OUT + '（' + rows.length + ' 行 + 表头）');

@@ -831,12 +831,13 @@ const ringEconPick = (state, pid, cs) => {
 const PACK_CONDITIONAL_STATS = {
   packNoCurse: { calls: 0, overrides: 0 },
   packBeadSpend: { calls: 0, overrides: 0 },
+  packGrabFs: { calls: 0, overrides: 0 },
 };
 let _lastCondOverride = 0;
 function buildTeacherPick(name) {
   /* v2.0.7（11-13 · 双教师轮替）：教师链提成为函数——一份实现，主教师与 `--teacher2` 各构一份 picker。
    *   不传 teacher2 时第二份为 null ⇒ 主路径逐字节不变（回归腿：teacher=chain 冒烟 md5 对表）。 */
-  const packMatch = /^(pack|packNoCurse|packBeadSpend):(.+)$/.exec(name);
+  const packMatch = /^(pack|packNoCurse|packBeadSpend|packGrabFs):(.+)$/.exec(name);
   const isPack = !!packMatch;
   const packMode = packMatch ? packMatch[1] : '';
   let packPick = null, packPickFiltered = null;
@@ -945,6 +946,22 @@ function buildTeacherPick(name) {
     if (picked.key !== R.SK.CURSE) return picked;
     const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key !== R.SK.CURSE);
     if (alt) { stat.overrides++; _lastCondOverride = 1; return alt; }
+    return picked;
+  }
+  : isPack && packMode === 'packGrabFs'
+  ? (state, pid, cs, legal) => {
+    /* 〔11-30 夜班加〕抓手纠偏：重烘 `firestorm-closure` 后看到 A 类空贴的真病灶不是"贴太多"，
+     *   而是**天火在 legal 里出现了却不出手**（TM-S5-a40 机会 243 / 出手 0，TN-S5 431 / 0）。
+     *   本教师保留原包轨迹，只在「自己贴出的符咒还活着 ∧ 天火可执行 ∧ 原包没选它」时改选天火。 */
+    const stat = PACK_CONDITIONAL_STATS.packGrabFs;
+    stat.calls++;
+    const base = packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R);
+    const picked = base || cs.find((c) => c.key === R.SK.JI) || cs[0];
+    if (picked && picked.key === R.SK.FIRESTORM) return picked;
+    if (myStickersOn(state, pid) >= 1 && castCount(state, pid, R.SK.FIRESTORM) < 2) {
+      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.FIRESTORM);
+      if (alt) { stat.overrides++; _lastCondOverride = 1; return alt; }
+    }
     return picked;
   }
   : isPack && packMode === 'packBeadSpend'
@@ -1135,9 +1152,12 @@ const teacherPick = (state, pid, cs, legal) => {
   return cs.find((c) => _DEFK.has(c.key) && c.affordable !== false) || a;
 };
 /* ⛔ 教师名单响亮闸（11-01 千问）：写错名字原先会**静默落回默认 chain** ⇒ "我换了教师"是假读数。 */
-const isPackTeacher = (name) => /^(pack|packNoCurse|packBeadSpend):/.test(name);
+/* 包派教师（保留原包轨迹的条件覆写）：名单只在此处一份，四条 `--teacher*` 校验共用它 */
+const PACK_TEACHER_RE = /^(pack|packNoCurse|packBeadSpend|packGrabFs):/;
+const PACK_TEACHER_HINT = 'pack:/packNoCurse:/packBeadSpend:/packGrabFs:<路径>';
+const isPackTeacher = (name) => PACK_TEACHER_RE.test(name);
 const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
-if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER + '）'); process.exit(2); }
+if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
  *   但不打 bigT/环 ⇒ 单教师各有天花板，轮替各取所长。teacher2 缺省 ⇒ 路径逐字节不变。 */
@@ -1213,17 +1233,17 @@ if (ROLLOUT_MODE !== 'step' && ROLLOUT_MODE !== 'game') { console.error('⛔ --r
 const WINONLY = Number(arg('winOnly', 0));
 if (!(WINONLY === 0 || WINONLY === 1 || WINONLY === 2)) { console.error('⛔ --winOnly 只认 0|1|2（1=只留 @me 胜局，2=只留败局；平局都丢）'); process.exit(2); }
 if (TEACHER2) {
-  if (TEACHER_KNOWN.indexOf(TEACHER2) < 0 && !isPackTeacher(TEACHER2)) { console.error('⛔ --teacher2 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER2 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER2) < 0 && !isPackTeacher(TEACHER2)) { console.error('⛔ --teacher2 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER2 + '）'); process.exit(2); }
   if (TEACHER2 === TEACHER) { console.error('⛔ --teacher2 与 --teacher 相同 ⇒ 轮替无意义'); process.exit(2); }
 }
 if (TEACHER3) {
-  if (TEACHER_KNOWN.indexOf(TEACHER3) < 0 && !isPackTeacher(TEACHER3)) { console.error('⛔ --teacher3 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER3 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER3) < 0 && !isPackTeacher(TEACHER3)) { console.error('⛔ --teacher3 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER3 + '）'); process.exit(2); }
   const clash = [TEACHER, TEACHER2].filter((x) => x === TEACHER3);
   if (clash.length) { console.error('⛔ --teacher3=' + TEACHER3 + ' 与既有教师重名 ⇒ 轮替无意义'); process.exit(2); }
   if (!T3KEYS.size && !T3SHAPES.size) { console.error('⛔ --teacher3 必须配 --teacher3keys 或 --teacher3Shapes（不相交轴二选一：键道或桌形）'); process.exit(2); }
 }
 if (TEACHER4) {
-  if (TEACHER_KNOWN.indexOf(TEACHER4) < 0 && !isPackTeacher(TEACHER4)) { console.error('⛔ --teacher4 只认 ' + TEACHER_KNOWN.join('|') + ' 或 pack:/packNoCurse:/packBeadSpend:<路径>（收到 ' + TEACHER4 + '）'); process.exit(2); }
+  if (TEACHER_KNOWN.indexOf(TEACHER4) < 0 && !isPackTeacher(TEACHER4)) { console.error('⛔ --teacher4 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER4 + '）'); process.exit(2); }
   const clash = [TEACHER, TEACHER2, TEACHER3].filter((x) => x === TEACHER4);
   if (clash.length) { console.error('⛔ --teacher4=' + TEACHER4 + ' 与既有教师重名 ⇒ 轮替无意义'); process.exit(2); }
   if (!T4KEYS.size && !T4SHAPES.size) { console.error('⛔ --teacher4 必须配 --teacher4keys 或 --teacher4Shapes'); process.exit(2); }

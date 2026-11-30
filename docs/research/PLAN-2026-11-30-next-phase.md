@@ -49,7 +49,7 @@
 **Phase 0 改动要点（修订版：加列不改义、复用已有尺、先堵空转）**：
 1. **不重定义 `detRate`**（AGENTS §8「新尺 = 新列族」）：`detRate` 这个名字已经出厂在 `champion-map/data/firestorm-closure-1124.tsv` 的列头和页面行内显示里，改分母等于把旧读数静默换成另一把尺。改为**新增两列** —— `landRate = curseLanded / curseOk`（落地率，即 `1 − 被挡率`）与 `boomOnLand = firestormOk / curseLanded`（贴中后引爆强度），`detRate` 原义保留并在注释里写明它是**次数比、可 >100%**。门禁阻断线 `loopRate`、`FIRESTORM_BLOCK=false` 一律不动。
 2. **「贴被挡」这一维早有在册量具，不许另造**：[firestorm-closure.mjs](../../tools/firestorm-closure.mjs#L57) 已经在算 `stick / land / boom / hit / dudRate / legal / taken / takeRate / loop`。Phase 0 的动作是（a）给它补上面两列；（b）把三列并列并进 [promote-champion.mjs](../../tools/promote-champion.mjs#L485-L491) 摘要与 `pool-skill-report`，印成「贴出手 / 落地率 / 按落地引爆」；（c）**重烘 `firestorm-closure-1124.tsv`** —— 该表仍停在 11-29、里面还列着已退役的 `TF-DR`，缺 v2.1.60 的 `TF-DEWASTE-A1 / RGMN-SOFT-A1 / MN-H2-FIX2`。
-3. **先堵「写了旋钮却没生效」这一类空转**：[supfit-gd.mjs:27](../../training/proto2/supfit-gd.mjs#L27) 的 `arg()` 是静默取默认（没有 `audit-lib` 的 `rejectUnknownFlags`），旋钮名写错不会报错、只会当默认跑。Phase 0 给 `supfit-gd` 接上未知参数守卫（按 D160 的位置契约：接过的不许掉、位置要对、不许误伤自己），并把本方案里属于 `pg-train` 的旋钮从 supfit 命令中摘干净 —— `supfit-gd` **没有** `klW / klTilt / shapeKey`，原 §P1-B 那条「`--condWeight … + klW 锚」会静默丢掉锚。
+3. **旋钮归位（夜班 23:5x 实测更正）**：本条原写「`supfit-gd` 的 `arg()` 静默取默认、需要补未知参数守卫」—— **说错了**：[supfit-gd.mjs:26](../../training/proto2/supfit-gd.mjs#L26) 早就接了 `rejectUnknownFlags`（`pg-train` 同样有），实测 `--klW=0.1` 会打 `⛔ [supfit-gd] 不认识的参数` 并拒绝执行。⇒ 遗留问题只是**原 §P1-B 把 `pg-train` 的旋钮写进了 supfit 命令**（是 exit 64 响亮失败，不是假读数）：`supfit-gd` 没有 `klW / klTilt / shapeKey`，KL 锚与塑形只在 PG 臂里成立，已在 §P1-B 归位。
 
 ---
 
@@ -80,6 +80,10 @@
    - **验收线（三项同时成立才算过）**：`curse ≤2` 格 **且** `miniT ≥4` **且** `transfer ≥20`；**硬止损**：`multi` 或 `long` 场B 归零、`seatKill > 0`、`win` 较母本跌逾 3pt ⇒ 立即停，不继续加剂量、不批量测剩余快照。过线才进 `exam-fb → 人席 → 6-seed Arena B → promote`。
    - **实验臂 2（对照：冻结编码器 PG）**：`pg-train --onlySeg=policyHead,cand --shapeKey=curse:-0.65 --klW=0.10 --klCand=0.04 --klTilt=<本包核心卡>`（无 `fieldB` 对手池）—— 这条与 A5 的差别只有「对手池不带 fieldB + klTilt 组合」，预注册时必须写明，否则属于同族加档。
    - **顺序**：`TM-S5-a40` 首臂出读数之前，`TN-S5` / `L1B-S1200` 不开。
+   - **夜班首轮读数（11-30 00:0x，两臂都落盘，见 [TRAINING-RUN-LOG.md](../TRAINING-RUN-LOG.md) 顶部）**：
+     - `TM-CW25-F1`（`packNoCurse` + `condWeight=25`）：覆写率 `0.89%` 过门槛 ⇒ 剂量确实改得动行为。Stage 1 **`win 44.67% → 49.25%`、`curse` 覆盖 `25 → 9`、贴出手 `212 → 73`、`transfer` 保住 21**，但 **`miniT 4 → 2`** ⇒ 未过验收线，不入池。这把"少贴 ↔ 少爆 ↔ miniT 掉"从两次孤例升级成**同梯度预算互斥的第 3 次独立复现**（另两次：C9 `miniT=3`、11-29 `TN-S5-CURSE-A5` 场B 归零）。
+     - `TM-GRAB-F1`（新教师 `packGrabFs` + `condWeight=8`）：**覆写只有 `25 / 7427 = 0.34%` ⇒ 按前置门槛判空转**，不进机制结论。关键对照：同一枚 `TM-S5-a40` 在 Stage 1 普查口径下有 **243 次**天火可执行机会，而在 supfit 自访采集口径下只遇到 25 次 ⇒ **两套口径的暴露面差一个数量级**。所以"有机会不抓手"要治，得先把采集的对手池/桌形换成与普查同口径（`TM-GRAB-F2` 已预注册），而不是继续加 `condWeight`。
+     - **口径提醒（写进方法论账）**：条件覆写率是**采集配置**的函数，不是包的属性；跨臂比较覆写率必须同 `--arenaPool/--arenaShapes`，否则会把"看不见"读成"不改"。
 
 3. **P1-C · 淘汰 `SOFT-RING-C3G25`（`win 34.5%, Arena −32.56pt, curse 944, 废电 172`）**
    - 不做原地抢救，直接预留为下一个通过 `promote + 6-seed Arena B` 的 `soft` 新候选（优先由下方 Phase 2 产出的新 `laserEye` / `proto` / `cannon` / `purify` 候选替出）。
