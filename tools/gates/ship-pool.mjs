@@ -235,6 +235,37 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
   ok(readFileSync('champion-map/data/page/pool-members.tsv', 'utf8').indexOf(killedPath) < 0,
     '⑧ 已被人席判死的 ' + killedPath + ' 不许还在池里（腿③ 只查自动成员的 seatKill>0，这条钉的是"路径也别留在表里"）');
 
+  /* ⑧b **现役人席表必须一键一行**（12-01 实测 `pool-seat-90210/90211.tsv` 各 1,259 行却只有 214 个
+   *   `(id, mode, seed0)` 键 ⇒ 每键被历次补测各追加了 6 份）。读数本身没错（`seat-rule.mjs:36` 的 `rowOf` 取首行），
+   *   但"这张表量过几枚"用行数回答会虚高 6 倍，账还会一直膨胀到没人敢读；同键**不同值**比膨胀更坏
+   *   —— 那意味着"哪一批的读数"含糊，只能重量不能择一。牙：自造一份"一键两份 + 一键两值"喂回同一判据。 */
+  function seatKeyDefects(t) {
+    const seen = new Map();
+    let dup = 0, conflict = 0;
+    for (const r of t.rows) {
+      const id = r[t.h.id], mode = r[t.h.mode], s0 = r[t.h.seed0];
+      if (!id || mode === undefined || s0 === undefined) continue;
+      const k = id + '|' + mode + '|' + s0;
+      const line = r.join('\t');
+      if (!seen.has(k)) { seen.set(k, line); continue; }
+      dup++;
+      if (seen.get(k) !== line) conflict++;
+    }
+    return { dup, conflict };
+  }
+  for (const f of ['champion-map/pool-seat-90210.tsv', 'champion-map/pool-seat-90211.tsv']) {
+    ok(existsSync(f), '⑧b 现役人席表不在：' + f + ' ⇒ `pool-add --seat` 与 `check-canonical-seat` 都按这两个默认名取表');
+    const d = seatKeyDefects(seatRd(f, readFileSync(f, 'utf8')));
+    eq(d.dup, 0, '⑧b ' + f + ' 有 ' + d.dup + ' 条同键重复行 ⇒ 一键一行才是这张表的口径（12-01 已去过重，别再追加）');
+    eq(d.conflict, 0, '⑧b ' + f + ' 有 ' + d.conflict + ' 个键同键不同值 ⇒ "哪一批的读数"含糊，必须重量不许择一');
+  }
+  const ctlSeat = seatRd('__ctl__', ['id\tpath\tmode\tgames\tseed0\t六格均值',
+    'A\tp.bak\tmulti\t200\t90210\t1', 'A\tp.bak\tmulti\t200\t90210\t1',
+    'B\tp.bak\tlong\t200\t90210\t2', 'B\tp.bak\tlong\t200\t90210\t3'].join('\n'));
+  const ctlDef = seatKeyDefects(ctlSeat);
+  ok(ctlDef.dup === 2 && ctlDef.conflict === 1,
+    '⑧b 的牙：自造"一键两份同值 + 一键两份异值"必须报 dup=2 conflict=1（实测 dup=' + ctlDef.dup + ' conflict=' + ctlDef.conflict + '）');
+
   /* ⑨ **回显与决策必须走同一个判定**（10-12 03:0x~03:1x 浏览器实机抓到的一条真撒谎；时间更正见 `js/ui/ui.js` 的 `poolPlan` 头注）：
    *   `champForSeat`（真决策）先查了"本机导入优先"，而 `aiInfo`（席位标签）没查就报"池·mid 本局=…"
    *   ⇒ 只要用户在这台机器上训练/导入过 3P 冠军（训练完页面**自动**写 `localStorage['epirus.champion3p']`），
