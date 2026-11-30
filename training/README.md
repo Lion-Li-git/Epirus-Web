@@ -37,6 +37,10 @@
 1. **教师蒸馏 + DAgger（`proto2/supfit-gd.mjs`，`--mode=supfit|distill`）—— 注入新技能与纠正零覆盖键**
    - **采样**：在 `arena2` 桌面上收集 `(状态, 合法候选, 教师动作)`，支持 `--shapeBal=1` 按桌形均摊配额、`--arenaShapes=2:multi@2,...` 只改训练环逐格权重（评测菜单不增格）、`--winOnly=1|2` 仅采胜/败局语境、`--classPow/--classCap` 压低稀有类过拟合，以及 `closeCurseStorm` 标签闭环兜底。
    - **多教师轮替**：支持 `--teacher` 搭配 `--teacher2/3/4`（按比例、指定技能键或桌形切教师，可以是内置脚本专精如 `toolkit`/`cannon`/`detonate`，条件教师 `beadSpend`（持电珠优先开炮，否则回落 proto）或 `noCurse`（toolkit 轨迹剔除诅咒）；`packNoCurse` 保留原包轨迹，只在原包选诅咒时改选可执行的非诅咒候选中的最佳动作（过滤后仅剩一张时直选）；`packBeadSpend` 同样保留原包轨迹，只在持电珠时改选实际耗电珠的可执行电磁炮（`railgun`，`cannon` 不耗电珠）；可用 `--condWeight=<m>` 放大条件覆写样本权重；两者也可以是任意 `pack:<v7或2.0包>`）；`--shapeTeachers=2:standard=pack:<强包>;5:long=...` 可直接按 `(人数, 模式)` 派专科教师，防止单教师洗塌基础攻防。
+
+   - **包派条件教师四件（11-30 夜 · 12-01 夜补全）**：`pack:<包>` = 保留原包轨迹（内含 `closeCurseStorm` 贴爆纠偏，但那一类纠偏**不计入覆写统计**）；`packNoCurse:<包>` = 只在原包选诅咒时改选**可执行**的非诅咒候选（过滤后只剩一张时直选）；`packBeadSpend:<包>` = 只在持电珠时改选可执行的电磁炮；`packGrabFs:<包>` = 只在「自己贴出的符咒还活着 ∧ 天火可执行 ∧ 原包没选它」时改选天火。后三件的覆写都进 `teacherConditionalStats`，并受 `--condWeight` 加权。
+     **⚠ 用之前先数覆写的绝对枚数**：幕面本来就稀时（`TM-S5-a40` 自访里天火只占 0.2–0.3% 的决策）加权再大也教不动，`--teacher2keys` 还会把第二教师饿死——机制与四档剂量账见 [METHODOLOGY §153](../METHODOLOGY.md)。
+
    - **seed 契约**：显式 `--seed=N` 同时改变采集 LCG 与局 salt，sidecar 记 `collectionSeed/collectionSalt`；不传时仍走历史 `20261030/4242`，旧配方权重不变。
    - **DAgger（`--dagger=R`）**：第 0 轮只采教师自访轨迹；后续每轮改由**当前学生自己走出来的局面**请教师重标并入训练集再训，消除上线后走偏到陌生局面的协变量漂移。
    - **梯度更新**：对 `--objective=cand`（推荐）精确最大化 `log π(教师候选)`（`dLogPi` + `tapeBackward` + Adam，可选 `seatDrop` 与 `onlySeg`（单段或逗号分隔多段并集））。
