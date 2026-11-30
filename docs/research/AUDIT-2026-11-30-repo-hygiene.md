@@ -11,14 +11,15 @@
 首跑 00:0x：⛔ 缺读数的池成员 1 枚 R-GD12（两张 arenaB-conditions 表 0 行）‖ ⚑ TK-FIELD-H2(2) 载荷
 补数据后 00:2x：⛔ `status=archived` 但无墓碑行：TK-PG(wid=4fb5b59cb4e5a446) ‖ ⚑ TK-FIELD-H2(2)
 补墓碑后（本笔）：✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上 ‖ 只剩 ⚑ 双载荷一条待裁
+12-01 白班（用户令「这几个都做吧」）：exit 0 全绿 —— 双载荷已裁、③ 号腿的牙已装上
 ```
 
 1. **`R-GD12` = 用户说的那枚**。11-22 入 `soft`，[pool-members.tsv](../../champion-map/data/page/pool-members.tsv) 第 27 行的备注写着 `arenaB=+15.89pt`，但两张 Arena B 条件表 `grep -c R-GD12` 都是 **0**（35 枚里唯一）。⇒ 备注有宣称、在册表无读数。修法（择一，不许两不做）：跑 [tools/arena-eval.mjs](../../tools/arena-eval.mjs)（写表处 `:159`）回补两张条件表；或把那句 pt 从备注里删掉。**本笔已按第一条回补**：`--pack` 跑 exam 与 `--dose=page` 各落 1 行（两张表成为 111 / 1,135 行），量具现在对 35 枚全绿。
-2. **`TK-FIELD-H2.bak` 里躺着两份不同权重**。体积 559,191 B，而其余 34 枚池包都是 332,000–333,100 B；文件内 `EPIRUS_CHAMPION_3P =` 出现 **两次**（字节偏移 419 与 280128，两段 sha 不同）。读侧 `widOf` 取第一段 ⇒ 与池表 `ccfde311b6c183ae` 一致，**当前装配面无恙**，但任何"取最后一个载荷"的读法都会静默换人。修法：单载荷化（第二段按原相对路径挪去隔离区留证），或在 [champion-map/pack-id.mjs](../../champion-map/pack-id.mjs) 的 `packArr` 里对多载荷响亮拒。
+2. **`TK-FIELD-H2.bak` 里躺着两份不同权重**。体积 559,191 B，而其余 34 枚池包都是 332,000–333,100 B；文件内 `EPIRUS_CHAMPION_3P =` 出现 **两次**（字节偏移 419 与 280128，两段 sha 不同）。读侧 `widOf` 取第一段 ⇒ 与池表 `ccfde311b6c183ae` 一致，**当前装配面无恙**，但任何"取最后一个载荷"的读法都会静默换人。修法：单载荷化（第二段按原相对路径挪去隔离区留证），或在 [champion-map/pack-id.mjs](../../champion-map/pack-id.mjs) 的 `packArr` 里对多载荷响亮拒。**12-01 已按第一种做完**：原件（559,191 B）整体挪到 `D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-12-01/docs/artifacts/TK-FIELD-H2.bak` 并留 `TK-FIELD-H2.bak.dedup-record.json` 记 sha；仓内文件裁成 280,121 B（`META + 第一块`），裁前裁后 `wid` 都是 `ccfde311b6c183ae`（与池表/`js/pool-packs/` 逐字一致），`registry.tsv` 第 8 列 `sha256` 同笔重算。第二段 `wid=29931722587380ab` 在 registry/lineage/dupes-manifest/skill-report 全库 grep **零命中** ⇒ 不是任何在册身份；文件本身是 git 跟踪件（`git ls-files docs/artifacts | grep -c '\.bak$'` = 679），裁掉的那块随时可从 `f0aa3957` 之前的历史取回。另：读侧全部取第一块（`packArr` 与 `probe-g-collapse.mjs:44` 的非贪婪正则同口径，全仓无贪婪读法），所以这是一处**潜伏**歧义而非在跑的错装配。
 3. **墓碑账差一行（我 00:2x 先写的"8 枚退役包没进归档账"是错的，已按口径复核更正）**。`archived-pack-meta.tsv` 的口径是「**文件已不在盘**的 `status=archived` 产物的元数据留证」（11-14 定，见 [STATUS-2026-11-14-day-zcode.md](STATUS-2026-11-14-day-zcode.md)），不是"退役包名册"：
    - 退役但仍在盘的 `MN-PG / TF-DR / RG-MN / MT-DR / MN-DR / ROD-DR / nov21-armor-tzt2d / FC-G1 / FC-S1 / FS-G2` 全部 `status=active` 且 `.bak` 在盘 ⇒ **本就不该进墓碑账**，不是缺陷。
    - `status=active` 却不在盘的 **133 行**（`fgtA-35 / fstA-* / rwd0-32 / v7aim1f-*` 等）全部能在 `docs/ARTIFACT-LOSS-1119.tsv`（1,004 行）里对上 ⇒ 那是 11-19 TRIM 事故的损失账，`tools/anchor-recover.mjs` 就照它扫盘，**也不是缺陷**。
-   - **真缺口只有一个**：`registry.tsv` 的 `status=archived` 共 20 行、20 行都不在盘，其中 **`TK-PG`（`wid=4fb5b59cb4e5a446`）没有墓碑行**——而它是 `arenaB-conditions-1118*.tsv` 那 1 + 13 行读数的出处，现存副本只在仓外隔离区（见另一份审计 §硬依赖）。**本笔已补登墓碑行**（`rules_fp` 留空并注明侧车缺失，不猜数），量具的 ④ 号判据就是为此加的。
+   - **真缺口只有一个**：`registry.tsv` 的 `status=archived` 共 20 行、20 行都不在盘，其中 **`TK-PG`（`wid=4fb5b59cb4e5a446`）没有墓碑行**——而它是 `arenaB-conditions-1118*.tsv` 那 1 + 13 行读数的出处，现存副本只在仓外隔离区（见另一份审计 §硬依赖）。**本笔已补登墓碑行**（`rules_fp` 留空并注明侧车缺失，不猜数），量具的 ④ 号判据就是为此加的。**12-01 两处更正**：① 侧车并不缺——`baseline-c6a62d4f/docs/artifacts/TK-PG.bak.meta.json`（5,091 B，`supfit-gd` / tag `tank-pgdr-t4` / seed 20261165 / parent `PG-DR`）一直在快照里，昨晚那句"侧车缺失"是我只看了 `cleanup-2026-11-29-tk-proto-h2` 那一份；墓碑的 `meta_json` 已按本表约定改成**原侧车逐字**（另 19 行也都是侧车内容），出处说明挪进 `_audit1201` 键。`rules_fp` 仍留空——侧车不带该字段，且本表其它 19 行同样为空 ⇒ 属约定不是缺账。② 我一度按另一份审计 §五.1 把 `TK-PG.bak` 挪回 `docs/artifacts/`，随后退回仓外：本表 20 行里 19 行的表路径都不在盘，**约定就是"退役包不留仓内副本"**，挪回反而造出唯一例外。
 
 ## 二、文档漂移（现状面写了旧账，违反 AGENTS §14）
 
@@ -36,6 +37,8 @@
 - [tools/arena-lib.mjs:41](../../tools/arena-lib.mjs#L41) 把 `MX8-R6C-KL` 列为 arena 锚：对手名册允许用在野包当参照，与池成员名单是两回事。
 - `docs/artifacts` 里 35 枚池包有 34 枚没有 `.bak.meta.json` 侧车：约定是「入仓产物的出处记在 `registry.tsv`，侧车只随 `scratch/arms/`」⇒ 不算断账（那唯一有侧车的一枚属历史遗留）。
 - `arenaB-conditions-1118*.tsv` 里指向 `docs/artifacts/TK-PG.bak` 的 1 + 13 行**是真读数不是断链**，但那份 `.bak` 现在只在仓外隔离区存在（见另一份审计 §硬依赖），所以这几行在干净克隆里不可复算 ⇒ 归到隔离区账里一起处理，不算表本身的问题。
+- `registry.tsv` 的 `wid` 列**有两种宽度并存**（12-01 实测：12 位 58 行、16 位 196 行）：[tools/pipeline-audit.mjs:58](../../tools/pipeline-audit.mjs#L58) 两种都建索引（`WID2ID.set(w)` 再 `set(w.slice(0, 12))`）⇒ 旧行截断是约定内的，不是脏数据。⚠ 我自己 12-01 的第一版 precheck 按 16 位全等比，凭空报了 56 条"wid 不符"——那条读数作废，别照它开账。
+- `docs/artifacts/e337-out/chrome-profile-d/**` 下那些 Acrobat/扩展 `.js` 会解析不出权重：那是浏览器 profile 目录，不是冠军产物（`audit-register-coverage` 只扫池表点名的路径，不会被它污染）。
 
 ## 五、体量现状（11-30 实测）
 
@@ -52,4 +55,5 @@
 2. ✅ 已做：`MAP-PACK-INVENTORY.md` §三 按 `pool-members.tsv` 重烘成现役 35 枚（旧 23 枚表降级为 `### 3.1 11-24 旧表快照`，没删任何谱系信息）；`README.md:31` 那句改成 `TF-DEWASTE-A1 / RGMN-SOFT-A1 / MN-H2-FIX2`。
 3. ✅ 已做：`TK-PG` 补登墓碑行（原第 4 条按口径收敛成这一行，"8 枚退役包"那条作废）。
 4. ⏳ 待做（不可逆面，先提案）：`TK-FIELD-H2.bak` 第二段载荷挪去隔离区留证并单载荷化。**注意**：现役装配读的是第一段（`wid` 与池表一致），动权重文件属 AGENTS §10 的"不可逆面"，等用户点头；在此之前由量具的 `⚑` 持续点名。
-5. ⏳ 待做：门腿——给既有门（`meta-repo` 或 `ship-pool`）加**一条**断言（不新增门号，遵「尽量少加门」）：`tools/audit-register-coverage.mjs --selftest` 必须"有牙"且现役缺口为 0。
+5. ✅ 已做（11-30 夜班落 D237，12-01 复核条款）：门腿 D237（`probe-instruments`，`np-test.mjs:241` 的 `probe:` 组）——按 §四 的"一条门多件并测"，四条 clause 都在同一门号里（量具在仓 / 现役池 0 缺口 / `--selftest` 判有牙 / 池表漂走必须非零），没另开门号。
+6. ✅ 12-01 已做，**而且是本账最该记的一条**：D237 与量具自身都判不出 ③。`audit-register-coverage.mjs` 把 `dupPayload` 只 `say()` 打一行、不进 `bad` 计数，而同一支脚本的成功文案写着"载荷唯一" ⇒ 昨晚 `np-test --part=probe-instruments` 报 33/33 时，那枚双载荷包**已经被量具看见了但没有牙**。修法：`defectCount()` 成为唯一计分处（四腿同源），成功文案改成按总数判定，`--selftest` 加第二条独立变异（把一枚真 .bak 的载荷段重复一次造样本，必须既被点名又计入总分），并让 D237 的 ③ 依赖它。修完当场 exit 7、裁完才回 0。
