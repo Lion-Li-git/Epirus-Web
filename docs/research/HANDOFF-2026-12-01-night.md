@@ -1,0 +1,38 @@
+# HANDOFF · 2026-12-01 夜班（Qoder）· 计划修订 + 贴落地量具 + 卫生账 + 抓手四臂
+
+> 交接时刻：**00:11（本机真实时钟，日期已跨到 12-01）**。池仍 `v2.1.60`（`d45ca5ef`，35 枚 = `hard 17 / soft 18`，指纹 `c61298e6`，夹具 `fx-pool1129c`）——**本夜没有入池、没有退役、没有改权重文件**。
+> 上游交接：[HANDOFF-2026-11-30-morning.md](HANDOFF-2026-11-30-morning.md)（早班收工账）。
+
+## DONE（已提交推送）
+
+1. **`53c07360`** 把 gemini 22:27 写的 [PLAN-2026-11-30-next-phase.md](PLAN-2026-11-30-next-phase.md) 按盘上实读数复核并改写：§1.1 拆分表逐条对上 `champion-map/data/skill-report/*.json`（唯一错处 `DG-H1-S1200` 胜率应是 50.33%）；Phase 0 改成"加列不改义"；P1-A 拆成"零训练换席 A0 + 训练臂 A1"；P1-B 补今早 C9/11-29 A5 的在册负例与覆写率前置门槛；Phase 4 夹具口径补 `DG-PG2` 与"表序=字母序"。
+2. **`35d15fa6` Phase 0 量具**：[tools/firestorm-closure.mjs](../../tools/firestorm-closure.mjs) 新增 `landRate / boomOnLand / blindStick`（**`detRate` 原义不动**，AGENTS §8），重烘 `champion-map/data/firestorm-closure-1124.tsv` 到 v2.1.60 全池 35 枚；[tools/promote-champion.mjs](../../tools/promote-champion.mjs#L480-L495) 摘要加打印落地率；新增第三枚包派条件教师 `packGrabFs`（[supfit-gd.mjs:947](../../training/proto2/supfit-gd.mjs#L947)）+ 把四条 `--teacher*` 校验的名单收成一份 `PACK_TEACHER_RE/HINT`；`training/README.md` 教师表同步。**默认路径逐位不变已按 §17 证实**：同 seed 改前/改后各跑一枚，`wid` 均为 `2aa39601905224ea`（520 个坐标确有变动，不是"没动"）。
+3. **`35d15fa6` 卫生账**：新量具 [tools/audit-register-coverage.mjs](../../tools/audit-register-coverage.mjs)（池成员 × 在册读数表 × 出处 × 载荷唯一，带 `--selftest` 判别力自证：改名后缺口 2→13）；结果账 [AUDIT-2026-11-30-repo-hygiene.md](AUDIT-2026-11-30-repo-hygiene.md)。
+4. **`37205cbb`**：用户抓到的"进图没测线"= **`R-GD12`**（池表备注写 `arenaB=+15.89pt`，两张 `arenaB-conditions` 表 0 行）⇒ 已用 `tools/arena-eval.mjs --pack … --id R-GD12` 回补 exam + page 各 1 行，量具现 **35/35 全绿**；`docs/MAP-PACK-INVENTORY.md` §三 按 `pool-members.tsv` 重烘成现役 35 枚（旧 23 枚表降级为 `### 3.1 11-24 旧表快照`，一条谱系信息没删）；`README.md:31` 把 `RG-MN` 换成现役三枚。
+5. **`93b25b84`**：量具加第 ④ 条（`status=archived` 且不在盘 ⇒ 必须有墓碑）；实测唯一缺墓碑的是 **`TK-PG`**（`4fb5b59cb4e5a446`，`.bak` 只在仓外隔离区，却是 Arena B 14 行读数的出处）⇒ 已补登墓碑行，未知字段留空不猜。**同时撤回我自己的两条误判**：退役但仍在盘的包本就不该进墓碑账；133 行 `status=active` 指向丢失文件全部在 `docs/ARTIFACT-LOSS-1119.tsv` 里，属 11-19 事故的既有账，不是缺陷。
+6. **`bb43be4d` + 早先两笔**：训练账（`docs/TRAINING-RUN-LOG.md` 顶部四行）——
+   - `TM-CW25-F1`（`packNoCurse` + `condWeight=25`）：覆写 `0.89%` 过门槛，**win 44.67→49.25、curse 25→9、贴出手 212→73、transfer 21**，但 **miniT 4→2** ⇒ 不入池；这是"少贴 ↔ miniT 掉"同梯度预算互斥的**第 3 次独立复现**。
+   - `TM-GRAB-F1`（新教师 `packGrabFs`，`condWeight=8`）：覆写 `25/7427 = 0.34%`，按前置门槛判空转。
+   - `TM-GRAB-F2`（同教师，`groups=6000 × condWeight=50`）：覆写绝对数仍只有 **40**，留出 ll 起点即终点，产物 `wid` 与母本**逐字相同** ⇒ **条件覆写教不动"抓手"**（标签预算不足），已按"空臂早停"不再测 Stage 1。
+   - `TM-GRAB-F3`（在册正路径：`--teacher2=pack:FS2-LE26 --teacher2keys=firestorm --teacher2frac=0.20`）：新粒 `0ae07a7e9ac6c6e5`，win **48.92%**、curse 18、miniT 5、transfer 22，但 `taken 0 / 197`；查 `label.byKey` 发现**没有 firestorm 标签** ⇒ 漏了 11-24 配方的 `--rareOnly`。
+7. 门禁：`node tools/np-test.mjs --part=probe-instruments` **32/32**（跑过两次，改代码后复跑）。⚠ 这不是整轮；共享树禁 `--auto`；门不许直接 `node tools/gates/*.mjs`（模块，空日志 exit 0 假绿）。
+
+## DOING（两条评测在飞，00:11 时刻）
+
+- `TM-GRAB-F4` = F3 + `--rareOnly=firestorm --rareFrac=0.5`（唯一变量）→ `scratch/arms/TM-GRAB-F4.bak`，日志 `scratch/carrier-eval/TM-GRAB-F4/train.log`。判据：`label.byKey` 里必须出现 `firestorm`；Stage 1 必须 `taken > 0`。
+- `P1-A0` = `node tools/promote-champion.mjs docs/artifacts/TA-R9.bak --dry --support=2` → `scratch/carrier-eval/TA-R9-SWAP/promote-dry.log`。判的是"现役 `TA-R9` 直接占 `TK-FS4` 的 hard 席"要不要配套训练臂（连带裁定 `hard 17 / soft 17 = 34` 的缩池）。
+
+## NEXT（按结果分叉，别顺序盲跑）
+
+1. **F4 若 `taken > 0`**：走 Stage 1 → `exam-fb`（multi + long）→ 人席 `90210/90211` → 6-seed Arena B → `promote --dry --support=2`，并把 **G5[long] ≤25%** 当硬线（11-24 那批全塌在这条上，见台账 §4.29）。达标才谈替 `TM-S5-a40` 自己的 soft 席。
+2. **F4 若仍 0**：抓手这一维对 `TM` 血脉判负并写进 `docs/METHODOLOGY.md` 新节（配 F1/F2/F3/F4 四档剂量 + 11-24 的 G5 代价），下一臂改打 **B 类"盲贴被挡"**（`TK-FS4` 落地率 17% / `FS2-LE26` 30% / `LE-S2` 40%）——那是另一个机制（贴的目标选择），不是少贴。
+3. **P1-A0 结果决定 P1-A1**：只有人席 / `2p-rule` / 场B 任一项退化才开训练臂，且**不许再扫 armor 权重**（下午 `TA-*` 11 臂已证 armor↔2P 在同一梯度预算里互斥）。
+4. 卫生账剩两条**待用户点头**（不可逆面）：`TK-FIELD-H2.bak` 第二段载荷挪出单载荷化；把 `audit-register-coverage` 的 `--selftest 有牙 + 缺口为 0` 加成既有门的一条腿（不新增门号）。
+5. 早上汇总已交：[AUDIT-2026-11-30-quarantine.md](AUDIT-2026-11-30-quarantine.md)（830 MB 隔离区，可回收 ≈826 MB，**动手前必须先把 `TK-PG.bak` 挪回仓内**；根 `docs/` 38 MB 与 `champion-map/dupes-manifest.tsv` 749 行同笔改账）。
+
+## 给下一班的坑（本夜踩到/查到的）
+
+- `supfit-gd` / `pg-train` **都有** `rejectUnknownFlags`（`supfit-gd.mjs:26`），把 `pg-train` 的 `--klW/--klTilt/--shapeKey` 写进 supfit 命令是 exit 64 响亮失败，不是假读数（我 23:4x 的评审把它说成"静默吞掉"，已更正）。
+- `--rareOnly` 必须配 `--rareFrac>0`，否则 exit 2；`teacher2keys` 把第二教师限在键道内 ⇒ **没有 rareOnly 靶向采集时，被限的键道可能一条标签都采不到**（F3 就是这么空的）。
+- 覆写率是"采集配置 × 剂量"的函数，跨臂比较要用**覆写绝对枚数**或同 `groups`，别拿不同分母的百分率对话。
+- `docs/artifacts/*.bak` 一般没有 `.bak.meta.json` 侧车（约定：入仓产物出处记在 `registry.tsv`）；侧车只在 `scratch/arms/`，那里两半都要断言。
