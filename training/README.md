@@ -36,7 +36,7 @@
 
 1. **教师蒸馏 + DAgger（`proto2/supfit-gd.mjs`，`--mode=supfit|distill`）—— 注入新技能与纠正零覆盖键**
    - **采样**：在 `arena2` 桌面上收集 `(状态, 合法候选, 教师动作)`，支持 `--shapeBal=1` 按桌形均摊配额、`--arenaShapes=2:multi@2,...` 只改训练环逐格权重（评测菜单不增格）、`--winOnly=1|2` 仅采胜/败局语境、`--classPow/--classCap` 压低稀有类过拟合，以及 `closeCurseStorm` 标签闭环兜底。
-   - **多教师轮替**：支持 `--teacher` 搭配 `--teacher2/3/4`（按比例、指定技能键或桌形切教师，可以是内置脚本专精如 `toolkit`/`cannon`/`detonate`，条件教师 `beadSpend`（持电珠优先开炮，否则回落 proto）或 `noCurse`（toolkit 轨迹剔除诅咒）；`packNoCurse` 保留原包轨迹，只在原包选诅咒时改选可执行的非诅咒候选中的最佳动作（过滤后仅剩一张时直选）；`packBeadSpend` 同样保留原包轨迹，只在持电珠时改选可执行的电磁炮/雷击之枪；两者也可以是任意 `pack:<v7或2.0包>`）；`--shapeTeachers=2:standard=pack:<强包>;5:long=...` 可直接按 `(人数, 模式)` 派专科教师，防止单教师洗塌基础攻防。
+   - **多教师轮替**：支持 `--teacher` 搭配 `--teacher2/3/4`（按比例、指定技能键或桌形切教师，可以是内置脚本专精如 `toolkit`/`cannon`/`detonate`，条件教师 `beadSpend`（持电珠优先开炮，否则回落 proto）或 `noCurse`（toolkit 轨迹剔除诅咒）；`packNoCurse` 保留原包轨迹，只在原包选诅咒时改选可执行的非诅咒候选中的最佳动作（过滤后仅剩一张时直选）；`packBeadSpend` 同样保留原包轨迹，只在持电珠时改选实际耗电珠的可执行电磁炮（`railgun`，`cannon` 不耗电珠）；可用 `--condWeight=<m>` 放大条件覆写样本权重；两者也可以是任意 `pack:<v7或2.0包>`）；`--shapeTeachers=2:standard=pack:<强包>;5:long=...` 可直接按 `(人数, 模式)` 派专科教师，防止单教师洗塌基础攻防。
    - **seed 契约**：显式 `--seed=N` 同时改变采集 LCG 与局 salt，sidecar 记 `collectionSeed/collectionSalt`；不传时仍走历史 `20261030/4242`，旧配方权重不变。
    - **DAgger（`--dagger=R`）**：第 0 轮只采教师自访轨迹；后续每轮改由**当前学生自己走出来的局面**请教师重标并入训练集再训，消除上线后走偏到陌生局面的协变量漂移。
    - **梯度更新**：对 `--objective=cand`（推荐）精确最大化 `log π(教师候选)`（`dLogPi` + `tapeBackward` + Adam，可选 `seatDrop` 与 `onlySeg`（单段或逗号分隔多段并集））。
@@ -74,7 +74,7 @@
 - 日常训练：`pg-train` / `supfit-gd`，唯一合法产物形状为 `v:92 / S1o`。
 - 历史 `v7` 线（原 `train-3p.mjs` / `econ-env.mjs` / `train-env.mjs`）：已于 2026-11-28 整体退役，按 `AGENTS.md §24` 迁往仓外隔离区 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-28\`（含 SHA 清单；`training/train.mjs` 已移除 `--mode=v7` 入口）。如需历史复算，请检出相应历史 commit。
 - 页面「🧪 训练场」：`pg` / `supfit` 双模式，通过 `training/server/train-server.mjs` 提供本地控制台页（`/app/?token=...`）与 POST SSE 训练回写。
-- **启动网络横幅（2026-11-30）**：`pg-train` / `supfit-gd` 启动时打印 `输入 / 参数 / modeBias / tacBias / 最新版`。最新训练网络定义为 **`obs6 + tacBias`（16,741 参数）**；起点只有 16,561 参数且无 `tacBias` 时会显式警告“不是最新版”。`pg-train --tacBias=1` 可零扩充尾段；`supfit-gd` 不新增尾段，从无尾段包续训会保持非最新。
+- **启动网络横幅（2026-11-30 复核更新）**：`pg-train` / `supfit-gd` 启动时打印 `输入 / 参数 / modeBias / tacBias / 规范架构`。规范训练主线恢复为 **`obs6`（`modeBias`，16,561 参数）**；`tacBias`（16,741 维）仅作角色条件可选实验尾段（兼容现役 `MT-TAC-B2K` 读取与训练），不再对 16,561 维 `obs6` 底座打印“非最新版”告警。`pg-train --tacBias=1` 可选零扩充尾段；`supfit-gd` 不新增尾段。
 
 ### 已隔离的一次性探针
 

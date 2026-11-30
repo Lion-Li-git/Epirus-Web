@@ -214,7 +214,8 @@ if (BIAS_KEY) {
   if (BIAS_KEY === 'cannon3') BIAS = { label: 'cannon3', key: R.SK.CANNON, cannon3: true };
   else if (BIAS_KEY === 'charge#boom' || BIAS_KEY === 'charge#elec') BIAS = { label: BIAS_KEY, key: R.SK.CHARGE, bead: BIAS_KEY.split('#')[1] };
   else if (BIAS_KEY === 'cannon') BIAS = { label: 'cannon', key: R.SK.CANNON };
-  else if (BIAS_KEY === 'cannon#spend') BIAS = { label: 'cannon#spend', key: R.SK.CANNON, spend: true };
+  else if (BIAS_KEY === 'cannon#spend') { console.error('⛔ 过载炮(cannon)不消耗电珠（state.js beads:null），请改用 --biasKey=railgun#spend'); process.exit(2); }
+  else if (BIAS_KEY === 'railgun#spend') BIAS = { label: 'railgun#spend', key: R.SK.RAILGUN, spend: true };
   else if (BIAS_KEY === 'cannon1' || BIAS_KEY === 'cannon2') BIAS = { label: BIAS_KEY, key: R.SK.CANNON, phaseKey: BIAS_KEY };
   else if (BIAS_KEY === 'cannonChain') BIAS = { label: 'cannonChain', key: R.SK.CANNON, chain: true };
   else if (BIAS_KEY === 'laserChain') BIAS = { label: 'laserChain', key: R.SK.LASER_EYE, laserChain: true };
@@ -225,7 +226,7 @@ if (BIAS_KEY) {
   else if (BIAS_KEY === 'railgun') BIAS = { label: 'railgun', key: R.SK.RAILGUN };
   else if (BIAS_KEY === 'firestorm') BIAS = { label: 'firestorm', key: R.SK.FIRESTORM };
   else if (BIAS_KEY === 'mine') BIAS = { label: 'mine', key: R.SK.MINE };
-  else { console.error('⛔ --biasKey 只认 cannon | cannon#spend | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | firestorm | mine（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
+  else { console.error('⛔ --biasKey 只认 cannon | cannon1 | cannon2 | cannon3 | cannonChain | charge#boom | charge#elec | laserEye | laserChain | tank#shield | proto#threat | avoidCurse | railgun | railgun#spend | firestorm | mine（收到 "' + BIAS_KEY + '"）'); process.exit(2); }
   if (!(BIAS_W > 0)) { console.error('⛔ --biasKey 需要 --biasW>0'); process.exit(2); }
 }
 function biasCandIndex(state, pid, cands, probs) {
@@ -257,7 +258,7 @@ function biasCandIndex(state, pid, cands, probs) {
   }
   if (BIAS.spend) {
     if ((me.elec || 0) < 1) return -1;
-    return cands.findIndex((c) => c.key === R.SK.CANNON && c.affordable !== false);
+    return cands.findIndex((c) => c.key === R.SK.RAILGUN && c.affordable !== false);
   }
   if (BIAS.cannon3) {
     if (((me.cannonCount || 0) % 3) !== 2) return -1;

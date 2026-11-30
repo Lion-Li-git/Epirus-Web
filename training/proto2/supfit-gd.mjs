@@ -23,7 +23,7 @@ import { scanChargeRounds, GUARD_FAMILY } from './skill-mastery.mjs';   // 预�
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   // 对手表/桌形的单一来源（见该文件头注）
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher'], 'supfit-gd');
+rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher'], 'supfit-gd');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('upstream', arg('up', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -832,6 +832,7 @@ const PACK_CONDITIONAL_STATS = {
   packNoCurse: { calls: 0, overrides: 0 },
   packBeadSpend: { calls: 0, overrides: 0 },
 };
+let _lastCondOverride = 0;
 function buildTeacherPick(name) {
   /* v2.0.7（11-13 · 双教师轮替）：教师链提成为函数——一份实现，主教师与 `--teacher2` 各构一份 picker。
    *   不传 teacher2 时第二份为 null ⇒ 主路径逐字节不变（回归腿：teacher=chain 冒烟 md5 对表）。 */
@@ -943,16 +944,17 @@ function buildTeacherPick(name) {
     const picked = packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
     if (picked.key !== R.SK.CURSE) return picked;
     const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key !== R.SK.CURSE);
-    if (alt) { stat.overrides++; return alt; }
+    if (alt) { stat.overrides++; _lastCondOverride = 1; return alt; }
     return picked;
   }
   : isPack && packMode === 'packBeadSpend'
   ? (state, pid, cs, legal) => {
     const stat = PACK_CONDITIONAL_STATS.packBeadSpend;
     stat.calls++;
+    /* R.SK.CANNON 不消耗电珠（state.js computeCost beads:null）；持电珠时只允许改选实际耗电珠的 RAILGUN。 */
     if (((state.p[pid] || {}).elec || 0) > 0) {
-      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.CANNON || c.key === R.SK.RAILGUN);
-      if (alt) { stat.overrides++; return alt; }
+      const alt = packPickFiltered(state, pid, cs, legal, (c) => c.key === R.SK.RAILGUN);
+      if (alt) { stat.overrides++; _lastCondOverride = 1; return alt; }
     }
     return packPick(state, pid, cs, legal) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0];
   }
@@ -1318,6 +1320,8 @@ const pickBresenham = (idx, sh) => {
 const RARE = parseSkList('rareOnly');
 const RARE_FRAC = Math.min(0.95, Math.max(0, Number(arg('rareFrac', 0)) || 0));
 if (RARE.length && !(RARE_FRAC > 0)) { console.error('⛔ --rareOnly 要配 --rareFrac>0'); process.exit(2); }
+const COND_WEIGHT = Number(arg('condWeight', 1));
+if (!Number.isFinite(COND_WEIGHT) || COND_WEIGHT < 1) { console.error('⛔ --condWeight 需 ≥ 1（收到 ' + arg('condWeight', '') + '）'); process.exit(2); }
 /* oracleDef（DS · 11-02 晚）：事后先知的「打过来什么→该出哪张防」标签表（与用户口径一致）。 */
 const ORC_ATTACKS = new Set([R.SK.GUN, R.SK.TANK, R.SK.SWORD, R.SK.SNIPE, R.SK.RAILGUN, R.SK.DUAL_GUN]);
 const DEFW = Number(arg('defWeight', 1)) || 1;   /* oracleDef：防御类标签的权重（校准用；1=均匀） */
@@ -1373,7 +1377,9 @@ function collectInto(dst, srcParams, idBase) {
     if (!t0) return;
     const cl = S.cloneState(state); cl.rng = { next: rnd };
     const cs2 = P.candidatesFor(cl, pid, T.econBase(cl, pid, legal), { lockTarget: false }) || [];
+    _lastCondOverride = 0;
     const again = teacherPick(cl, pid, cs2, legal);
+    const condOv = _lastCondOverride;
     if (!again || !cs2.length) { LABEL.gone++; return; }
     /* tape 的输入与参数无关 ⇒ 收集时算一次，之后任意参数重放（单源：arch2 wantTape） */
     const fr = P.forwardCands(cl, pid, cs2, up, { temp: 1, wantTape: 1 });
@@ -1392,7 +1398,7 @@ function collectInto(dst, srcParams, idBase) {
       : (nOut() >= Math.floor(NGRP * (1 - RARE_FRAC)));
     if (RARE.length && inRare && RARE.indexOf(again.key) < 0) { LABEL.rare++; return; }   /* 稀有期：只收稀有键组 */
     pend.push({ tape: fr.tape, keys, beads: cs2.map((c) => c.bead || null), wantKey: keys[wIdx], want0: t0.key, shp: curShp,
-      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0 });
+      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0, _condOv: condOv });
     lastG = pend[pend.length - 1];
     /* keys/byKey/ok/moved 记账挪到 flushPend（X1）：采到 ≠ 留下 */
     if (_activeShapeSlot) {
@@ -1618,8 +1624,9 @@ function like(pv, list) {
     const p = OBJ === 'cand' ? t.probs[gr.wantIdx] : t.kProb[gr.wantKey];
     if (!(p > 0)) continue;
     const c = cls(gr);
-    const w = WKEY[c];
-    if (!(w > 0)) { noW++; noWKeys[c] = (noWKeys[c] || 0) + 1; continue; }
+    const w0 = WKEY[c];
+    if (!(w0 > 0)) { noW++; noWKeys[c] = (noWKeys[c] || 0) + 1; continue; }
+    const w = w0 * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
     n++; llW += w * Math.log(Math.max(1e-12, p)); nW += w;
     let bi = 0; for (let i = 1; i < t.probs.length; i++) if (t.probs[i] > t.probs[bi]) bi = i;
     const ok = OBJ === 'cand' ? (bi === gr.wantIdx) : (gr.keys[bi] === gr.wantKey);
@@ -1680,7 +1687,7 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
       const t = tailOf(act.logits, gr.keys, 1);
       const p = OBJ === 'cand' ? t.probs[gr.wantIdx] : t.kProb[gr.wantKey];
       if (!(p > 0)) continue;
-      const w = WKEY[cls(gr)];
+      const w = WKEY[cls(gr)] * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
       const u = (OBJ === 'cand' ? dLogPi(gr.wantIdx, act.logits, gr.keys, 1, t) : dLogKeyP(gr.wantKey, act.logits, gr.keys, 1, t));
       for (let j = 0; j < u.length; j++) u[j] *= -w;
       tapeBackward(tp, pvR, ly, act, u, grad);
