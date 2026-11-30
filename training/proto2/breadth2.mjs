@@ -53,7 +53,13 @@ let installed = null;
 for (const p of PACKS) {
   if (p === 'v7') { out[0].pack = 'v7'; continue; }   // 锚行就是 v7 同尺同档，不重复跑一遍
   let raw = null;
-  try { raw = readPack2(p); } catch (e) { raw = null; }
+  try { raw = readPack2(p); }
+  catch (e) {
+    /* 叠载荷必须响亮失败，不许退到 v7 装载（那会按 v7 偏移切 2.0 权重 ⇒ 表上多一行假读数）。
+     *   "不是 2.0 容器"才是合法的回退分支（池里 v7 代成员本来就没这个外壳）。 */
+    if (/个 `EPIRUS_CHAMPION_3P =` 赋值/.test(e.message)) throw new Error(p + '：' + e.message);
+    raw = null;
+  }
   if (raw && raw.v !== 92) raw = null;   /* 容器 v7（池成员 30 枚都是这一代）⇒ 走下面的 v7 装载，不去碰代闸（packCfgExit 会当场拒） */
   if (!raw) {
     /* 容器读不出 ⇒ 退回 **v7 束/老包**装载路径（池成员 30 枚都是 .js/.bak 的容器 v7，代 3 装载器读不了它们）。

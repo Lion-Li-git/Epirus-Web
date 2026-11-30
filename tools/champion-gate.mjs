@@ -218,7 +218,14 @@ export function coverageOf(paths, games, seats) {
      *   读完立刻 `restore()` ⇒ 一枚 2.0 不会把后面所有 v7 都变成 2.0（`installArch2` 是进程内覆盖）。
      *   `pc` 随行落纸 ⇒ 读错面会在收据上直接看见（5689 ‖ 7993），不用等读数像垃圾才发现。 */
     let raw2 = null;
-    try { raw2 = readPack2(p); } catch (e) { raw2 = null; }
+    try { raw2 = readPack2(p); }
+    catch (e) {
+      /* 「不是 2.0 容器」是合法分支（v7 池成员本来就没有 `= {…}` 外壳），吞掉继续按 v7 读。
+       *   但**叠载荷**不能吞：那种文件里有 v:92 容器，只是身份有歧义，安静地当"不是 2.0"就会
+       *   按 v7 偏移切 2.0 权重 ⇒ 读数像垃圾而没人知道（12-01 的 TK-FIELD-H2 病案，METHODOLOGY §154）。 */
+      if (/个 `EPIRUS_CHAMPION_3P =` 赋值/.test(e.message)) throw new Error(p + '：' + e.message);
+      raw2 = null;
+    }
     const is2 = !!(raw2 && raw2.v === 92);
     let A2 = null;
     if (is2) {

@@ -89,4 +89,17 @@
 - ⇒ 候选偏置要长进权重必须经 `cand` 头；而 `cand` 一动场B 就崩。**"提覆盖"与"保场B"在现有工具下互斥**，这条写进 §153 结论 J，明确禁止下一班再用 `games`/`klCand`/段范围找拐点。
 - 本夜共 **15 个臂/测量**全部收口，无在飞任务、无遗留进程：TM 六臂、LE 六臂、proto 三臂（含融合起点与人席补测）。
 - 结论清单：条件蒸馏改不了低频决策（覆写要数绝对枚数）；`pack-fuse` 会清零供体键道；冻结编码器三件套的收益与代价都住在 `cand`；场B 类行为对 `cand` 的破坏近乎二值。**没有一枚候选达到入池线，池仍 `v2.1.60 / 35 枚` 未动。**
-- 等用户裁定的三件事：`TA-R9` 换席（promote 已过、只差退役 `TK-FS4` 与缩池）、`TK-FIELD-H2.bak` 单载荷化、隔离区 830 MB 的分批清理（先挪回 `TK-PG.bak`）。
+- 等用户裁定的三件事：`TA-R9` 换席（promote 已过、只差退役 `TK-FS4` 与缩池）、`TK-FIELD-H2.bak` 单载荷化、隔离区 830 MB 的分批清理（先挪回 `TK-PG.bak`）。**→ 12-01 01:5x–03:1x 三件全部执行完，见下面的「追加六」；其中"先挪回 `TK-PG.bak`"这条按本仓约定改成了"留仓外 + 补全墓碑账"。**
+
+## 追加六（01:5x–02:3x）· 三件待裁全部执行完
+
+用户令「这几个都做吧」⇒ 上面那三件事**已经做完，不再有"待裁"**：
+
+1. **`TA-R9` 换席 → 发布 `v2.1.61`**。池 `hard 17 / soft 17 = 34`（**裁定不补 soft**，理由写进 CHANGELOG：11-30 夜班 15 臂无一枚达线）。`TK-FS4` 走 `pool-add --retire` 摘除，raw 报告与 `js/pool-packs/` 分片按原相对路径迁 `cleanup-2026-12-01-tk-fs4-retire/`，`.bak` 与 registry 行照 11-30 `TF-DR/RG-MN` 先例留仓内。链上验证：`map-selfcheck` 四视图 0 FAIL ‖ `pool-add --audit bad=[]`（34 枚）‖ `check-canonical-seat` 34×1 ‖ `probe-pool` hard 17 枚 840 局全同局 ‖ `firestorm-closure` 重烘 34 行（`TA-R9` 落地率 0.75，被挡贴源 1546→摘除）‖ `MAP-PACK-INVENTORY` §三 重烘 34 行 ‖ 难度阶梯两条 pool 档复测仍严格正序（四步全 ≥2σ）。**夹具没换代号**——表序是「hard 块 + soft 块、块内字母序」，`TA-R9` 落 hard 第 15 位，`hard[:4] + soft[:1]` 逐名不变；这句话不是我手算的，是 `pool-skill-report.mjs:491` 那条对账腿给的（`--stage=1` 会先比"现役 vs `fixtures.tsv` 声明"，不符直接 exit 2）——本笔跑 `--stage=1 --pack=__nonexistent__` 让它走到对账之后才报"包不在池表" ⇒ 夹具判定当场过。
+2. **`TK-FIELD-H2.bak` 单载荷化**（commit `8c2498ad`）。顺带抓到真正该修的东西：`audit-register-coverage` 的第三条腿只打印不打分、成功文案还写"载荷唯一" ⇒ 昨晚 33/33 是**看着绿的过程里它已经报过这枚**。现已 `defectCount()` 四腿同源 + 第二条自证变异，D237 当场红、裁完才回绿。
+3. **隔离区 830 MB → 79 MB**（commit `b20abad5`）。**判据换掉了**：11-30 那份清单按"在册"判可删，而 `cleanup-2026-11-24` 有 **241 枚**、根 `docs/` 有 **134 枚**权重的仓内副本根本不存在 ⇒ 照它清就是把唯一副本当废品。新量具 `tools/quarantine-prune.mjs` 按字节级 `widOf` 对撞仓内 3,103 个唯一 wid，挪 14,304 个 / 725.1 MB 进 `_pruned-2026-12-01` 后整体送**回收站**（要还原从回收站放回）。另外两处旧结论已就地更正：`--check` 从不读 `dupes-manifest`（那条"必须同笔改账"不成立），而该账 412 行里 **393 行的回连路径在我动手之前就已不存在**。
+
+- **另外顺手清的一笔**（commit `b9441202`）：人席批表 `pool-seat-90210/90211.tsv` 各 1,259 行只有 214 个键（每键被追加 6 份）。去重与 HEAD 逐行对账（丢行 0 ‖ 多行 0），并把"一键一行 + 同键不许多值"钉进 D234 腿⑧ 的 ⑧b（牙用真插重复行的变异验过：0/1 → 恢复后 1/1）。
+- **两件事留给白班提案后再动**（都在 `AUDIT-2026-11-30-repo-hygiene.md` §六 7/8 条）：① 阶梯账的 `sigOf()` 只钉带混抽、钉不住带内成员换人——11-30 两次换席与本次跨档都没让它红，而它自己的注释声称"池一改签名就变"；② 跨档没有工具路径，本笔手工同步了 `pool-history.tsv` 的 `lastTier`。
+- **换席之外的最大收获（12-01 最该交出去的一条）**：裁 `TK-FIELD-H2.bak` 的单载荷顺手把一条六天的口径分叉照了出来——`packArr`/`loadChamp` 取**第一块**、`training/proto2/arch2.mjs` 的 `readPack2` 取**最后一块**，同一枚包在两条链上是两套权重。第一块 `ccfde311b6c183ae` = `TK-PROTO-F80-A0` 本体（注册表、bundle、Stage 1/2、Arena B、promote 全算它），第二块 `29931722587380ab` = 研究记录里"正式入池"的 HYBRID2。裁完 `selftest3` 当场红腿C（16,949 格解析/数值梯度不符，16561 坐标只有 2,585 可分辨），而同一支 selftest3 在裁前**全绿** ⇒ v2.1.55 起那句"全池 selftest3 35/35"绿的是第二块。修法已落：`readPack2` 见叠块即抛、`champion-gate:221` 与 `breadth2:56` 的 `catch` 不再吞这件事（只吞"不是 2.0 容器"）；回程对照 37 枚 wid 改前改后逐位相同。**留给用户裁的是"A0 还是 HYBRID2 才算 TK-FIELD-H2"**（两条出路见 `AUDIT-2026-11-30-repo-hygiene.md` §六 9），本笔没动它的身份。
+- **状态**：`node --check` 全过、`probe-instruments 33/33`、`ship-pool 1/1`、`ship-promote 19/19`、`ship-feas 10/10`、`ui-contract 8/8`（都是定向面，不是整轮）‖ 全池 `selftest3` 逐枚复跑 **33/34 绿**，唯一红的就是上面那枚（`scratch/arms/1201-selftest3-pool.log`），README 现状句已按实改写。

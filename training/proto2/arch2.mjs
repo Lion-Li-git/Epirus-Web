@@ -97,17 +97,29 @@ export function packInstallCfg(raw, extra) {
 /** CLI 侧的装载：解析 `.bak`、按代闸拦下旧产物、失败就响亮退出。
  *  `.bak` 是 JS 壳（`window.X_META = {...}; window.X = {...};`），所以"从第一个 `{` 起正则截尾"那种写法
  *    会把 META 那段当成容器 ⇒ 报出 "JSON at position 681" 这种指错方向的话（10-30 实测起点包就是 v7 壳）。
- *  ⇒ 这里只认**最后一个** `EPIRUS_CHAMPION_3P =` 赋值、并按花括号配对取对象；找不到就说清"这不是 2.0 容器"。 */
+ *  ⚠ **12-01 改：叠多块载荷的文件一律响亮拒绝。** 原来这里"只认最后一个赋值"，而 `champion-map/pack-id.mjs`
+ *    的 `packArr` 与 `tools/audit-lib.mjs` 的 `loadChamp` 取的是**第一个** ⇒ 同一个 id 在两条链上读成两枚不同的网。
+ *    实锤：`docs/artifacts/TK-FIELD-H2.bak` 叠了两块（第一块 `ccfde311b6c183ae` = `TK-PROTO-F80-A0` 本体，
+ *    第二块 `29931722587380ab` = 手工拼进去的 HYBRID2），于是 `pool-skill-report`/`arena-eval`/bundle 全读第一块，
+ *    而 `pool-synergy-meter`/`champion-gate`/`selftest3` 读第二块 —— 11-26 起六天没人发现（病案见
+ *    `docs/METHODOLOGY.md` §154）。不猜哪一块是"真身"，改判"有歧义就不许跑"。 */
 export function readPack2(src) {
   if (typeof src !== 'string') return src;
   const txt = readFileSync(src, 'utf8');
   const key = 'EPIRUS_CHAMPION_3P';
-  let at = -1;
+  const hits = [];
   for (let i = txt.indexOf(key); i >= 0; i = txt.indexOf(key, i + 1)) {
     if (txt.slice(i + key.length, i + key.length + 5).indexOf('_META') === 0) continue;    /* 跳过 META 赋值 */
-    at = i;
+    if (!/^\s*=/.test(txt.slice(i + key.length, i + key.length + 5))) continue;            /* 只认赋值，不认引用 */
+    hits.push(i);
   }
-  if (at < 0) throw new Error(src + ' 里没有 `' + key + ' = {…}` 赋值 ⇒ **不是 2.0 容器**（v7 的包也是 .bak，但它是 `window.EPIRUS_CHAMPION_3P=[…]` 那种形状）');
+  if (hits.length === 0) throw new Error(src + ' 里没有 `' + key + ' = {…}` 赋值 ⇒ **不是 2.0 容器**（v7 的包也是 .bak，但它是 `window.EPIRUS_CHAMPION_3P=[…]` 那种形状）');
+  if (hits.length > 1) {
+    throw new Error(src + ' 里有 **' + hits.length + '** 个 `' + key + ' =` 赋值（字符偏移 ' + hits.join(' / ') + '）' +
+      ' ⇒ 一枚包不许两个身份：`packArr`/`loadChamp` 取第一块、本函数从前取最后一块，同一 id 会被读成两枚不同的网。' +
+      ' 修法：先定哪一块是这枚包，另存成单载荷文件（旧块按 AGENTS §24 挪去仓外留证），再来跑。');
+  }
+  const at = hits[0];
   const ob = txt.indexOf('{', at);
   if (ob < 0) throw new Error(src + ' 的容器赋值后面没有对象');
   let depth = 0, end = -1, inStr = false, esc = false;
