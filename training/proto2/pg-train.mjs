@@ -76,8 +76,8 @@ const BIAS_KEY = String(arg('biasKey', '') || '').trim();
 const BIAS_W = Number(arg('biasW', 0)) || 0;
 const BIAS_PROB = Math.max(0, Math.min(1, Number(arg('biasProb', 0.5)) || 0));
 const SEED_WINDOW = String(arg('seedWindow', '') || '').trim();
-if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB', 'fieldBHard', 'beadSpend'].indexOf(SEED_WINDOW) < 0) {
-  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB | fieldBHard | beadSpend（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
+if (SEED_WINDOW && ['cannon3', 'laser', 'fieldB', 'fieldBHard', 'beadSpend', 'armor'].indexOf(SEED_WINDOW) < 0) {
+  console.error('⛔ --seedWindow 只认 cannon3 | laser | fieldB | fieldBHard | beadSpend | armor（收到 "' + SEED_WINDOW + '"）'); process.exit(2);
 }
 function seedWindowState(st, seat) {
   const me = st.p[seat]; if (!me) return;
@@ -109,6 +109,15 @@ function seedWindowState(st, seat) {
     me.hp = Math.max(3, me.hp || 3); me.ep = 2; me.elec = 1; me.boom = 0;
     for (const opp of opps) {
       opp.hp = 2;
+      opp.ep = 0;
+      opp.lastSkill = R.SK.JI;
+    }
+  } else if (SEED_WINDOW === 'armor') {
+    /* armor 状态窗：给足 ep，让藤甲在“高价值目标仍未挂 fireWeak”的窗口可被选中；
+     * 目标保持高血量，避免教师/策略把藤甲当收尸牌。 */
+    me.hp = Math.max(3, me.hp || 3); me.ep = Math.max(3, me.ep || 0);
+    for (const opp of opps) {
+      opp.hp = Math.max(3, opp.hp || 3);
       opp.ep = 0;
       opp.lastSkill = R.SK.JI;
     }

@@ -404,6 +404,8 @@
 | `MN-H2-FIX1` | `RG-MN` 冻结编码器，`railgun#spend` + `charge:-0.45,curse:-0.20`（2400 局） | loop meanScore 0.4553，`discCharge/g 0.0733 / deadElec/g 0.1117` | 废蓄显著下降，接续 `FIX2` 加大去废蓄权重 |
 | `MN-H2-FIX2` | `MN-H2-FIX1` 冻结编码器续训（2400 局，`charge:-0.80,curse:-0.20,klW=0.05`） | win50.00%/mine23(407)/curse0/charge116/railgun17（`elec 17/116`）；multi场B3.99/long3.02/墙12.95；seatKill0；6-seed Arena均值+22.28pt（中位+17.97pt） | ✅ `selftest3` 6/6 绿、Stage 2 22技（消融7）、promote 0阻断、FAM27(`H=57.3/S=1.34`)，`hard` 入池替下最后红座 `MN-PG` |
 | `MN-H2-FIX3` | `MN-H2-FIX2` 续训（2400 局，`charge:-1.20`） | loop meanScore 0.5051，`discCharge/g 0.0113 / deadElec/g 0.0379` | 蓄能进一步压低但已有收敛趋势，取表现完备的 `MN-H2-FIX2` 入池 |
+| `TAC-AB-TA-*`（下午 11 臂） | `TA-H1-S600` / `TA-S1` / `T1STYLE-S2` 的 armor/waste/2P 修复对比 + `pg-train --seedWindow=armor` | 最优折中 `TA-SKILL-ARMOR` win48.00/union16/tank25/armor98/fieldB1.97；`ARMORWINDOW` win46.75/union17/tank27/armor94/curse3 | 全部 `scratch` 留档未入池；证明单头配方下 `armor≥101` 与高 `2P/fieldB` 互斥（见 [RESULTS-TA](research/RESULTS-2026-11-30-TA-armor-repair.md)） |
+| `2P / 5L` 专科探索（下午 11 臂） | `TA/TK/MN` 针对 `2P` 与 `5P long` 的 `policyHead/cand` 或 `skillHead` 续训（`MN-5L-A1..A4` 等） | `MN-5L-A3` win48.75/union13/mine18/charge12/废76.4%；`MN-5L-A4` win48.83/union13/mine20/charge13/废77.9% | 全部 `scratch` 留档未入池；随后 `09eda843` 已退役 `2p-legacy` 尺（见 [RESULTS-2P-5P](research/RESULTS-2026-11-30-2P-5P-specialists.md)） |
 
 ---
 
