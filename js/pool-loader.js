@@ -100,7 +100,16 @@
         if (om && om.id) origById[om.id] = om;
       }
     }
+    /* v2.1.62：整表的缓存键用清单成员 wid 的哈希（内容寻址），不再依赖手写 ver。
+     * 旧实现三处 ver 字符串（index.html / manifest / pages.yml）可以漂移；池一换，浏览器仍可能
+     * 命中旧 bundle。wid 哈希在池成员/权重一变就变，且与清单本身一致。 */
     var v = (origM && origM.ver) || '';
+    if (origM && Array.isArray(origM.members) && typeof global.TextEncoder === 'function') {
+      try {
+        var key = origM.members.map(function (m) { return m.id + ':' + m.wid; }).sort().join(',');
+        v = sha1Sync(new global.TextEncoder().encode(key)).slice(0, 16);
+      } catch (e) { /* 极端老浏览器：退回 ver，不影响功能 */ }
+    }
     monoPromise = loadScript('js/bundled-champion-pool.js?v=' + encodeURIComponent(v)).then(function () {
       var full = global.EPIRUS_CHAMPION_POOL;
       if (!full || !Array.isArray(full.members)) throw new Error('整表 bundle 加载了但形状不对');
@@ -147,7 +156,10 @@
     if (failed[id]) return Promise.reject(new Error('pack 已失败: ' + id));
     if (pending[id]) return pending[id];
     var myEpoch = epoch;
-    var src = 'js/pool-packs/' + encodeURIComponent(fileOf(id)) + '?v=' + encodeURIComponent((manifest() && manifest().ver) || '');
+    /* v2.1.62：分片按成员 wid 做内容寻址（同 id 换权重时 URL 必变；旧 ver 不随权重走）。 */
+    var want0 = memberOf(id);
+    var packVer = (want0 && want0.wid) || (manifest() && manifest().ver) || '';
+    var src = 'js/pool-packs/' + encodeURIComponent(fileOf(id)) + '?v=' + encodeURIComponent(packVer);
     pending[id] = loadScript(src).then(function () {
       var pack = REG[id];
       if (!pack) throw new Error('分片脚本加载了但注册表里没有 ' + id);

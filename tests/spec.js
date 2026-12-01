@@ -960,6 +960,46 @@
     eq(st2.p[0].hp, 3, '两枚符咒 ⇒ 回 1 血（n-1 规则）');
   });
 
+  t('R60b 净化清除无极变速次轮八卦（用户裁定 2026-12-01）', function () {
+    /* 用户口径：净化可以清无极变速；它是 pri1，清完之后只有同为 pri1 的狙击可能受影响（实际 ⑥a 狙击先于
+     * ⑥b 净化，所以本回合的伤害不变，只要求状态被清掉）。旧实现把 baguaExtra/guardNext 留在身上。 */
+    const st = game(); setEp(st, 9, 9);
+    st.p[0].baguaExtra = true;
+    st.p[0].guardNext = true;
+    play(st, SK.PURIFY, SK.JI);
+    eq(st.p[0].baguaExtra, false, '次轮八卦被清');
+    eq(st.p[0].guardNext, false, '调度位一并被清');
+    /* 全路径：R1 无极变速 → R2 净化 ⇒ 次轮八卦不得再立 */
+    const st2 = game(); setEp(st2, 9, 9);
+    play(st2, SK.SHIFT, SK.JI);
+    eq(st2.p[0].guardNext, true, '无极变速留下次轮调度位');
+    play(st2, SK.PURIFY, SK.JI);
+    eq(st2.p[0].baguaExtra, false, '净化后次轮八卦不立');
+    eq(st2.p[0].guardNext, false, '净化后调度位清空');
+  });
+
+  t('R1b 全灭判胜把无来源伤害（天火/地雷/爆头）计入累计伤害', function () {
+    /* 用户口径：全灭时按累计造成伤害最多且唯一者胜、并列平局。天火/地雷/爆头按 R57 的 source=null，
+     * 不能拿 source 当"谁造成的伤害"；旧实现漏算 ⇒ 对称 1:1 会判给持枪的一方。 */
+    // ① 对称 1:1：A 天火（1）vs B 枪（1）⇒ 并列平局
+    const st = game(); setEp(st, 9, 9); st.p[0].hp = 1; st.p[1].hp = 1;
+    st.p[1].stickers = [{ owner: 0, age: 0 }];
+    const evs = play(st, SK.FIRESTORM, SK.GUN);
+    eq(st.p[0].hp, 0); eq(st.p[1].hp, 0);
+    ok(st.over, '全灭');
+    eq(st.winner, 'draw', '天火 1 vs 枪 1 并列 ⇒ 平局');
+    const dmg = evs.filter(function (e) { return e.type === 'damage' && e.via === 'firestorm'; })[0];
+    ok(dmg, '天火伤害事件必须存在');
+    eq(dmg.source, null, '天火 source 仍为 null（R57：不参与铁索/大雷传导）');
+    eq(dmg.attributedTo, 0, '天火归因给引爆者');
+    // ② 非对称：A 两张符咒（2 伤）vs B 枪（1 伤）⇒ A 胜
+    const st2 = game(); setEp(st2, 9, 9); st2.p[0].hp = 1; st2.p[1].hp = 1;
+    st2.p[1].stickers = [{ owner: 0, age: 0 }, { owner: 0, age: 1 }];
+    play(st2, SK.FIRESTORM, SK.GUN);
+    eq(st2.p[0].hp, 0); eq(st2.p[1].hp, -1, 'B 吃 2 伤（1 血 ⇒ -1）');
+    eq(st2.winner, 0, 'A 造成 2 伤 > B 1 伤 ⇒ A 胜');
+  });
+
   t('R22 藤甲火弱：天火(直扣血 rawDamage)也吃+1 & 地雷反击火弱+1', function () {
     // 天火路径：贴符咒 → 藤甲→对手火弱 → 天火引爆，直扣血应+1
     const st = game(); setEp(st, 9, 9); st.p[0].hp = st.p[1].hp = 3;

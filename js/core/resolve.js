@@ -87,7 +87,7 @@
    * **避雷针、符咒、大雷禁用效果**以及几乎不会出现的**梦魇**）"。
    * ⇒ 清单**从状态字段推导**（不写卡名清单）：`stickers`（符咒）/`nightmare`（梦魇 R50）/
    *    `tauntPending`（挑衅）/`fireWeakNow + fireWeakNext`（藤甲 R58）/`mineArmed + mineTurns`（地雷 R59）/
-   *    `rodGuard`（避雷针 R31）/`cooldown`（大雷禁用 R29）。
+   *    `rodGuard`（避雷针 R31）/`cooldown`（大雷禁用 R29）/`baguaExtra + guardNext`（无极变速次轮八卦 R21）。
    * ⚠️ **写入只有这一处**（下面两个 `case SK.PURIFY` —— 正式路径与镜面复制路径 —— 都只调它）。
    *    环（R10）与地雷（R59）都是"两处各自写一遍"埋出来的雷，这条不再犯。
    * ⚠️ 副作用（用户口径的自然结果，记录在案）：**增益也一起被清** ⇒ 净化会对"自己挂着地雷/避雷针"
@@ -102,6 +102,8 @@
     me.mineArmed = false; me.mineTurns = 0;                // 地雷（R59）
     me.rodGuard = 0;                                       // 避雷针（R31）
     me.cooldown = {};                                      // 大雷禁用（R29）
+    me.baguaExtra = false;                                 // 无极变速次轮八卦（R21；用户裁定 2026-12-01：净化可以清）
+    me.guardNext = false;                                  // 次轮八卦的调度位一并清（否则下回合还会再立一次）
     if (n >= 1) { me.hp += n - 1; ev(state, { type: 'heal', pid: pid, amt: n - 1, reason: '净化' }); }
     ev(state, { type: 'purify', pid: pid, curses: n });
   }
@@ -389,7 +391,7 @@
     }
     if ((opts.type === R.DMG.LIGHT || opts.type === R.DMG.FIRELIGHT) && p.vampire) hit += 1;      // R47/N18 吸血鬼
     p.hp -= hit;
-    ev(state, { type: 'damage', to, amt: hit, reason, via: via || reason, source: (opts.source != null ? opts.source : null) });
+    ev(state, { type: 'damage', to, amt: hit, reason, via: via || reason, source: (opts.source != null ? opts.source : null), attributedTo: (opts.attributedTo != null ? opts.attributedTo : null) });
     if (opts.chain !== false && p.chains && p.chains.length && !opts.fromChain) {
       /* v1.5.18（用户裁定；第三方复核 §3-1 指出实现与原文不符）：
        * 原文是「**下一次**当其中一个角色受到伤害时，另一个也受到相同伤害」⇒ **一次性**：
@@ -403,7 +405,7 @@
         if (op && op.chains) op.chains = op.chains.filter(function (x) { return x !== to; });
         if (op && isAliveInRound(state, other)) {
           op.hp -= hit;
-          ev(state, { type: 'damage', to: other, amt: hit, reason: '铁索连环', via: 'chain', fromChain: true, source: (opts.source != null ? opts.source : null) });
+          ev(state, { type: 'damage', to: other, amt: hit, reason: '铁索连环', via: 'chain', fromChain: true, source: (opts.source != null ? opts.source : null), attributedTo: (opts.attributedTo != null ? opts.attributedTo : null) });
         }
       }
     }
@@ -452,7 +454,7 @@
         return;
       }
     }
-    rawDamage(state, to, amt, reason, via, { type: opts.type, source: null });
+    rawDamage(state, to, amt, reason, via, { type: opts.type, source: null, attributedTo: (opts.from != null ? opts.from : null) });
   }
   /* 转移查检查 + 落地：受害者声明了转移伤害且有有效目标 ⇒ 转给目标（穿透落点原型制御）；否则原地落地。 */
   function extraHitWithTransfer(state, victim, amt, reason, via, opts) {
@@ -508,7 +510,7 @@
      *   `rawDamage` 的链闸门在 :306、默认**开** ⇒ 地雷这一跳必须显式关掉。
      *   与 `RULES-NP.md:251` 的 N20⑥「无来源 ⇒ 不会被铁索连环共享」一致（`source: null` 只是归因面，
      *   真正挡住共享的是这一行的 `chain: false`）。 */
-    rawDamage(state, hitTo, amt, '地雷', 'mine', { source: null, mineFrom: mineFrom, chain: false });
+    rawDamage(state, hitTo, amt, '地雷', 'mine', { source: null, attributedTo: mineFrom, mineFrom: mineFrom, chain: false });
     return hitTo;
   }
   /* N20 mine resolution (called after the damage phase in resolveActions).
@@ -1607,12 +1609,13 @@
        * 病：multi 的终局收缩（本版起 `suddenDeath = 45`）在"没人互相打"的场里会**同时**清场
        * ⇒ 旧口径一律平局 ⇒ 实测"4 席只ジ vs 1 席冠军" 40 局 **0 胜 / 40 平**、回合恒 47
        * ⇒ "不打"零代价、场 B（惩罚纯攒钱）的严格胜率上限恒为 0。
-       * 修：全灭时取**累计造成伤害最多者**（`damage` 事件的 `source`，与 `evo.rankOf` 的第 4 键同源），
+       * 修：全灭时取**累计造成伤害最多者**（`damage` 事件的 `attributedTo`，无则回落 `source`；与 `evo.rankOf` 的第 4 键同源），
        * 并列仍平局。于是"打了人"才可能被判胜 ⇒ 攻击有回报、拖时间不再免费。 */
       state.over = true;
       const dealtSum = new Array(N).fill(0);
       for (const e of (state.events || [])) {
-        if (e.type === 'damage' && e.source != null && dealtSum[e.source] != null) dealtSum[e.source] += e.amt;
+        const by = (e.type === 'damage' && e.attributedTo != null) ? e.attributedTo : e.source;
+        if (e.type === 'damage' && by != null && dealtSum[by] != null) dealtSum[by] += e.amt;
       }
       let bv = 0, bp = null, tie = false;
       for (let i = 0; i < N; i++) {

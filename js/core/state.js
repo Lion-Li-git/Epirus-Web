@@ -25,7 +25,6 @@
       fireWeakNext: false, fireWeakNow: false, // 藤甲 R22
       tauntPending: false, tauntActive: false, // 挑衅 R41/R54
       tauntBy: [], tauntByPending: [],          // v1.5.138（指向盲审计）：义务期"必须攻击谁"的挑衅者名单（N 人可多人、pending/active 与布尔同步）
-      tauntFrom: null, tauntTo: null,          // N人：挑衅指向（2人时等价于布尔）
       nightmare: false,             // R50
       chains: [],                   // R45 铁索：我连着的对手 pid 列表（2人=1个）
       vampire: false, vampHeal: 0,  // R47

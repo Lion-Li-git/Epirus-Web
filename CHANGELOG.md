@@ -4,6 +4,20 @@
 
 > 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
 
+## v2.1.62 — 12-01（规则校正：全灭判胜按归因计入无来源伤害；净化清无极变速次轮八卦）
+
+**这一版是什么**：修两条规则语义缺口 + 注释/死字段清理；不改池、不改权重、不改训练配方。池保持 34 枚（hard 17 / soft 17），规则指纹换代 c61298e6 → b0307d55，两个线上 bundle 的 meta 已同步。
+
+- **全灭判胜归因**：checkOver 原先只累加 damage.source，而天火 / 地雷 / 爆头按 R57 必须是 source:null ⇒ 对称 1:1（A 天火 1 ‖ B 枪 1）会被判给持枪方。现给 damage 事件增加独立的 attributedTo（天火 / 地雷 / 爆头分别归因给引爆者 / 埋雷者 / 狙击手；source:null 的 R57 语义不变），checkOver 走 attributedTo（无则回落 source）；训练侧 kill-reward 的既有 mineFrom / fireFrom / transferBy 口径不变，只同步补丁锚。反证：新增 R1b spec，旧实现会红。
+- **净化清无极变速次轮八卦**（用户裁定 2026-12-01）：purgeSelf 补 baguaExtra / guardNext；R60 文档与 R60b spec 同步。次序：狙击在 ⑥a 先于净化 ⑥b，枪 pri2 更早 ⇒ 清掉次轮八卦不会追回本回合已结算的伤害，只清状态本身；用户已接受。
+- **训练补丁兼容**：kill-reward-lib 的 evAnchor / fireAnchor 随 damage 事件行更新，patchResolve 仍通过（node --check 验证）。
+- **文档 / 死字段**：ui.js 的 standard=100 旧注改为 45（v2.1.1 起）；rules.js 头 R1..R65 → R1..R70；bots.js 长注加 12-01 正序声明（历史翻序保留为历史）；state.js 删 tauntFrom / tauntTo 死字段。
+- **考卷复测**：2P 20 基准 × 40 局 98.37% → 98.25%（−0.12pt，1 局）；3P eval-5p 40 局 55.4% → 55.1%（−0.3pt）；权重逐字节未动，差异来自全灭归因的边角局。两个 bundle meta 的 examScoreAtBuild / examAt 已按现测更新。
+- **验证**：spec 98/98（+2）‖ smoke 通过（新增规则说明页 4 表 / 30 技能断言，此前零门禁）‖ battle-test 5P 困难完整局通过、0 JS 错误。
+- **缓存戳**：index.html ?v=epirus2149 → epirus2162（19 处），bundle meta 换代后浏览器不会继续用旧包。
+- **池加载缓存**：js/pool-loader.js 的分片请求改内容寻址（?v=<成员 wid>）、整表请求改清单成员 wid 的哈希；三处手写 ver（index.html / manifest / pages.yml）漂移不再能让旧缓存覆盖新池。本地 HTTP 实测 2 席分别请求 ?v=56b5149bd92f2fb5 / ?v=1fe874c317e3cf6e，packsReady=true。
+- **池 / 指纹**：池 34 枚不变；规则指纹 b0307d55；D16 由两个 bundle meta 承接。
+
 ## v2.1.61 — 12-01（`TA-R9` 零训练跨档进 `hard` 替 `TK-FS4`：摘掉全池最大"盲贴被挡"源，池 35 → 34）
 
 **这一版是什么**：把现役 `soft` 成员 `TA-R9` 直接跨档进 `hard` 的空出席位，退役 `TK-FS4`——**一克训练算力都没花**。P1-A0 的判定（`docs/research/PLAN-2026-11-30-next-phase.md` §Phase 1）证明瓶颈不是"练不动"而是"没席位"：`TA-R9` 早就是 `tank=27 / armor=101 / curse=0` 且两道闸全过，而 `hard` 里那尊第二 `tank+armor` 载体是全池最差的一枚。池规模 `hard 17 / soft 17 = 34`（**有意缩池，见下**），`fx-pool1129c` 夹具不换代号，规则指纹 `c61298e6` 不变。
