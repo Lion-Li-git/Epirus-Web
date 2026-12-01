@@ -33,6 +33,7 @@
  * 用法：
  *   node tools/pool-add.mjs --id=E3 --pack=docs/artifacts/e234-out/E3.js --tier=hard [--note="困难档自动成员"]
  *        [--invite] [--run-promote] [--seat=pool-seat-90210.tsv,pool-seat-90211.tsv] [--arena=6] [--dry]
+ *   node tools/pool-add.mjs --id=TA-R9 --tier=hard [--note="…"] [--dry]   # 跨档改级（不同步 --pack 时）
  *   node tools/pool-add.mjs --audit          # 给门 D234 用的机器可读一行（stdout 最后一个 {…}）
  *   node tools/pool-add.mjs --list [--tier=hard]
  * 退出码：0 = 跑完 ‖ 2 = 输入/前置不齐（宁可红也不许假绿）
@@ -366,6 +367,76 @@ if (arg('retire', '')) {
   syncChart();
   syncSkillPage();
   console.log('   下一步：node tools/build-pool-bundle.mjs --split ‖ node champion-map/rebuild-map.mjs');
+  process.exit(0);
+}
+
+/* ---------- 改档（--id=<id> --tier=<tier>，不带 --pack=）---------- */
+if (arg('id', '') && arg('tier', '') && !arg('pack', '')) {
+  const ID = arg('id', ''), TIER = arg('tier', '');
+  if (!TIERS.includes(TIER)) {
+    console.error('⛔ --tier= 只能是 ' + TIERS.join('|') + '（收到 ' + TIER + '）');
+    process.exit(2);
+  }
+  const t = loadMap();
+  const rix = t.rows.findIndex(r => r[t.h.id] === ID);
+  if (rix < 0) {
+    console.error('⛔ 改档未找到池成员 ' + ID + '（新入池请补 --pack=<路径>）');
+    process.exit(2);
+  }
+  const row = t.rows[rix];
+  const prevTier = row[t.h.tier];
+  if (prevTier === TIER) {
+    console.log('ℹ ' + ID + ' 已在 ' + TIER + ' 档，无需改档');
+    process.exit(0);
+  }
+  const wid = row[t.h.wid], pack = row[t.h.path];
+  const INVITE = has('invite') || row[t.h.invited] === '1';
+  const SK = seatKillOf(wid, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER);
+  const PV = row[t.h.promoteVerdict] || 'untested';
+  const soft = [], hard = [];
+  if (PV === 'block') {
+    const pi = poolVerdictOf(ID, pack, false);
+    if (pi && pi.verdict === 'block') {
+      const c = classifyBlock(pi.blocks || '');
+      (c.kind === 'hard' ? hard : soft).push(c.why);
+    }
+  }
+  if (SK > 0) soft.push('目标带人席否决 ' + SK + ' 格（band 对照）');
+  if (hard.length) {
+    console.error('⛔ 拒绝改档（硬闸）：' + hard.join(' ‖ '));
+    process.exit(2);
+  }
+  if (soft.length && !INVITE) {
+    console.error('⛔ 拒绝改档（自动成员未过目标带门槛；要点名加 --invite）：' + soft.join(' ‖ '));
+    process.exit(2);
+  }
+  row[t.h.tier] = TIER;
+  if (has('invite')) row[t.h.invited] = '1';
+  if (SK >= 0) row[t.h.seatKill] = String(SK);
+  const extraNote = arg('note', '').trim();
+  if (extraNote) row[t.h.note] = row[t.h.note] ? (row[t.h.note] + ' · ' + extraNote) : extraNote;
+  else if (has('invite') && soft.length) {
+    const why = '点名改档越过：' + soft.join(' ‖ ');
+    row[t.h.note] = row[t.h.note] ? (row[t.h.note] + ' · ' + why) : why;
+  }
+  t.rows.sort((a, b) => (TIERS.indexOf(a[t.h.tier]) - TIERS.indexOf(b[t.h.tier])) || a[t.h.id].localeCompare(b[t.h.id]));
+  if (has('dry')) {
+    console.log('（--dry：没写表）' + ID + ' 改档 ' + prevTier + ' → ' + TIER + ' ‖ seatKill=' + row[t.h.seatKill] + ' ‖ wid=' + String(wid).slice(0, 16));
+    process.exit(0);
+  }
+  saveMap(t);
+  syncPoolHistory(ID, wid, TIER, row[t.h.addedAt], '');
+  const repPath = join(ROOT, 'champion-map', 'data', 'skill-report', ID + '.json');
+  if (existsSync(repPath)) {
+    try {
+      const doc = JSON.parse(readFileSync(repPath, 'utf8'));
+      if (doc.tier !== TIER) { doc.tier = TIER; writeFileSync(repPath, JSON.stringify(doc, null, 2) + '\n', 'utf8'); }
+    } catch (e) { console.error('   ⚠ 同步 ' + repPath + ' tier 失败：' + e.message); }
+  }
+  console.log('✔ 改档完成：' + ID + '（' + prevTier + ' → ' + TIER + '，wid=' + String(wid).slice(0, 16) + '）');
+  syncChart();
+  syncSkillPage();
+  console.log('   下一步：node tools/build-pool-bundle.mjs --split');
   process.exit(0);
 }
 

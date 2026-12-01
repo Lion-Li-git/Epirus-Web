@@ -17,19 +17,31 @@
  *   手动改 σ 或改 `sep` 会被 `D227`④ 的自洽腿抓住（它比的是这两个字段彼此，不是某个具体数字）。
  */
 
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const POOL_MEMBERS_TSV = join(ROOT, 'champion-map', 'data', 'page', 'pool-members.tsv');
+
+function loadPoolRows(poolFile = POOL_MEMBERS_TSV) {
+  if (!existsSync(poolFile)) return [];
+  const lines = readFileSync(poolFile, 'utf8').replace(/\r/g, '').trim().split('\n');
+  if (lines.length < 2) return [];
+  const head = lines[0].split('\t');
+  const iId = head.indexOf('id'), iWid = head.indexOf('wid'), iTier = head.indexOf('tier');
+  return lines.slice(1).map(l => l.split('\t')).filter(c => c[iId]).map(c => ({
+    id: c[iId], wid: c[iWid] || '', tier: c[iTier] || '',
+  }));
+}
+
 /* 参数签名：把"这套阶梯到底由什么构成"写成一根字符串。
- * 池的**成员名册**不在签名里（名册一改就要重跑 1500 局 × 两模式，太贵），
- *   ⇒ 已知边界：只换池成员而不改档位参数时，这张账不会自动过期；那种情形的兜底是 ④ 的现场腿
- *   （量具活着 + 极端档仍分得开）与 `D234` 的池契约。要收紧就到需要收紧的那天，别提前加戏。
- * ⚠ §E609 把 **`poolMix` 加进了签名**：10-15 落地"两带各半混抽"时只加了 `poolMix` 这一个字段，
- *   `pool` 仍是 `mid`（那是 2P 那张表的退路带名）⇒ 旧签名**逐字没变**，这张账明明已经被换掉了抽法却还"有效"。
- *   那正是文件自己警告的那一类（"配置在、账过期"）。名册依旧不进签名（代价没变），但**抽法**必须进 ——
- *   单带抽与按带加权抽是两台不同的机器，不是同一台机器的两个成员表。
- * ⚠ §E610 再把 **`scriptMix`（掺进来的脚本席）** 加进签名：10-13 §E600-B 给简单档声明了 2 席脚本，
- *   而量具 `probe-diff-ladder` **从没读过它**（`compose(..., null, ...)` 把第 4 参硬关掉）⇒
- *   这张账里 `pool:*` 那两行量的其实是"四席全池包"，不是玩家点到的那张桌。签名不含掺席时，
- *   这条分家既不会被 ④a 抓到、也不会在读数里留下痕迹 —— 与上面 `poolMix` 那一笔同形，只是这次漏的是**装配的一整层**。 */
-export function sigOf(tiers) {
+ * 12-01 补强（AUDIT §六 7）：pool 档位追加 `roster=<枚数>#<id:wid8 排序列表 sha1[:12]>`，
+ *   从 `champion-map/data/page/pool-members.tsv` 现读 ⇒ 池成员增删或跨档后签名立刻过期，不再静默沿用旧账。
+ * ⚠ §E609 把 **`poolMix` 加进了签名**；§E610 再把 **`scriptMix`（掺进来的脚本席）** 加进签名。 */
+export function sigOf(tiers, poolRows = null) {
+  const rows = poolRows || loadPoolRows();
   const mixOf = function (t) {
     if (!t.poolMix) return '-';
     const ks = Object.keys(t.poolMix).filter(function (k) { return k !== 'else'; }).sort();
@@ -42,8 +54,26 @@ export function sigOf(tiers) {
     return 's' + (sm.seats | 0) + '/min' + (typeof sm.min === 'number' ? sm.min : 1) +
       '/' + (sm.ids || []).join('+');
   };
+  const rosterOf = function (t) {
+    if (!t || t.kind !== 'champ' || (!t.pool && !t.poolMix)) return '-';
+    let bands = [];
+    if (t.poolMix) {
+      const ks = Object.keys(t.poolMix).filter(function (k) { return k !== 'else'; }).sort();
+      const elseBand = t.poolMix['else'] || t.pool;
+      const hasElse = elseBand && rows.some(function (r) { return r.tier === elseBand; });
+      bands = (!hasElse && ks.some(function (k) { return rows.some(function (r) { return r.tier === k; }); }))
+        ? ks : [elseBand].filter(Boolean);
+    } else if (t.pool) {
+      bands = [t.pool];
+    }
+    const members = rows.filter(function (r) { return bands.indexOf(r.tier) >= 0; })
+      .map(function (r) { return r.tier + ':' + r.id + ':' + String(r.wid || '').slice(0, 8); })
+      .sort();
+    const h = createHash('sha1').update(members.join(',')).digest('hex').slice(0, 12);
+    return 'roster=' + members.length + '#' + h;
+  };
   return (tiers || []).map(function (t) {
-    return [t.id, t.kind, t.eps, t.epsK, t.epsMode, t.ramp ? 1 : 0, t.pool || '-', t.style || '-', mixOf(t), seatOf(t)].join(':');
+    return [t.id, t.kind, t.eps, t.epsK, t.epsMode, t.ramp ? 1 : 0, t.pool || '-', t.style || '-', mixOf(t), seatOf(t), rosterOf(t)].join(':');
   }).join(';');
 }
 
@@ -55,11 +85,11 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit;lv:hard:champ:0.1:5:soft:1:hard:-:-:-',
-  source: '2026-11-24 池退冗余与闭环重构（25→22 枚：hard 11 ‖ soft 11；+FC-G1/FC-S1，-5 无抓包）后 1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 5.3/18.4/22.3%；long 11.5/23.5/31.1%）' +
+  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=17#53883f959bb8;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=34#773fffd33b93;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=17#5f0369da79f2',
+  source: '2026-12-01 v2.1.61 池（34 枚：hard 17 ‖ soft 17；TA-R9 进 hard 替 TK-FS4）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 0.3/5.1/11.0%；long 4.5/7.9/19.7%）' +
     ' ‖ 已知人数边界（见 docs/research/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身三档平齐（69/68/67.4% · 85.6/85.2/86.0%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-11-24',
+  measuredAt: '2026-12-01',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
    * 形状（逐席独立、按声明 seats 封顶）：简单 p=0.7/s2（ids mix+toolkit，一席时给 mix）‖ 普通 p=0.1/s1（toolkit）。
    * 读数（n=5 · 8 seed × 1000 局/档 · 逐局配对）：multi 17.85/15.95/13.89；long 17.57/14.65/13.05。
@@ -148,12 +178,12 @@ export const LADDER_CLAIM = {
    */
   modes: {
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 3.93, se: 1.50, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 13.13, se: 1.16, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 5.87, se: 0.97, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 4.80, se: 0.58, sep: true }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 7.60, se: 1.62, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 12.00, se: 1.41, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 11.73, se: 1.25, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.47, se: 0.90, sep: true }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },

@@ -332,6 +332,36 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
   ok(!perturbed.equals(shippedN), '⑩d 牙口自证：在**归一化之后**的产物上改一个字节必须让逐字比对判成"不等"（这条不成立说明 ⑩c 比的是空气）');
   try { rmSync(bakeFix, { force: true }); } catch (e) { /* 临时件删不掉不影响判据（它在 tmpdir，不在 docs/artifacts 的 24h 账里） */ }
 
+  /* ⑩e skill-report 页与原始 JSON 的带位必须与真源池表一致（12-01 · 用户抓到"图上仍写 16/18"）：
+   *   `rebuild-map` 曾不调 `build-skill-page`，跨档手工改完池表后 `index.html` 变成 17/17 而
+   *   `skill-report.html` 仍停在上一轮 `16/18`。 */
+  {
+    const SRP = 'champion-map/skill-report.html';
+    ok(existsSync(SRP), '⑩e skill-report.html 不在：' + SRP + ' ⇒ 跑 node champion-map/build-skill-page.mjs');
+    const srHtml = readFileSync(SRP, 'utf8');
+    const parseSkillReportTiers = (src) => {
+      const m = new Map();
+      for (const hit of src.matchAll(/id="pack-([^"]+)"[^>]*data-tier="([^"]+)"/g)) m.set(hit[1], hit[2]);
+      return m;
+    };
+    const srMap = parseSkillReportTiers(srHtml);
+    eq(srMap.size, trows.length, '⑩e skill-report.html 有 ' + srMap.size + ' 枚卡片而池表有 ' + trows.length + ' 枚 ⇒ 跑 node champion-map/build-skill-page.mjs');
+    for (const r of trows) {
+      const id = r[th.id], tier = r[th.tier];
+      eq(srMap.get(id), tier, '⑩e skill-report.html 中 ' + id + ' 的 data-tier=' + srMap.get(id) + ' ≠ 池表 ' + tier + ' ⇒ 跑 node champion-map/build-skill-page.mjs');
+      const jp = 'champion-map/data/skill-report/' + id + '.json';
+      if (existsSync(jp)) {
+        const j = JSON.parse(readFileSync(jp, 'utf8'));
+        eq(j.tier, tier, '⑩e ' + jp + ' 的 tier=' + j.tier + ' ≠ 池表 ' + tier);
+      }
+    }
+    const mutatedSr = srHtml.replace(/id="pack-([^"]+)"([^>]*)data-tier="(hard|soft)"/, (_, id, mid, cur) =>
+      'id="pack-' + id + '"' + mid + 'data-tier="' + (cur === 'hard' ? 'soft' : 'hard') + '"');
+    const mutMap = parseSkillReportTiers(mutatedSr);
+    const mutDiff = trows.filter(r => mutMap.get(r[th.id]) !== r[th.tier]).length;
+    ok(mutDiff >= 1, '⑩e 合成正对照：把 skill-report.html 任一卡的 data-tier 翻带，必须被抓出差异（实测 diff=' + mutDiff + '）');
+  }
+
   /* ⑫ §E600-B（用户 10-13 裁定「把启发式随机脚本塞到弱池子里面」）：**掺脚本席这件事必须两侧同源、可复现、不吞掉池**。
    *   钉四件行为 + 一条窄接线：
    *     ⑫a 声明了 `scriptMix` 的档，`scriptSeats` 推出的席数必须 ≥1 且 **小于 AI 席数**（至少留一席包 ⇒ 池不许被整个盖掉）
@@ -621,6 +651,33 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
         ' 枚（' + soupBad.slice(0, 8).join(' ‖ ') + '）⇒ 融合点只剩一根边时图上看着"有父"，但谱系把"混了谁的权重"读成了单亲热启动');
       eq(soupGap.length, 0, '⑫d 不许 parentOf3 有值而 parentOf2 空（边编号断档）：' + soupGap.slice(0, 8).join(' ‖ ') +
         ' ‖ 判过的表 ' + judged.join(' '));
+    }
+  }
+
+  /* ⑮ 阶梯签名必须锁住池成员名册（12-01 AUDIT §六 7）+ 跨档命令干跑自证（AUDIT §六 8）：
+   *   以前 `sigOf` 不含池名册，换池成员不会触发阶梯账过期；补上 `roster=` 后成员增删或跨档当场过期，
+   *   `LADDER_CLAIM.modes` 的 sep/σ 也必须自洽（se===0 ⇒ 不许声称 sep；|d|/se < 2 ⇒ 不许标 sep=true）。 */
+  {
+    const champTiers = (Bots.DIFF_TIERS || []).filter(t => t.kind === 'champ');
+    const nowSig = sigOf(champTiers);
+    eq(nowSig, LADDER_CLAIM.sig, '⑮ 难度阶梯签名过期（改了 DIFF_TIERS 或池成员名册，须重跑 probe-diff-ladder 并更新 diff-ladder-claims.mjs）'
+      + '\n     现算=' + nowSig + '\n     在册=' + LADDER_CLAIM.sig);
+    const fakePool = trows.map(r => ({ id: r[th.id], wid: r[th.wid], tier: r[th.tier] }));
+    if (fakePool.length) {
+      fakePool[0] = { ...fakePool[0], tier: fakePool[0].tier === 'hard' ? 'soft' : 'hard' };
+      ok(sigOf(champTiers, fakePool) !== nowSig, '⑮ 正对照：翻改池表任一成员带位必须改变 `sigOf`（否则名册签名是装饰）');
+    }
+    for (const [mk, rows] of Object.entries(LADDER_CLAIM.modes || {})) {
+      for (const p of rows) {
+        const sigZ = p.se > 0 ? Math.abs(p.d) / p.se : -1;
+        eq(Boolean(p.sep), sigZ >= 2, '⑮ ' + mk + ' ' + p.from + '→' + p.to + ' 的 sep=' + p.sep + ' 与 |d|/se=' + sigZ.toFixed(2) + ' 自相矛盾');
+      }
+    }
+    const reTier = trows.find(r => r[th.id] === 'TA-R9') || trows.find(r => (r[th.tier] === 'hard' || r[th.tier] === 'soft') && r[th.promoteVerdict] === 'pass' && r[th.seatKill] === '0');
+    if (reTier) {
+      const targetTier = reTier[th.tier] === 'hard' ? 'soft' : 'hard';
+      const dr = spawnSync(process.execPath, ['tools/pool-add.mjs', '--id=' + reTier[th.id], '--tier=' + targetTier, '--dry'], { cwd: process.cwd(), encoding: 'utf8' });
+      eq(dr.status, 0, '⑮ `pool-add --id=' + reTier[th.id] + ' --tier=' + targetTier + ' --dry` 跨档路径必须跑通（exit=' + dr.status + '）：' + String(dr.stdout || dr.stderr || '').slice(-200));
     }
   }
 });

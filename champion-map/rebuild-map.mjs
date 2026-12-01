@@ -75,6 +75,9 @@ const flags = (existsSync(flagFile)
   ? readFileSync(flagFile, 'utf8').replace(/\r/g, '').trim().split(/\s+/).filter(Boolean)
   : ['--preset=all', '--projcols=1', '--verpages=0']).filter((x) => !x.startsWith('--fit='));
 run([join(HERE, 'viewer.mjs'), '--fit=' + viewPath, ...flags], '④ viewer 烘 index.html');
+if (DATA === resolve(HERE, 'data')) {
+  run([join(HERE, 'build-skill-page.mjs'), '--quiet'], '④b build-skill-page 烘 skill-report.html');
+}
 /* ④ 页内自检 */
 if (!SKIP_SHOT) {
   const out = run([join(HERE, 'shot.mjs'), '--hash=mode=tree&check=1', '--dump'], '④ shot 页内自检');
