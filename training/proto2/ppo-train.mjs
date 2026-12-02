@@ -32,6 +32,7 @@ rejectUnknownFlags(argv, [
   'anchorBuf', 'anchorKlW', 'klCand', 'freezeBaseCand', 'onlySeg',
   'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
+  'ecoMix', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'ruleVariant',
 ], 'ppo-train');
@@ -81,6 +82,10 @@ const SHAPE_W = Number(arg('shapeW', 0)) || 0;
 const SHAPE_MODES = String(arg('shapeModes', '') || '').trim();
 const ARENA_POOL = String(arg('arenaPool', '') || '').trim();
 const ARENA_SHAPES = String(arg('arenaShapes', '') || '').trim();
+const ECO_MIX = Math.max(0, Math.min(1, Number(arg('ecoMix', 0)) || 0));
+const UNLOCK = String(arg('unlock', '') || '').trim();
+const UNLOCK_PROB = Math.max(0, Math.min(0.4, Number(arg('unlockProb', 0)) || 0));
+const PAYOFF_W = Math.max(0, Number(arg('payoffW', 0)) || 0);
 
 const SELF_PLAY_FRAC = Math.max(0, Math.min(1, Number(arg('selfPlayFrac', 0.25))));
 const SELF_PLAY_EVERY = Math.max(96, Math.floor(Number(arg('selfPlayEvery', 600)) || 600));
@@ -262,6 +267,7 @@ const envOpts = {
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
+  ecoMix: ECO_MIX, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC,
   pv0: Array.from(pv0),
   klCand: KL_CAND,
@@ -407,6 +413,7 @@ function savePack(to, curGames) {
     epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL,
     entW: ENT_W, gamma: GAMMA, gaeLambda: GAE_LAMBDA, anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W,
     klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND, selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC,
+    ecoMix: ECO_MIX, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined,
     ruleVariant: RULE_VARIANT,
   };
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
@@ -416,11 +423,15 @@ function savePack(to, curGames) {
 console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ params=' + DIM + ' (hid2=' + ly.hid2 + ')' +
   ' ‖ workers=' + WORKERS + ' ‖ 局=' + GAMES + ' ‖ 批=' + BATCH + ' ‖ epochs=' + EPOCHS + ' ‖ clip=' + CLIP_EPS +
   ' ‖ γ=' + GAMMA + ' λ=' + GAE_LAMBDA + ' ‖ anchor=' + anchorBuf.length + '@' + ANCHOR_KL_W +
-  ' ‖ sp=' + SELF_PLAY_FRAC + ' pool=' + POOL_OPP_FRAC + ' ‖ freezeCand=' + FREEZE_BASE_CAND +
+  ' ‖ sp=' + SELF_PLAY_FRAC + ' pool=' + POOL_OPP_FRAC +
+  (ECO_MIX > 0 ? ' eco=' + ECO_MIX : '') +
+  (UNLOCK ? ' unlock=' + UNLOCK + '@' + UNLOCK_PROB : '') +
+  (PAYOFF_W > 0 ? ' payoff=' + PAYOFF_W : '') +
+  ' ‖ freezeCand=' + FREEZE_BASE_CAND +
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
-const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {} };
+const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0 } };
 let lastR2 = 0, lastCriticLoss = 0, lastKl = 0, lastClipFrac = 0;
 
 while (games < GAMES) {
@@ -437,6 +448,7 @@ while (games < GAMES) {
     totStat.deadElec += bs.deadElec; totStat.beadSpent += bs.beadSpent; totStat.beadExp += bs.beadExp;
     totStat.ent += bs.ent; totStat.decs += bs.decs; totStat.zipGames += bs.zipGames; totStat.zipBad += bs.zipBad;
     for (const k in bs.keyCounts) totStat.keyCounts[k] = (totStat.keyCounts[k] || 0) + bs.keyCounts[k];
+    if (bs.payoffHits) for (const k in bs.payoffHits) totStat.payoffHits[k] = (totStat.payoffHits[k] || 0) + bs.payoffHits[k];
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
 
@@ -524,7 +536,7 @@ while (games < GAMES) {
       const mbItems = [];
       for (let k = s0; k < s1; k++) {
         const item = flat[order[k]];
-        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, probs0: item.stp.probs0, A: item.A });
+        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, explored: item.stp.explored, probs0: item.stp.probs0, A: item.A });
       }
       const mbAnchors = [];
       let anchorScale = 0;
@@ -590,6 +602,10 @@ while (games < GAMES) {
   if (upd % 10 === 0 || games >= GAMES) {
     const cProto = totStat.keyCounts[R.SK.PROTO] || 0;
     const cLas = totStat.keyCounts[R.SK.LASER_EYE] || 0;
+    const cTank = totStat.keyCounts[R.SK.TANK] || 0;
+    const cArm = totStat.keyCounts[R.SK.ARMOR] || 0;
+    const cCan = totStat.keyCounts[R.SK.CANNON] || 0;
+    const cMin = totStat.keyCounts[R.SK.MINE] || 0;
     const gps = (games / Math.max(0.05, (Date.now() - t0) / 1000)).toFixed(1);
     console.log(
       '  局 ' + games + ' ‖ 步 ' + upd + ' ‖ 均净分 ' + (totStat.score / Math.max(1, games)).toFixed(3) +
@@ -598,6 +614,8 @@ while (games < GAMES) {
       ' ‖ 熵 ' + (totStat.ent / Math.max(1, totStat.decs)).toFixed(3) +
       ' ‖ 炮/局 ' + (totStat.fire / Math.max(1, games)).toFixed(2) +
       ' ‖ proto=' + cProto + ' laser=' + cLas +
+      (UNLOCK || PAYOFF_W > 0 ? ' tk/am/cn/mn=' + cTank + '/' + cArm + '/' + cCan + '/' + cMin +
+        ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + ')' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
     );
@@ -622,9 +640,9 @@ writeFileSync(OUT + '.meta.json', JSON.stringify({
   epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL, entW: ENT_W,
   gamma: GAMMA, gaeLambda: GAE_LAMBDA, criticHid: CRITIC_HID, lastCriticR2: +lastR2.toFixed(4),
   anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W, klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND,
-  selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC, workers: WORKERS, ruleVariant: RULE_VARIANT,
+  selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC, ecoMix: ECO_MIX, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined, workers: WORKERS, ruleVariant: RULE_VARIANT,
   updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
   container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
-  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
+  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
 }, null, 1), 'utf8');
 console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);

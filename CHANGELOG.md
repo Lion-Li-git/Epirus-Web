@@ -2,7 +2,25 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+> 产物点名（D82）：DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.2.0 — 12-02（PPO 跨环境多技能训练 + 5 枚 `hid2=64` hard 主力迭代 + 演化图全触屏与紧凑顶栏 + 全图缺测清零）
+
+**这一版是什么**：在保持 `js/core/` 规则与零新增 `EPIRUS_*` 环境变量（35/40）的前提下，将训练侧 PPO 管线升级为跨环境多技能分散训练（`--ecoMix` + `--unlock`/`--unlockProb` + `--payoffW`）并完成 5 枚 `hid2=64`（`fam 28`）`hard` 主力的替补换代；同时对 `champion-map/` 查看器（及 `skill-report.html`、`trends.html`）完成左键旋转防手势冲突切换、双指触屏捏合缩放/平移适配、顶部 `#bar` 折叠收纳（5 行 → 2 行）及唯一缺测包 `nov22-c3b-kw100` 过线补测（全库 `1092/1092` 没量清零），并同步升级 `README.md` 与页面缓存戳（`?v=epirus220`）。池保持 **34 枚（`hard 17 / soft 17`）**。
+
+- **PPO 跨环境多技能机制升级**（`training/proto2/ppo-train.mjs`、`ppo-worker.mjs`）：
+  - `--ecoMix` 接入 `OPP_SPECS` 分层对局生态（`turtleWall`、`heavyFire`、`econBurst`、`meleeTempo`、`curseChaos`）；`--unlock`/`--unlockProb` 仅在真实战术触发窗内注入条件探索（保持 unperturbed `oldLogPi` 并跳过探索步的 KL 早停异常值，避免 `targetKl` 误中断 epoch）；`--payoffW` 对接 `js/core/resolve.js` 的 `blocked` / `reflect` / `tank` 破防 / `过载炮` 3 阶段吸蓝 / `地雷` 炸伤（`attributedTo`）真实收益。
+  - **缺省同源复现（AGENTS §17）**：不传新旗标时 `FS-PPO-6K.bak --games=192 --seed=777` 修改前后产出权重 `wid` 逐位一致（`4520607754b28511`）；受控 A/B（`AB-FSW64-ECO` vs `AB-FSW64-CTRL`）实测跨环境 `switchJs` `0.1370 → 0.1837`（`+34%`），`TAR9W64-ECO` 相比 `TA-R9` 跨环境胜率 `42.29% → 48.13%`、`tank 90 → 220`。
+- **5 枚 `hard` 冠军包 `hid2=64` 升级入池**（全员通过 `selftest3`、`promote --dry --support=2` 零阻断、`90210/90211` 人席 `seatKill=0`、6 粒 seed Arena 噪声地板标定与 Stage 1/2 重测，全部归入 `fam 28`）：
+  - `DGW64-PPO`（[`docs/artifacts/DGW64-PPO.bak`](docs/artifacts/DGW64-PPO.bak)，替 `DG-H1-S1200`）：单粒 Arena B `+41.4 → +60.3pt`（6 seed 中位 `+43.0pt`）、跨环境胜率 `35.63% → 48.96%`（`+13.33pt`）、`switchJs` `0.0551 → 0.1176`（`+113%`），Stage 1/2 并集 `18/30` / 强度 `24` 技，保留 `dualGun/mirror/rod` 专精生态位。
+  - `MNW64-ECO`（[`docs/artifacts/MNW64-ECO.bak`](docs/artifacts/MNW64-ECO.bak)，替 `MN-H2-FIX2`）：单粒 Arena B `+49.6 → +70.8pt`（6 seed 中位 `+52.9pt`）、跨环境胜率 `36.88% → 45.42%`（`+8.54pt`）、Stage 1/2 并集 `15/30` / 强度 `23` 技，`long page` 同时覆盖 `mine/proto/tank/cannon/purify/jinshield` 与珠闭环 ✓。
+  - `PROTW64-ECO`（[`docs/artifacts/PROTW64-ECO.bak`](docs/artifacts/PROTW64-ECO.bak)，替 `PROTO-H2`）：单粒 Arena B `+38.6 → +60.3pt`（6 seed 中位 **`+71.0pt`**）、`MxC/MxCL = 0.3208 / 0.3285`、跨环境胜率 `36.46% → 52.29%`（`+15.83pt`）、`tank 0 → 22`、Stage 1/2 并集 `18/30` / 强度 `25` 技。
+  - `TAR9W64-FIX`（[`docs/artifacts/TAR9W64-FIX.bak`](docs/artifacts/TAR9W64-FIX.bak)，替 `TA-R9`）：单粒 Arena B `+30.2 → +49.6pt`（6 seed 中位 `+55.2pt`）、Stage 1/2 并集 `19/30`（`tank 90 → 170`、`armor=1006`、`switchJs=0.1491`）/ 强度 `25` 技，保持 `90210/90211` `long` 反弹人席 `seatKill=0`。
+  - `PGW64-ECO3`（[`docs/artifacts/PGW64-ECO3.bak`](docs/artifacts/PGW64-ECO3.bak)，替 `PGW64-PPO-6K`）：6 seed Arena B 中位 `+56.9pt`（极差 `16.2pt`、`long arR +41.7 → +68.5pt`、`MxCL 0.0755 → 0.3179`）、Stage 1/2 并集 **`20/30`**（`a-multi` 用出 `27` 技、`a-long` 有效命中 `24` 技，覆盖 `tank/cannon/mine/dualGun/mirror/purify/firestorm/rod`）/ 强度 `25` 技。
+- **演化图交互 / 触屏 / 顶栏与缺测收口**（`champion-map/viewer.mjs`、`build-skill-page.mjs`、`build-trends.mjs`）：
+  - **右键防手势冲突与全触屏支持**：`map` / `tree` / `3db` 顶部新增 `#bdrag`（`左键/单指：旋转 ↻` / `平移 ✥`，在 `3db` 与立体地图自动切至旋转态，支持 `Alt/Shift`+左键与中键辅助，避免网页右键拖拽触发浏览器手势）；接入完整单指/双指 `touchstart/move/end/cancel` 捏合缩放、双指平移、图例范围轴触屏拖拽及 `@media(max-width:760px)` 移动端响应布局（含 `skill-report.html`、`trends.html`）。
+  - **顶部 `#bar` 折叠精简与缺测清零**：`#bar` 收纳 `#barMoreBtn`/`#barMore`（`T`、细调、`F窗口`、点大小、底色）与 `#bisodet`（`壳阈值`/`带宽`/`网格`/`场`），精简内联冗余提示后三维行为轴顶栏从 5 行压至紧凑 2 行（`1600×900` 实测）；从 `cleanup-2026-12-02` 隔离区核验 SHA256 取回在册 `nov22-c3b-kw100` 权重并跑通 `feas.mjs`（`okLong=1 / okShort=0`）回写 [display.tsv](champion-map/data/display.tsv) 与 [feasibility.tsv](champion-map/data/feasibility.tsv)，`coords-view.tsv` `1092/1092` `没量=0`（长程过线 `299/1092`）。
+- **全池 Stage 1 重扫、难度阶梯复测与产物构建**：夹具 `fx-pool1202a`（修正 `real-opponents` 与 `pool-members.tsv` 对齐：`DGW64-PPO,DG-PG2,DR-R3E,FS-PPO-6K,JN-DR`）全池 34/34 重扫通过；1500 局 `probe-diff-ladder`（`multi`: 困难 `0.4% < 普通 5.2% < 简单 10.9%`，`8.0σ / 5.8σ`；`long`: 困难 `3.7% < 普通 7.1% < 简单 20.1%`，`4.0σ / 10.6σ`）四步全 ≥4σ 并同步 `diff-ladder-claims.mjs`；`index.html`、`README.md`、`CHANGELOG.md` 升至 `v2.2.0` / `?v=epirus220` 并重烘池分片与演化图（`1092` 行，`map-selfcheck` 四视图 `104 PASS / 0 FAIL`，`gate-all --auto` 5 道全绿）。
 
 ## v2.1.63 — 12-01（训练栈与 AI 实力升级 + PPO 新家族归位 + 难易带平衡换档 + 新手引导与 P0/P1 体验完善）
 

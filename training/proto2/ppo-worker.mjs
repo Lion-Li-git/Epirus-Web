@@ -13,6 +13,8 @@ import { createArena2 } from './arena2.mjs';
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy } from './pg-lib.mjs';
 import { variantSandbox } from './rule-variants.mjs';
+import { OPP_SPECS } from '../server/opp-pool.mjs';
+import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
 
 export const DEFAULT_POOL_OPPS = [
   'docs/artifacts/PG-DR.bak',
@@ -127,11 +129,45 @@ export function createRolloutEnv(opts) {
     PG_SHAPES ? { shapes: PG_SHAPES } : {},
   ));
   const poolOpps = (Number(o.poolOppFrac || 0) > 0) ? buildMixedOppBuilder(ruleVariant, o.poolOppPaths) : [];
+  const ecoMix = Math.max(0, Math.min(1, Number(o.ecoMix || 0)));
+  const ECO_PRESETS = [
+    { name: 'turtleWall', bots: ['wall', 'guardspam', 'baguaspam', 'protowall', 'guardgun', 'cautious'] },
+    { name: 'heavyFire', bots: ['heavyfire', 'gunspam', 'snipespam', 'targeter', 'gunfocus', 'killsecure'] },
+    { name: 'econBurst', bots: ['ringspam', 'beadburst', 'deepsaver', 'deadlineburst', 'farmer', 'prototransfer'] },
+    { name: 'meleeTempo', bots: ['aggro', 'earlypressure', 'swordspam', 'tankline', 'piercemix', 'combocounter'] },
+    { name: 'curseChaos', bots: ['cursestorm', 'antidef', 'breakdef', 'mix', 'balanced', 'bigtfocus'] },
+  ];
+  let ecoChoosers = null;
+  if (ecoMix > 0) {
+    const asCh = makeAsChooser({ T, R });
+    const specMap = new Map(OPP_SPECS.map((s) => [s.name, s.fn]));
+    ecoChoosers = {};
+    for (const preset of ECO_PRESETS) {
+      for (const bn of preset.bots) {
+        if (ecoChoosers[bn]) continue;
+        const fnName = specMap.get(bn);
+        if (!fnName || typeof Bots[fnName] !== 'function') throw new Error('ppo-worker: unknown eco bot "' + bn + '"');
+        ecoChoosers[bn] = asCh(Bots[fnName]);
+      }
+    }
+  }
+  const UNLOCK_ALL = [R.SK.TANK, R.SK.ARMOR, R.SK.PROTO, R.SK.CANNON, R.SK.MINE];
+  const UNLOCK_KEYS = new Set();
+  if (o.unlock) {
+    for (const rawTok of String(o.unlock).split(',').map((s) => s.trim()).filter(Boolean)) {
+      if (rawTok === 'all') { for (const k of UNLOCK_ALL) UNLOCK_KEYS.add(k); continue; }
+      const rk = resolveSk(rawTok, 'unlock');
+      if (UNLOCK_ALL.indexOf(rk) < 0) throw new Error('--unlock 暂仅支持 tank,armor,proto,cannon,mine,all，收到 "' + rawTok + '"');
+      UNLOCK_KEYS.add(rk);
+    }
+  }
+  const unlockProb = Math.max(0, Math.min(0.4, Number(o.unlockProb || 0)));
+  const payoffW = Math.max(0, Number(o.payoffW || 0));
   const pv0Buf = o.pv0 ? Float64Array.from(o.pv0) : null;
   const needProbs0 = Boolean(pv0Buf && Number(o.klCand || 0) > 0);
 
   function playMixedGame(sel, slotIdx, gameSeq, spChoosers, spFrac, poolFrac, seed) {
-    if (spFrac <= 0 && poolFrac <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
+    if (spFrac <= 0 && poolFrac <= 0 && ecoMix <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
     Bots.resetBotMem();
     const shape = A2.shapes[slotIdx];
     const n = shape.n;
@@ -143,12 +179,32 @@ export function createRolloutEnv(opts) {
     const oppPids = [];
     for (let pid = 0; pid < n; pid++) if (pid !== seat) oppPids.push(pid);
 
+    let useEco = false;
+    let ecoPreset = null;
+    let ecoRng = null;
+    if (ecoMix > 0) {
+      ecoRng = mulberry32((seed * 2246822519 ^ gameSeq * 3266489917 ^ 0x85ebca6b) >>> 0);
+      if (ecoRng() < ecoMix) {
+        useEco = true;
+        ecoPreset = ECO_PRESETS[(gameSeq + Math.floor(ecoRng() * ECO_PRESETS.length)) % ECO_PRESETS.length];
+      }
+    }
+
     const stratHere = A2.stratified && ((gameSeq * 2654435761 ^ slotIdx * 40503 ^ 101) >>> 0) % 1000 < Math.round(A2.stratMix * 1000);
     const predN = stratHere ? Math.min(oppPids.length, A2.stratCap) : 0;
     const predStart = gameSeq % Math.max(1, A2.predators.length);
 
     for (let pi = 0; pi < oppPids.length; pi++) {
       const pid = oppPids[pi];
+      if (useEco && ecoPreset) {
+        if (spChoosers.length > 0 && ecoRng() < spFrac * 0.4) {
+          choosers[pid] = spChoosers[Math.floor(ecoRng() * spChoosers.length)];
+        } else {
+          const bn = ecoPreset.bots[(Math.floor(ecoRng() * ecoPreset.bots.length) + pi) % ecoPreset.bots.length];
+          choosers[pid] = ecoChoosers[bn];
+        }
+        continue;
+      }
       const u = oppRng();
       if (spChoosers.length > 0 && u < spFrac) {
         const sidx = Math.floor(oppRng() * spChoosers.length);
@@ -207,26 +263,63 @@ export function createRolloutEnv(opts) {
       const fr = P.forwardCands(state, pid, cands, pv, { temp, wantTape: 1 });
       const act = tapeForward(fr.tape, pv, ly);
       const r = curGame.rng();
-      let acc = 0, idx = fr.probs.length - 1;
-      for (let i = 0; i < fr.probs.length; i++) { acc += fr.probs[i]; if (r < acc) { idx = i; break; } }
-      let H = 0;
-      for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
       const me = state.p[pid];
       const modeHp = (state.mode && state.mode.hp) || 3;
-      let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0, oppStickers = 0;
+      let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0, oppStickers = 0, chipOppCnt = 0;
       for (let i = 0; i < state.p.length; i++) {
         const q = state.p[i];
         if (!q || q.hp <= 0) continue;
         aliveLen++;
         if (i === pid) continue;
         if (q.hp > leadHp) leadHp = q.hp;
-        if ((q.ep || 0) > oppMaxEp) oppMaxEp = q.ep || 0;
+        const qep = q.ep || 0;
+        if (qep > oppMaxEp) oppMaxEp = qep;
+        if (qep >= 1 && qep <= 3) chipOppCnt++;
         oppStickers += (q.stickers ? q.stickers.length : 0);
         sumOppHp += q.hp; oppN++;
       }
+      const threat = protoThreat(state, pid);
+      let sampleProbs = fr.probs;
+      let isExplored = false;
+      const unlockMark = (unlockProb > 0 && UNLOCK_KEYS.size > 0) ? new Uint8Array(fr.probs.length) : null;
+      let unlockLifted = false;
+      if (unlockMark) {
+        const unlockIdxs = [];
+        const ccMod = me ? ((me.cannonCount || 0) % 3) : 0;
+        for (let i = 0; i < cands.length; i++) {
+          const c = cands[i];
+          if (!UNLOCK_KEYS.has(c.key)) continue;
+          if (c.key === R.SK.TANK && c.target != null && TANK_SHIELD.has(state.p[c.target]?.lastSkill)) unlockIdxs.push(i);
+          else if (c.key === R.SK.PROTO && (threat.incoming >= 2 || threat.attackers >= 2 || (threat.incoming >= 1 && (me?.hp || 0) <= 2))) unlockIdxs.push(i);
+          else if (c.key === R.SK.ARMOR && aliveLen >= 3 && chipOppCnt >= 2 && (me?.hp || 0) >= 2 && !(me?.guard || me?.armor)) unlockIdxs.push(i);
+          else if (c.key === R.SK.CANNON && ((ccMod === 2 && (state.p[c.target]?.ep || 0) >= 3) || (ccMod < 2 && oppMaxEp >= 3 && (me?.ep || 0) >= 2 && aliveLen <= 4))) unlockIdxs.push(i);
+          else if (c.key === R.SK.MINE && threat.attackers >= 1 && (me?.hp || 0) >= 2 && !(me?.mineArmed)) unlockIdxs.push(i);
+        }
+        if (unlockIdxs.length > 0) {
+          let curMass = 0;
+          for (const ui of unlockIdxs) { curMass += fr.probs[ui]; unlockMark[ui] = 1; }
+          if (curMass < unlockProb && (1 - curMass) > 1e-12) {
+            const restScale = (1 - unlockProb) / (1 - curMass);
+            const addEach = (unlockProb - curMass) / unlockIdxs.length;
+            const mod = new Float64Array(fr.probs.length);
+            let sumM = 0;
+            for (let i = 0; i < fr.probs.length; i++) {
+              mod[i] = unlockMark[i] ? (fr.probs[i] + addEach) : (fr.probs[i] * restScale);
+              sumM += mod[i];
+            }
+            if (sumM > 0) { for (let i = 0; i < mod.length; i++) mod[i] /= sumM; }
+            sampleProbs = mod;
+            unlockLifted = true;
+          }
+        }
+      }
+      let acc = 0, idx = sampleProbs.length - 1;
+      for (let i = 0; i < sampleProbs.length; i++) { acc += sampleProbs[i]; if (r < acc) { idx = i; break; } }
+      if (unlockLifted && unlockMark[idx]) isExplored = true;
+      let H = 0;
+      for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
       const target = cands[idx].target == null ? null : state.p[cands[idx].target];
       const targetEp = target ? (target.ep || 0) : 0;
-      const threat = protoThreat(state, pid);
       const meanOppHp = oppN > 0 ? sumOppHp / oppN : (me ? me.hp : 0);
       const myStickers = me && me.stickers ? me.stickers.length : 0;
       const feat16 = Float64Array.from([
@@ -258,6 +351,7 @@ export function createRolloutEnv(opts) {
         tape: fr.tape,
         idx,
         oldLogPi,
+        explored: isExplored,
         probs0,
         key: cands[idx].key,
         bead: cands[idx].bead || null,
@@ -282,6 +376,7 @@ export function createRolloutEnv(opts) {
     const batchStat = {
       score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
       clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
+      payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0 },
     };
 
     for (let g = 0; g < count; g++) {
@@ -339,17 +434,55 @@ export function createRolloutEnv(opts) {
         }
         if (!d.push) { batchStat.ent += d.H; batchStat.decs++; }
       }
-      if (lamExp > 0 || (allowPosShape && (dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
+      if (lamExp > 0 || (allowPosShape && (payoffW > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
         let ai = -1;
+        let activeMineAi = -1, minePaid = 0, protoPaid = 0, armorPaid = 0;
         const lastChg = { elec: -1, boom: -1 };
         for (const e of (row.evs || [])) {
           if (e.type === 'damage') {
             if (allowPosShape && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
               if (dmgW > 0) { shape[ai] += dmgW * Math.min(2, e.amt); batchStat.dmgAmt += e.amt; }
+              if (payoffW > 0 && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
+                const mult = TANK_SHIELD.has(ds[ai].targetLastSkill) ? 1.2 : 0.4;
+                shape[ai] += payoffW * mult;
+                batchStat.payoffHits.tank++;
+              } else if (payoffW > 0 && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
+                shape[ai] += payoffW * 0.4;
+              }
+            } else if (allowPosShape && payoffW > 0 && e.via === 'mine' && e.attributedTo === seat && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
+              const inc = Math.min(2.0 * payoffW - minePaid, payoffW * 0.7 * Math.min(2, e.amt));
+              if (inc > 0) { shape[activeMineAi] += inc; minePaid += inc; batchStat.payoffHits.mine++; }
+            }
+          } else if (allowPosShape && payoffW > 0 && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (e.by === '藤甲' && ds[ai].key === R.SK.ARMOR) {
+              const inc = Math.min(2.0 * payoffW - armorPaid, payoffW * 0.9 * Math.min(2, e.amt));
+              if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+            } else if (e.by === '原型制御' && ds[ai].key === R.SK.PROTO) {
+              const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 0.9 * Math.min(2, e.amt));
+              if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+            }
+          } else if (allowPosShape && payoffW > 0 && e.type === 'reflect' && e.to === seat && e.by === 'proto' && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PROTO) {
+            const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 1.2);
+            if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+          } else if (allowPosShape && payoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
+            shape[ai] += payoffW * (0.8 + 0.25 * Math.min(4, Math.abs(e.delta)));
+            batchStat.payoffHits.cannon++;
+          } else if (allowPosShape && payoffW > 0 && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (e.by === 'armor' && ds[ai].key === R.SK.ARMOR) {
+              const inc = Math.min(2.0 * payoffW - armorPaid, payoffW * 0.5);
+              if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+            } else if (e.by === 'proto' && ds[ai].key === R.SK.PROTO) {
+              const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 0.5);
+              if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
             }
           }
           if (e.pid !== seat) continue;
-          if (e.type === 'action') { ai++; continue; }
+          if (e.type === 'action') {
+            ai++;
+            protoPaid = 0; armorPaid = 0;
+            if (ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.MINE && e.outcome === 'ok') { activeMineAi = ai; minePaid = 0; }
+            continue;
+          }
           if (e.type === 'bead') {
             if (beadSpendW > 0 && allowPosShape && e.delta < 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
               shape[ai] += beadSpendW;
@@ -383,6 +516,7 @@ export function createRolloutEnv(opts) {
             tape: ds[i].tape,
             idx: ds[i].idx,
             oldLogPi: ds[i].oldLogPi,
+            explored: ds[i].explored,
             probs0: ds[i].probs0,
             hctx: ds[i].hctx,
             feat16: ds[i].feat16,
@@ -420,7 +554,7 @@ export function createRolloutEnv(opts) {
       const logRatio = Math.max(-20, Math.min(20, logPi - it.oldLogPi));
       const ratio = Math.exp(logRatio);
       const klApprox = (ratio - 1) - logRatio;
-      klSum += klApprox; klCnt++;
+      if (!it.explored) { klSum += klApprox; klCnt++; }
       const A = it.A;
       const clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
       if (clipped) clipCnt++;

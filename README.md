@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.1.63** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.2.0** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`，含 `hid2=24/64` 两档），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -27,12 +27,12 @@
   ① **探索剂量**（`eps` / `epsK` / 前几回合斜坡，形状统一由 `tierEps` 决定）；
   ② **桌上是谁**：2–8 人统一从冠军池清单 `js/pool-manifest.js` 逐席抽取对应带位成员（允许同席型重复、不许整桌全同；装配与降级规则见 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md)）。HTTP 下只懒加载本局抽到的 N−1 枚分片（`js/pool-packs/<id>.js`，Pages 构建时生成）；本地双击 `file://` 回退整表 `js/bundled-champion-pool.js`。
 - **脚本掺席与风格**：简单档按桌概率掺脚本席（`p=0.35`、逐席最多 1 席：`st:mix` / `st:toolkit`）；普通档 `p=0.1`、逐席最多 1 席（`st:toolkit`），推导仅在 `js/pool-draw.js` 的 `scriptSeats` 一处。脚本风格共 6 种（`EpirusBots.STYLES`），其中「杂货铺」带显式计划层。
-- **对局信息与辅助**：HP（含 0.5 血）、ジ、电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
-- **当前边界**：6–8 人已有建局与实战回归；冠军池 34 枚全员 `obs6` 线覆盖 30 张卡完备，`selftest3` 复跑 **33/34 绿**——红的 `TK-FIELD-H2` 是 12-01 卫生清理暴露的旧账：它的 `.bak` 原本叠两块载荷，注册表/bundle/所有在册读数取第一块（= `TK-PROTO-F80-A0`），而训练侧 `readPack2` 取最后一块（= 研究记录里入池的 HYBRID2），六天里那条"35/35 全绿"绿的是第二块；裁成单载荷后第一块当场报腿C 数值梯度 16,949 格不符（病案与两条裁法见 `docs/METHODOLOGY.md` §154 与 `docs/research/AUDIT-2026-11-30-repo-hygiene.md` §六 9，**已定保留作对手**；该枚当对手无碍——腿 A/B/D/E/F 全绿，只是不能当 `--up=` 训练底座）。`hard` 与 `soft` 主力载体已完成高废蓄清理（`TF-DEWASTE-A1`、`RGMN-SOFT-A1`、`MN-H2-FIX2`）且现役三条难度阶梯全部严格单调（12-01 换席后复测：`pool:multi` `+4.80 ±0.58 / +5.87 ±0.97`、`pool:long` `+3.47 ±0.90 / +11.73 ±1.25`，四步全 ≥2σ）。下一步继续补强 `purify / mirror / dualGun` 单系孤岛载体与 `DR / JN` 等高废蓄老将升级。
+- **对局信息与辅助**：HP（含 0.5 血）、ジ、电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见；支持首局新手引导、Web Audio 合成音效与回合复盘回放；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
+- **当前边界**：6–8 人已有建局与实战回归；冠军池 34 枚（`hard 17 / soft 17`，含 10 枚 `fam 28` Clipped PPO 强将）全员 `obs6` 线覆盖 30 张卡完备，`selftest3` **33/34 绿**（`TK-FIELD-H2` 因单载荷重构后第一载荷在数值梯度 leg C 不匹配，已定只作对手使用、不再用作 `--up=` 训练底座；详见 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §154）。`hard` 与 `soft` 主力已完成去废蓄与跨环境 Eco/Unlock PPO 多技能分散覆盖（`DGW64-PPO`、`MNW64-ECO`、`PROTW64-ECO`、`TAR9W64-FIX`、`PGW64-ECO3`、`FS-PPO-6K`、`LES2-PPO-6K`、`TN-PPO-P2`、`RING-PPO-P2` 等），三条难度阶梯全部严格单调（`multi` 0.4% / 5.2% / 10.9%，`long` 3.7% / 7.1% / 20.1%，四步全 ≥4σ）。
 
 ### 训练场
 
-- **唯一产线 = 2.0 (`v:92 / obs6 / S1o`)**：统一由 `training/train.mjs` 调度 `proto2/pg-train.mjs`（REINFORCE + `--shapeKey` 行为塑形 + `--klW/--klTilt` 键频锚）、`proto2/supfit-gd.mjs`（DAgger 教师蒸馏与双教师键道轮替）及 `tools/pack-fuse.mjs`（同形状融合）。
+- **唯一产线 = 2.0 (`v:92 / obs6 / S1o`)**：统一由 `training/train.mjs` 调度 `proto2/ppo-train.mjs`（Clipped PPO + GAE + MLP Critic + AnchorBuf + `--ecoMix`/`--unlock`/`--payoffW` 跨环境多技能训练 + Net2WiderNet `hid2: 24→64` 无损扩容）、`proto2/pg-train.mjs`（REINFORCE + `--shapeKey` / `--klW`）、`proto2/supfit-gd.mjs`（DAgger 教师蒸馏与双教师键道轮替）及 `tools/pack-fuse.mjs`（同形状融合）。
 - 浏览器「🧪 训练场」tab 对接本地 `training/server/train-server.mjs`（HTTP + SSE 实时进度与曲线绘制，支持 `pg` 与 `supfit` 双模式）；启动服务后把控制台打印的令牌填入训练页，完训包自动写入本机多人槽即时试打。
 - 训练历史支持标准长表 CSV 导出、本机 2P 冠军基准快速评测与跨线导入/导出。
 
@@ -63,7 +63,7 @@ Epirus-Web/
 │   │   ├─ evo.js                  对抗进化 + 在线推理与探索层（浏览器与 Node 沙箱共用）
 │   │   ├─ bots.js                 脚本基准 AI 与难度阶梯（DIFF_TIERS 唯一来源）
 │   │   └─ trainer.js              冠军存取（localStorage / 导入导出）+ 训练 CSV
-│   ├─ ui/                       界面（ui.js / skill-tip.js / rules-panel.js / bead-choice.js）
+│   ├─ ui/                       界面（ui / skill-tip / rules-panel / bead-choice / guide / sfx / replay）
 │   ├─ champion-pack.js          冠军包读写协议（导入 / 导出 / 校验）
 │   ├─ pool-draw.js              冠军池抽签与装配（byTier / compose / scriptSeats）
 │   ├─ bundled-champion.js       2 人内置单包冠军（池失效时回退）
@@ -73,12 +73,12 @@ Epirus-Web/
 │   ├─ pool-packs/               分片权重（构建产物，不进 git；Pages 构建时由 build-pool-bundle --split 生成）
 │   └─ bundled-champion-pool.js  整表回退（file:// 与 tools/gates 用；真源 champion-map/data/page/pool-members.tsv）
 ├─ training/                     训练侧独立子仓（统一入口 / 本地服务 / 旋钮真源；产品侧零依赖）
-│   ├─ train.mjs                   2.0 统一 CLI 总入口（--mode=pg|supfit|fuse|selftest）
+│   ├─ train.mjs                   2.0 统一 CLI 总入口（--mode=ppo|pg|supfit|fuse|selftest）
 │   ├─ knobs.mjs                   旋钮单一真源生成器（--check 校验册子新鲜度与暗键）
 │   ├─ TRAINING-KNOBS.md           旋钮唯一配置真源手册
 │   ├─ start-train-server.cmd      一键启动页面本地 2.0 训练服务
 │   ├─ server/                     2.0 SSE 训练服务（train-server.mjs）+ 对手池/暗键守护等共用仪器
-│   └─ proto2/                     2.0 网络与训练栈（pg-train / supfit-gd / arch2；arch2 与 js/train/policy2.js 为双胞胎）
+│   └─ proto2/                     2.0 网络与训练栈（ppo-train / widen-pack / pg-train / supfit-gd / arch2；arch2 与 js/train/policy2.js 为双胞胎）
 ├─ tools/                        量具与门禁
 │   ├─ gate-all.mjs                五道门禁总入口（--auto 按 git status 选组 ‖ --np 全量认证）
 │   ├─ np-test.mjs                 门禁 runner（门体按语义族位于 tools/gates/）
@@ -89,14 +89,14 @@ Epirus-Web/
 │   ├─ promote-champion.mjs        入池/换包体检与写入工具
 │   └─ score13.mjs / log-behavior.mjs               多维判语与真机对局统计
 ├─ champion-map/                 冠军演化图 / 谱系图（单页自包含可视化）
-│   ├─ index.html                  ★ 产物（双击打开；由 viewer.mjs 烘焙，不许手改）
+│   ├─ index.html                  ★ 产物（双击打开；由 viewer.mjs 烘焙，支持鼠标/触屏手势与紧凑折叠顶栏，不许手改）
 │   ├─ trends.html                 ★ A/B/C 考卷趋势独立页
 │   ├─ skill-report.html           ★ 池成员两级技能覆盖普查页（build-skill-page.mjs 烘焙）
-│   ├─ viewer.mjs                  ★ 生成器与 100 项页内自检（tree / 1d / 3db / 3d / map）
+│   ├─ viewer.mjs                  ★ 生成器与 104 项页内自检（tree / 1d / 3db / map）
 │   ├─ rebuild-map.mjs             一键重算编译并烘焙 index.html
 │   ├─ shot.mjs                    无头 Chrome 截图与自检跑手（--hash=... --dump）
 │   ├─ data/                       数据模型真源（registry / batches / rulers / readings / projections / page/pool-members.tsv）
-│   ├─ pipeline/                   build-view / backfill / validate / measure-point / add-point
+│   ├─ pipeline/                   build-view / rebuild-version-projections / build-trends / family-classifier / measure-point / add-point
 │   └─ pool-members-2p.tsv         2P 训练对手名册
 ├─ tests/spec.html               规则自测网页入口（对应 tests/spec.js）
 ├─ docs/                         长期文档与研究归档（约定见 docs/README.md）
@@ -104,9 +104,9 @@ Epirus-Web/
 │   ├─ POOL-CONTRACT.md              ★ 冠军池抽签与降级契约
 │   ├─ METHODOLOGY.md                ★ 评测方法学与口径规范
 │   ├─ GATE-SHIFTS.md                ★ 门禁分组表
-│   ├─ MAP-PACK-INVENTORY.md         ★ 全图谱 1003 枚冠军包盘存与家族分布总表
+│   ├─ MAP-PACK-INVENTORY.md         ★ 全图谱冠军包盘存与家族分布总表
 │   ├─ TRAINING-RUN-LOG.md           ★ 训练参数固定台账（每臂超参 / 上游 / 读数流水）
-│   └─ research/                     交接状态、发现记录与待办（如 TODO-2026-11-13-repo-audit.md）
+│   └─ research/                     交接状态、发现记录与实验报告（如 LIVE-LINES.md、HANDOFF-2026-12-01-night.md）
 ├─ results/                      个人对局记录（不入仓）
 └─ .github/workflows/            CI（gates.yml ‖ pages.yml）
 ```
@@ -134,13 +134,16 @@ node training/train.mjs --selftest             # 训练栈手动自查；pg/supf
 ### 入口（权威地图：[`training/README.md`](training/README.md)）
 
 ```bash
-# ① 2.0 包的强化/塑形后训练（现役主力：行为塑形 + 键频锚 + 多节点快照）
-node training/train.mjs --mode=pg --up=docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak --games=6000 --shapeKey=tank:0.25 --out=scratch/arms/<臂>.bak
+# ① 2.0 包的 Clipped PPO 强化（现役主力：多生态轮换 + 条件解锁 + 事件真实收益 + 多核并行）
+node training/train.mjs --mode=ppo --up=docs/artifacts/PGW64-ECO3.bak --games=6000 --workers=8 --ecoMix=1 --unlock=0.15 --payoffW=0.3 --out=scratch/arms/<臂>.bak
 
-# ② 2.0 教师蒸馏 / DAgger（toolkit 多技能教师；pack:<v7/2.0包> = 跨线或跨代蒸馏）
-node training/train.mjs --mode=supfit --upstream=docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak --teacher=toolkit --objective=cand --dagger=1 --lr=0.0004 --steps=180 --groups=3300 --out=scratch/arms/<臂>.bak
+# ② 2.0 包的 REINFORCE 塑形后训练（行为塑形 + 键频锚 + 多节点快照）
+node training/train.mjs --mode=pg --up=docs/artifacts/FS-PPO-6K.bak --games=6000 --shapeKey=tank:0.25 --out=scratch/arms/<臂>.bak
 
-# ③ 同形状包权重融合（产物只当教师或复测起点）
+# ③ 2.0 教师蒸馏 / DAgger（toolkit 多技能教师；pack:<v7/2.0包> = 跨线或跨代蒸馏）
+node training/train.mjs --mode=supfit --upstream=docs/artifacts/FS-PPO-6K.bak --teacher=toolkit --objective=cand --dagger=1 --lr=0.0004 --steps=180 --groups=3300 --out=scratch/arms/<臂>.bak
+
+# ④ 同形状包权重融合（产物只当教师或复测起点）
 node training/train.mjs --mode=fuse --a=<包A> --b=<包B> --t=0.5 --out=scratch/arms/<融合>.bak
 ```
 
@@ -154,7 +157,7 @@ node training/train.mjs --mode=fuse --a=<包A> --b=<包B> --t=0.5 --out=scratch/
 | `v7` | 213 | 5689 | 4 槽 + 单标量头 | 导入包支持 2–5 人 |
 | `obs3b` | 415 | 7993 | `h_self ‖ mean(对手) ‖ max(对手)` | 既有 2.0 冠军包 |
 | `obs5` | 292 | 12393 | 1 层自注意力 + PMA 4 seed | 既有 2.0 冠军包，置换不变、支持 2–8 人 |
-| `obs6` | 287 | 16561 | 逐席 111（公开 104）+ 自状态 116（S=30）；3 席池化 + 交叉注意力 + 代 3 键层分组 | 当前训练与入池主力 |
+| `obs6` | 287 | 16561（标准）/ 19681（`hid2=64` 扩容） | 逐席 111（公开 104）+ 自状态 116（S=30）；3 席池化 + 交叉注意力 + 代 3 键层分组 | 当前训练与入池主力 |
 
 浏览器推理侧 `js/train/policy2.js` 与训练侧 `training/proto2/arch2.mjs` 保持双胞胎同步，结构按段名检索；可通过 `node training/train.mjs --selftest` 验证逐位 logits 对齐。
 

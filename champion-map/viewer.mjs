@@ -978,6 +978,7 @@ var st = { mode: 'map', T: 0.10, color: 'F', size: 1, labels: 'champ', q: '', ft
   isoField: 'ok',       /* ok = 局部过线概率 ‖ pot = 势（F）归一化 */
   isoTok: 0.40, isoTpot: 0.50,
   ox: 0, oy: 0, k: 1, yaw: -Math.PI / 2, pit: Math.PI / 2, elev: 0, goodTop: true,
+  dragAct: 'pan', dragPin: 0,
   ox3: 0, oy3: 0, zoom3: 1, hi: {}, bg: '#0f1522', ink: '#dce6f5', dim: '#9fb0cc',
   tKx: 1, tKy: 1, tX: 0, tY: 0,   /* §E312/§E314 谱系图那台相机（只影响 tree 视图；默认 1/1/0/0 = 与加相机之前逐像素相同）
                                      §E314 拆成横纵两把：滚轮管 tKx（时间），Shift+滚轮管 tKy（家族行）*/
@@ -1749,13 +1750,13 @@ function potRef() { var k = FKEY() + '@' + visSig3();   /* Fv 的全部自由度
   POTREF = n ? s / n : 0.5; return POTREF; }
 function THRLBL(v) { ringTally(); var t = (v === undefined || !isFinite(v)) ? st.isoT : v, pc = Math.round(t * 100);
   if (st.isoField === 'pot') { var pr = potRef() * 100;
-    return pc + '%（等值面 = 归一化势 ‖ 参照：' + (NVIS === N ? '全库平均势 ' : '当前平均势 ') + pr.toFixed(1) + '%' + (pc < pr ? ' ‖ ⚠ 线在均值之下 ⇒ 圈的是低于平均的一片，不是势最高那坨' : '') + '）'; }
+    return pc + '%（等值面 · 均势' + pr.toFixed(1) + '%' + (pc < pr ? ' ⚠' : '') + '）'; }
   var br = BASEP * 100;
-  return pc + '%（等值面 = 局部过线占比 ‖ 参照：全库过线率 ' + br.toFixed(1) + '% · ' + RSUBNAME() + (pc < br ? ' ‖ 线在过线率之下 ⇒ 壳不再等于"过线富集"' : '') + '）'; }
-/* §E608 带宽旋钮的标签要说**生效值**而不是滑块的刻度：c 同时缩核宽、退 M0、退密度门，三个数都得看得见才知道现在这只壳是谁。 */
+  return pc + '%（等值面 · ' + RSUBNAME() + br.toFixed(1) + '%' + (pc < br ? ' ⚠' : '') + '）'; }
+/* §E608 带宽旋钮的标签要说**生效值**而不是滑块的刻度：c 同时缩核宽、退 M0、退密度门，完整拆解放在滑杆 title 悬浮提示里。 */
 function BWLBL(c) { c = (c === undefined || !isFinite(c)) ? st.isoBW : c;
-  return c.toFixed(2) + (c >= 0.995 ? '（满带宽：M0 ' + DM0 + ' ‖ 门全开）'
-    : '（核宽 ' + (c).toFixed(2) + 'σ ‖ M0 ' + (DM0 * c).toFixed(2) + ' ‖ 门 ' + (c * 100).toFixed(0) + '% ‖ 阈值不动）'); }
+  return c.toFixed(2) + (c >= 0.995 ? '（满带宽）'
+    : '（核' + (c).toFixed(2) + 'σ · M0 ' + (DM0 * c).toFixed(2) + '）'); }
 var FRMS = 0, FRMA = [];
 var PERFON = 0;
 var GLPROBE = 0;
@@ -2367,10 +2368,10 @@ function drawChain() {
 function chainNote() {
   var c = ensureChain();
   if (!st.chain) return '追溯链：关';
-  if (!st.sel) return '追溯链：开（先点一枚才画）';
-  if (!c || !c.ed.length) return '追溯链：开（这枚没有可画的父边' + (c && c.orphan ? ' ‖ 断在图上没有的父 ' + c.orphan + ' 处' : '') + '）';
+  if (!st.sel) return '追溯链：开';
+  if (!c || !c.ed.length) return '追溯链：开（无父边' + (c && c.orphan ? '+' + c.orphan + '缺' : '') + '）';
   var lv = 0; for (var k in c.deep) if (c.deep[k] > lv) lv = c.deep[k];
-  return '追溯链：开（' + Object.keys(c.deep).length + ' 枚 ‖ 深 ' + lv + ' 级' + (c.orphan ? ' ‖ 另有 ' + c.orphan + ' 处父边在图上没有' : '') + '）';
+  return '追溯链：开（' + Object.keys(c.deep).length + '枚·' + lv + '级' + (c.orphan ? '+' + c.orphan + '缺' : '') + '）';
 }
 
 function draw1(fr) {
@@ -2972,8 +2973,8 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
     /* §E333 页脚是单行 fillText（画布不折行），所以两态**各说各的手势**而不是把两段接起来：
        立体态把"滚轮/Shift+滚轮/拖动"换成"右键压扁错切"—— 那三件在二维态已经说过，长度也就不会顶出右缘。
        （§E331 立体态必须自己说清"高度是哪把尺"：颜色按秩铺、几何仍是线性，不写就会被当成同一件事。画布不认 markdown ⇒ 这句里不许带 *）*/
-    (T3 > 0.5 ? ' · 立体 = 原地按 F 抬起（与颜色的按秩铺色不同尺）· 立柱 = 回本行那一格 · 右键拖动 = 压扁/错切'
-              : ' · 滚轮 = 横轴（时间）· Shift+滚轮 = 纵轴（家族行）· 拖动 = 平移') +
+    (T3 > 0.5 ? ' · 立体 = 原地按 F 抬起（与颜色的按秩铺色不同尺）· 立柱 = 回本行那一格 · 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转' : '平移') + '（Alt+左键/双指可切换 · 右键亦可旋转）'
+              : ' · 滚轮/双指 = 缩放 · Shift+滚轮 = 纵轴 · 拖动 = ' + (curDragAct() === 'rot' ? '旋转' : '平移')) +
     ' · 缩放 ×' + TKX.toFixed(2) + ' ‖ ×' + TKY.toFixed(2) +
     /* §E363：倒挂边的条数必须在图上自己说清，否则读图的人只会看到"现役生了两星期前的包" */
     (NBACK ? ' · ⛔ 时间倒挂的父边 ' + NBACK + ' 条 = 按路径反查"今天的槽主"造出来的假血统（lineage.mjs §E367 应已退回，出现即守卫漏了来路）' : '');
@@ -3101,8 +3102,8 @@ function drawMap(fr) {
     ? '点 = 家族 · 底色 = F（蓝 = 低 → 红 = 高 · 针 = 最强一批均值那一档，它在库内第 ' + Math.round(incPct()) + ' 百分位）'
     : '底色 = ' + colorTitle() + ' · 点 = 自动素点（灰=未测）';
   g.fillText(st.elev < 0.5
-    ? '滚轮 = 以光标为中心缩放 · 左键拖动 = 平移 · ' + mapColorFoot + ' · 绿环 = 过了训练侧五道检查 · 池环 = 冠军池按档着色 · 点一枚 = 选中 · 缩放 ×' + st.k.toFixed(2)
-    : '左键拖动 = 平移 · 右键拖动 = 旋转 · 滚轮 = 缩放 · 柱高 = ' + (st.goodTop ? 'F − F_min（越高越好）' : 'F_max − F（越低越好 = 冠军在阱底）') + ' · ' + mapColorFoot + ' · 绿环 = 过了训练侧五道检查 · 池环 = 冠军池按档着色',
+    ? '滚轮/双指 = 缩放 · 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转视角' : '平移') + ' · ' + mapColorFoot + ' · 绿环 = 过了训练侧五道检查 · 池环 = 冠军池按档着色 · 点一枚 = 选中 · 缩放 ×' + st.k.toFixed(2)
+    : '左键/单指 = ' + (curDragAct() === 'rot' ? '旋转（Alt+左键/双指 = 平移）' : '平移（Alt+左键/顶部切换 = 旋转 · 防在线右键手势冲突）') + ' · 滚轮/双指 = 缩放 · 柱高 = ' + (st.goodTop ? 'F − F_min（越高越好）' : 'F_max − F（越低越好 = 冠军在阱底）') + ' · ' + mapColorFoot,
     14 * devicePixelRatio, h - 12 * devicePixelRatio);
 }
 /* ---- 三维投影（3db 行为轴 / 3dw 势阱 共用） ---- */
@@ -3628,7 +3629,7 @@ function draw3b(fr) {
   for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
     putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
-  g.fillText('三维行为轴（版本 ' + (PCUR === 'all' ? '全部' : PCUR) + ' 独立 fit）· 左键拖动 = 平移 · 右键拖动 = 旋转 · 滚轮 = 缩放 · 点颜色 = ' + colorTitle() + ' ⇒ 第三轴是行为不是深度' +
+  g.fillText('三维行为轴（版本 ' + (PCUR === 'all' ? '全部' : PCUR) + ' 独立 fit）· 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转（Alt+左键/双指 = 平移）' : '平移（Alt+左键/顶部切换 = 旋转）') + ' · 滚轮/捏合 = 缩放 · 点颜色 = ' + colorTitle() + ' ⇒ 第三轴是行为不是深度' +
     /* §E312 壳好不好必须当场给数，而且**两列一起给**：含自己那列与画出来的壳同口径但循环，留一那列才是"不是靠自己被圈进来"。
      *   只报一列就会被骗（iso-sweep.mjs 实测两列差一倍）⇒ 这也回答"壳到底有没有用"：留一塌到 0 就说明这层壳是自我照亮。*/
     (isoInfo ? ' ‖ 壳[' + (isoInfo.field === 'pot' ? '势' : '过线概率') + '] 阈值 ' + Math.round(st.isoT * 100) +
@@ -3893,9 +3894,9 @@ function buildFamBar() {
 function buildBatchSel() {
   var el = document.getElementById('batch'); if (!el) return; el.innerHTML = '';
   var VLBL = { '1.8': '1.8 及以前', '2.0': '2.0 系' };
-  var o0 = document.createElement('option'); o0.value = 'all'; o0.textContent = '全部点（' + N + ' 枚）'; el.appendChild(o0);
+  var o0 = document.createElement('option'); o0.value = 'all'; o0.textContent = '全部 (' + N + ')'; el.appendChild(o0);
   for (var i = 0; i < BATCH.length; i++) { var b = BATCH[i], o = document.createElement('option');
-    o.value = b.k; o.textContent = (VLBL[b.k] || b.k) + '（' + b.n + ' 枚）'; el.appendChild(o); }
+    o.value = b.k; o.textContent = (VLBL[b.k] || b.k) + ' (' + b.n + ')'; el.appendChild(o); }
   el.value = st.batch; }
 function nOf(id) { for (var i = 0; i < N; i++) if (P[i].id === id) return i; return -1; }
 /* 「相对现役」那一行（用户 ③ 后半句）。⚠ 三个数一起给，只给一个就会被当成"综合更强"：
@@ -4111,6 +4112,7 @@ function floatBind(el, key) {
   if (!el || el._fBound) return; el._fBound = 1;
   el.addEventListener('pointerdown', function (e) {
     if (e.button !== 0) return;
+    if ((key === 'cardPos' || key === 'sidePos') && e.pointerType === 'touch') return;
     var t = e.target;
     while (t && t !== el) { if (t.id === 'winax' || t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'SELECT') return;
       t = t.parentNode; }
@@ -4137,8 +4139,8 @@ function floatBindAll() {
   floatApply(document.getElementById('legend'), 'lgPos'); }
 function paintWin() {
   var el = document.getElementById('wv'); if (!el) return;
-  el.textContent = winFull() ? '全范围（' + N + ' 枚）'
-    : winLo().toFixed(3) + ' … ' + winHi().toFixed(3) + ' ‖ ' + nWin() + '/' + N + ' 枚在窗内';
+  el.textContent = winFull() ? '全范围 (' + N + ')'
+    : winLo().toFixed(2) + '..' + winHi().toFixed(2) + ' (' + nWin() + '/' + N + ')';
   el.style.color = (!winFull() && !inWin(INC)) ? '#ffb454' : 'var(--dim)';
   winaxDraw();
   markWinPre();   /* 手拖过轴之后，档位按钮的高亮必须跟着掉（否则"看着还停在现役±10pt"其实是另一段） */
@@ -4227,7 +4229,10 @@ function setBg(c) {
   var lg = document.getElementById('legend');
   if (lg) lg.style.background = 'rgba(' + parseInt(c.slice(1, 3), 16) + ',' + parseInt(c.slice(3, 5), 16) + ',' + parseInt(c.slice(5, 7), 16) + ',.82)';
   d.setProperty('--line', lite ? '#b7c2d6' : '#33415c');
-  document.getElementById('bgn').textContent = c + (lite ? '（浅底 ⇒ 深色字）' : '（深底 ⇒ 浅色字）');
+  var _bgcEl = document.getElementById('bgc');
+  if (_bgcEl) _bgcEl.title = '自定义底色 · 当前 ' + c + (lite ? '（浅底 ⇒ 深色字）' : '（深底 ⇒ 浅色字）');
+  var _bgn = document.getElementById('bgn');
+  if (_bgn) _bgn.textContent = c + (lite ? '（浅底 ⇒ 深色字）' : '（深底 ⇒ 浅色字）');
   req();
 }
 function shade(c, amt) { var r = Math.min(255, parseInt(c.slice(1, 3), 16) + amt), gg = Math.min(255, parseInt(c.slice(3, 5), 16) + amt),
@@ -4242,53 +4247,81 @@ function ptrXY(clientX, clientY) { var r = cv.getBoundingClientRect();
   return [(clientX - r.left) * (r.width > 0 ? cv.width / r.width : 1),
     (clientY - r.top) * (r.height > 0 ? cv.height / r.height : 1)]; }
 
-/* ---- 交互：地图/三维 = 左键拖动平移、右键拖动旋转（用户 10-04 第三轮）；平面态滚轮以光标为中心 ---- */
-var drag = null, dragMoved = 0;
+/* ---- 交互：桌面支持 左键按模式平移/旋转（立体/三维默认左键旋转防在线右键手势）、Alt/Shift/中键反相切换；触屏支持单指拖动+双指捏合缩放与平移 ---- */
+var drag = null, dragMoved = 0, touchSt = null;
+function makeCamSnap() {
+  return { ox: st.ox, oy: st.oy, yaw: st.yaw, pit: st.pit, ox3: st.ox3, oy3: st.oy3, tX: st.tX, tY: st.tY };
+}
+function dragKind(btn, altKey, shiftKey) {
+  if (btn === 2) return 'rot';
+  var base = curDragAct();
+  if (btn === 1 || altKey || shiftKey) return base === 'rot' ? 'pan' : 'rot';
+  return base;
+}
+function applyRotateDelta(snap, cdx, cdy) {
+  if (st.mode === 'map') {
+    /* §E349/§E362：平面态（elev<=0.05）锁定 pitch 在 FLAT.pit，允许 yaw 旋转；立体态两轴自由。 */
+    st.yaw = snap.yaw - cdx / 160;
+    if (st.elev > 0.05) st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200));
+  } else if (st.mode === '3db') {
+    st.yaw = snap.yaw - cdx / 160; st.pit = Math.max(0.06, Math.min(1.5, snap.pit + cdy / 200));
+  } else if (st.mode === 'tree') {
+    /* §E352：谱系图纵向符号与地图相反（手性镜像），故 yaw 用 +。 */
+    if (st.elev > 0.05) { st.yaw = snap.yaw + cdx / 160; st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200)); }
+  }
+}
+function applyPanDelta(snap, cdx, cdy) {
+  var sx = cdx * devicePixelRatio, sy = cdy * devicePixelRatio;
+  if (st.mode === 'map') { st.ox = snap.ox + sx; st.oy = snap.oy + sy; }
+  else if (st.mode === '3db') { st.ox3 = snap.ox3 + sx; st.oy3 = snap.oy3 + sy; }
+  else if (st.mode === 'tree') {
+    /* §E379：通过逆相机矩阵解算屏幕位移到世界平面的步长。 */
+    var cbn = cam(), det = cbn.r[0] * cbn.u[1] - cbn.r[1] * cbn.u[0];
+    if (!isFinite(det) || Math.abs(det) < 1e-6) { st.tX = snap.tX + sx; st.tY = snap.tY + sy; }
+    else { st.tX = snap.tX + (cbn.u[1] * sx - cbn.r[1] * sy) / det;
+      st.tY = snap.tY + (cbn.r[0] * sy - cbn.u[0] * sx) / det; }
+  }
+}
+function applyZoomAt(f, clientX, clientY, shiftAxis, bothTreeAxes) {
+  if (!(f > 0) || !isFinite(f)) return;
+  if (st.mode === 'map') {
+    if (st.elev < 0.5) {
+      var wm = ptrXY(clientX, clientY), mx = wm[0], my = wm[1];
+      var u = mx - cv.width / 2, v = my - cv.height / 2;
+      var k2 = Math.max(0.2, Math.min(60, st.k * f)), rf = k2 / st.k;
+      st.ox = u - (u - st.ox) * rf; st.oy = v - (v - st.oy) * rf; st.k = k2;
+    } else {
+      var k3 = Math.max(0.2, Math.min(60, st.k * f)), rf2 = k3 / st.k;
+      st.k = k3; st.ox *= rf2; st.oy *= rf2;
+    }
+  } else if (st.mode === '3db') {
+    st.zoom3 = Math.max(0.15, Math.min(20, st.zoom3 * f));
+  } else if (st.mode === 'tree') {
+    var wm2 = ptrXY(clientX, clientY), mt = wm2[0], nt = wm2[1];
+    if (shiftAxis || bothTreeAxes) {
+      var ky = Math.max(0.4, Math.min(12, st.tKy * f)), fy = ky / st.tKy; st.tKy = ky;
+      var ay = nt - TPAD.t; st.tY = ay - (ay - st.tY) * fy;
+    }
+    if (!shiftAxis || bothTreeAxes) {
+      var kx = Math.max(0.4, Math.min(12, st.tKx * f)), fx = kx / st.tKx; st.tKx = kx;
+      var ax = mt - TPAD.l; st.tX = ax - (ax - st.tX) * fx;
+    }
+  }
+}
 cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-cv.addEventListener('mousedown', function (e) { dragMoved = 0;
-  drag = [e.clientX, e.clientY, st.ox, st.oy, st.yaw, st.pit, st.ox3, st.oy3, e.button, st.tX, st.tY, st.tTilt, st.tShear]; });
-window.addEventListener('mouseup', function () { drag = null; });
+cv.addEventListener('mousedown', function (e) {
+  if (e.button === 1) e.preventDefault();
+  dragMoved = 0;
+  cv.style.cursor = 'grabbing';
+  drag = { x0: e.clientX, y0: e.clientY, kind: dragKind(e.button, e.altKey, e.shiftKey), snap: makeCamSnap() };
+});
+window.addEventListener('mouseup', function () { drag = null; cv.style.cursor = 'grab'; });
 window.addEventListener('mousemove', function (e) {
   if (drag) {
-    var cdx = e.clientX - drag[0], cdy = e.clientY - drag[1];
+    var cdx = e.clientX - drag.x0, cdy = e.clientY - drag.y0;
     if (Math.abs(cdx) + Math.abs(cdy) > dragMoved) dragMoved = Math.abs(cdx) + Math.abs(cdy);
-    if (st.mode === 'map') {
-      /* §E349 DS（用户 10-06 上午：「3D 模式又变得旋转受限」）把这道 elev > 0.05 闸整条撤了 ⇒ 撤过头了：
-       *   平面态也能一拖上下就把 pitch 拖离正俯视（用户 10-06 晚：「切换成平面模式时仍然可以直接旋转拉成立体的，
-       *   平面模式失效了」）。现在按"平面 = 正俯视"各让一半：**pitch 锁在 FLAT**（要倾角必须先点"立体"），
-       *   **yaw 照转** —— pit=π/2 时它是在屏幕平面内转，仍然是平面，所以 §E349 那句"转不动"不会回来。
-       *   立体态两轴都自由 = §E349 的原样。 */
-      if (drag[8] === 2) { st.yaw = drag[4] - cdx / 160;
-        if (st.elev > 0.05) st.pit = Math.max(0.06, Math.min(1.62, drag[5] + cdy / 200)); }
-      else { st.ox = drag[2] + cdx * devicePixelRatio; st.oy = drag[3] + cdy * devicePixelRatio; }
-    } else if (st.mode === '3db') {
-      if (drag[8] === 2) { st.yaw = drag[4] - cdx / 160; st.pit = Math.max(0.06, Math.min(1.5, drag[5] + cdy / 200)); }
-      else { st.ox3 = drag[6] + cdx * devicePixelRatio; st.oy3 = drag[7] + cdy * devicePixelRatio; }
-    } else if (st.mode === 'tree') {
-      /* §E333 立体态右键 = 转视角：**上下 = 把行方向压扁（tTilt）**、**左右 = 一点横向错切（tShear）**。
-       *   刻意不做地图那套 yaw/pit 全旋转 —— 谱系图的地板是"行 × 时间"的表，转到侧面就塌成一条线（用户点名的病）。
-       *   平面态右键仍然不绑：二维表没有"旋转"这个动作。*/
-      if (drag[8] === 2) {
-        if (st.elev > 0.05) {
-          st.yaw = drag[4] + cdx / 160;   /* E352 DS: 谱系图右键 = 完整 yaw。
-         *   ⚠ 符号是 **+**（地图那边是 −）：因为树里 PL 的纵向是 vc + (a·u0 + b·u1)，
-         *   而地图 ptw 是 h/2 − (…) —— 纵向符号相反 ⇒ 手性镜像 ⇒ 同一套鼠标公式在树上方向会反。 */
-          st.pit = Math.max(0.06, Math.min(1.62, drag[5] + cdy / 200));   /* E352 DS: pitch 仍夹在 [0.06,1.62] */
-        }
-      } else {
-        /* §E379 平移必须**跟着光标走**（用户 10-07：「平移时读鼠标在屏幕上的坐标而不是直接拖动」）。
-         *   tX/tY 加的是**相机之前**的量，而鼠标给的是屏幕位移 ⇒ 立体态下画面会沿纸的轴跑。
-         *   PL 写的是 sx = a·r0 + b·r1 ‖ sy = a·u0 + b·u1（r 那一**行**管屏幕横、u 那一行管屏幕纵）
-         *   ⇒ M = [[r0,r1],[u0,u1]]，det = r0·u1 − r1·u0，Δa = (u1·sx − r1·sy)/det，Δb = (r0·sy − u0·sx)/det。
-         *   ⚠ 上一版按 [[r0,u0],[r1,u1]] 解（把 r/u 当成列）—— det 恰好同值，所以**只在 r1=u0=0 的角度上对**，
-         *     正是用户实测的那句「0 度和 180 度正常，90 度完全不对」（那两角上 r1、u0 都是 0 ⇒ 两种写法同值）。
-         *   FLAT 相机（r=[1,0]、u=[0,1]）下 det=1、Δa=sx、Δb=sy ⇒ 平面态与旧写法逐字相同，已验收的二维图不动。 */
-        var cbn = cam(), det = cbn.r[0] * cbn.u[1] - cbn.r[1] * cbn.u[0];
-        var sx = cdx * devicePixelRatio, sy = cdy * devicePixelRatio;
-        if (!isFinite(det) || Math.abs(det) < 1e-6) { st.tX = drag[9] + sx; st.tY = drag[10] + sy; }
-        else { st.tX = drag[9] + (cbn.u[1] * sx - cbn.r[1] * sy) / det;
-          st.tY = drag[10] + (cbn.r[0] * sy - cbn.u[0] * sx) / det; } }
-    }
+    if (drag.kind === 'rot') applyRotateDelta(drag.snap, cdx, cdy);
+    else applyPanDelta(drag.snap, cdx, cdy);
     req(); return;
   }
   if (e.target !== cv) return;
@@ -4296,23 +4329,70 @@ window.addEventListener('mousemove', function (e) {
   var hit = pickAt(mx, my);
   var t2 = document.getElementById('tip');
   if (hit >= 0) {
-    /* §E557（用户 10-09：「悬停时展开的数据只出现在右下角，点靠右下的时候会看不见，做成自适应展开」）：
-     *   原来固定写 clientX+14 / clientY+10 ⇒ 靠右、靠下的点整张卡被顶出画面（截图里 eco-36 就是被右缘切掉半张）。
-     *   顺序也必须是**先写内容、再量尺寸、最后定位**：#tip 是 white-space:pre，宽度完全由这一帧的文案决定，
-     *   先量后写会拿到**上一枚**的尺寸（那正好是这条腿历史上犯过的错：拿上一个人的信息当这个人的）。
-     *   放不下就翻面（右→左、下→上），最后再夹进视口 —— 不裁内容、不缩字号。 */
+    /* §E557（用户 10-09）：悬停数据卡片自适应翻转位置并夹进视口。 */
     t2.textContent = tip(P[hit]);
     t2.style.display = 'block';
     var tp = tipPlace(e.clientX, e.clientY, t2.offsetWidth, t2.offsetHeight);
     t2.style.left = tp[0] + 'px'; t2.style.top = tp[1] + 'px';
   } else t2.style.display = 'none';
 });
+/* ---- 移动端与触屏支持：单指拖动（按当前交互模式平移或旋转）+ 单指轻点选点 + 双指捏合缩放与中点平移 ---- */
+function tDist(t0, t1) { var dx = t1.clientX - t0.clientX, dy = t1.clientY - t0.clientY; return Math.sqrt(dx * dx + dy * dy); }
+function tMid(t0, t1) { return [(t0.clientX + t1.clientX) * 0.5, (t0.clientY + t1.clientY) * 0.5]; }
+function startTouch1(t, wasMulti) {
+  touchSt = { n: 1, x0: t.clientX, y0: t.clientY, t0: Date.now(), moved: 0, multi: wasMulti ? 1 : 0, kind: curDragAct(), snap: makeCamSnap() };
+}
+function startTouch2(t0, t1) {
+  var mid = tMid(t0, t1);
+  touchSt = { n: 2, mx: mid[0], my: mid[1], dist: Math.max(8, tDist(t0, t1)), moved: 99, multi: 1, t0: Date.now() };
+}
+cv.addEventListener('touchstart', function (e) {
+  e.preventDefault();
+  var t2 = document.getElementById('tip'); if (t2) t2.style.display = 'none';
+  if (e.touches.length >= 2) startTouch2(e.touches[0], e.touches[1]);
+  else if (e.touches.length === 1) startTouch1(e.touches[0], 0);
+}, { passive: false });
+cv.addEventListener('touchmove', function (e) {
+  if (!touchSt) return;
+  e.preventDefault();
+  if (e.touches.length >= 2) {
+    if (touchSt.n < 2) { startTouch2(e.touches[0], e.touches[1]); return; }
+    var mid = tMid(e.touches[0], e.touches[1]);
+    var d = Math.max(8, tDist(e.touches[0], e.touches[1]));
+    var mdx = mid[0] - touchSt.mx, mdy = mid[1] - touchSt.my;
+    var f = Math.max(0.7, Math.min(1.4, d / touchSt.dist));
+    applyPanDelta(makeCamSnap(), mdx, mdy);
+    applyZoomAt(f, mid[0], mid[1], false, true);
+    touchSt.mx = mid[0]; touchSt.my = mid[1]; touchSt.dist = d;
+    req();
+  } else if (e.touches.length === 1 && touchSt.n === 1) {
+    var cdx = e.touches[0].clientX - touchSt.x0, cdy = e.touches[0].clientY - touchSt.y0;
+    var mv = Math.abs(cdx) + Math.abs(cdy);
+    if (mv > touchSt.moved) touchSt.moved = mv;
+    if (touchSt.kind === 'rot') applyRotateDelta(touchSt.snap, cdx, cdy);
+    else applyPanDelta(touchSt.snap, cdx, cdy);
+    req();
+  }
+}, { passive: false });
+function onTouchEnd(e) {
+  if (!touchSt) return;
+  e.preventDefault();
+  if (e.touches.length >= 2) startTouch2(e.touches[0], e.touches[1]);
+  else if (e.touches.length === 1) startTouch1(e.touches[0], 1);
+  else {
+    if (touchSt.n === 1 && !touchSt.multi && touchSt.moved <= 10 && (Date.now() - touchSt.t0) < 500) {
+      var cm = ptrXY(touchSt.x0, touchSt.y0);
+      var hit = pickAt(cm[0], cm[1]);
+      st.sel = hit >= 0 ? (st.sel === P[hit].id ? null : P[hit].id) : null;
+      paintCard(); paintChainBtn(); req();
+    }
+    touchSt = null;
+  }
+}
+cv.addEventListener('touchend', onTouchEnd, { passive: false });
+cv.addEventListener('touchcancel', onTouchEnd, { passive: false });
 /* §E338 命中判定（悬停与点击共用一份 ⇒ 不会出现"看着能点、点下去没反应"）：
- *   ① 先按**标签包围盒**判。这条是修一个真 bug：标签为了避让会离开自己那枚点（putLabel 会推移 bx/by，
- *      最长挪一个字高，旋转标签原先还把顶边记错一个字长），而旧命中只算"到圆心的距离"
- *      ⇒ 指着卡名读到的是**旁边那枚**的明细（用户：「悬停某个冠军卡的时候有时候会显示上一个冠军的信息」）。
- *      倒序找 ⇒ 后画的（压在最上面的）先命中。
- *   ② 再按**这枚自己的半径**判（旧版全场一个 14px ⇒ 小点一划中就中到别人，用户：「选中的范围非常模糊」）。 */
+ *   ① 先按标签包围盒判（倒序找最上层）；② 再按这枚自己的半径判。 */
 function curZoom() { return st.mode === 'tree' ? st.tKx : (st.mode === 'map' ? st.k : (st.mode === '3db' ? st.zoom3 : 1)); }
 function pickAt(mx, my) {
   for (var li = LAB.length - 1; li >= 0; li--) { var L = LAB[li];
@@ -4323,42 +4403,18 @@ function pickAt(mx, my) {
     if (d < bd) { bd = d; best = i; } }
   return bd > 0 ? -1 : best;
 }
-/* 点一下 = 选中这枚（再点同一枚 = 取消）；点空白 = 取消选中（用户 ②）。
- *   ⚠ 必须**只在没拖动的时候**算点击：旧版平移/旋转的 mouseup 也会落在这对事件里，
- *   不加位移门就会"拖一下把选中清掉"。位移阈值按 CSS 像素算（4px），与 devicePixelRatio 无关。 */
+/* 点一下 = 选中这枚（再点同一枚 = 取消）；点空白 = 取消选中（仅在未拖动超过 4px 时触发）。 */
 cv.addEventListener('click', function (e) {
   if (e.button !== 0) return;
   var cm = ptrXY(e.clientX, e.clientY), mx = cm[0], my = cm[1];
   if (dragMoved > 4) return;
   var hit = pickAt(mx, my);
   st.sel = hit >= 0 ? (st.sel === P[hit].id ? null : P[hit].id) : null;
-  paintCard(); paintChainBtn(); req();   /* §E763：按钮那句"几枚/深几级"必须跟着这一下点选变，否则它是一句写死的话 */
+  paintCard(); paintChainBtn(); req();
 });
 cv.addEventListener('wheel', function (e) { e.preventDefault();
   var f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-  if (st.mode === 'map') {
-    if (st.elev < 0.5) {
-      var wm = ptrXY(e.clientX, e.clientY), mx = wm[0], my = wm[1];
-      /* 光标下数据点必须不动：u = mx − w/2 ⇒ ox' = u − f·(u − ox)（锚点在画布中心，不在原点）*/
-      var u = mx - cv.width / 2, v = my - cv.height / 2;
-      st.ox = u - (u - st.ox) * f; st.oy = v - (v - st.oy) * f; st.k *= f;
-    } else { st.k = Math.max(0.2, Math.min(60, st.k * f)); st.ox *= f; st.oy *= f; }
-  } else if (st.mode === '3db') st.zoom3 *= f;
-  else if (st.mode === 'tree') {
-    /* 光标下的内容不动：screen = 支点 + (world − 支点)·k + p ⇒ p' = (m − 支点) − f·((m − 支点) − p)。
-     *   §E377：支点必须一起减掉 —— 缩放改成绕数据区左上角（TPAD）之后还按旧式算，光标对不准它下面那枚，
-     *   而且横轴一缩小整张图会朝左栏挤过去（用户"渲染范围"那张截图的一半）。夹在 0.4~12 倍。
-     *   §E314 横纵分开：滚轮 = 横轴（时间）‖ Shift+滚轮 = 纵轴（家族行）。被改的那一轴以光标为锚，另一轴原地不动。
-     *   ⚠ 这里原来把同一句 "var rt = …, mt = …, nt = …" **抄了两遍**（改动时插在新注释上面没删旧的）。 */
-    var wm2 = ptrXY(e.clientX, e.clientY), mt = wm2[0], nt = wm2[1];
-    if (e.shiftKey) {
-      var ky = Math.max(0.4, Math.min(12, st.tKy * f)); f = ky / st.tKy; st.tKy = ky;
-      var ay = nt - TPAD.t; st.tY = ay - (ay - st.tY) * f;
-    } else {
-      var kx = Math.max(0.4, Math.min(12, st.tKx * f)); f = kx / st.tKx; st.tKx = kx;
-      var ax = mt - TPAD.l; st.tX = ax - (ax - st.tX) * f;
-    }
-  }
+  applyZoomAt(f, e.clientX, e.clientY, e.shiftKey, false);
   req(); }, { passive: false });
 /* 平面 ⇄ 立体：同一台相机躺下/起来 + 柱高 0⇄U，520ms 缓动 —— 不是跳页面。
  *   立起方向不碰 yaw（原地立起）；放平方向才把 yaw 插回 FLAT（平面图必须北朝上）。*/
@@ -4375,6 +4431,7 @@ function toggle3d() {
       : to3d ? { e: 1, y: null, p: st.pit }
         : { e: 0, y: FLAT.yaw, p: FLAT.pit } };
   document.getElementById('b3dt').textContent = to3d ? '平面' : '立体';
+  if (!st.dragPin) { st.dragAct = (!tree && to3d) ? 'rot' : 'pan'; syncDragBtn(); }
   tick();
 }
 function tick() {
@@ -4387,24 +4444,13 @@ function tick() {
   req();
   if (t < 1) requestAnimationFrame(tick);
 }
-/* ===== §E620 工具栏分三段（用户 10-16 傍晚：「上方选项太多了，先重新排序：前面几个是不同图选项，
- *   中间一段通用选项，最后是针对每个图特有的，并且切换到其他图的时候就不要显示」）=====
- *   第三段按视图显隐。表在这里，不在各处 if —— 免得下一件控件又漏一处（本仓"两处各写一个 6"栽过四次）。
- *   ⚠ 只动 display，不删节点：那几条判据（工具栏接线 / 复位视图 / 投影判据）是按 id 找控件的。 */
-/* §E677 bh 那颗（好在上⇅）原来挂在 ['1d','3db'] —— 那是**接反了**：它翻的是 st.goodTop，而 goodTop 只被
- *   u01() 读（唯一出口），u01 的调用点只有两处：一维带（draw1d）与地图立体态的柱高（drawMap）。
- *   三维行为轴的第三根轴是**行为**（cz = z3 线性映射，走 pt3，不经 u01）⇒ 在这个视图里点它只翻文案不翻几何。
- *   ⇒ 改成 ['1d','map']：留在它管得着的一维，换到它管得着的立体态（与「平面⇄立体」那颗按钮同段相邻）。
- *   ⚠ 这段在模板字符串里面，注释里不许写反引号（本文件 3549 行那条警告 + 门 D234⑩c 就是为这个坑立的）。 */
-var BAR_VIEW = { sortb: ['1d'], fitt: ['map', '1d', '3db'], edgerow: ['tree'], bside: ['map', 'tree'],
+/* ===== §E620 工具栏分三段 ===== */
+var BAR_VIEW = { sortb: ['1d'], fitt: ['map', '1d', '3db'], edgerow: ['tree'], bside: ['map', 'tree'], bdrag: ['map', 'tree', '3db'],
   chainb: ['1d', 'map', '3db'],   /* §E763：链条的主语只有这三张（谱系图已有全套父边，见 edgerow） */
   bisos: ['3db'], bh: ['1d', 'map'] };
 function barVis() { for (var k in BAR_VIEW) { var el = document.getElementById(k); if (!el) continue;
   el.style.display = BAR_VIEW[k].indexOf(st.mode) >= 0 ? '' : 'none'; } }
-/* 段序：源码里壳的三行滑杆挨着壳开关（长说明和它管的旋钮必须写在一起才看得懂），
- *   所以"立体/好在上/过线曲面/连线/冠军序列"这几件天然落在了第一段中间。装配时挪一次节点把它们放到第三段。
- *   ⚠ 挪的是节点，不改任何文案；DOM 源序保持按功能家族相邻。 */
-var BAR_G3 = ['b3dt', 'bh', 'bisos', 'isorow', 'isobwrow', 'isognrow', 'edgerow', 'bside', 'chainb'];
+var BAR_G3 = ['b3dt', 'bh', 'bdrag', 'bisos', 'bisodet', 'isorow', 'isobwrow', 'isognrow', 'edgerow', 'bside', 'chainb'];
 function barGroup() { var bar = document.getElementById('bar'); if (!bar) return;
   var g2 = document.getElementById('g2h'), g3 = document.getElementById('g3h'), anchor = document.getElementById('sortb');
   if (!g2 || !g3 || !anchor) return;
@@ -4412,6 +4458,21 @@ function barGroup() { var bar = document.getElementById('bar'); if (!bar) return
   bar.insertBefore(g3, anchor);
   BAR_G3.forEach(function (k) { var el = document.getElementById(k); if (el) bar.insertBefore(el, anchor); }); }
 barGroup();
+var MORE_OPEN = 0, ISO_OPEN = 0;
+function syncBarMore() {
+  var btn = document.getElementById('barMoreBtn'), box = document.getElementById('barMore');
+  if (box) box.classList.toggle('open', !!MORE_OPEN);
+  if (btn) { btn.classList.toggle('on', !!MORE_OPEN); btn.textContent = MORE_OPEN ? '参数/外观 ▾' : '参数/外观 ▸'; }
+}
+var _bmb = document.getElementById('barMoreBtn');
+if (_bmb) { _bmb.onclick = function () { MORE_OPEN = MORE_OPEN ? 0 : 1; syncBarMore(); }; syncBarMore(); }
+function curDragAct() { return st.dragAct === 'rot' ? 'rot' : 'pan'; }
+function syncDragBtn() {
+  var b = document.getElementById('bdrag'); if (!b) return;
+  var r = curDragAct() === 'rot';
+  b.textContent = r ? '左键/单指：旋转 ↻' : '左键/单指：平移 ✥';
+  b.classList.toggle('on', r);
+}
 function syncColorUi() {
   var row = document.getElementById('colorrow'), lbl = document.getElementById('colorlbl');
   if (!row) return;
@@ -4440,20 +4501,28 @@ function setMode(m) {
      立体态仍**跨视图保留**（§E333：用户摆好的角度不该因为点了一下别的页就丢）。
      ⚠ 旧的"tree 什么都不碰"是 §E333 时代的决定 —— 那时谱系图视角由 tTilt/tShear 管，与相机无关；那个前提已经没了。*/
   else if (m === 'tree' && st.elev < 0.5) { st.yaw = FLAT.yaw; st.pit = FLAT.pit; }
+  if (!st.dragPin) st.dragAct = (m === '3db' || (m === 'map' && st.elev >= 0.5)) ? 'rot' : 'pan';
+  syncDragBtn();
   syncIso();
   req();
 }
 document.getElementById('b3dt').onclick = toggle3d;
+var _bdrag = document.getElementById('bdrag');
+if (_bdrag) {
+  _bdrag.onclick = function () { st.dragAct = curDragAct() === 'rot' ? 'pan' : 'rot'; st.dragPin = 1; syncDragBtn(); req(); };
+  syncDragBtn();
+}
 /* §E306 曲面开关：三态循环（关 → 半透壳 → 只描边）。只在三维行为轴里出现。*/
 var ISO3 = ['关', '半透壳', '只描边'];
-function syncIso() { var b = document.getElementById('bisos');
+function syncIso() { var b = document.getElementById('bisos'), bd = document.getElementById('bisodet');
   b.textContent = '过线曲面：' + ISO3[st.iso]; b.classList.toggle('on', st.iso > 0);
-  var on3 = (st.mode === '3db');
+  var on3 = (st.mode === '3db'), showDet = (on3 && st.iso > 0 && !!ISO_OPEN);
   b.style.display = on3 ? '' : 'none';
-  /* 阈值滑杆只在"曲面开着 + 三维行为轴"时占位 ⇒ 默认状态下一行都不多挤（§E304 那次数条撑出滚动条的教训）*/
-  var r = document.getElementById('isorow'); if (r) r.style.display = (on3 && st.iso > 0) ? '' : 'none';
-  var rg = document.getElementById('isognrow'); if (rg) rg.style.display = (on3 && st.iso > 0) ? '' : 'none';
-  var rw = document.getElementById('isobwrow'); if (rw) rw.style.display = (on3 && st.iso > 0) ? '' : 'none';
+  if (bd) { bd.style.display = (on3 && st.iso > 0) ? '' : 'none'; bd.classList.toggle('on', !!ISO_OPEN); bd.textContent = ISO_OPEN ? '壳参数 ▾' : '壳参数 ▸'; }
+  /* 阈值滑杆只在"曲面开着 + 三维行为轴 + 壳参数展开"时显示 ⇒ 顶栏默认保持 2 行不挤占画布 */
+  var r = document.getElementById('isorow'); if (r) r.style.display = showDet ? '' : 'none';
+  var rg = document.getElementById('isognrow'); if (rg) rg.style.display = showDet ? '' : 'none';
+  var rw = document.getElementById('isobwrow'); if (rw) rw.style.display = showDet ? '' : 'none';
   var ws = document.getElementById('isobw'), wv = document.getElementById('isobwv');
   if (ws) ws.value = String(st.isoBW); if (wv) wv.textContent = BWLBL();   /* §E608 同 #isot 那条：深链 #isobw= 要既改状态又改旋钮 */
   var gs = document.getElementById('isogn'); if (gs) gs.value = String(st.isoGN);
@@ -4468,6 +4537,8 @@ function syncIso() { var b = document.getElementById('bisos');
     ? '这条线是**等值面的水平**，不是"最低阈值"：壳 = 局部归一化势 ≥ 该水平的那一坨。它只在"全库平均势"之上才有意义（均值就是标签里那个参照）—— 落在均值之下等于把整片云圈进来，纯度退回参照线，等于什么都没圈。为什么势场也要一条线：面要有水平才画得出来，但读它要当"等高线"读，不是当"过没过"读。实测这一层是全场唯一过了留一复核还站得住的壳（数在页内自检那条腿里）。'
     : '这条线是**等值面的水平**，不是"最低阈值"：壳 = 局部过线占比 ≥ 该水平的那一坨，占比已往全库过线率收缩（参照就是标签里那个数，随桌形/主语换）。滑杆下限比参照低是故意的 —— 但线一旦落到参照之下，圈进来的就不再是"过线富集"区。收缩后场的峰值不高 ⇒ 拖到峰值以上必然空壳，那是数据的正确回答，不是坏了。⚠ 这一层壳没过留一复核（每枚点把自己那格照亮）：看形状可以，别当证据。'); }
 document.getElementById('bisos').onclick = function () { st.iso = (st.iso + 1) % 3; syncIso(); req(); };
+var _bisodet = document.getElementById('bisodet');
+if (_bisodet) _bisodet.onclick = function () { ISO_OPEN = ISO_OPEN ? 0 : 1; syncIso(); };
 (function () { var s = document.getElementById('isot'), v = document.getElementById('isotv');
   if (!s) return;
   s.value = String(st.isoT); if (v) v.textContent = THRLBL();
@@ -5015,8 +5086,9 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
    *   ⇒ 判据形状：这四条都是**真按一次按钮/真发一次鼠标事件再看状态**，不是读源码里的字符串。 */
   var SNAP = { mode: st.mode, e: st.elev, y: st.yaw, p: st.pit, ox: st.ox, oy: st.oy, k: st.k,
     ox3: st.ox3, oy3: st.oy3, z3: st.zoom3, tkx: st.tKx, tky: st.tKy, tx: st.tX, ty: st.tY,
-    tl: st.tTilt, sh: st.tShear, col: st.color, lab: document.getElementById('b3dt').textContent };
-  function mdown(b, x, y) { cv.dispatchEvent(new MouseEvent('mousedown', { button: b, clientX: x, clientY: y })); }
+    tl: st.tTilt, sh: st.tShear, col: st.color, lab: document.getElementById('b3dt').textContent,
+    da: st.dragAct, dp: st.dragPin };
+  function mdown(b, x, y, mod) { cv.dispatchEvent(new MouseEvent('mousedown', Object.assign({ button: b, clientX: x, clientY: y }, mod || {}))); }
   function mmove(x, y) { window.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y })); }
   function mup() { window.dispatchEvent(new MouseEvent('mouseup', {})); }
   /* ① 平面态右键上下拖：pitch 必须一动不动（这就是"拉成立体"的那一条），而 yaw 照转（§E349 不许回归）*/
@@ -5031,6 +5103,37 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   mdown(2, 300, 300); mmove(340, 360); mup();
   T('立体态右键拖拽：pitch 必须仍然跟手（夹在 0.06~1.62 内）',
     Math.abs(st.pit - Math.min(1.62, FLAT.pit + 60 / 200)) < 1e-9, '实测 pit=' + st.pit.toFixed(4));
+  /* ②b 立体态左键免右键手势 + #bdrag 切换 + Alt 反相平移 */
+  st.dragPin = 0; setMode('3db');
+  st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
+  mdown(0, 300, 300); mmove(380, 340); mup();
+  var rotOk = st.dragAct === 'rot' && Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9 && st.ox3 === 0;
+  mdown(0, 300, 300, { altKey: true }); mmove(330, 320); mup();
+  var altPanOk = Math.abs(st.ox3 - 30 * devicePixelRatio) < 1e-6 && Math.abs(st.oy3 - 20 * devicePixelRatio) < 1e-6;
+  var _bdEl = document.getElementById('bdrag'); if (_bdEl) _bdEl.click();
+  var pinPanOk = st.dragAct === 'pan' && st.dragPin === 1;
+  T('三维态左键默认旋转（防在线右键手势）、Alt+左键平移与 #bdrag 按钮切换必须生效',
+    rotOk && altPanOk && pinPanOk,
+    'rotOk=' + rotOk + ' altPanOk=' + altPanOk + ' pinPanOk=' + pinPanOk);
+  /* ②c 触屏单指拖 + 双指捏合缩放 */
+  if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
+    st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
+    var mkT = function (id, x, y) { return new Touch({ identifier: id, target: cv, clientX: x, clientY: y }); };
+    var tA = mkT(1, 200, 200);
+    cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tA], targetTouches: [tA], changedTouches: [tA], cancelable: true }));
+    var tA2 = mkT(1, 250, 230);
+    cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tA2], targetTouches: [tA2], changedTouches: [tA2], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tA2], cancelable: true }));
+    var touch1Ok = Math.abs(st.ox - 50 * devicePixelRatio) < 1e-6 && Math.abs(st.oy - 30 * devicePixelRatio) < 1e-6;
+    var tP1 = mkT(1, 200, 200), tP2 = mkT(2, 300, 200);
+    cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tP1, tP2], targetTouches: [tP1, tP2], changedTouches: [tP1, tP2], cancelable: true }));
+    var tQ1 = mkT(1, 175, 200), tQ2 = mkT(2, 325, 200);
+    cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tQ1, tQ2], targetTouches: [tQ1, tQ2], changedTouches: [tQ1, tQ2], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tQ1, tQ2], cancelable: true }));
+    var touch2Ok = st.k > 1.25 && st.k < 1.65;
+    T('移动端触屏：单指拖动平移/旋转与双指捏合缩放必须生效',
+      touch1Ok && touch2Ok, '单指平移=' + touch1Ok + ' 捏合缩放 k=' + st.k.toFixed(3));
+  }
   /* ③ 谱系图"立体 → 平面"那一步：缓动的**目标**必须是 FLAT 相机（旧写法的目标是"自己"，所以永远回不去）*/
   st.mode = 'tree'; st.elev = 1; st.yaw = -2.0; st.pit = 0.7;
   toggle3d();
@@ -5053,6 +5156,8 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   st.mode = SNAP.mode; st.elev = SNAP.e; st.yaw = SNAP.y; st.pit = SNAP.p; st.ox = SNAP.ox; st.oy = SNAP.oy;
   st.k = SNAP.k; st.ox3 = SNAP.ox3; st.oy3 = SNAP.oy3; st.zoom3 = SNAP.z3; st.tKx = SNAP.tkx; st.tKy = SNAP.tky;
   st.tX = SNAP.tx; st.tY = SNAP.ty; st.tTilt = SNAP.tl; st.tShear = SNAP.sh; st.color = SNAP.col;
+  st.dragAct = SNAP.da; st.dragPin = SNAP.dp;
+  syncDragBtn();
   buildGroups();
   document.getElementById('b3dt').textContent = SNAP.lab;
   /* ===== §E363 + §E367 时间倒挂的父边（用户点名 e35prod807）：三条判据 =====
@@ -5293,8 +5398,8 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
    *   ⚠ 为什么必须挑非轴对齐的角度：解相机基逆时把 r/u 当成列（我第一版的错）在 r1=u0=0 的角度上同值，
    *     也就是只有 ±90°（默认那一档与转 180°）看着正常 —— 拿默认角度测这条 = 永远绿。
    *   实测复原（写反那一版，探针）：横拖 120px ⇒ 画面走 Δx=0 ‖ Δy=120（整个转了 90°），红。 */
-  var SNAPV3 = { m: st.mode, e: st.elev, y: st.yaw, p: st.pit, kx: st.tKx, ky: st.tKy, tx: st.tX, ty: st.tY };
-  st.mode = 'tree'; st.elev = 1; st.yaw = FLAT.yaw + Math.PI / 4; st.pit = FLAT.pit;
+  var SNAPV3 = { m: st.mode, e: st.elev, y: st.yaw, p: st.pit, kx: st.tKx, ky: st.tKy, tx: st.tX, ty: st.tY, da: st.dragAct };
+  st.mode = 'tree'; st.elev = 1; st.dragAct = 'pan'; st.yaw = FLAT.yaw + Math.PI / 4; st.pit = FLAT.pit;
   st.tKx = 1; st.tKy = 1; st.tX = 0; st.tY = 0; draw();
   function medXY() { var xs = [], ys = []; for (var z = 0; z < N; z++) if (scr[z] && VIS[z]) { xs.push(scr[z][0]); ys.push(scr[z][1]); }
     xs.sort(function (a, b) { return a - b; }); ys.sort(function (a, b) { return a - b; });
@@ -5308,7 +5413,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     Math.abs((p3b[0] - p3a[0]) - 120 * devicePixelRatio) <= 4 && Math.abs((p3b[1] - p3a[1]) - 70 * devicePixelRatio) <= 4,
     '画面实际走了 Δx=' + Math.round(p3b[0] - p3a[0]) + ' ‖ Δy=' + Math.round(p3b[1] - p3a[1]) +
       '（yaw 取 FLAT.yaw + 45°：轴对齐的角度上"写反了"也看不出来）');
-  st.mode = SNAPV3.m; st.elev = SNAPV3.e; st.yaw = SNAPV3.y; st.pit = SNAPV3.p;
+  st.mode = SNAPV3.m; st.elev = SNAPV3.e; st.yaw = SNAPV3.y; st.pit = SNAPV3.p; st.dragAct = SNAPV3.da;
   st.tKx = SNAPV3.kx; st.tKy = SNAPV3.ky; st.tX = SNAPV3.tx; st.tY = SNAPV3.ty; draw();
   /* §E377 缩放支点：WX/WY 原来直接乘 x、y（支点 = 画布原点），而 x 里含着 padL ⇒ tkx<1 时整张数据区连日期
    *   刻度一起朝左栏压过去（tkx=0.55 那张实测：刻度文字压在家族名上）。改成绕数据区左上角缩放，这一条钉住：
@@ -5949,7 +6054,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
       var kids = Array.prototype.slice.call(document.getElementById('bar').children);
       function gi(id) { var e = document.getElementById(id); return e ? kids.indexOf(e) : -1; }
       var g2 = gi('g2h'), g3 = gi('g3h');
-      var OWN = { b3dt: 1, isorow: 1, isobwrow: 1, isognrow: 1 };
+      var OWN = { b3dt: 1, bisodet: 1, isorow: 1, isobwrow: 1, isognrow: 1 };
       var s1bad = kids.slice(1, g2 < 0 ? 1 : g2).filter(function (e) { return !e.hasAttribute('data-m'); })
         .map(function (e) { return e.id || e.tagName.toLowerCase(); });
       var s3bad = kids.slice(g3 < 0 ? kids.length : g3 + 1).filter(function (e) { return e.id && !BAR_VIEW[e.id] && !OWN[e.id]; })
@@ -6915,6 +7020,33 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   dQ.value = SNAPI.q; wT.value = SNAPI.T; wS.value = SNAPI.size;
   document.getElementById('Tv').textContent = (+SNAPI.T).toFixed(2);
   recomputeVIS(); buildGroups(); buildFamBar(); paintSide(); paintWin(); draw();
+  (function () {
+    var mb = document.getElementById('barMoreBtn'), mbox = document.getElementById('barMore');
+    var bd = document.getElementById('bisodet'), barEl = document.getElementById('bar');
+    var tbBad = [], bkM = MORE_OPEN, bkI = ISO_OPEN, bkMode = st.mode, bkIso = st.iso;
+    if (!mb || !mbox) tbBad.push('缺少参数/外观折叠按钮');
+    else {
+      MORE_OPEN = 0; syncBarMore();
+      mb.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (!MORE_OPEN || !mbox.classList.contains('open')) tbBad.push('参数/外观按钮点击未展开');
+      mb.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (MORE_OPEN || mbox.classList.contains('open')) tbBad.push('参数/外观按钮再次点击未收起');
+    }
+    if (!bd) tbBad.push('缺少壳参数折叠按钮');
+    else {
+      st.mode = '3db'; st.iso = 1; ISO_OPEN = 0; syncIso();
+      if (document.getElementById('isorow').style.display !== 'none') tbBad.push('壳参数未展开时 isorow 应隐藏');
+      bd.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (!ISO_OPEN || document.getElementById('isorow').style.display === 'none') tbBad.push('壳参数按钮点击未展开 isorow');
+      bd.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      if (ISO_OPEN || document.getElementById('isorow').style.display !== 'none') tbBad.push('壳参数按钮再次点击未收起');
+    }
+    MORE_OPEN = 0; ISO_OPEN = 0; syncBarMore(); syncIso();
+    var barH = barEl ? Math.round(barEl.getBoundingClientRect().height) : 0;
+    if (window.innerWidth >= 1200 && barH > 105) tbBad.push('宽屏收起态顶栏仍过高：' + barH + 'px');
+    MORE_OPEN = bkM; ISO_OPEN = bkI; st.mode = bkMode; st.iso = bkIso; syncBarMore(); syncIso();
+    T('顶栏折叠收纳：参数/外观 与 壳参数 可开合，宽屏默认收起态顶栏保持紧凑（<=2行）', tbBad.length === 0, tbBad.join(' ‖ ') || ('barHeight=' + barH + 'px'));
+  })();
   /* ===== §E455 浮层面板压住多少数据：按**最坏情况**量，不量"自检跑到这儿时恰好开着什么" =====
    *   三块浮层（图例 / 选中卡 / 冠军序列）都是 DOM 盖在画布上 ⇒ 被它们压住的点既看不见也点不着（点击落在面板上）。
    *   原来这这件事只有"标签中心不许命中一张盖不住这个点的卡"那条管到卡与自己那枚点的关系，没人量过总量。
@@ -7171,26 +7303,28 @@ st.flo = SN5.flo; st.fhi = SN5.fhi; st.labels = SN5.labels;
 })();
 `;
 
-const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>冠军进化查看器</title>\n' +
+const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>冠军进化查看器</title>\n' +
 '<style>\n' +
 ':root{--bg:#0f1522;--panel:#131a29;--btn:#1b2436;--ink:#dce6f5;--dim:#9fb0cc;--line:#33415c}\n' +
 'html,body{height:100%}\n' +
 'body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:13px;display:flex;flex-direction:column;overflow:hidden}\n' +
-'#bar{flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}\n' +
-'button,select,input{background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:5px 9px;font:inherit}\n' +
+'#bar{flex:0 0 auto;background:var(--panel);border-bottom:1px solid var(--line);padding:5px 10px;display:flex;gap:5px 8px;align-items:center;flex-wrap:wrap;z-index:5}\n' +
+'button,select,input{background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:3px 7px;font:inherit}\n' +
 'button.on{background:#2f6df6;border-color:#2f6df6;color:#fff;font-weight:600}\n' +
 'button:hover{border-color:#6f83a8}\n' +
-'#wrap{position:relative;flex:1 1 auto;min-height:0}\n' +
-'canvas#cv{width:100%;height:100%;display:block;cursor:grab}\n' +
-'#fam{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 14px;display:flex;gap:7px;row-gap:5px;align-items:center;flex-wrap:wrap;z-index:6}\n' +
-'#fam button.fam{padding:3px 7px;border-radius:14px;font-size:12px;display:flex;gap:5px;align-items:center}\n' +
+'#barMore{display:none;flex-wrap:wrap;gap:5px 8px;align-items:center;width:100%;padding-top:4px;border-top:1px dashed var(--line)}\n' +
+'#barMore.open{display:flex}\n' +
+'#wrap{position:relative;flex:1 1 auto;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none}\n' +
+'canvas#cv{width:100%;height:100%;display:block;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}\n' +
+'#fam{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:4px 10px;display:flex;gap:4px 6px;align-items:center;flex-wrap:wrap;z-index:6}\n' +
+'#fam button.fam{padding:2px 6px;border-radius:12px;font-size:11px;display:flex;gap:4px;align-items:center;flex-shrink:0}\n' +
 '#fam button.fam i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.35)}\n' +
 '#fam button.fam b{color:var(--dim);font-weight:400}\n' +
 '#fam .famtip{color:var(--dim);font-size:12px;padding-right:6px}\n' +
 '#tip{position:fixed;display:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre;font-size:12px;line-height:1.5;pointer-events:none;z-index:9;box-shadow:0 6px 22px rgba(0,0,0,.55);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}\n' +
 '#legend{position:absolute;right:6px;top:12px;cursor:move;user-select:none;touch-action:none;   /* §E431 用户 10-08：整块往右缩（贴右缘），别压到一维图 */font-size:11px;color:var(--ink);text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:6px}\n' +
 '#legend canvas{border:1px solid #8ea2c0;margin:3px 0}\n' +
-'#stat{position:absolute;left:14px;top:10px;color:var(--dim);font-size:12px}\n' +
+'#stat{position:absolute;left:14px;top:10px;color:var(--dim);font-size:12px;pointer-events:none}\n' +
 'label{color:var(--dim);display:flex;gap:6px;align-items:center}\n' +
 /* §E371 强度窗口那两根：默认宽度（约 128px）会把工具栏挤到多一行，而这两根本来就是"拉个区间"的细活 ⇒ 收窄。 */
 /* §E379 原生滑杆"两端各空出来一点"（用户那张 T 的截图）：根因是两条叠在一起的 ——
@@ -7228,6 +7362,16 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>
 '#side td,#side th{border-bottom:1px solid var(--line);padding:2px 3px;text-align:right;white-space:nowrap}\n' +
 '#side th{color:var(--dim);font-weight:400;text-align:left}\n' +
 '#selftest{display:none;position:fixed;left:14px;top:40%;background:#101a2c;border:1px solid #6f83a8;color:#dce6f5;padding:8px 10px;border-radius:6px;font-size:11px;white-space:pre;z-index:30}\n' +
+'@media(max-width:760px){\n' +
+'body{font-size:12px}\n' +
+'#bar{padding:6px 8px;gap:6px;max-height:34vh;overflow-y:auto}\n' +
+'button,select,input{padding:6px 8px;min-height:30px}\n' +
+'#fam{padding:5px 8px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}\n' +
+'#stat{left:8px;top:6px;font-size:11px;max-width:calc(100% - 130px)}\n' +
+'#legend{right:4px;top:6px;padding:5px 6px;font-size:10px;max-width:44vw}\n' +
+'#card{left:6px;right:6px;bottom:6px;max-width:none;max-height:36vh}\n' +
+'#side{right:6px;top:auto;bottom:6px;width:min(240px,80vw);max-height:46vh}\n' +
+'}\n' +
 '</style></head><body>\n' +
 '<div id="bar">' +
 '<span style="display:inline-flex;gap:4px;align-items:center">' +
@@ -7237,34 +7381,36 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>
 '<label class="tbgrp" data-m="map" title="第一段：换的是「看哪张图」">视图 <select id="modeSel"><option value="1d">一维（F 排序带）</option><option value="map" selected>地图（缩放/平移）</option><option value="tree">谱系（时间 × 家族）</option><option value="3db">三维行为轴</option></select></label>' +
 '<button id="b3dt" title="同一张底，平面/立体无缝切换">立体</button>' +
 '<button id="bh" title="翻的只有高度方向；颜色恒为 红=F高">好在上 ⇅</button>' +
+'<button id="bdrag" title="切换左键/单指默认拖动动作（解决在线浏览器右键拖动手势冲突）；旋转态下 Alt+左键 / Shift+左键 / 中键 / 双指可平移，平移态下 Alt+左键 / 中键亦可旋转">左键/单指：平移 ✥</button>' +
 '<button id="bisos" title="在三维行为轴里用闭合曲面圈出过线那一坨。三态：关 → 半透壳 → 只描边（壳永远画在点后面，点不会被挡）">过线曲面：关</button>' +
+'<button id="bisodet" style="display:none" title="展开/收起三维过线曲面的阈值、带宽、网格精度与场参数">壳参数 ▸</button>' +
 '<label id="isorow" style="display:none" title="壳的判据（两种场各有各的刻度，说明见右边那个下拉框）">壳阈值 <input type="range" id="isot" min="0.15" max="0.9" step="0.01" value="0.4"><span id="isotv">40%</span></label>' +
-'<label id="isobwrow" style="display:none" title="§E608 壳的**比较带宽** c = 核宽 / σ（σ = 显示度量第 6 近邻中位，现在印在下面那行读数里）。&#10;· c=1 = 今天这只壳：平滑的局部过线占比（M0 收缩 + 密度门都在）。&#10;· 往左收到 c→0 = 签名端：核里只剩自己那一枚 ⇒ 比值场退成 1-NN ⇒ 等值面就是 Voronoi 边界，每个过线点冒一个小泡、未过线一枚也不包（代价：壳碎成一片）。&#10;M0 与密度门跟着 c 线性退场 —— 它们是给「稀疏区一两个点就把比值抬到 1」打的补丁，小带宽天生不需要。&#10;⚠ 阈值这根滑杆不动（那是另一个所指）。⚠ 小 c 的泡比格子还小 ⇒ 要配 96~128 格，否则被退化片闸吃掉，看着像什么都没画。">带宽 <input type="range" id="isobw" min="0.05" max="1" step="0.01" value="0.6"><span id="isobwv">1.00（今天）</span><button id="bwToday" title="c=0.60 ‖ 回到装载时那一档（§E677 用户裁的默认带宽）。要恒等点 c=1 就把滑杆拉到右端。">默认壳 c=0.6</button><button id="bwSign" title="c=0.20 ‖ 实测这一档漏画归零（67→0）、误包 91→30，壳碎成一坨一坨各自抱住过线簇。再往左（c≤0.05）数值上才是签名端（误包 3→0），但那些小泡比格子还小 ⇒ 画出来像什么都没画（GN=72 只剩 310 片）">贴簇 c=0.2</button></label>' +
-'<label id="isognrow" style="display:none" title="壳的网格分辨率：格数越多壳越圆，但重建时间按立方涨（72 格实测约 0.2~0.3 秒，96 约 0.6 秒，128 约 1.5 秒；建一次就缓存，转视角/缩放每帧只重投影 ⇒ 嫌慢可以停在中档）">壳网格 <select id="isogn"><option value="52">52（旧默认·有棱面）</option><option value="72">72</option><option value="96">96</option><option value="128">128（最圆·最慢）</option></select> 场 <select id="isof" title="同一个壳引擎、两种场，默认阈值不同（都是从 iso-sweep.mjs 那张表定的，不是看着顺眼挑的）：&#10;· 过线概率（默认 30%）⇒ 壳 = 局部过线富集区。收缩后场峰值只有 42%，所以 50% 以上正确地什么都不画。&#10;· 势 F（默认 67%）⇒ 壳 = 预测势最高的一片。这条线只能落在均值 63% 与峰值 70% 之间，用 30% 会把整片云圈进去。&#10;两列读数（含自己 / 留一）就是判这层壳能不能当证据的地方：留一塌到 16% 上下 = 每枚点把自己照亮。"><option value="ok">过线概率</option><option value="pot">势（F）</option></select></label>' +
-'<button id="reset">复位视图</button>' +
-'<label>T <input type="range" id="T" min="0" max="0.3" step="0.01" value="0.10"><span id="Tv">0.10</span></label>' +
-  /* 11-07 新标尺行：四格权重滑杆（exam4 尺）+ 标尺切换。权重串随动显示（§10.6：引用必须带权重串）。 */
-  /* 11-07 滑杆收拢（用户："滑杆太多了"）：T 广度 + 四格权重收进"细调"折叠行；chip 上的权重串常显（§10.6） */
-  '<label id="tunetoggle" style="cursor:pointer">细调 <span id="wstr">2P:15 3P:25 5P:45 8P:15</span> ▸</label>' +
-  '<span id="tunebox" style="display:none">' +
-  '<label title="统一权重：最左 = 最倾向 2P/3P ‖ 最右 = 最倾向 5P/8P ‖ 中 = 出厂（15/25/45/15）">倾向 2P/3P ←→ 5P/8P <input type="range" id="wt" min="0" max="1" step="0.01" value="0.5"><span id="wtv">0.50</span></label>' +
-  '</span>' +
+'<label id="isobwrow" style="display:none" title="§E608 壳的**比较带宽** c = 核宽 / σ（σ = 显示度量第 6 近邻中位，现在印在下面那行读数里）。&#10;· c=1 = 今天这只壳：平滑的局部过线占比（M0 收缩 + 密度门都在）。&#10;· 往左收到 c→0 = 签名端：核里只剩自己那一枚 ⇒ 比值场退成 1-NN ⇒ 等值面就是 Voronoi 边界，每个过线点冒一个小泡、未过线一枚也不包（代价：壳碎成一片）。&#10;M0 与密度门跟着 c 线性退场 —— 它们是给「稀疏区一两个点就把比值抬到 1」打的补丁，小带宽天生不需要。&#10;⚠ 阈值这根滑杆不动（那是另一个所指）。⚠ 小 c 的泡比格子还小 ⇒ 要配 96~128 格，否则被退化片闸吃掉，看着像什么都没画。">带宽 <input type="range" id="isobw" min="0.05" max="1" step="0.01" value="0.6"><span id="isobwv">1.00</span><button id="bwToday" title="c=0.60 ‖ 回到装载时那一档（§E677 用户裁的默认带宽）。要恒等点 c=1 就把滑杆拉到右端。">默认 c=0.6</button><button id="bwSign" title="c=0.20 ‖ 实测这一档漏画归零（67→0）、误包 91→30，壳碎成一坨一坨各自抱住过线簇。再往左（c≤0.05）数值上才是签名端（误包 3→0），但那些小泡比格子还小 ⇒ 画出来像什么都没画（GN=72 只剩 310 片）">贴簇 c=0.2</button></label>' +
+'<label id="isognrow" style="display:none" title="壳的网格分辨率：格数越多壳越圆，但重建时间按立方涨（72 格实测约 0.2~0.3 秒，96 约 0.6 秒，128 约 1.5 秒；建一次就缓存，转视角/缩放每帧只重投影 ⇒ 嫌慢可以停在中档）">网格 <select id="isogn"><option value="52">52（旧默认）</option><option value="72">72</option><option value="96">96</option><option value="128">128（最圆）</option></select> 场 <select id="isof" title="同一个壳引擎、两种场，默认阈值不同（都是从 iso-sweep.mjs 那张表定的，不是看着顺眼挑的）：&#10;· 过线概率（默认 30%）⇒ 壳 = 局部过线富集区。收缩后场峰值只有 42%，所以 50% 以上正确地什么都不画。&#10;· 势 F（默认 67%）⇒ 壳 = 预测势最高的一片。这条线只能落在均值 63% 与峰值 70% 之间，用 30% 会把整片云圈进去。&#10;两列读数（含自己 / 留一）就是判这层壳能不能当证据的地方：留一塌到 16% 上下 = 每枚点把自己照亮。"><option value="ok">过线概率</option><option value="pot">势（F）</option></select></label>' +
 '<span id="g2h" class="tbgrp" title="第二段：所有图通用的口径与筛选">通用</span>' +
-'<label id="ftabrow" title="§E617 头号尺 F 用哪张桌的读数（全局口径，不是颜色的一档）。&#10;四格卷：短程 = X2..X8 列（3血）‖ 长程 = X2L..X8L 列（5血），同一批 seed=77000 · R=100；旧 H5 参照系已撤场（历史读数在表与 git 史里）；新四格卷(X2/X3/X5/X8)上线后旧 H5 系列整列退出。&#10;长程（5血）= 同 seed、同档 exam=120、同剂量 lv:regular，只换 --mode=long 重测的那一版（Flong5 = Hplong5/100 + T·S）。&#10;换的是**整张图**：谱系点色、三维高度与颜色、一维位置与名次、立体、冠军序列都跟着 Fv 走。&#10;实测两桌 Spearman(F, Flong)=0.910 但 |Δrank| 中位 51/798 ⇒ 全局像同一把尺，逐枚不是。&#10;⚠ 绿环（过线）不随这一档变 —— 那是另一道闸的判据，见日志 #47。"><span id="ftabl">桌形</span> <select id="ftab"><option value="multi">短程（3血 · Arena）</option><option value="long">默认（5血长程 · Arena）</option></select></label>' +
-'<label id="colorrow"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F">F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）</option><option value="arena">Arena 多人超额胜率（24锚 · 随桌形分短/长）</option><option value="de">部署脆弱性 Δε（随桌形分短/长）</option><option value="G">自对局广度 G（镜像熵 · 随桌形分短/长）</option><option value="ske">有效技能数（实战混桌 · 随桌形分短/长）</option><option value="sc">当选键（mixed 复合 C · 随桌形分短/长）</option></select></label>' +
-'<label>标签 <select id="labels"><option value="champ">历代上槽 + 池成员（避让）</option><option value="pool">只标当前池子里的冠军（避让）</option><option value="all">尽量全标（避让）</option><option value="off">不标（选中点/追溯链仍标）</option></select></label>' +
+'<button id="reset">复位视图</button>' +
+'<label id="ftabrow" title="§E617 头号尺 F 用哪张桌的读数（全局口径，不是颜色的一档）。&#10;四格卷：短程 = X2..X8 列（3血）‖ 长程 = X2L..X8L 列（5血），同一批 seed=77000 · R=100；旧 H5 参照系已撤场（历史读数在表与 git 史里）；新四格卷(X2/X3/X5/X8)上线后旧 H5 系列整列退出。&#10;长程（5血）= 同 seed、同档 exam=120、同剂量 lv:regular，只换 --mode=long 重测的那一版（Flong5 = Hplong5/100 + T·S）。&#10;换的是**整张图**：谱系点色、三维高度与颜色、一维位置与名次、立体、冠军序列都跟着 Fv 走。&#10;实测两桌 Spearman(F, Flong)=0.910 但 |Δrank| 中位 51/798 ⇒ 全局像同一把尺，逐枚不是。&#10;⚠ 绿环（过线）不随这一档变 —— 那是另一道闸的判据，见日志 #47。"><span id="ftabl">桌形</span> <select id="ftab"><option value="multi">短程（3血）</option><option value="long">长程（5血）</option></select></label>' +
+'<label id="colorrow"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F" title="F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）">F（标尺势）</option><option value="arena" title="Arena 多人超额胜率（24锚 · 随桌形分短/长）">Arena 超额胜率</option><option value="de" title="部署脆弱性 Δε（随桌形分短/长）">部署脆弱性 Δε</option><option value="G" title="自对局广度 G（镜像熵 · 随桌形分短/长）">自对局广度 G</option><option value="ske" title="有效技能数（实战混桌 · 随桌形分短/长）">有效技能数</option><option value="sc" title="当选键（mixed 复合 C · 随桌形分短/长）">当选键（mixed C）</option></select></label>' +
+'<label>标签 <select id="labels"><option value="champ">上槽 + 池（避让）</option><option value="pool">只标池冠军（避让）</option><option value="all">尽量全标（避让）</option><option value="off">不标（选中仍标）</option></select></label>' +
 '<label id="batchrow" title="§G3（11-05 用户令，退役 §E338 的训出日期批次）：版本三模式——1.8 及以前 = 旧池全部；2.0 系 = 只画 2.0 精选点（严格模式，v7 冠军行不钉住）；全部 = 两代并绘。强度列 Hp 的口径两代不同（2.0 = 5P long 200 局 ε=0；1.8 = 35 组合 120 局带剂量）⇒ 跨版本比强度只看方向不看小数">版本 <select id="batch"></select></label>' +
-'<label id="winrow" title="§E371（用户 10-06 深夜：「默认显示全范围，然后可以手动拉强度上下顶点，用满色域渲染中间的点而超出范围的不显示」）&#10;切的是头号尺 F（= Hp/100 + T·S），不是「当前颜色那一档」。&#10;§E378（用户 10-07：「两个独立的轴调很奇怪，直接做到右边图例边上，用一根纵轴两个端点可拖动来表示范围」）⇒ 两根横滑杆换成图例旁边那一根**竖轴**：整根 = 全库 F 值域，亮段 = 当前窗口，两端各一个可拖的柄（双击 = 回全范围）。&#10;窗口内：色带按**这一段**重新铺满（两端顶到色端）。窗口外：一律不画，冠军也不例外 ⇒ 现役被切掉时页脚会响亮说一句。">F窗口 <span id="wv">全范围</span><span id="whint">（拖右边图例旁那根竖轴的两端 · 双击 = 回全范围）</span></label>' +
-'<span id="winpre" style="display:flex;gap:4px;align-items:center"></span>' +
+'<label>找 <input type="search" id="q" size="10" placeholder="包名片段"></label>' +
+'<button id="barMoreBtn" title="展开/收起：T 广度、四格权重细调、F窗口与档位、点大小、底色">参数/外观 ▸</button>' +
+'<span id="barMore">' +
+'<label title="标尺广度系数 T（F = X̄₄ + T·S）">T <input type="range" id="T" min="0" max="0.3" step="0.01" value="0.10"><span id="Tv">0.10</span></label>' +
+'<label id="tunetoggle" style="cursor:pointer" title="展开/收起四格权重滑杆（2P/3P ←→ 5P/8P）">细调 <span id="wstr">2P:15 3P:25 5P:45 8P:15</span> ▸</label>' +
+'<span id="tunebox" style="display:none">' +
+'<label title="统一权重：最左 = 最倾向 2P/3P ‖ 最右 = 最倾向 5P/8P ‖ 中 = 出厂（15/25/45/15）">倾向 2P/3P ←→ 5P/8P <input type="range" id="wt" min="0" max="1" step="0.01" value="0.5"><span id="wtv">0.50</span></label>' +
+'</span>' +
+'<label id="winrow" title="§E371 / §E378：切的是头号尺 F（可拖右边图例旁那根竖轴的两端 · 双击 = 回全范围）。窗口外一律不画。">F窗口 <span id="wv">全范围</span></label>' +
+'<span id="winpre" style="display:inline-flex;gap:4px;align-items:center"></span>' +
+'<label>点大小 <input type="range" id="size" min="0.6" max="2.2" step="0.1" value="1"></label>' +
+'<label title="切换背景预设与自动深浅字色">底色 <select id="bgSel"><option value="#0f1522">深蓝</option><option value="#05070d">纯黑</option><option value="#212a3b">石板</option><option value="#e6ebf5">浅底</option><option value="custom">自定义…</option></select></label>' +
+'<input type="color" id="bgc" value="#0f1522" title="自定义底色">' +
+'</span>' +
 '<label id="edgerow" title="§E373（用户 10-07：「给一个连线开关不然可能会太多挡住了」）&#10;谱系图的热启动父边：全开 = 四种来路都画（hash/seedpack/arm/slot-at-time）；&#10;只实录 = 只画包自己记下的权重哈希那一级（§E367 之后最硬的一级）；&#10;关掉 = 一条都不画，点云本身不受影响。&#10;默认仍是全开：这一版的图就是按全开验收过的，改默认等于偷偷换读法。">连线 <select id="edges"><option value="all">全开</option><option value="hash">只实录</option><option value="off">关掉</option></select></label>' +
 '<button id="bside" title="历代冠军按**上线时刻**排的一列（上线时刻由 ship-scan.mjs 逐提交算槽文件权重指纹抽出，不是按提交标题点名）。点一枚加入对比">冠军序列 ⇄</button>' +
 '<button id="chainb" class="on" title="§E763（用户 10-26 00:3x 提、00:5x 收窄）：选中一枚 ⇒ 沿父边一路追溯到根，画成**有向**的一条链（箭头指向子代那一端），链上每一枚都强制上名。&#10;主语只有这三张图：一维带 / 地图 / 三维行为轴。&#10;**谱系图没有这个开关**——它本来就把全部父边画出来（顶上那个「连线」管那一层），再叠一条就是同一件事画两遍。&#10;边与谱系图同源（lineage.tsv 的 parentOf / 融合的第二父），所以这里不会长出第二种血缘。&#10;父子叠在同一个像素上时那一跳不画（画不出方向，不硬涂一团）；父边指向图上没有的那一枚时会数进按钮那句"另有 N 处"。">追溯链：开</button>' +
-'<label>点大小 <input type="range" id="size" min="0.6" max="2.2" step="0.1" value="1"></label>' +
-'<label>找 <input type="search" id="q" size="12" placeholder="包名片段"></label>' +
-'<span style="color:var(--dim)">底色</span>' +
-'<label>底色 <select id="bgSel"><option value="#0f1522">深蓝</option><option value="#05070d">纯黑</option><option value="#212a3b">石板</option><option value="#e6ebf5">浅底</option><option value="custom">自定义…</option></select></label>' +
-'<input type="color" id="bgc" value="#0f1522" title="自定义底色"><span id="bgn" style="color:var(--dim);font-size:11px"></span>' +
-'<span id="g3h" class="tbgrp" title="第三段：只有当前这张图用得上的（换图就收起来，不占地方）">本图特有</span>' +
+'<span id="g3h" class="tbgrp" title="第三段：只有当前这张图用得上的（换图就收起来，不占地方）">本图</span>' +
 '<button id="sortb">排序：F 名次</button>' +
 '<button id="fitt">投影判据 ⓘ</button>' +
 '</div>\n' +
