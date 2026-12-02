@@ -47,3 +47,16 @@
 3. `.git` 281 MB 属于历史体积，等 artifacts 策略定完再决定是否 `git gc`。
 
 **本次未移动任何 artifacts。**
+
+## 五、执行记录（12-02 实际尝试：已回滚）
+
+- 先按工具推荐跑 `dedupe-artifacts --repoint --apply --include-tracked`：改指 **171 处 / 34 个文件**（多为 `champion-map/archive/**` 的历史坐标表）。
+- 再跑 `--quarantine --include-tracked`：11 个 tracked 副本移到隔离区。
+- 随后 `--check` 报 **211 条既有缺失引用**（`v7bead*` 等早已不在盘的旧路径），且 `kept/MANIFEST.tsv` 有 5 组把 **两个副本都登记为 kept**（移走一份会让 `keep-artifact --verify` 从 35 掉到 34）。
+- **结论：这 11 份不是安全批**。已用 `git checkout -- champion-map docs/artifacts` 回滚；仓库没有 artifacts 删除、没有提交这批改指。
+
+## 六、quarantine-prune 结果（12-02）
+
+- 干跑：唯一副本 3451 件 / 743.2 MB；可清 4678 件 / 172.0 MB（全在 `cleanup-2026-12-02`）。
+- 已执行 `--apply`：4678 件 / 172.0 MB 挪到 `D:\code\Epirus-Web-artifacts-quarantine\_pruned-20261202`；3451 件唯一副本原地保留。
+- 这是**隔离区内再分类**，不是物理删除；唯一副本仍可恢复。

@@ -20,7 +20,7 @@
 - **池**：34 枚（`hard 17 / soft 17`）；规则指纹 `d6f9e421`；线上 bundle meta 已同步。
 - **训练侧**：PPO/Net2WiderNet 训练栈已入 `training/proto2/ppo-train.mjs` 等；训练自检走本地 `node training/train.mjs --selftest` 与 `node training/knobs.mjs --check`，CI 不再自动跑。
 - **文档**：`docs/research/` 根 12 份（新增 `AUDIT-2026-12-02-artifacts.md`）；11 月流水在 `docs/research/archive/2026-12-02-doc-sweep/`。
-- **artifacts 审计（12-02）**：`docs/artifacts` 914 个跟踪件/177 MB；`dedupe-artifacts --audit` 为 960 包 / 942 权重 / 10 重复组 / 11 份 tracked 冗余 / **unregistered=0**；池 34/34 覆盖全绿。**没有移动文件**；完整清单见 `AUDIT-2026-12-02-artifacts.md`，11 份冗余要动需单独 `--include-tracked` 批。
+- **artifacts 审计（12-02）**：`docs/artifacts` 914 个跟踪件/177 MB；`dedupe-artifacts --audit` 为 960 包 / 942 权重 / 10 重复组 / 11 份 tracked 冗余 / **unregistered=0**；池 34/34 覆盖全绿。11 份冗余实测**不能按 dedupe 清**（`kept/MANIFEST` 双登记 + 既有 211 条断链）⇒ 已回滚，仓库无 artifacts 删除；完整记录见 `AUDIT-2026-12-02-artifacts.md` §五。
 - **仓外**：`scratch` 未跟踪实验产物已整体挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-02\scratch`；29 个 git 跟踪脚本/证据（含 registry 在册的 `scratch/arms/GD16m-D1.bak`，0.8 MB）仍留在 `scratch/`。
 
 ## 三、历史
