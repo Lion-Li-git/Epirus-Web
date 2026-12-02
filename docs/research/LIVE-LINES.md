@@ -20,7 +20,7 @@
 - **池**：34 枚（`hard 17 / soft 17`）；规则指纹 `d6f9e421`；线上 bundle meta 已同步。
 - **训练侧**：PPO/Net2WiderNet 训练栈已入 `training/proto2/ppo-train.mjs` 等；训练自检走本地 `node training/train.mjs --selftest` 与 `node training/knobs.mjs --check`，CI 不再自动跑。
 - **文档**：`docs/research/` 根 11 份（当前交接/索引/正典 + 7 份 12-01/02 报告）；11 月流水在 `docs/research/archive/2026-12-02-doc-sweep/`。
-- **待办**：`docs/artifacts/` 914 个在册权重/177 MB 的审计（先对 `champion-map/data/registry.tsv`）；`scratch/` 已整体挪到仓外 quarantine。
+- **待办**：`docs/artifacts/` 914 个在册权重/177 MB 的审计（先对 `champion-map/data/registry.tsv`）；`scratch/` 的未跟踪实验产物已整体挪到仓外 quarantine（`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-02\scratch`），29 个 git 跟踪的脚本/证据（含 registry 在册的 `scratch/arms/GD16m-D1.bak`，共 0.8 MB）仍留在 `scratch/`。
 
 ## 三、历史
 
