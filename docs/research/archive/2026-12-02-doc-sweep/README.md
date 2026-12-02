@@ -1,6 +1,6 @@
 # 2026-12-02 research sweep
 
-本目录归档 2026-11 及更早、已不承担当前交接的 `docs/research/` 根目录流水，共 **293 份**（含 `STATUS / HANDOFF / RESULTS / PLAN / AUDIT / REVIEW / FINDING / PREREG / PROPOSAL / REPORT` 等）。
+本目录归档 2026-11 及更早、已不承担当前交接的 `docs/research/` 根目录流水，共 **294 份**（含旧 `LIVE-LINES` 2026-10-27 快照）（含 `STATUS / HANDOFF / RESULTS / PLAN / AUDIT / REVIEW / FINDING / PREREG / PROPOSAL / REPORT` 等）。
 
 保留在 `docs/research/` 根目录的是当前仍要读的 **11 份**：
 
