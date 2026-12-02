@@ -85,8 +85,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=17#624dc4ff3bf9;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=34#ae69f7616d27;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=17#5457cfc3aff4',
-  source: '2026-12-02 v2.2.0 池（34 枚：hard 17 ‖ soft 17；5 枚 hid2=64 Eco/Unlock PPO 升级包替入 hard：DGW64-PPO/MNW64-ECO/PROTW64-ECO/TAR9W64-FIX/PGW64-ECO3↔DG-H1-S1200/MN-H2-FIX2/PROTO-H2/TA-R9/PGW64-PPO-6K）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 0.4/5.2/10.9%；long 3.7/7.1/20.1%）' +
+  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=17#d8cdf91df690;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=34#2d439b6d0c94;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=17#114297df85e0',
+  source: '2026-12-02 v2.2.0+池（34 枚：hard 17 ‖ soft 17；A6 替 MNW64-ECO，A3 替 DG-PG2）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi（multi hard 0.07 / regular 5.07 / sparring 11.47%）' +
     ' ‖ 已知人数边界（见 docs/research/archive/2026-12-02-doc-sweep/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身困难↔普通仍在噪声带内（1000g：44.6/43.4/52.1%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-02',
