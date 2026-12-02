@@ -19,6 +19,7 @@ const ROOT = resolve(HERE, '..');
 const rawArgs = process.argv.slice(2);
 const MODES = {
   pg: ['training/proto2/pg-train.mjs'],
+  ppo: ['training/proto2/ppo-train.mjs'],
   supfit: ['training/proto2/supfit-gd.mjs'],
   distill: ['training/proto2/supfit-gd.mjs'],
   fuse: ['tools/pack-fuse.mjs'],
@@ -31,9 +32,10 @@ const MODES = {
 
 function usage() {
   console.error(
-    '用法：node training/train.mjs --mode=<pg|supfit|distill|fuse|selftest> [其余透传旗标]\n' +
+    '用法：node training/train.mjs --mode=<pg|ppo|supfit|distill|fuse|selftest> [其余透传旗标]\n' +
     '  快捷：node training/train.mjs --selftest\n' +
     '  说明：pg -> training/proto2/pg-train.mjs\n' +
+    '        ppo -> training/proto2/ppo-train.mjs\n' +
     '        supfit|distill -> training/proto2/supfit-gd.mjs\n' +
     '        fuse -> tools/pack-fuse.mjs\n' +
     '        selftest -> selftest2 + selftest3 + browser-parity'

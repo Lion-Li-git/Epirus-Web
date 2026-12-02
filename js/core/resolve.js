@@ -303,17 +303,22 @@
       const gk2 = copiedGuardKind(cg);
       if (gk2) return { kind: gk2, copied: true };
     }
+    /* v1.5.4（原始规则修正）：全息屏障是**对别人**用的盾 —— 谁本回合把盾套在我身上，我就有"原型制御"式架势。
+     * 这样"格挡 / ≥3 伤害转移给作用者 / 小雷豁免 / 大雷禁用（R23'）"等**所有既有 `kind==='proto'` 的判定
+     * 都自动复用**，不必去改别处（改判定是这类修正最容易漏一半的地方）。
+     * ⚠️ v2.1.63：全息屏障优先于无极变速的被动次轮八卦（`baguaExtra`），避免被弱被动架势静默遮蔽。 */
+    const holoFrom = holoShieldFrom(state, pid);
+    if (holoFrom != null) return { kind: 'proto', viaHolo: true, from: holoFrom };
     // 无极变速第二回合：本回合自己若没有"防御类"行动，则无极变速的八卦阵仍应生效（R21/R7）
     if (state.p[pid].baguaExtra) {
       const ownGuard = a && R.GUARD_FAMILY.indexOf(a.key) >= 0;
       if (!ownGuard) return { kind: 'bagua', extra: true };
     }
-    /* v1.5.4（原始规则修正）：全息屏障是**对别人**用的盾 —— 谁本回合把盾套在我身上，我就有"原型制御"式架势。
-     * 这样"格挡 / ≥3 伤害转移给作用者 / 小雷豁免 / 大雷禁用（R23'）"等**所有既有 `kind==='proto'` 的判定
-     * 都自动复用**，不必去改别处（改判定是这类修正最容易漏一半的地方）。 */
-    const holoFrom = holoShieldFrom(state, pid);
-    if (holoFrom != null) return { kind: 'proto', viaHolo: true, from: holoFrom };
     return null;
+  }
+  function hasProtoGuard(state, pid) {
+    const g = guardOf(state, pid);
+    return (g && g.kind === 'proto') || holoShieldFrom(state, pid) != null;
   }
 
   /* ===== v1.5.117：原型制御的"待反清单"与决算 =====
@@ -447,8 +452,7 @@
     opts = opts || {};
     if (!isAliveInRound(state, to)) return;
     if (opts.respectProto) {
-      const pg = guardOf(state, to);
-      if (pg && pg.kind === 'proto') {
+      if (hasProtoGuard(state, to)) {
         protoNote(state, to, null, amt, opts.type || R.DMG.FIRE, via);
         ev(state, { type: 'blocked', to, by: '原型制御', amt, via });
         return;
@@ -622,7 +626,7 @@
            *   见 `rawDamage` 的 `p.chains` 段，用户第 4 条）。 */
           protoNote(state, to, dmg.source, dmg.amt, dmg.type, via);
           ev(state, { type: 'blocked', to, by: '原型制御', amt: dmg.amt, via });
-          return { result: 'blocked' };
+          return { result: 'blocked', by: 'proto' };
         }
       } else if (g === 'guard') {
         if (!pierce.defense) { ev(state, { type: 'blocked', to, by: '防御', amt: dmg.amt, via }); return { result: 'blocked' }; }
@@ -644,6 +648,12 @@
           return { result: 'blocked' };
         }
       }
+    }
+    // 自身架势被穿透或八卦判定失败时，外挂的全息屏障（原型制御）仍兜底生效
+    if (!dmg.bypassGuards && via !== 'mine' && !dmg.redirected && (!guard || guard.kind !== 'proto') && holoShieldFrom(state, to) != null) {
+      protoNote(state, to, dmg.source, dmg.amt, dmg.type, via);
+      ev(state, { type: 'blocked', to, by: '原型制御', amt: dmg.amt, via });
+      return { result: 'blocked', by: 'proto' };
     }
 
     // ---- 落点 ----
@@ -858,7 +868,7 @@
       const c = ent.caster, t = ent.target;
       if (!snapK[c] || t == null) continue;
       if (ent.isMirror) ev(state, { type: 'mirror', pid: c, from: ent.t1, to: t, key: SK.BIG_T });
-      const bothBig = !!(snapK[t] === SK.BIG_T && snapT[t] === c);
+      const tIsBig = snapK[t] === SK.BIG_T;
       if (state.p[t].rodGuard > 0) {
         state.p[t].rodGuard = 0;
         setVoid(state, c, '避雷针');
@@ -866,7 +876,7 @@
         continue;
       }
       const ta = snapK[t] ? { key: snapK[t] } : null;
-      if (!bothBig && ta && R.GUARD_FAMILY.indexOf(ta.key) < 0 && ta.key !== SK.MINI_T) {
+      if (!tIsBig && ta && R.GUARD_FAMILY.indexOf(ta.key) < 0 && ta.key !== SK.MINI_T) {
         setVoid(state, t, SK.BIG_T, c);
       }
       const guardKind = (guardOf(state, t) || {}).kind;
@@ -887,17 +897,17 @@
           ev(state, { type: 'rodBlock', pid: q, by: SK.BIG_T });
           continue;
         }
-        if (!qIsDef && qa && qa.key !== SK.MINI_T) setVoid(state, q, '真正的落雷连带');
+        if (!qIsDef && qa && qa.key !== SK.MINI_T && qa.key !== SK.BIG_T) setVoid(state, q, '真正的落雷连带');
         ev(state, { type: 'bigTChain', from: c, to: q, kind: qTargetsT ? 'attack' : 'targeted' });
         const qres = deliverDamage(state, {
           amt: 2, type: R.DMG.ELECTRIC, source: c, via: SK.BIG_T, pierce: { transfer: true }
         }, q, { reason: '真正的落雷·连带' });
         if (qres.result === 'land' || qres.result === 'blocked') {
           const qGuard = (guardOf(state, q) || {}).kind;
-          if (qres.result === 'land' || qGuard === 'proto') bigTBan(state, q, qUsed);
+          if (qres.result === 'land' || qGuard === 'proto' || qres.by === 'proto') bigTBan(state, q, qUsed);
         }
       }
-      const banApplies = res.result === 'land' || guardKind === 'proto';
+      const banApplies = res.result === 'land' || guardKind === 'proto' || res.by === 'proto';
       if (banApplies) bigTBan(state, t, snapRawK[t] || (ta ? ta.key : null));
     }
   }
@@ -1615,7 +1625,7 @@
       const dealtSum = new Array(N).fill(0);
       for (const e of (state.events || [])) {
         const by = (e.type === 'damage' && e.attributedTo != null) ? e.attributedTo : e.source;
-        if (e.type === 'damage' && by != null && dealtSum[by] != null) dealtSum[by] += e.amt;
+        if (e.type === 'damage' && by != null && e.to !== by && dealtSum[by] != null) dealtSum[by] += e.amt;
       }
       let bv = 0, bp = null, tie = false;
       for (let i = 0; i < N; i++) {

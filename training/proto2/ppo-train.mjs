@@ -1,0 +1,630 @@
+#!/usr/bin/env node
+/* ppo-train.mjs — 2.0 (obs6) 并行 PPO + MLP 价值基线 + 稀缺态锚缓冲强化学习训练器
+ *
+ * 核心升级（对比 pg-train.mjs 单批纯 REINFORCE）：
+ *   1. Clipped PPO 代理目标（多 epoch minibatch 复用 + approx-KL 早停 + 全局梯度裁剪）；
+ *   2. 折扣 GAE（γ, λ）+ 仅训练期存在的 MLP 价值评论家 V(hctx‖feat16)（落盘包保持标准 v:92/S1o）；
+ *   3. 稀缺状态经验锚缓冲（Anchor Buffer）：保存起点策略在稀有技能窗口的概率分布，防止高频 ji/防
+ *      更新冲刷 cand 层导致稀有键崩塌（破除 METHODOLOGY §153 遗忘墙）；
+ *   4. 可选 --freezeBaseCand：配合 widen-pack 扩容后冻结原底座 cand 神经元，零损注入新战术容量；
+ *   5. 混合自对局历史快照（Self-Play）+ 强池包对手（Pool Opps）+ worker_threads 确定性多核并行。
+ */
+import { Worker } from 'node:worker_threads';
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import os from 'node:os';
+import { rejectUnknownFlags, mulberry32 } from '../../tools/audit-lib.mjs';
+import { widOf } from '../../champion-map/pack-id.mjs';
+import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
+import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertObsArch } from './pg-lib.mjs';
+import { runSelftest3 } from './selftest3.mjs';
+import { printNetworkBanner } from './net-banner.mjs';
+import { RULE_VARIANTS, variantSandbox } from './rule-variants.mjs';
+import { createRolloutEnv } from './ppo-worker.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const argv = process.argv.slice(2);
+rejectUnknownFlags(argv, [
+  'up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'temp', 'out', 'tag',
+  'epochs', 'minibatch', 'clipEps', 'targetKl', 'entW', 'gradClip',
+  'gamma', 'gaeLambda', 'criticLr', 'criticHid', 'criticEpochs', 'criticWarmup',
+  'anchorBuf', 'anchorKlW', 'klCand', 'freezeBaseCand', 'onlySeg',
+  'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
+  'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
+  'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'workers', 'segEvery', 'snapEvery',
+  'tacBias', 'ruleVariant',
+], 'ppo-train');
+
+const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+
+const UP = String(arg('up', arg('upstream', 'docs/artifacts/PG-DR.bak')));
+const OBS_SPEC = String(arg('obs', '')).trim();
+const GAMES = Math.max(48, Number(arg('games', 6000)) || 6000);
+const BATCH = Math.max(8, Number(arg('batch', 96)) || 96);
+const LR = Number(arg('lr', 3e-4)) || 3e-4;
+const SEED = Number(arg('seed', 7)) || 7;
+const TEMP = Number(arg('temp', 0.5)) || 0.5;
+const OUT = String(arg('out', 'scratch/arms/PPO-s' + SEED + '.bak'));
+const TAG = String(arg('tag', ''));
+
+const EPOCHS = Math.max(1, Math.floor(Number(arg('epochs', 3)) || 3));
+const MINIBATCH = Math.max(16, Math.floor(Number(arg('minibatch', 256)) || 256));
+const CLIP_EPS = Math.max(0.01, Number(arg('clipEps', 0.15)) || 0.15);
+const TARGET_KL = Math.max(0, Number(arg('targetKl', 0.03)));
+const ENT_W = Math.max(0, Number(arg('entW', 0.005)));
+const GRAD_CLIP = Math.max(0.05, Number(arg('gradClip', 1.0)) || 1.0);
+
+const GAMMA = Math.max(0.5, Math.min(1.0, Number(arg('gamma', 0.96)) || 0.96));
+const GAE_LAMBDA = Math.max(0, Math.min(1.0, Number(arg('gaeLambda', 0.95)) || 0.95));
+const CRITIC_LR = Number(arg('criticLr', 1e-3)) || 1e-3;
+const CRITIC_HID = Math.max(16, Math.floor(Number(arg('criticHid', 64)) || 64));
+const CRITIC_EPOCHS = Math.max(1, Math.floor(Number(arg('criticEpochs', 4)) || 4));
+const CRITIC_WARMUP = Math.max(0, Math.floor(Number(arg('criticWarmup', 2))));
+
+const ANCHOR_BUF_N = Math.max(0, Math.floor(Number(arg('anchorBuf', 400))));
+const ANCHOR_KL_W = Math.max(0, Number(arg('anchorKlW', 0.04)));
+const KL_CAND = Math.max(0, Number(arg('klCand', 0.02)));
+const FREEZE_BASE_CAND = Math.max(0, Math.floor(Number(arg('freezeBaseCand', 0)) || 0));
+
+const LAMC = Number(arg('lamC', 0)) || 0;
+const LAMF = Number(arg('lamF', 0)) || 0;
+const LAM_EXP = Math.max(0, Number(arg('lamExp', 0)));
+const PEN_DEAD_ELEC = Math.max(0, Number(arg('penDeadElec', 0)));
+const DMG_W = Math.max(0, Number(arg('dmgW', 0)));
+const CLEAR_W = Math.max(0, Number(arg('clearW', 0)));
+const BEAD_SPEND_W = Math.max(0, Number(arg('beadSpendW', 0)));
+const DEF_TAX = Math.max(0, Number(arg('defTax', 0)));
+
+const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
+const SHAPE_W = Number(arg('shapeW', 0)) || 0;
+const SHAPE_MODES = String(arg('shapeModes', '') || '').trim();
+const ARENA_POOL = String(arg('arenaPool', '') || '').trim();
+const ARENA_SHAPES = String(arg('arenaShapes', '') || '').trim();
+
+const SELF_PLAY_FRAC = Math.max(0, Math.min(1, Number(arg('selfPlayFrac', 0.25))));
+const SELF_PLAY_EVERY = Math.max(96, Math.floor(Number(arg('selfPlayEvery', 600)) || 600));
+const POOL_OPP_FRAC = Math.max(0, Math.min(1, Number(arg('poolOppFrac', 0.25))));
+if (SELF_PLAY_FRAC + POOL_OPP_FRAC > 1.0001) {
+  console.error('⛔ --selfPlayFrac + --poolOppFrac 之和不能超过 1');
+  process.exit(2);
+}
+
+const MAX_WORKERS = Math.max(1, Math.min(12, (os.cpus() || []).length - 2 || 4));
+const WORKERS = Math.max(1, Math.min(MAX_WORKERS, Math.floor(Number(arg('workers', 1)) || 1)));
+const SEG_EVERY = Math.max(0, Number(arg('segEvery', arg('snapEvery', 0))) || 0);
+const TAC_BIAS = arg('tacBias', '0') === '1';
+const RULE_VARIANT = String(arg('ruleVariant', 'V0')).trim() || 'V0';
+if (!RULE_VARIANTS[RULE_VARIANT]) {
+  console.error('⛔ 未知 --ruleVariant=' + RULE_VARIANT + '（可选：' + Object.keys(RULE_VARIANTS).join(',') + '）');
+  process.exit(2);
+}
+
+/* ---- 1. 装载起点并运行梯度预检 ---- */
+const raw = readPack2(UP);
+const got = packCfgExit(raw, UP);
+assertObsArch(got.cfg, OBS_SPEC, 'ppo-train', UP);
+const W = variantSandbox(RULE_VARIANT);
+installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}));
+const P = W.EpirusPolicy, R = W.EpirusRules;
+const needTacUpgrade = TAC_BIAS && !got.cfg.tacBias;
+const unpackSrc = needTacUpgrade
+  ? Object.assign({}, raw, {
+      dims: Object.assign({}, raw.dims || {}, { tacBias: 1 }),
+      a: Array.isArray(raw.a) ? raw.a.concat(new Array(R.skills.length * 6).fill(0)) : raw.a,
+    })
+  : raw;
+if (needTacUpgrade) delete unpackSrc.layout;
+const unpacked = P.unpack(unpackSrc, true);
+if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
+printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
+
+const pv = Float64Array.from(unpacked);
+const pv0 = Float64Array.from(pv);
+const ly = layoutOf(P);
+if (ly.L.tinterK > 0 || ly.L.interK > 0) { console.error('⛔ interK/tinterK>0 ⇒ pg-lib 拒跑'); process.exit(2); }
+const preflight = runSelftest3(W, P, pv, UP);
+if (preflight) { console.error('⛔ 上游梯度预检未过 ⇒ ppo-train 不启动'); process.exit(preflight); }
+
+if (FREEZE_BASE_CAND > ly.hid2) {
+  console.error('⛔ --freezeBaseCand (' + FREEZE_BASE_CAND + ') 大于模型 hid2 (' + ly.hid2 + ')');
+  process.exit(2);
+}
+const ONLY_SEG_RAW = String(arg('onlySeg', '') || '').trim();
+const ONLY_SEG = ONLY_SEG_RAW ? ONLY_SEG_RAW.split(',').map((s) => s.trim()).filter(Boolean) : [];
+let segMask = null;
+if (ONLY_SEG.length || FREEZE_BASE_CAND > 0) {
+  segMask = new Uint8Array(pv.length);
+  if (ONLY_SEG.length) {
+    const knownSegs = new Set(ly.L.seg.map((s) => s.name));
+    for (const name of ONLY_SEG) {
+      if (!knownSegs.has(name)) { console.error('⛔ --onlySeg 含未知段 "' + name + '"'); process.exit(2); }
+    }
+    for (const s of ly.L.seg) if (ONLY_SEG.indexOf(s.name) >= 0) for (let i = s.off; i < s.off + s.len; i++) segMask[i] = 1;
+  } else {
+    segMask.fill(1);
+  }
+  if (FREEZE_BASE_CAND > 0) {
+    const candSeg = ly.L.seg.find((s) => s.name === 'cand');
+    const headSeg = ly.L.seg.find((s) => s.name === 'policyHead');
+    for (let j = 0; j < FREEZE_BASE_CAND; j++) {
+      const wBase = candSeg.off + j * ly.candIn;
+      for (let c = 0; c < ly.candIn; c++) segMask[wBase + c] = 0;
+      segMask[candSeg.off + ly.hid2 * ly.candIn + j] = 0;
+      segMask[headSeg.off + j] = 0;
+    }
+  }
+}
+
+/* ---- 2. MLP 价值评论家（48 → criticHid → criticHid/2 → 1；不进产物） ---- */
+class MlpCritic {
+  constructor(inDim, h1, h2, seed) {
+    this.inDim = inDim; this.h1 = h1; this.h2 = h2;
+    this.n = h1 * inDim + h1 + h2 * h1 + h2 + h2 + 1;
+    this.w = new Float64Array(this.n);
+    this.m = new Float64Array(this.n);
+    this.v = new Float64Array(this.n);
+    this.t = 0;
+    const rng = mulberry32(seed >>> 0);
+    const gauss = () => { let u = 0, v2 = 0; while (u === 0) u = rng(); while (v2 === 0) v2 = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v2); };
+    this.oW1 = 0; this.ob1 = h1 * inDim;
+    this.oW2 = this.ob1 + h1; this.ob2 = this.oW2 + h2 * h1;
+    this.oW3 = this.ob2 + h2; this.ob3 = this.oW3 + h2;
+    const s1 = Math.sqrt(2 / inDim), s2 = Math.sqrt(2 / h1);
+    for (let i = 0; i < h1 * inDim; i++) this.w[this.oW1 + i] = gauss() * s1;
+    for (let i = 0; i < h2 * h1; i++) this.w[this.oW2 + i] = gauss() * s2;
+  }
+  predict(x) {
+    const { inDim, h1, h2, w, oW1, ob1, oW2, ob2, oW3, ob3 } = this;
+    const a1 = new Float64Array(h1);
+    for (let j = 0; j < h1; j++) {
+      let s = w[ob1 + j];
+      const base = oW1 + j * inDim;
+      for (let i = 0; i < inDim; i++) s += w[base + i] * x[i];
+      a1[j] = s > 0 ? s : 0;
+    }
+    const a2 = new Float64Array(h2);
+    for (let j = 0; j < h2; j++) {
+      let s = w[ob2 + j];
+      const base = oW2 + j * h1;
+      for (let i = 0; i < h1; i++) s += w[base + i] * a1[i];
+      a2[j] = s > 0 ? s : 0;
+    }
+    let out = w[ob3];
+    for (let j = 0; j < h2; j++) out += w[oW3 + j] * a2[j];
+    return { v: out, a1, a2 };
+  }
+  trainEpoch(xs, targets, mbSize, lr, rng) {
+    const N = xs.length;
+    if (!N) return 0;
+    const order = Array.from({ length: N }, (_, i) => i);
+    for (let i = N - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    let lossSum = 0;
+    const { inDim, h1, h2, w, oW1, ob1, oW2, ob2, oW3, ob3 } = this;
+    for (let s0 = 0; s0 < N; s0 += mbSize) {
+      const s1 = Math.min(N, s0 + mbSize);
+      const grad = new Float64Array(this.n);
+      for (let k = s0; k < s1; k++) {
+        const idx = order[k];
+        const x = xs[idx], y = targets[idx];
+        const fw = this.predict(x);
+        const err = fw.v - y;
+        const ae = Math.abs(err);
+        lossSum += ae <= 1 ? 0.5 * err * err : (ae - 0.5);
+        const dOut = ae <= 1 ? err : (err > 0 ? 1 : -1);
+        grad[ob3] += dOut;
+        const da2 = new Float64Array(h2);
+        for (let j = 0; j < h2; j++) {
+          grad[oW3 + j] += dOut * fw.a2[j];
+          if (fw.a2[j] > 0) da2[j] = dOut * w[oW3 + j];
+        }
+        const da1 = new Float64Array(h1);
+        for (let j = 0; j < h2; j++) {
+          const d = da2[j]; if (!d) continue;
+          grad[ob2 + j] += d;
+          const base = oW2 + j * h1;
+          for (let i = 0; i < h1; i++) {
+            grad[base + i] += d * fw.a1[i];
+            if (fw.a1[i] > 0) da1[i] += d * w[base + i];
+          }
+        }
+        for (let j = 0; j < h1; j++) {
+          const d = da1[j]; if (!d) continue;
+          grad[ob1 + j] += d;
+          const base = oW1 + j * inDim;
+          for (let i = 0; i < inDim; i++) grad[base + i] += d * x[i];
+        }
+      }
+      const invN = 1 / (s1 - s0);
+      this.t++;
+      const b1c = 1 - Math.pow(0.9, this.t), b2c = 1 - Math.pow(0.999, this.t);
+      for (let d = 0; d < this.n; d++) {
+        const gg = grad[d] * invN;
+        this.m[d] = 0.9 * this.m[d] + 0.1 * gg;
+        this.v[d] = 0.999 * this.v[d] + 0.001 * gg * gg;
+        w[d] -= lr * ((this.m[d] / b1c) / (Math.sqrt(this.v[d] / b2c) + 1e-8));
+      }
+    }
+    return lossSum / N;
+  }
+}
+
+/* ---- 3. 环境 / 并行 Worker 初始化 ---- */
+const envOpts = {
+  cfg: Object.assign({}, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}),
+  tacBias: TAC_BIAS,
+  ruleVariant: RULE_VARIANT,
+  arenaPool: ARENA_POOL,
+  arenaShapes: ARENA_SHAPES,
+  lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
+  dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
+  shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
+  poolOppFrac: POOL_OPP_FRAC,
+  pv0: Array.from(pv0),
+  klCand: KL_CAND,
+};
+const mainEnv = createRolloutEnv(envOpts);
+const workerPool = [];
+if (WORKERS > 1) {
+  const workerPath = resolve(HERE, 'ppo-worker.mjs');
+  for (let i = 0; i < WORKERS; i++) {
+    workerPool.push(new Worker(workerPath, { workerData: envOpts }));
+  }
+}
+
+let rpcSeq = 1;
+function workerCall(w, payload) {
+  const id = rpcSeq++;
+  return new Promise((res, rej) => {
+    const onMsg = (m) => { if (m && m.id === id) { w.off('message', onMsg); w.off('error', onErr); res(m.res); } };
+    const onErr = (err) => { w.off('message', onMsg); w.off('error', onErr); rej(err); };
+    w.on('message', onMsg);
+    w.on('error', onErr);
+    w.postMessage(Object.assign({ id }, payload));
+  });
+}
+
+function dispatchRollout(pvBuf, spPacks, startSeq, count) {
+  if (WORKERS <= 1) {
+    return Promise.resolve([mainEnv.runBatch({ pv: pvBuf, spPacks, spFrac: SELF_PLAY_FRAC, poolFrac: POOL_OPP_FRAC, startSeq, count, temp: TEMP, seed: SEED })]);
+  }
+  const per = Math.floor(count / WORKERS);
+  const rem = count % WORKERS;
+  const jobs = [];
+  let off = 0;
+  for (let wi = 0; wi < WORKERS; wi++) {
+    const cnt = per + (wi < rem ? 1 : 0);
+    if (cnt <= 0) continue;
+    const seq0 = startSeq + off;
+    off += cnt;
+    jobs.push(workerCall(workerPool[wi], { cmd: 'rollout', pv: pvBuf, spPacks, spFrac: SELF_PLAY_FRAC, poolFrac: POOL_OPP_FRAC, startSeq: seq0, count: cnt, temp: TEMP, seed: SEED }));
+  }
+  return Promise.all(jobs);
+}
+
+function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
+  if (WORKERS <= 1 || mbItems.length < WORKERS * 8) {
+    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, anchorScale })]);
+  }
+  const perI = Math.floor(mbItems.length / WORKERS), remI = mbItems.length % WORKERS;
+  const perA = Math.floor(mbAnchors.length / WORKERS), remA = mbAnchors.length % WORKERS;
+  const jobs = [];
+  let offI = 0, offA = 0;
+  for (let wi = 0; wi < WORKERS; wi++) {
+    const cI = perI + (wi < remI ? 1 : 0);
+    const cA = perA + (wi < remA ? 1 : 0);
+    if (cI <= 0 && cA <= 0) continue;
+    const subI = mbItems.slice(offI, offI + cI); offI += cI;
+    const subA = mbAnchors.slice(offA, offA + cA); offA += cA;
+    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, anchorScale }));
+  }
+  return Promise.all(jobs);
+}
+
+/* ---- 4. 稀缺状态经验锚缓冲（Anchor Buffer）采集 ---- */
+function buildAnchorBuffer() {
+  if (ANCHOR_BUF_N <= 0 || ANCHOR_KL_W <= 0) return [];
+  const RARE_KEYS = [
+    R.SK.LASER_EYE, R.SK.PROTO, R.SK.CANNON, R.SK.FIRESTORM, 'charge#boom',
+    R.SK.RAILGUN, R.SK.TANK, R.SK.MINE, R.SK.ROD, R.SK.TAUNT, R.SK.PURIFY,
+    R.SK.HOLO, R.SK.TRANSFER, R.SK.MIRROR, R.SK.DUAL_GUN, R.SK.DRAIN,
+    R.SK.JINSHIELD, R.SK.ARMOR, R.SK.SHIFT, R.SK.SNIPE,
+  ];
+  const perKeyCap = Math.max(8, Math.floor(ANCHOR_BUF_N / 12));
+  const genCap = Math.floor(ANCHOR_BUF_N * 0.25);
+  const keyHits = {};
+  let genCount = 0;
+  const buf = [];
+  const A2 = mainEnv.A2;
+  const maxProbeGames = Math.max(400, ANCHOR_BUF_N * 4);
+  const ancRng = mulberry32((SEED * 31337 + 19) >>> 0);
+
+  for (let g = 0; g < maxProbeGames && buf.length < ANCHOR_BUF_N; g++) {
+    const slot = A2.loopShapes[g % A2.loopShapes.length];
+    const seat = g % slot.n;
+    const captured = [];
+    const probeSel = (state, pid, legal) => {
+      const cands = mainEnv.W.EpirusPolicy.candidatesFor(state, pid, mainEnv.W.EpirusTrainer.econBase(state, pid, legal), { lockTarget: false }) || [];
+      if (!cands.length) return { key: R.SK.JI };
+      const pushed = mainEnv.W.EpirusTrainer.bigTPushPick ? mainEnv.W.EpirusTrainer.bigTPushPick(state, pid, cands) : null;
+      if (pushed) return { key: pushed.key, target: pushed.target ?? null, target2: pushed.target2 ?? null, bead: pushed.bead || null };
+      if (cands.length >= 2 && pid === seat) {
+        const fr = mainEnv.W.EpirusPolicy.forwardCands(state, pid, cands, pv0, { temp: 0.35, wantTape: 1 });
+        const t0 = tailOf(fr.logits, fr.tape.keys, TEMP);
+        let bestRare = null, bestProb = 0;
+        for (const rk of RARE_KEYS) {
+          const pk = t0.kProb[rk] || 0;
+          if (pk >= 0.04 && pk > bestProb && (keyHits[rk] || 0) < perKeyCap) {
+            bestProb = pk; bestRare = rk;
+          }
+        }
+        if (bestRare) {
+          keyHits[bestRare] = (keyHits[bestRare] || 0) + 1;
+          captured.push({ tape: fr.tape, probs0: Float64Array.from(t0.probs), tag: bestRare });
+        } else if (genCount < genCap && ancRng() < 0.08) {
+          genCount++;
+          captured.push({ tape: fr.tape, probs0: Float64Array.from(t0.probs), tag: 'gen' });
+        }
+        const r = ancRng();
+        let acc = 0, idx = fr.probs.length - 1;
+        for (let i = 0; i < fr.probs.length; i++) { acc += fr.probs[i]; if (r < acc) { idx = i; break; } }
+        const c = cands[idx];
+        return { key: c.key, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2, bead: c.bead || null };
+      }
+      return mainEnv.W.EpirusTrainer.policyChooserN(pv0, 0.35)(state, pid, legal);
+    };
+    A2.playOne(probeSel, slot.idx, 500000 + g, 101);
+    for (const item of captured) if (buf.length < ANCHOR_BUF_N) buf.push(item);
+  }
+  const topTags = Object.entries(keyHits).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => k + ':' + v).join(',');
+  console.log('  ⚑ AnchorBuf: ' + buf.length + ' 态（一般 ' + genCount + ' ‖ 稀缺分布 ' + (topTags || '无') + '）');
+  return buf;
+}
+
+const anchorBuf = buildAnchorBuffer();
+
+/* ---- 5. 主训练循环 ---- */
+const t0 = Date.now();
+const DIM = pv.length;
+const adam = { m: new Float64Array(DIM), v: new Float64Array(DIM), t: 0 };
+const critic = new MlpCritic(ly.hid + 16, CRITIC_HID, Math.max(16, Math.floor(CRITIC_HID / 2)), (SEED * 9973 + 17) >>> 0);
+const mbRng = mulberry32((SEED * 65537 + 11) >>> 0);
+
+const spRing = [Float64Array.from(pv0)];
+let lastSpAt = 0;
+
+let HF = '';
+try { HF = widOf(readFileSync(UP, 'utf8')) || ''; } catch (e) { HF = ''; }
+function savePack(to, curGames) {
+  mkdirSync(dirname(to), { recursive: true });
+  const meta = {
+    ts: new Date().toISOString(), arm: to.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
+    up: UP, hotstartFrom: HF || UP, solver: 'PPO+GAE+MLP-Critic+AnchorBuf',
+    seed: SEED, games: curGames, batch: BATCH, lr: LR, temp: TEMP,
+    epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL,
+    entW: ENT_W, gamma: GAMMA, gaeLambda: GAE_LAMBDA, anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W,
+    klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND, selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC,
+    ruleVariant: RULE_VARIANT,
+  };
+  writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
+    'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(P.pack(pv)) + ';\n', 'utf8');
+}
+
+console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ params=' + DIM + ' (hid2=' + ly.hid2 + ')' +
+  ' ‖ workers=' + WORKERS + ' ‖ 局=' + GAMES + ' ‖ 批=' + BATCH + ' ‖ epochs=' + EPOCHS + ' ‖ clip=' + CLIP_EPS +
+  ' ‖ γ=' + GAMMA + ' λ=' + GAE_LAMBDA + ' ‖ anchor=' + anchorBuf.length + '@' + ANCHOR_KL_W +
+  ' ‖ sp=' + SELF_PLAY_FRAC + ' pool=' + POOL_OPP_FRAC + ' ‖ freezeCand=' + FREEZE_BASE_CAND +
+  (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') + ' ‖ seed=' + SEED);
+
+let games = 0, upd = 0, segK = 0;
+const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {} };
+let lastR2 = 0, lastCriticLoss = 0, lastKl = 0, lastClipFrac = 0;
+
+while (games < GAMES) {
+  const count = Math.min(BATCH, GAMES - games);
+  const startSeq = games;
+  const parts = await dispatchRollout(pv, spRing, startSeq, count);
+  games += count;
+
+  const episodes = [];
+  for (const part of parts) {
+    for (const ep of part.episodes) episodes.push(ep);
+    const bs = part.batchStat;
+    totStat.score += bs.score; totStat.fire += bs.fire; totStat.charge += bs.charge;
+    totStat.deadElec += bs.deadElec; totStat.beadSpent += bs.beadSpent; totStat.beadExp += bs.beadExp;
+    totStat.ent += bs.ent; totStat.decs += bs.decs; totStat.zipGames += bs.zipGames; totStat.zipBad += bs.zipBad;
+    for (const k in bs.keyCounts) totStat.keyCounts[k] = (totStat.keyCounts[k] || 0) + bs.keyCounts[k];
+  }
+  episodes.sort((a, b) => a.gameSeq - b.gameSeq);
+
+  /* ---- 预计算 GAE 优势与 TD(λ) 回报，同时统计无偏（更新前）Critic R² ---- */
+  const flat = [];
+  const criticXs = [], criticYs = [];
+  let ssRes = 0, ssTot = 0;
+  const useCritic = upd >= CRITIC_WARMUP;
+
+  const tmpSteps = [];
+  for (const ep of episodes) {
+    const Tlen = ep.steps.length;
+    const xs = new Array(Tlen), vs = new Float64Array(Tlen);
+    for (let t = 0; t < Tlen; t++) {
+      const stp = ep.steps[t];
+      const x = new Float64Array(ly.hid + 16);
+      x.set(stp.hctx, 0);
+      x.set(stp.feat16, ly.hid);
+      xs[t] = x;
+      vs[t] = useCritic ? critic.predict(x).v : 0;
+    }
+    const advs = new Float64Array(Tlen), rets = new Float64Array(Tlen);
+    if (!useCritic) {
+      let G = 0;
+      for (let t = Tlen - 1; t >= 0; t--) {
+        G = ep.steps[t].reward + GAMMA * G;
+        advs[t] = G;
+        rets[t] = G;
+      }
+    } else {
+      let lastGae = 0;
+      for (let t = Tlen - 1; t >= 0; t--) {
+        const nextV = (t === Tlen - 1) ? 0 : vs[t + 1];
+        const delta = ep.steps[t].reward + GAMMA * nextV - vs[t];
+        lastGae = delta + GAMMA * GAE_LAMBDA * lastGae;
+        advs[t] = lastGae;
+        rets[t] = lastGae + vs[t];
+      }
+    }
+    for (let t = 0; t < Tlen; t++) {
+      const stp = ep.steps[t];
+      tmpSteps.push({ stp, x: xs[t], vOld: vs[t], adv: advs[t], ret: rets[t] });
+      criticXs.push(xs[t]);
+      criticYs.push(rets[t]);
+    }
+  }
+
+  if (tmpSteps.length > 0) {
+    let meanRet = 0;
+    for (const r of criticYs) meanRet += r;
+    meanRet /= criticYs.length;
+    for (let i = 0; i < tmpSteps.length; i++) {
+      const e = tmpSteps[i].ret - tmpSteps[i].vOld;
+      const dt = tmpSteps[i].ret - meanRet;
+      ssRes += e * e;
+      ssTot += dt * dt;
+    }
+    lastR2 = ssTot > 1e-12 ? (1 - ssRes / ssTot) : 0;
+
+    let meanAdv = 0;
+    for (const s of tmpSteps) meanAdv += s.adv;
+    meanAdv /= tmpSteps.length;
+    let varAdv = 0;
+    for (const s of tmpSteps) varAdv += (s.adv - meanAdv) * (s.adv - meanAdv);
+    const sdAdv = Math.sqrt(varAdv / tmpSteps.length) || 1;
+    for (const s of tmpSteps) {
+      const A = (s.adv - meanAdv) / sdAdv;
+      if (!Number.isFinite(A)) { console.error('⛔ 优势非有限 A=' + A); process.exit(9); }
+      flat.push({ stp: s.stp, A });
+    }
+  }
+
+  /* ---- PPO 多 Epoch Minibatch 更新 ---- */
+  let klSum = 0, klCnt = 0, clipCnt = 0, totMbItems = 0;
+  for (let ep = 0; ep < EPOCHS && flat.length > 0; ep++) {
+    const order = Array.from({ length: flat.length }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(mbRng() * (i + 1));
+      const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+    }
+    let epKl = 0, epCnt = 0;
+    for (let s0 = 0; s0 < order.length; s0 += MINIBATCH) {
+      const s1 = Math.min(order.length, s0 + MINIBATCH);
+      const mbN = s1 - s0;
+      const mbItems = [];
+      for (let k = s0; k < s1; k++) {
+        const item = flat[order[k]];
+        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, probs0: item.stp.probs0, A: item.A });
+      }
+      const mbAnchors = [];
+      let anchorScale = 0;
+      if (ANCHOR_KL_W > 0 && anchorBuf.length > 0) {
+        const aN = Math.min(anchorBuf.length, Math.max(16, Math.round(mbN * 0.25)));
+        anchorScale = ANCHOR_KL_W * (mbN / aN);
+        for (let ai = 0; ai < aN; ai++) mbAnchors.push(anchorBuf[Math.floor(mbRng() * anchorBuf.length)]);
+      }
+
+      const shards = await dispatchGrad(pv, mbItems, mbAnchors, anchorScale);
+      const grad = new Float64Array(DIM);
+      let mbKl = 0, mbCnt = 0;
+      for (const sh of shards) {
+        for (let d = 0; d < DIM; d++) grad[d] += sh.grad[d];
+        mbKl += sh.klSum; mbCnt += sh.klCnt;
+        clipCnt += sh.clipCnt;
+      }
+      epKl += mbKl; epCnt += mbCnt; klSum += mbKl; klCnt += mbCnt; totMbItems += mbCnt;
+
+      /* 梯度平均 + 段掩码 + 全局 L2 范数裁剪 + Adam */
+      let gNormSq = 0;
+      const invMb = 1 / Math.max(1, mbN);
+      for (let d = 0; d < DIM; d++) {
+        if (segMask && !segMask[d]) { grad[d] = 0; continue; }
+        grad[d] *= invMb;
+        gNormSq += grad[d] * grad[d];
+      }
+      const gNorm = Math.sqrt(gNormSq);
+      const clipScale = gNorm > GRAD_CLIP ? (GRAD_CLIP / gNorm) : 1;
+      adam.t++;
+      const b1c = 1 - Math.pow(0.9, adam.t), b2c = 1 - Math.pow(0.999, adam.t);
+      for (let d = 0; d < DIM; d++) {
+        if (segMask && !segMask[d]) continue;
+        const gg = grad[d] * clipScale;
+        adam.m[d] = 0.9 * adam.m[d] + 0.1 * gg;
+        adam.v[d] = 0.999 * adam.v[d] + 0.001 * gg * gg;
+        pv[d] -= LR * ((adam.m[d] / b1c) / (Math.sqrt(adam.v[d] / b2c) + 1e-8));
+      }
+    }
+    const meanEpKl = epCnt > 0 ? epKl / epCnt : 0;
+    if (TARGET_KL > 0 && meanEpKl > 1.5 * TARGET_KL) break;
+  }
+  lastKl = klCnt > 0 ? klSum / klCnt : 0;
+  lastClipFrac = totMbItems > 0 ? clipCnt / totMbItems : 0;
+
+  /* ---- 训练 MLP 价值评论家 ---- */
+  if (criticXs.length >= 16) {
+    let cl = 0;
+    for (let ce = 0; ce < CRITIC_EPOCHS; ce++) {
+      cl = critic.trainEpoch(criticXs, criticYs, Math.min(256, criticXs.length), CRITIC_LR, mbRng);
+    }
+    lastCriticLoss = cl;
+  }
+
+  /* ---- 刷新历史自对局快照环 ---- */
+  if (SELF_PLAY_FRAC > 0 && games - lastSpAt >= SELF_PLAY_EVERY) {
+    lastSpAt = games;
+    if (spRing.length >= 8) spRing.splice(1, 1); /* 永远保留 spRing[0]=pv0 防历史遗忘 */
+    spRing.push(Float64Array.from(pv));
+  }
+
+  upd++;
+  if (upd % 10 === 0 || games >= GAMES) {
+    const cProto = totStat.keyCounts[R.SK.PROTO] || 0;
+    const cLas = totStat.keyCounts[R.SK.LASER_EYE] || 0;
+    const gps = (games / Math.max(0.05, (Date.now() - t0) / 1000)).toFixed(1);
+    console.log(
+      '  局 ' + games + ' ‖ 步 ' + upd + ' ‖ 均净分 ' + (totStat.score / Math.max(1, games)).toFixed(3) +
+      ' ‖ critic R²=' + lastR2.toFixed(3) + ' loss=' + lastCriticLoss.toFixed(3) +
+      ' ‖ kl=' + lastKl.toFixed(4) + ' clip=' + (lastClipFrac * 100).toFixed(1) + '%' +
+      ' ‖ 熵 ' + (totStat.ent / Math.max(1, totStat.decs)).toFixed(3) +
+      ' ‖ 炮/局 ' + (totStat.fire / Math.max(1, games)).toFixed(2) +
+      ' ‖ proto=' + cProto + ' laser=' + cLas +
+      (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
+      ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
+    );
+  }
+  if (SEG_EVERY > 0) {
+    while (games >= (segK + 1) * SEG_EVERY) {
+      segK++;
+      const to = OUT.replace(/\.(bak|js)$/, '') + '.seg' + (segK * SEG_EVERY) + '.bak';
+      savePack(to, games);
+      console.log('  ⚑ seg 快照（' + (segK * SEG_EVERY) + ' 局）→ ' + to);
+    }
+  }
+}
+
+for (const w of workerPool) { w.postMessage({ cmd: 'close' }); w.terminate(); }
+
+const secs = (Date.now() - t0) / 1000;
+savePack(OUT, games);
+const packed = P.pack(pv);
+writeFileSync(OUT + '.meta.json', JSON.stringify({
+  tool: 'ppo-train', tag: TAG || null, parent: UP, seed: SEED, games, batch: BATCH, lr: LR, temp: TEMP,
+  epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL, entW: ENT_W,
+  gamma: GAMMA, gaeLambda: GAE_LAMBDA, criticHid: CRITIC_HID, lastCriticR2: +lastR2.toFixed(4),
+  anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W, klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND,
+  selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC, workers: WORKERS, ruleVariant: RULE_VARIANT,
+  updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
+  container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
+  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
+}, null, 1), 'utf8');
+console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);

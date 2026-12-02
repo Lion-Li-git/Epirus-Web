@@ -52,8 +52,9 @@
   const B = {
     state: null, modeKey: 'standard', diff: 'lv:regular', players: 2, hp: 3, multi: false,
     roundStarted: false, locked: false, snap: null, aiKey: null,
-    evCursor: 0, transcript: [], aiHistory: [],
-    roundStartSnapshot: null, roundStartRngState: null, warnedChampNoTrain: false, undoUsed: false,
+    evCursor: 0, transcript: [], replayFrames: [], aiHistory: [],
+    roundStartSnapshot: null, roundStartRngState: null, roundStartOppMid: null, roundEvStart: null,
+    catFilter: 'all', inspectMode: false, warnedChampNoTrain: false, undoUsed: false,
     /* §E667（2026-10-20，用户："给导出对局记录里面加上本次的对手"）：开局/换档**当场**记下的历史，
      *   导出的头部只读这几格，不在那里重推（理由见 `seatOppLabel` 头上那段）。`diffLabel` 跟着一起快照，
      *   否则 `难度=`（活读）会与 `对手=`（快照）不同档 ⇒ 一张头部自相矛盾。 */
@@ -159,12 +160,16 @@
     B.state.slotSalt = (Math.imul(B.matchSeed, 2654435761)) >>> 0;
     B.roundStarted = false; B.locked = false; B.aiKey = null; B.picking = null; B.resolvePending = false; B.pendingDiff = null;
     B.evCursor = 0; B.transcript = []; B.aiHistory = [];
-    B.roundStartSnapshot = null; B.roundStartRngState = null; B.roundStartBotMem = null; B.warnedChampNoTrain = false; B.undoUsed = false;
+    B.replayFrames = (typeof window !== 'undefined' && window.EpirusReplay && B.state)
+      ? [window.EpirusReplay.captureFrame(B.state, [], [], [])] : [];
+    B.roundStartSnapshot = null; B.roundStartRngState = null; B.roundStartBotMem = null; B.roundStartOppMid = null; B.roundEvStart = null; B.warnedChampNoTrain = false; B.undoUsed = false;
     B.packsReady = true; B.packLoadError = null;
     closeOverlay();
     closeModal();
     buildSkillGrid();
+    decorateSkillGrid();
     renderSide(0); renderSide(1);
+    syncUndoBtn();
     /* 人数与血量是两根独立轴，模式名由查表得到。 */
     /* §E667：开局这一格算**一次**，页面首行与导出的头部读同一份（抄两遍 = 两份实现会分叉） */
     const drawInfo = aiInfo();
@@ -188,7 +193,7 @@
       addLog('div', 'ev dim', '⚠ 冠军池还没就绪（' + (pst === 'not-yet' ? 'bundle 还没执行到，脚本顺序问题' : pst === 'no-bundle' ? 'bundle 未加载/形状不对' : pst) +
         '）⇒ 本局对手是回退装配（' + esc(B.oppInfo) + '）。池就绪后新开一局即恢复池装配。');
     })();
-    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）' : '请选择技能出招 —— 双方同时出手，按优先级结算。');
+    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）' : ('请选择技能出招 —— ' + (n > 2 ? '全员' : '双方') + '同时出手，按优先级结算。'));
   }
 
   function diffName(d) {
@@ -219,8 +224,8 @@
 
     const badges = [];
     if (p.hp <= 0) badges.push(['已淘汰', 'red']);
-    if (p.mineArmed) badges.push(['地雷', 'warn']);
-    if (p.rodGuard > 0) badges.push(['避雷针守卫', 'blue']);
+    if (p.mineArmed) badges.push(['地雷(' + (p.mineTurns || 1) + '回)', 'warn']);
+    if (p.rodGuard > 0) badges.push(['避雷针(' + p.rodGuard + '回)', 'blue']);
     if (p.chains && p.chains.length) badges.push(['铁索连环×' + p.chains.length, 'pur']);
     if (p.nightmare) badges.push(['梦魇-0.5/回合', 'warn']);
     if (p.vampire) badges.push(['吸血鬼公爵', 'pur']);
@@ -229,9 +234,20 @@
     if (p.fireWeakNow || (roundPending && p.fireWeakNext)) badges.push(['藤甲·火伤+1', 'warn']);
     if (p.tauntActive || (roundPending && p.tauntBy && p.tauntBy.length)) badges.push(['被挑衅·必须攻击', 'warn']);
     if (p.infiniteEnergy || (roundPending && p.reviveNext)) badges.push(['回魂·无限能量', 'gold']);
-    if (p.stickers.length) badges.push(['符咒×' + p.stickers.length, 'pur']);
+    if (p.stickers.length) {
+      const byOwner = {};
+      for (const s0 of p.stickers) {
+        const onm = (st.p[s0.owner] ? st.p[s0.owner].name : ('P' + s0.owner));
+        const rem = Math.max(1, 4 - (s0.age || 0));
+        byOwner[onm] = byOwner[onm] ? { n: byOwner[onm].n + 1, rem: Math.max(byOwner[onm].rem, rem) } : { n: 1, rem: rem };
+      }
+      const detail = Object.keys(byOwner).map(function (k) {
+        return esc(k) + (byOwner[k].n > 1 ? '×' + byOwner[k].n : '') + '(' + byOwner[k].rem + '回)';
+      }).join('、');
+      badges.push(['符咒×' + p.stickers.length + ' ' + detail, 'pur']);
+    }
     const cd = Object.keys(p.cooldown).filter(function (k) { return p.cooldown[k] > 0; });
-    if (cd.length) badges.push(['禁用中:' + cd.map(skillName).join('/') + '×' + cd.length, 'warn']);
+    if (cd.length) badges.push(['禁用:' + cd.map(function (k) { return skillName(k) + '(' + p.cooldown[k] + '回)'; }).join('/'), 'warn']);
 
     return '<h3>' + (pid === 0 ? '🧑 ' : '🤖 ') + esc(p.name) + '</h3>' +
       '<div class="statbar"><span class="stat">HP <b>' + p.hp + '</b></span>' + chips + '</div>' +
@@ -239,13 +255,18 @@
       '<div class="badges">' + (badges.map(function (bd) { return '<span class="badge ' + bd[1] + '">' + bd[0] + '</span>'; }).join('') || '<span class="dim" style="font-size:11px">无状态</span>') + '</div>';
   }
 
-  /* 手机端速览条：只读公共信息（名字/HP/淘汰），不碰隐藏的珠类型。 */
+  /* 手机端速览条：只读公共信息（名字/HP/淘汰），不碰隐藏的珠类型；先放玩家自身，方便滚动到下方时随时看血量与ジ。 */
   function renderQuickOpps() {
     const el = $('quickopps');
     if (!el) return;
     const st = B.state;
     if (!st || !st.p) { el.innerHTML = ''; return; }
     let h = '';
+    const me = st.p[0];
+    if (me) {
+      h += '<span class="qo self' + (me.hp <= 0 ? ' dead' : '') + (me.hp > 0 && me.hp <= 1 ? ' low' : '') + '">' +
+        '<b>' + esc(me.name) + '</b> ' + (me.hp <= 0 ? '已淘汰' : ('♥' + me.hp + ' · ' + me.ep + 'ジ')) + '</span>';
+    }
     for (let i = 1; i < st.p.length; i++) {
       const p = st.p[i];
       const dead = p.hp <= 0;
@@ -256,10 +277,13 @@
     el.innerHTML = h;
   }
 
+  function inspectorHtml() {
+    return '<div class="skill-inspector" id="skill-inspector">悬停技能卡（或手机开启「点卡看说明」）查看优先级、手势与克制细节</div>';
+  }
   function renderSide(pid) {
     renderQuickOpps();
     if (B.multi) {
-      if (pid === 0) { $('side-0').innerHTML = panelHtml(0); return; }
+      if (pid === 0) { $('side-0').innerHTML = panelHtml(0) + inspectorHtml(); return; }
       /* v1.8.45（11-06 晨，用户报"8 人局把窗口挤到下面了"）：≥6 人时对手栏改**双列网格** + 战场加宽
        * （css 的 `.opp2col` / `.battle.wide` / `#app.wide`）——旧版 N 个对手在 250px 侧栏里竖着堆，
        * 7 个对手 ≈ 630px+ 高，把整页顶出视口。2~5 人维持原竖排（那些人数本来放得下）。 */
@@ -270,7 +294,7 @@
       if (app) app.classList.toggle('app-wide', wide);
       let h = '';
       for (let i = 1; i < B.state.p.length; i++) {
-        h += '<div class="mpanel' + (B.state.p[i].hp <= 0 ? ' dead' : '') + '">' + panelHtml(i) + '</div>';
+        h += '<div class="mpanel' + (B.state.p[i].hp <= 0 ? ' dead' : '') + '" data-pid="' + i + '">' + panelHtml(i) + '</div>';
       }
       s1.innerHTML = h;
       return;
@@ -281,7 +305,7 @@
       const app = document.getElementById('app');
       if (app) app.classList.remove('app-wide');
     }
-    $('side-' + pid).innerHTML = panelHtml(pid);
+    $('side-' + pid).innerHTML = panelHtml(pid) + (pid === 0 ? inspectorHtml() : '');
   }
 
   /* ---------- 技能面板 ---------- */
@@ -297,18 +321,38 @@
       default: return (s.cost === 0 ? '免费' : s.cost + 'ジ');
     }
   }
+  function previewRoundState(st) {
+    if (B.roundStarted || !st || st.over || !st.p) return st;
+    let hasPending = false;
+    for (let i = 0; i < st.p.length; i++) {
+      const p = st.p[i];
+      if (p && (p.reviveNext || (p.nightmare && p.hp > 0))) { hasPending = true; break; }
+    }
+    if (!hasPending) return st;
+    const next = S.cloneState(st);
+    for (let i = 0; i < next.p.length; i++) {
+      const lp = next.p[i];
+      if (!lp) continue;
+      if (lp.nightmare && lp.hp > 0) lp.hp = Math.max(0, +(lp.hp - 0.5).toFixed(2));
+      if (lp.reviveNext) { lp.reviveNext = false; lp.hp = 1; lp.infiniteEnergy = true; }
+    }
+    return next;
+  }
   function buildSkillGrid() {
     const grid = $('skillgrid');
     const st = B.state;
     // 不可用（ジ/珠子不足或条件不满足）的技能直接置灰
     const legalMap = {};
+    let legalSt = st;
     if (!st.over) {
-      let legalSt = st;
-      if (!B.roundStarted && st.p && st.p[0] && (st.p[0].nightmare || st.p[0].reviveNext)) {
+      if (!B.roundStarted && st.p && st.p.some(function (p) { return p && (p.reviveNext || (p.nightmare && p.hp > 0)); })) {
         legalSt = S.cloneState(st);
-        const lp0 = legalSt.p[0];
-        if (lp0.reviveNext) { lp0.hp = 1; lp0.infiniteEnergy = true; }
-        else if (lp0.nightmare && lp0.hp > 0) lp0.hp = Math.max(0, +(lp0.hp - 0.5).toFixed(2));
+        for (let pi = 0; pi < legalSt.p.length; pi++) {
+          const lp = legalSt.p[pi];
+          if (!lp) continue;
+          if (lp.nightmare && lp.hp > 0) lp.hp = Math.max(0, +(lp.hp - 0.5).toFixed(2));
+          if (lp.reviveNext) { lp.reviveNext = false; lp.hp = 1; lp.infiniteEnergy = true; }
+        }
       }
       if (!legalSt.over && legalSt.p[0] && legalSt.p[0].hp > 0) {
         for (const l of Play.legalActions(legalSt, 0)) legalMap[l.key] = l;
@@ -322,14 +366,14 @@
     const sdOrder = R.skills.map(function (s, i) { return { s: s, i: i }; });
     for (const sdItem of sdOrder) {
       const s = sdItem.s;
-      const modeOk = S.canUseSkillInMode(st, s.key);
-      const cd = (st.p[0].cooldown[s.key] || 0);
-      const multiOnly = R.MULTI_ONLY.indexOf(s.key) >= 0 && !S.canUseSkillInMode(st, s.key);
+      const modeOk = S.canUseSkillInMode(legalSt, s.key);
+      const cd = (legalSt.p[0].cooldown[s.key] || 0);
+      const multiOnly = R.MULTI_ONLY.indexOf(s.key) >= 0 && !S.canUseSkillInMode(legalSt, s.key);
       /* v1.8.45（11-06 夜）：multiOnly 的两种成因要分开说——2 人局是"多人模式不开放"，
        * 多人残局（存活 ≤2，state.js canUseSkillInMode）显示"残局≤2人"，与开局多人模式区分。 */
       let aliveCount = 0;
-      for (let ai = 0; ai < st.p.length; ai++) if (st.p[ai].hp > 0) aliveCount++;
-      const multiOnlyResidual = multiOnly && st.p.length > 2 && aliveCount <= 2;
+      for (let ai = 0; ai < legalSt.p.length; ai++) if (legalSt.p[ai].hp > 0) aliveCount++;
+      const multiOnlyResidual = multiOnly && legalSt.p.length > 2 && aliveCount <= 2;
       const la = legalMap[s.key];
       const unaffordable = !multiOnly && modeOk && cd <= 0 && !st.over && (!la || !la.affordable);
       const btn = document.createElement('button');
@@ -355,11 +399,72 @@
     }
   }
 
+  function showSkillInspect(key) {
+    const box = $('skill-inspector');
+    const s = R.byKey[key];
+    if (!box || !s) return;
+    const st = B.state;
+    const tip = (Tip && Tip.of) ? Tip.of(R, st, s) : (s.desc || '');
+    const g = s.gesture ? (' · 手势：' + s.gesture) : '';
+    let extra = '';
+    if (st && st.p && st.p[0]) {
+      const cd = st.p[0].cooldown[key] || 0;
+      const modeOk = S.canUseSkillInMode(st, key);
+      if (!modeOk) extra = ' 【当前人数不可用】';
+      else if (cd > 0) extra = ' 【大雷禁用剩 ' + cd + ' 回合】';
+      else {
+        const c = S.computeCost(st, 0, key);
+        if (!c.ok) extra = ' 【' + c.reason + '】';
+        else if (!c.free && c.ep > st.p[0].ep) extra = ' 【ジ不足：需 ' + c.ep + '，当前 ' + st.p[0].ep + '】';
+      }
+    }
+    box.textContent = '【' + s.name + ' · ' + (CAT_NM[s.cat] || '') + ' · 优先级 ' + (s.pri || 3) + '】' + tip + g + extra;
+  }
+  function decorateSkillGrid() {
+    const grid = $('skillgrid');
+    if (!grid) return;
+    const btns = grid.querySelectorAll('.skillbtn');
+    for (let i = 0; i < btns.length && i < R.skills.length; i++) {
+      const s = R.skills[i], btn = btns[i];
+      btn.setAttribute('data-key', s.key);
+      btn.setAttribute('data-cat', s.cat);
+      btn.classList.toggle('cat-dim', B.catFilter !== 'all' && s.cat !== B.catFilter);
+      if (B.inspectMode && btn.disabled) {
+        btn.disabled = false;
+        btn.classList.add('is-disabled');
+      } else {
+        btn.classList.remove('is-disabled');
+      }
+    }
+  }
+  function pulseEl(el, cls) {
+    if (!el) return;
+    el.classList.remove('fx-hit', 'fx-heal', 'fx-guard');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+  function seatElOf(pid) {
+    if (pid === 0) return $('side-0');
+    if (!B.multi) return $('side-1');
+    const s1 = $('side-1');
+    return s1 ? s1.querySelector('.mpanel[data-pid="' + pid + '"]') : null;
+  }
+  function triggerRoundFx(events) {
+    const kindByPid = {};
+    for (const e of (events || [])) {
+      if (!e) continue;
+      if (e.type === 'damage' && e.to != null) kindByPid[e.to] = 'fx-hit';
+      else if ((e.type === 'heal' || e.type === 'revive') && e.pid != null && !kindByPid[e.pid]) kindByPid[e.pid] = 'fx-heal';
+      else if ((e.type === 'blocked' || e.type === 'reflect' || e.type === 'rodBlock') && e.to != null && !kindByPid[e.to]) kindByPid[e.to] = 'fx-guard';
+    }
+    for (const pid of Object.keys(kindByPid)) pulseEl(seatElOf(Number(pid)), kindByPid[pid]);
+  }
+
   /* ---------- 对局流程 ---------- */
   function hint(txt) { $('battle-hint').textContent = txt; }
   const LOG_SUMMARY_SKIP = {
-    action: 1, insufficient: 1, ep: 1, damage: 1, heal: 1, bead: 1, beadExpire: 1,
-    guardSet: 1, holoSet: 1, curse: 1, curseExpire: 1, death: 1, mineArm: 1, mineExpire: 1, taunt: 1,
+    action: 1, insufficient: 1, ep: 1, bead: 1, beadExpire: 1,
+    guardSet: 1, holoSet: 1, curseExpire: 1, mineArm: 1, mineExpire: 1,
   };
   function specialEventSummary(events) {
     if (typeof events === 'string') return events ? [events] : [];
@@ -464,11 +569,12 @@
     B.evCursor = evs.length;
     B.roundStarted = true;
     // startTurn 的副作用可能改变资源（如回魂=无限能量），同步刷新技能可用性
-    buildSkillGrid(); renderSide(0); renderSide(1);
+    buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
     if (B.state.over) { finish(); return; }
   }
 
   function pickSkill(key) {
+    if (B.inspectMode) { showSkillInspect(key); return; }
     if (B.state.over) return;
     if (B.packsReady === false) { hint('冠军包加载中，请稍候…'); return; }
     /* v1.5.80（第八轮复核 §5-②，tools/ui-probe.mjs 复现）：结算期间（B.locked）点击被**静默丢弃**。
@@ -659,7 +765,7 @@
     B.packsReady = true; B.packLoadError = null;
     if (!L || !draw || !draw.seats || !draw.seats.length) {
       B.packsLoad = Promise.resolve();
-      buildSkillGrid(); renderSide(0); renderSide(1);
+      buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       return B.packsLoad;
     }
     const ids = [];
@@ -669,7 +775,7 @@
     if (!ids.length) return Promise.resolve();
     B.packsReady = false;
     hint('本局冠军包加载中…（技能格暂时置灰）');
-    buildSkillGrid();
+    buildSkillGrid(); decorateSkillGrid();
     const done = L.ensure(ids).then(function () {
       if (B.packToken !== token) return;
       for (const id of ids) {
@@ -682,9 +788,9 @@
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
       if (L.fellBack && L.fellBack()) addLog('div', 'ev dim', '⚠ 冠军包分片加载失败，本局已回退整表；详情见浏览器 console');
-      buildSkillGrid(); renderSide(0); renderSide(1);
+      buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       if (POOL.bad.length) addLog('div', 'ev dim', '⚠ 冠军包分片解不开：' + POOL.bad.join('、') + ' ⇒ 对应席位回退单包');
-      if (B.state && !B.state.over && !B.locked) hint('请选择技能出招 —— 双方同时出手，按优先级结算。');
+      if (B.state && !B.state.over && !B.locked) hint('请选择技能出招 —— ' + (B.state.p.length > 2 ? '全员' : '双方') + '同时出手，按优先级结算。');
     }).catch(function (e) {
       if (B.packToken !== token) return;
       B.packsReady = true;
@@ -694,7 +800,7 @@
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
       const fallbackText = (B.players || 2) > V7_MAX_PLAYERS ? '6–8 人桌改用多人强档脚本，不使用 v7 单包' : '对应席位按契约回退内置单包';
       addLog('div', 'ev dim', '⚠ 冠军包分片加载失败（' + esc(B.packLoadError) + '）⇒ ' + fallbackText);
-      buildSkillGrid(); renderSide(0); renderSide(1);
+      buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       if (B.state && !B.state.over && !B.locked) hint('冠军包加载失败，已按当前人数回退；可以先出招。');
     });
     B.packsLoad = done;
@@ -1092,13 +1198,16 @@
   }
   function pushTranscript(parts, events) {
     const ordered = (typeof orderEventsForDisplay === 'function') ? orderEventsForDisplay(events) : events;
-    const lines = ordered.map(function (e) {
+    const styledLines = ordered.map(function (e) {
       const t = evText(e, ordered);
-      return t ? t.html.replace(/<[^>]+>/g, '') : null;
+      return t && t.html != null ? { cls: t.cls || 'ev', html: String(t.html) } : null;
+    }).filter(Boolean);
+    const lines = styledLines.map(function (t) {
+      return t.html.replace(/<[^>]+>/g, '');
     }).filter(Boolean);
     B.transcript.push({
       round: B.state.round, line: parts.join('  '),
-      human: parts[0], ai: parts.slice(1).join(' '), lines: lines,
+      human: parts[0], ai: parts.slice(1).join(' '), lines: lines, styledLines: styledLines,
       parts: parts.slice(), events: events.slice()
     });
   }
@@ -1120,6 +1229,7 @@
         if (B.evCursor < evs.length) logEvents(evs.slice(B.evCursor));
         B.evCursor = evs.length;
         B.roundStarted = true;
+        B.roundEvStart = idx0;
         /* ⚠ 悔一步：本回合**不可悔**（置 null）。快照/transcript 的配对不变量是"快照 = transcript 头一条
          * 的回合开始前"，而复活回合的 startTurn 已在观战循环里发生过 ⇒ 取不到"回合开始前"的合法快照
          * （取此刻=事后快照会让 undo 双跑 startTurn；不置 null 会让 undo 悔到上上回合）。下一回合开始时
@@ -1127,8 +1237,10 @@
         B.roundStartSnapshot = null;
         B.roundStartRngState = null;
         B.roundStartBotMem = null;
+        B.roundStartOppMid = null;
         B.locked = false;
-        buildSkillGrid(); renderSide(0); renderSide(1);
+        buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
+        syncUndoBtn();
         hint('回魂复活（R48）—— 本回合由你出招（无限能量，回合结束即消散）。');
         return;
       }
@@ -1151,6 +1263,11 @@
       addLog('div', 'rnd', '第 ' + B.state.round + ' 回合（观战）：' + parts.join('  '));
       logEvents(roundEvents);
       pushTranscript(parts, roundEvents);
+      if (window.EpirusReplay && B.replayFrames) {
+        const lastTr = B.transcript[B.transcript.length - 1];
+        const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], roundEvents);
+        if (rf) B.replayFrames.push(rf);
+      }
       renderLogSummary(B.state.round, parts, roundEvents);
       renderSide(0); renderSide(1);
       persistBattle();
@@ -1158,13 +1275,16 @@
     B.evCursor = B.state.events.length;
     B.locked = false;
     B.roundStarted = false;
+    B.roundEvStart = null;
     renderSide(0); renderSide(1);
+    syncUndoBtn();
     if (B.state.over) finish();
   }
 
   /* 双枪射手：第二个目标 */
   function pickSecondTarget(key, bead, t1) {
-    const opps = S.opponentsOf(B.state, 0).filter(function (o) { return o !== t1; });
+    const viewSt = previewRoundState(B.state);
+    const opps = S.opponentsOf(viewSt, 0).filter(function (o) { return o !== t1; });
     const title = key === R.SK.MIRROR ? '选择输出对象（目标 2/2）' : '选择目标 2/2';
     if (!opps.length) return doPickMulti(key, bead, t1, null);
     /* v1.8.45（11-06 夜 · 用户点名）：第二段弹窗此前**没有取消项、也没设 `B.picking`**
@@ -1174,7 +1294,7 @@
     B.picking = { key: key, bead: bead };
     const opts2 = opps.map(function (o) {
       return {
-        label: '👉 ' + B.state.p[o].name + '（HP ' + B.state.p[o].hp + '）',
+        label: '👉 ' + viewSt.p[o].name + '（HP ' + viewSt.p[o].hp + '）',
         fn: function () { B.picking = null; closeModal(); doPickMulti(key, bead, t1, o); }
       };
     });
@@ -1202,14 +1322,15 @@
     if (B.packsReady === false) { hint('冠军包加载中，请稍候…'); return; }
     const def = R.byKey[key];
     if (target === undefined) {
-      const opps = S.opponentsOf(B.state, 0);
+      const viewSt = previewRoundState(B.state);
+      const opps = S.opponentsOf(viewSt, 0);
       if (def && def.target !== 'self' && opps.length > 1) {
         const need2 = key === R.SK.DUAL_GUN || key === R.SK.MIRROR;
         const title = key === R.SK.MIRROR ? '选择复制对象（目标 1/2）' : '选择目标' + (need2 ? ' 1/2' : '');
         B.picking = { key: key, bead: bead };
         const opts = opps.map(function (o) {
           return {
-            label: '👉 ' + B.state.p[o].name + '（HP ' + B.state.p[o].hp + '）',
+            label: '👉 ' + viewSt.p[o].name + '（HP ' + viewSt.p[o].hp + '）',
             fn: function () {
               B.picking = null;
               closeModal();
@@ -1226,15 +1347,18 @@
       target = opps.length ? opps[0] : null;
     }
     B.locked = true;
+    syncUndoBtn();
+    const roundEvIdx0 = (B.roundStarted && B.roundEvStart != null) ? B.roundEvStart : B.state.events.length;
     if (!B.roundStarted) {
       B.roundStartSnapshot = S.cloneState(B.state);
       B.roundStartRngState = (B.state && B.state.rng && B.state.rng.next && typeof B.state.rng.next.getState === 'function')
         ? B.state.rng.next.getState() : null;
       B.roundStartBotMem = (Bots.snapshotBotMem && typeof Bots.snapshotBotMem === 'function') ? Bots.snapshotBotMem() : null;
+      B.roundStartOppMid = B.oppMid ? B.oppMid.slice() : null;
     }
     ensureRound();
-    if (B.state.over) { B.locked = false; return; }
-    const idx0 = B.state.events.length;
+    if (B.state.over) { B.locked = false; syncUndoBtn(); return; }
+    const postStartIdx = B.state.events.length;
     const preState = S.cloneState(B.state);
     const N = B.state.p.length;
     const picks = [];
@@ -1244,7 +1368,7 @@
       }
       S.attemptAction(B.state, 0, key, { bead: bead, target: target, target2: target2 });
     } catch (err) { battleFatal(err); return; }
-    hint('你选择了【' + skillName(key) + (target != null ? ' → ' + B.state.p[target].name : '') + '】，对手思考中…');
+    hint('你选择了【' + skillName(key) + (target != null ? ' → ' + B.state.p[target].name + (target2 != null ? '、' + B.state.p[target2].name : '') : '') + '】，对手思考中…');
     /* v1.8.45（11-06 夜 · 用户实测复现）：结算在 160~280ms 的 setTimeout 里补交 AI 出招并 resolve。
      * 这个窗口内点「新对局」/换人数/换血量 ⇒ newGame 换掉 `B.state` 与 `B.transcript`，
      * 旧闭包会把**旧局算好的 AI 出招打到新局上**（实测：新局日志出现"第 0 回合"伪记录、AI 白得收入，
@@ -1266,17 +1390,27 @@
         }
         X.resolveActions(B.state);
         X.endTurn(B.state);
-        const events = B.state.events.slice(idx0);
+        const postEvents = B.state.events.slice(postStartIdx);
+        const allEvents = B.state.events.slice(roundEvIdx0);
         const parts = roundLineParts();
         addLog('div', 'rnd', '第 ' + B.state.round + ' 回合：' + parts.join('  '));
-        logEvents(events);
-        pushTranscript(parts, events);
-        renderLogSummary(B.state.round, parts, events);
+        logEvents(postEvents);
+        pushTranscript(parts, allEvents);
+        if (window.EpirusReplay && B.replayFrames) {
+          const lastTr = B.transcript[B.transcript.length - 1];
+          const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], allEvents);
+          if (rf) B.replayFrames.push(rf);
+        }
+        renderLogSummary(B.state.round, parts, allEvents);
         persistBattle();
         B.evCursor = B.state.events.length;
-        buildSkillGrid(); renderSide(0); renderSide(1);
+        buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
+        triggerRoundFx(allEvents);
+        if (window.EpirusSfx) window.EpirusSfx.playRoundEvents(allEvents);
         B.locked = false;
         B.roundStarted = false;
+        B.roundEvStart = null;
+        syncUndoBtn();
         flushPendingDiff();
         if (B.state !== myState || B.transcript !== myTranscript) return;
         if (B.state.over) { finish(); return; }
@@ -1300,7 +1434,7 @@
   /* 测试钩子（tools/np-probe.mjs 用）：只暴露对象引用，不改变游戏逻辑
    * v1.6.5：加 `modeFor` ⇒ smoke 可以**在真页面里**把 12 种（人数 × 血量）组合全过一遍，
    * 断言"映射的像恰好 = R.MODES 的全部 key"（这是行为断言，不是扫文本 —— 静态钉会被重构架空，本仓记过账）。 */
-  if (typeof window !== 'undefined') window.EpirusUI = { B: B, newGame: newGame, aiInfo: aiInfo, seatOppLabel: seatOppLabel, battleText: buildBattleText, showRecap: showRecap, modeFor: modeFor, tierOf: tierOf, champForCount: champForCount, refresh: function () { buildSkillGrid(); renderSide(0); renderSide(1); } };
+  if (typeof window !== 'undefined') window.EpirusUI = { B: B, newGame: newGame, aiInfo: aiInfo, seatOppLabel: seatOppLabel, battleText: buildBattleText, showRecap: showRecap, modeFor: modeFor, tierOf: tierOf, champForCount: champForCount, refresh: function () { buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1); } };
 
   /* v1.6.6：`chooseAI`（2 人专用那条 AI 路）已删除 —— 难度阶梯现在全人数共用一条路（`chooseAIMulti` + `DIFF_TIERS`）。
    * 它原来的三档（简单 = 60% 随机 + 中等、中等 = `pickBalanced`、困难 = 2P 冠军 ε=0）由阶梯接住：
@@ -1308,12 +1442,22 @@
    * 按用户裁定「原本的简单普通就不能用了」，旧档名不再保留。 */
 
   /* 悔一步：回到本回合出招前快照 */
+  function syncUndoBtn() {
+    const btn = $('btn-undo');
+    if (!btn) return;
+    const canUndo = !B.locked && B.state && !B.state.over && !B.undoUsed && !!B.roundStartSnapshot && B.transcript.length > 0;
+    btn.classList.toggle('is-dim', !canUndo);
+  }
   function rebuildLog() {
     const lb = $('logbox'); lb.innerHTML = '';
     addLog('div', 'rnd', '（悔一步）回到上一回合开始前');
     for (const r of B.transcript) {
       addLog('div', 'rnd', '第 ' + r.round + ' 回合：' + (r.line ? r.line : '你=【' + r.human + '】 电脑=【' + r.ai + '】'));
-      for (const l of r.lines) addLog('div', 'ev', l);
+      if (r.styledLines && r.styledLines.length) {
+        for (const sl of r.styledLines) addLog('div', sl.cls || 'ev', sl.html);
+      } else {
+        for (const l of r.lines) addLog('div', 'ev', esc(l));
+      }
     }
     const last = B.transcript[B.transcript.length - 1];
     renderLogSummary(last ? last.round : 0, last ? last.parts : null,
@@ -1333,19 +1477,32 @@
       B.state.rng.next.setState(B.roundStartRngState);
     }
     if (B.roundStartBotMem && Bots.restoreBotMem && typeof Bots.restoreBotMem === 'function') Bots.restoreBotMem(B.roundStartBotMem);
+    B.oppMid = B.roundStartOppMid ? B.roundStartOppMid.slice() : null;
     B.roundStarted = false;
+    B.roundEvStart = null;
     B.transcript.pop();
+    if (B.replayFrames && B.replayFrames.length > 1) B.replayFrames.pop();
     B.evCursor = B.state.events.length;
     B.aiHistory = [];
+    if (B.transcript.length) persistBattle();
+    else { try { localStorage.removeItem('epirus.lastBattle'); } catch (e) { /* ignore */ } }
     rebuildLog();
-    buildSkillGrid(); renderSide(0); renderSide(1);
+    buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
+    syncUndoBtn();
     hint('已悔一步：回到上一回合开始前，请重新出招。');
   }
 
   function finish() {
     persistBattle();
-    buildSkillGrid(); renderSide(0); renderSide(1);
+    buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
+    syncUndoBtn();
     const w = B.state.winner;
+    if (window.EpirusSfx) window.EpirusSfx.play(w === 0 ? 'win' : 'lose');
+    let careerLine = '';
+    if (window.EpirusReplay && window.EpirusReplay.recordCareer) {
+      window.EpirusReplay.recordCareer(B.diff, w);
+      careerLine = window.EpirusReplay.careerSummary();
+    }
     /* v1.8.45（11-06 夜）：`cls` 原来算了从没用（死代码），内联判的是 `w === 'red'`
      *（w 取值只有 0/'draw'/席位号 ⇒ 恒 false）⇒ AI 获胜/平局全显示金色。改为按同一 cls 渲染。 */
     let title, cls = 'gold';
@@ -1353,14 +1510,28 @@
     else if (w === 'draw') { title = '🤝 平局'; cls = 'gold'; }
     else { title = '💀 ' + (B.state.p[w] ? B.state.p[w].name : '电脑') + ' 获胜'; cls = 'red'; }
     const lines = ['共进行 ' + B.state.round + ' 回合'];
-    for (const pp of B.state.p) lines.push(pp.name + ' HP ' + pp.hp);
+    for (const pp of B.state.p) lines.push(pp.name + ' HP ' + Math.max(0, pp.hp));
     openOverlay('<h2 style="color:var(--' + cls + ')">' + title + '</h2>' +
-      '<p>' + lines.join(' · ') + '</p>',
+      '<p>' + lines.join(' · ') + '</p>' +
+      (careerLine ? '<p style="color:var(--dim);font-size:12px">' + esc(careerLine) + '</p>' : ''),
       [{ label: '📜 查看本局复盘', fn: showRecap }, { label: '再来一局', fn: newGame }]);
   }
 
-  /* 本局复盘：不清空对局，展示逐回合记录（方便看完再决定） */
+  /* 本局复盘：优先打开逐回合棋盘复盘器，否则回退文本复盘 */
   function showRecap() {
+    if (window.EpirusReplay && B.replayFrames && B.replayFrames.length) {
+      window.EpirusReplay.open({
+        frames: B.replayFrames,
+        state: B.state,
+        modeName: MODE_NM[B.modeKey] || B.modeKey,
+        diffLabel: B.diffLabel || diffName(B.diff),
+        matchSeed: B.matchSeed,
+        onExport: exportLog,
+        onNewGame: newGame,
+        onClose: closeOverlay
+      });
+      return;
+    }
     const rows = [];
     for (const r of B.transcript) {
       rows.push('<div class="rnd">第 ' + r.round + ' 回合：' + esc(r.line || ('你=【' + r.human + '】 电脑=【' + r.ai + '】')) + '</div>');
@@ -1466,7 +1637,7 @@
       case 'bead': return { cls: 'ev', html: (e.delta > 0
         ? '✨ ' + nm(e.pid) + ' 完成蓄能' + (e.pid === 0 ? '（' + (e.kind === 'elec' ? '电珠' : '爆珠') + '）' : '（珠的类型只有他知道）')
         : '✖ ' + nm(e.pid) + ' 消耗 1 ' + (e.kind === 'elec' ? '电珠' : '爆珠')) };
-      case 'beadExpire': return { cls: 'dim', html: '⏳ ' + nm(e.pid) + ' 的' + (e.pid === 0 ? (e.kind === 'elec' ? '电珠' : '爆珠') : '蓄能珠') + '过期（蓄能珠只供下一回合）' };
+      case 'beadExpire': return { cls: 'ev dim', html: '⏳ ' + nm(e.pid) + ' 的' + (e.pid === 0 ? (e.kind === 'elec' ? '电珠' : '爆珠') : '蓄能珠') + '过期（蓄能珠只供下一回合）' };
       case 'mineArm': return { cls: 'ev', html: '💣 ' + nm(e.pid) + ' 埋下地雷' };
       case 'cannonCountered': return { cls: 'ev dim', html: '🚫 ' + nm(e.pid) + ' 的过载炮被 ' + nm(e.by) + ' 反制' };
       case 'guardSet': return { cls: 'ev dim', html: '🛡 ' + nm(e.pid) + ' 摆出【' + skillName(e.key) + '】架势' };
@@ -1490,9 +1661,9 @@
       case 'voided': return { cls: 'ev dim', html: '🚫 ' + nm(e.pid) + ' 的技能被无效化' + (e.by ? '（' + byName(e.by) + '）' : '') };
       case 'voidedBy': return { cls: 'ev dim', html: '🚫 ' + nm(e.pid) + ' 的技能被【' + skillName(e.by) + '】无效化' };
       case 'voidImmune': return { cls: 'ev gold', html: '🛡 ' + nm(e.pid) + ' 的【' + skillName(e.key) + '】豁免了无效化' };
-      case 'cancel': return { cls: 'ev gold', html: '⚔ 双方攻击相抵，均无效' };
-      case 'clash': return { cls: 'ev gold', html: '⚔ 高优先级攻击阻止了对方攻击' };
-      case 'thunderRing': return { cls: 'ev gold', html: '🌩 双方互放小雷成环 —— 两雷皆无效果' };
+      case 'cancel': return { cls: 'ev gold', html: '⚔ ' + (e.pids && e.pids.length ? e.pids.map(nm).join(' 与 ') : '双方') + ' 攻击相抵，均无效' };
+      case 'clash': return { cls: 'ev gold', html: '⚔ ' + (e.winner != null && e.loser != null ? (nm(e.winner) + ' 的高优先级攻击阻止了 ' + nm(e.loser)) : '高优先级攻击阻止了对方攻击') };
+      case 'thunderRing': return { cls: 'ev gold', html: '🌩 ' + (e.pids && e.pids.length ? (e.pids.map(nm).join('→') + ' 互放小雷成环 —— 全部无效') : '双方互放小雷成环 —— 两雷皆无效果') };
       case 'rod': {
         const who = (e.pids || []).map(nm).join('、');
         return e.mode === 'A'
@@ -1504,7 +1675,10 @@
       case 'hidden':
         /* 终局收缩是**场地效果**，不是隐藏技能；此前所有 hidden 事件共用一句"触发隐藏技能【…】"，
            玩家会以为第 45 回合开场触发了某个隐藏技。其余 hidden（回魂/梦魇/聚光炮…）保持原样。 */
-        if (e.name === '终局收缩') return { cls: 'ev pur', html: '🌑 场地效果【终局收缩】启动：此后每回合末所有存活者 -1 血' };
+        if (e.name === '终局收缩') {
+          const sdD = (B.state && B.state.mode && B.state.mode.suddenDeathDmg) || R.SUDDEN_DEATH_DMG || 1;
+          return { cls: 'ev pur', html: '🌑 场地效果【终局收缩】启动：此后每回合末所有存活者 -' + sdD + ' 血' };
+        }
         return { cls: 'ev pur', html: '🌑 触发隐藏技能【' + e.name + '】' + (e.pid != null ? '（' + nm(e.pid) + '）' : '') + (e.to != null ? ' → ' + nm(e.to) : '') };
       /* v1.5.253：不再硬编码"受 2 点电伤" —— 是否真打中要按同回合的连带伤害事件反推（见 `bigTChainText`）。 */
       case 'bigTChain': return bigTChainText(e, roundEvents);
@@ -1527,9 +1701,9 @@
   function openModal(html, buttons) {
     $('modal-card').innerHTML = html +
       '<div class="btns">' + buttons.map(function (b) {
-        return '<button id="mbtn">' + b.label + '</button>';
+        return '<button class="mbtn">' + b.label + '</button>';
       }).join('') + '</div>';
-    const btns = $('modal-card').querySelectorAll('#mbtn');
+    const btns = $('modal-card').querySelectorAll('.mbtn');
     buttons.forEach(function (b, i) { btns[i].onclick = b.fn; });
     $('modal-root').classList.remove('hidden');
   }
@@ -1548,19 +1722,64 @@
     if (was) hint('已取消【' + skillName(was) + '】，请重新出招。');
   }
   /* 点弹窗外（遮罩）或按 Esc 都算取消；只在真的有待选状态时才拦截，避免影响结算/终局弹层。 */
-  if ($('modal-root')) $('modal-root').onclick = function (ev) { if (ev.target === this && B.picking) cancelPick(); };
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && B.picking) cancelPick(); });
+  if ($('modal-root')) $('modal-root').onclick = function (ev) {
+    if (ev.target === this) {
+      if (B.picking) cancelPick();
+      else closeModal();
+    }
+  };
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (B.picking) cancelPick();
+    else if ($('modal-root') && !$('modal-root').classList.contains('hidden')) closeModal();
+  });
   function openOverlay(html, buttons) {
+    if (window.EpirusReplay && typeof window.EpirusReplay.stopAuto === 'function') window.EpirusReplay.stopAuto();
+    if ($('overlay-card')) $('overlay-card').classList.remove('replay-card');
     $('overlay-card').innerHTML = html +
       '<div class="btns" style="display:flex;justify-content:center;gap:10px">' +
-      buttons.map(function (b) { return '<button id="obtn">' + b.label + '</button>'; }).join('') + '</div>';
-    const btns = $('overlay-card').querySelectorAll('#obtn');
+      buttons.map(function (b) { return '<button class="obtn">' + b.label + '</button>'; }).join('') + '</div>';
+    const btns = $('overlay-card').querySelectorAll('.obtn');
     buttons.forEach(function (b, i) { btns[i].onclick = b.fn; });
     $('overlay-root').classList.remove('hidden');
   }
-  function closeOverlay() { $('overlay-root').classList.add('hidden'); }
+  function closeOverlay() {
+    if (window.EpirusReplay && typeof window.EpirusReplay.stopAuto === 'function') window.EpirusReplay.stopAuto();
+    if ($('overlay-card')) $('overlay-card').classList.remove('replay-card');
+    $('overlay-root').classList.add('hidden');
+  }
 
   /* ---------- Tab ---------- */
+  function ensureOnlineTrainNote() {
+    const pg = $('page-train');
+    if (!pg || typeof window === 'undefined' || !window.location) return;
+    const proto = window.location.protocol, host = window.location.hostname || '';
+    const isRemoteHttp = (proto === 'http:' || proto === 'https:') && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host);
+    if (!isRemoteHttp) return;
+    let note = $('tr-online-note');
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'tr-online-note';
+      note.className = 'online-note';
+      note.textContent = '⚠ 当前为线上静态站点（' + proto + '//' + host + '）：受浏览器安全策略（Mixed Content / Origin 校验）限制，在线版无法连接本机 127.0.0.1:8787 训练服务；如需训练请克隆仓库到本地用 file:// 或本机服务打开。';
+      pg.insertBefore(note, pg.firstChild);
+    }
+  }
+  function syncTrainModeUI() {
+    const modeEl = $('tr-mode');
+    if (!modeEl) return;
+    const isSup = modeEl.value === 'supfit';
+    const setWrapHidden = function (id, hide) {
+      const el = $(id);
+      const wrap = el && el.closest ? el.closest('label') : (el && el.parentElement);
+      if (wrap) wrap.classList.toggle('hidden', !!hide);
+    };
+    setWrapHidden('tr-teacher', !isSup);
+    setWrapHidden('tr-winonly', !isSup);
+    setWrapHidden('tr-shape', isSup);
+    if ($('tr-remote-gens')) $('tr-remote-gens').min = isSup ? '10' : '1000';
+    if ($('tr-batch')) $('tr-batch').min = isSup ? '60' : '8';
+  }
   function showTab(which) {
     $('tab-battle').classList.toggle('on', which === 'battle');
     if ($('tab-train')) $('tab-train').classList.toggle('on', which === 'train');
@@ -1568,7 +1787,7 @@
     $('page-battle').classList.toggle('hidden', which !== 'battle');
     if ($('page-train')) $('page-train').classList.toggle('hidden', which !== 'train');
     $('page-rules').classList.toggle('hidden', which !== 'rules');
-    if (which === 'train') { drawChart(); renderChampState(); }
+    if (which === 'train') { ensureOnlineTrainNote(); syncTrainModeUI(); drawChart(); renderChampState(); }
     if (which === 'rules' && window.EpirusRulesPanel) window.EpirusRulesPanel.render();
   }
 
@@ -1588,8 +1807,9 @@
     return v >= 92 ? '2.0' : 'v7';
   }
   function localPackGen() {
-    /* "本机导入"的真源 = localStorage（与 `loadMultiChamp` 同一份键）；window 全局是内置/远训包
-     * ——那两条路池照常在管 ⇒ 不锁。解析失败按"没有"处理（锁错人比不锁更糟）。 */
+    /* "本机导入/会话自训"的真源 = sessionMultiChampPack 或 localStorage（与 `loadMultiChamp` 同一口径）；
+     * window 全局是内置/远训默认包——那条路池照常在管 ⇒ 不锁。解析失败按"没有"处理（锁错人比不锁更糟）。 */
+    if (sessionMultiChampSet && sessionMultiChampPack) return packGenOf(sessionMultiChampPack);
     try {
       const raw = localStorage.getItem('epirus.champion3p');
       if (!raw) return null;
@@ -1766,6 +1986,7 @@
     if ($('tr-remote')) {
       $('tr-remote').textContent = '服务未启动。请双击 training/start-train-server.cmd 启动（或 node training/server/train-server.mjs）——检测到后自动连接…';
     }
+    if ($('btn-stop')) $('btn-stop').disabled = false;
     if (remoteRetry) clearInterval(remoteRetry);
     remoteRetry = setInterval(function () {
       if (generation !== remoteGeneration) { clearInterval(remoteRetry); remoteRetry = null; return; }
@@ -1832,7 +2053,7 @@
           renderChampState();
         }
         if ($('tr-state')) $('tr-state').textContent = '2.0 训练完成（耗时 ' + d.secs + 's）';
-        if ($('tr-remote')) $('tr-remote').textContent = '已写入 ' + (d.out || 'scratch/arms/ui-train-latest.bak') + ' 并存入本机（困难档即时生效；可用「用内置冠军」还原）';
+        if ($('tr-remote')) $('tr-remote').textContent = '已写入 ' + (d.out || 'scratch/arms/ui-train-latest.bak') + ' 并存入本机（对局全冠军档即时生效；可用「用内置冠军」还原）';
       } else if (d.type === 'error') {
         if ($('btn-stop')) $('btn-stop').disabled = true;
         if ($('tr-remote')) $('tr-remote').textContent = '服务错误：' + (d.msg || 'unknown');
@@ -1934,6 +2155,25 @@
     /* v2.0.9：导出按**当前桌面**的 AI 槽走。旧实现永远读 2P 槽（Champ.store.load）⇒
      * 3P/多人桌上点「导出冠军 JSON」拿到的是 2P 包（或内置 2P），与 README「冠军策略可导出分享」不符。 */
     const n = B.players || 2;
+    const tier = tierOf(B.diff);
+    const plan = (tier && tier.pool) ? poolPlan(B.state, tier, n) : null;
+    if (plan && plan.on && plan.draw && plan.draw.seats) {
+      const L = (typeof window !== 'undefined') ? window.EpirusPoolLoader : null;
+      const firstSeat = plan.draw.seats.find(function (s) { return s && s.kind !== 'script' && s.id; });
+      if (firstSeat) {
+        const rawPack = (L && typeof L.get === 'function' && L.get(firstSeat.id)) ||
+          (POOL.params[firstSeat.id] ? P.pack(POOL.params[firstSeat.id]) : null);
+        if (rawPack) {
+          const blob = new Blob([JSON.stringify(rawPack, null, 1)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'epirus-champion-' + firstSeat.id + '.json';
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+          return;
+        }
+      }
+    }
     const cf = champForCount(n);
     /* 槽位与实际 AI 来源一致：2P 槽空但用了手工载入的 3P 包时，导出的是那枚 3P 包。 */
     const sel = { params: cf.params, tag: null };
@@ -2003,7 +2243,7 @@
         alert('多人冠军包已载入：' + (file.name || '(未命名)') + '\n包代：' + (gen === '2.0'
           ? '2.0 代（v:' + ex.pack.v + '）——2~8 人桌全可用'
           : 'v7 / 1.8 代（v:' + ex.pack.v + '）——适用于 2–5 人桌') +
-          '\n对局「困难」档即时生效。\n想还原内置冠军：点「用内置冠军」。' + (persisted ? '' : '\n⚠️ 本地保存失败（存储被禁用或配额已满）；本次会话可用，刷新后不会保留。'));
+          '\n对局全冠军档（简单/普通/困难）即时生效。\n想还原内置冠军：点「用内置冠军」。' + (persisted ? '' : '\n⚠️ 本地保存失败（存储被禁用或配额已满）；本次会话可用，刷新后不会保留。'));
         return;
       }
       /* 2P 槽：维持原路径（`importJSON` 做版本/维度校验），只是喂**剥壳后**的 JSON。 */
@@ -2021,7 +2261,7 @@
         const oi = aiInfo();
         if (oi.source !== sourceBefore) noteOppChange('本机冠军包 ' + (file.name || '(未命名)') + '：' + seatOppLabel(oi));
       }
-      alert('冠军策略导入成功，可用于“困难·冠军”难度（2 人场）。' +
+      alert('冠军策略导入成功，可用于 2 人桌全冠军档（简单/普通/困难）。' +
         (ex.slot === null ? '\n⚠️ 这个文件没有 `window.EPIRUS_CHAMPION_3P` 外壳 ⇒ 按 2P 包处理；多人包请用训练产出的 .bak。' : ''));
     };
     rd.readAsText(file);
@@ -2064,6 +2304,7 @@
         try { localStorage.removeItem('epirus.champion3p'); } catch (e) { /* ignore */ }
         resetMultiChampCache();
         renderChampState();
+        if (tierIsChamp(B.diff)) newGame();
       } }
     ]);
   }
@@ -2096,12 +2337,77 @@
     /* 日志框：留在原 grid 全宽行，收起显示摘要（动作条 + 自动换行事件），展开切换完整日志面板。 */
     const dock = $('logdock'), logBtn = $('btn-logdock'), logBox = $('logbox');
     if (logBtn && dock && logBox) {
+      try {
+        if (localStorage.getItem('epirus.logOpen') === '1') {
+          dock.classList.add('open');
+          logBtn.textContent = '收起';
+          logBtn.setAttribute('aria-expanded', 'true');
+        }
+      } catch (e) { /* ignore */ }
       logBtn.onclick = function () {
         const open = dock.classList.toggle('open');
         logBtn.textContent = open ? '收起' : '展开';
         logBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        try { localStorage.setItem('epirus.logOpen', open ? '1' : '0'); } catch (e) { /* ignore */ }
         logBox.scrollTop = logBox.scrollHeight;
       };
+    }
+    const syncSfxBtn = function () {
+      const b = $('btn-sfx');
+      if (!b || !window.EpirusSfx) return;
+      const on = window.EpirusSfx.enabled();
+      b.textContent = on ? '🔊 音效' : '🔇 静音';
+    };
+    syncSfxBtn();
+    if ($('btn-sfx')) $('btn-sfx').onclick = function () { if (window.EpirusSfx) { window.EpirusSfx.toggle(); syncSfxBtn(); } };
+    const startTut = function () {
+      if (window.EpirusGuide) window.EpirusGuide.openTutorial(function () {
+        if ($('onboard-bar')) $('onboard-bar').classList.add('hidden');
+      });
+    };
+    if (window.EpirusGuide && !window.EpirusGuide.isOnboarded() && $('onboard-bar')) {
+      $('onboard-bar').classList.remove('hidden');
+    }
+    if ($('btn-guide')) $('btn-guide').onclick = startTut;
+    if ($('btn-onboard-start')) $('btn-onboard-start').onclick = startTut;
+    if ($('btn-matrix')) $('btn-matrix').onclick = function () { if (window.EpirusGuide) window.EpirusGuide.openMatrix(); };
+    if ($('btn-onboard-matrix')) $('btn-onboard-matrix').onclick = function () { if (window.EpirusGuide) window.EpirusGuide.openMatrix(); };
+    if ($('btn-onboard-dismiss')) $('btn-onboard-dismiss').onclick = function () {
+      if (window.EpirusGuide) window.EpirusGuide.markOnboarded();
+      if ($('onboard-bar')) $('onboard-bar').classList.add('hidden');
+    };
+    const sf = $('skill-filter');
+    if (sf) {
+      sf.addEventListener('click', function (ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+        if (!btn) return;
+        if (btn.id === 'btn-inspect-mode') {
+          B.inspectMode = !B.inspectMode;
+          btn.classList.toggle('on', B.inspectMode);
+          buildSkillGrid(); decorateSkillGrid();
+          hint(B.inspectMode ? '已开启【点卡看说明】：点击任意技能卡查看详细说明（再点一次开关恢复出招）。' : '已恢复正常出招模式。');
+          return;
+        }
+        const cat = btn.getAttribute('data-cat');
+        if (!cat) return;
+        B.catFilter = cat;
+        const allBtns = sf.querySelectorAll('button[data-cat]');
+        for (let i = 0; i < allBtns.length; i++) allBtns[i].classList.toggle('on', allBtns[i].getAttribute('data-cat') === cat);
+        decorateSkillGrid();
+      });
+    }
+    const sg = $('skillgrid');
+    if (sg) {
+      sg.addEventListener('mouseover', function (ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('.skillbtn') : null;
+        const k = btn && btn.getAttribute('data-key');
+        if (k) showSkillInspect(k);
+      });
+      sg.addEventListener('focusin', function (ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('.skillbtn') : null;
+        const k = btn && btn.getAttribute('data-key');
+        if (k) showSkillInspect(k);
+      });
     }
     /* v1.6.5：两根轴各自的重开逻辑一样（换局），差别只在 `newGame` 里查出来的 modeKey 不同。 */
     $('sel-players').onchange = function () { newGame(); };
@@ -2163,18 +2469,22 @@
     if ($('btn-reset')) $('btn-reset').onclick = resetChamp;
     if ($('btn-train-csv')) $('btn-train-csv').onclick = exportTrainCsv;
     if ($('btn-remote')) $('btn-remote').onclick = resetServerTrain;
-    if ($('tr-mode')) $('tr-mode').onchange = function () {
-      const m = $('tr-mode').value;
-      if (m === 'supfit') {
-        if ($('tr-remote-gens')) $('tr-remote-gens').value = '60';
-        if ($('tr-batch')) $('tr-batch').value = '600';
-        if ($('tr-lr')) $('tr-lr').value = '0.0004';
-      } else {
-        if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';
-        if ($('tr-batch')) $('tr-batch').value = '48';
-        if ($('tr-lr')) $('tr-lr').value = '0.0003';
-      }
-    };
+    if ($('tr-mode')) {
+      syncTrainModeUI();
+      $('tr-mode').onchange = function () {
+        const m = $('tr-mode').value;
+        if (m === 'supfit') {
+          if ($('tr-remote-gens')) $('tr-remote-gens').value = '60';
+          if ($('tr-batch')) $('tr-batch').value = '600';
+          if ($('tr-lr')) $('tr-lr').value = '0.0004';
+        } else {
+          if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';
+          if ($('tr-batch')) $('tr-batch').value = '48';
+          if ($('tr-lr')) $('tr-lr').value = '0.0003';
+        }
+        syncTrainModeUI();
+      };
+    }
     $('file-import').onchange = function (ev) { importChamp(ev.target.files && ev.target.files[0]); ev.target.value = ''; };
     window.addEventListener('resize', function () { drawChart(); });
   }

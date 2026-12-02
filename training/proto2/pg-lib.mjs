@@ -149,6 +149,31 @@ export function dLogKeyP(k, logits, keys, temp, t) {
   return u;
 }
 
+/* dH/dlogit —— 两级 softmax 熵 H = -Σ p_i log p_i 对 logit 的精确导数（O(n) 闭式；中心差分兜底）。 */
+export function dEntropy(logits, keys, temp, t) {
+  const n = logits.length;
+  const am = {};
+  const w = new Float64Array(n);
+  const Wk = {};
+  let Wtot = 0;
+  for (let i = 0; i < n; i++) {
+    const k = keys[i];
+    if (t.bestOf[k] === logits[i] && am[k] === undefined) am[k] = i;
+    const p = t.probs[i];
+    const wi = p > 1e-300 ? -p * (Math.log(p) + 1) : 0;
+    w[i] = wi;
+    Wk[k] = (Wk[k] || 0) + wi;
+    Wtot += wi;
+  }
+  const g = new Float64Array(n);
+  for (let j = 0; j < n; j++) {
+    const k = keys[j];
+    const isAm = j === am[k] ? 1 : 0;
+    g[j] = (w[j] - t.within[j] * Wk[k] + isAm * (Wk[k] - t.kProb[k] * Wtot)) / temp;
+  }
+  return g;
+}
+
 /* 前向重放：tape（wantTape 产物）+ params ⇒ 全部激活 + logits。
  *   xin 尾块（hSelf/mean/max）从 e 重算（反传要这两条路）；前块（g/priv/seq/sums）直接抄 tape。 */
 export function tapeForward(tape, params, ly) {

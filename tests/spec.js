@@ -1938,6 +1938,78 @@
     eq(st.over, false, '双方待回魂，对局继续');
   });
 
+  t('N7b 全息屏障不被自身较弱架势或次轮八卦遮蔽', function () {
+    // ① 防御 + 全息屏障 vs 坦克：防御被坦克打穿，全息屏障兜底挡下
+    let st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 5;
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.GUARD, {});
+    S.attemptAction(st, 1, SK.HOLO, { target: 0 });
+    S.attemptAction(st, 2, SK.TANK, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, 3, '防御 + 全息屏障应挡住坦克');
+
+    // ② 无极变速次轮八卦（baguaExtra）+ 全息屏障 vs 天火：优先按原型制御挡住天火
+    st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 5;
+    st.p[0].guardNext = true;
+    st.p[0].stickers.push({ owner: 2, age: 1 });
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.JI, {});
+    S.attemptAction(st, 1, SK.HOLO, { target: 0 });
+    S.attemptAction(st, 2, SK.FIRESTORM, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, 3, '次轮八卦不得遮蔽全息屏障挡天火');
+
+    // ③ 八卦阵判定失败 + 全息屏障 vs 枪：全息屏障兜底挡下
+    st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 5;
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.BAGUA, {});
+    S.attemptAction(st, 1, SK.HOLO, { target: 0 });
+    S.attemptAction(st, 2, SK.GUN, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, 3, '八卦阵判定失败后全息屏障应兜底挡住枪');
+
+    // ④ 反弹 + 全息屏障：枪/坦克仍优先由反弹弹回，狙击枪穿反弹后由全息屏障兜底挡下
+    st = S.createState('multi', noJudge(), 4);
+    for (const p of st.p) p.ep = 5;
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.REFLECT, {});
+    S.attemptAction(st, 1, SK.HOLO, { target: 0 });
+    S.attemptAction(st, 2, SK.GUN, { target: 0 });
+    S.attemptAction(st, 3, SK.SNIPE, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, 3, '反弹弹枪 + 全息屏障兜底挡狙击');
+    eq(st.p[2].hp, 2, '反弹对枪的反射优先保留，P2 被弹回 1 血');
+  });
+
+  t('N6b 三人及以上大雷成环完整结算且不误标 voided / 不清 lastSkill', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) { p.hp = 5; p.ep = 5; }
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.BIG_T, { target: 1 });
+    S.attemptAction(st, 1, SK.BIG_T, { target: 2 });
+    S.attemptAction(st, 2, SK.BIG_T, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p.map(function (p) { return p.hp; }).join(','), '1,1,1', '三人环各自受直击2+连带2=4伤，均剩1血');
+    ok(st.actions.every(function (a) { return a && !a.voided; }), '三人互劈大雷均已打出，不得误标 voided');
+    eq(st.p.map(function (p) { return p.lastSkill; }).join(','), [SK.BIG_T, SK.BIG_T, SK.BIG_T].join(','), '三人 lastSkill 均保留 BIG_T');
+  });
+
+  t('N12b 全灭战绩归因排除自伤（e.to === by）', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    st.round = 1;
+    st.p[0].hp = 0; st.p[1].hp = 0; st.p[2].hp = 0;
+    st.events = [
+      { type: 'damage', to: 0, amt: 5, attributedTo: 0, source: 0 },
+      { type: 'damage', to: 1, amt: 2, attributedTo: 1, source: 1 },
+      { type: 'damage', to: 2, amt: 1, attributedTo: 1, source: 1 }
+    ];
+    X.checkOver(st);
+    eq(st.winner, 1, '自伤不计入累计造成伤害，真实伤敌 1 点的 P1 获胜');
+  });
+
   /* ============ 输出 ============ */
   const pass = results.filter(r => r.ok).length;
   const html = '<div class="sum">通过 ' + pass + ' / ' + results.length + '</div><ol>' +

@@ -53,7 +53,10 @@ jobs:
           set -euo pipefail
           mkdir -p _site
           cp index.html _site/
-          cp -r css js _site/
+          cp -r css _site/
+          mkdir -p _site/js
+          tar -C js --exclude='*.bak' -cf - . | tar -C _site/js -xf -
+          test ! -e _site/js/bundled-champion.js.bak
           mkdir -p _site/champion-map
           tar -C champion-map --exclude='./archive' -cf - . | tar -C _site/champion-map -xf -
           test ! -e _site/champion-map/archive

@@ -1,0 +1,486 @@
+/* ppo-worker.mjs — PPO 并行 rollout 采集内核（worker_threads 与单线程共用同一份实现）
+ *
+ * 契约：
+ *   - 每局游戏仅依赖确定性 `(seed, gameSeq)`，保证 `--workers=1` 与 `--workers=N` 产生逐位相同轨迹；
+ *   - 可选加载 `--ruleVariant` 只读内存规则变体（缺省空 = 原版 js/core）；
+ *   - 可选混入历史自对局快照（`selfPlayFrac`）与真实强包池（`poolOppFrac`）。
+ */
+import { isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { existsSync } from 'node:fs';
+import { loadChamp, mulberry32, preShrinkClearStats } from '../../tools/audit-lib.mjs';
+import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
+import { createArena2 } from './arena2.mjs';
+import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';
+import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy } from './pg-lib.mjs';
+import { variantSandbox } from './rule-variants.mjs';
+
+export const DEFAULT_POOL_OPPS = [
+  'docs/artifacts/PG-DR.bak',
+  'docs/artifacts/FS-DR.bak',
+  'docs/artifacts/FS2-LE26.bak',
+  'docs/artifacts/PG-CN.bak',
+  'docs/artifacts/PROTO-H2.bak',
+  'docs/artifacts/RD-PG.bak',
+  'docs/artifacts/DR-R3E.bak',
+];
+
+function randChooser(P, T, seed, jiKey) {
+  const r = mulberry32(seed);
+  return function (state, pid, legal) {
+    const cs = P.candidatesFor(state, pid, T.econBase(state, pid, legal), { lockTarget: false }) || [];
+    if (!cs.length) return { key: jiKey };
+    const c = cs[Math.floor(r() * cs.length)];
+    return { key: c.key, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2, bead: c.bead || null };
+  };
+}
+
+function buildMixedOppBuilder(ruleVariant, poolOppPaths) {
+  const paths = (poolOppPaths && poolOppPaths.length ? poolOppPaths : DEFAULT_POOL_OPPS).filter((p) => existsSync(p));
+  const out = [];
+  for (const p of paths) {
+    const raw = readPack2(p);
+    const got = packCfgExit(raw, p);
+    const Wopp = variantSandbox(ruleVariant);
+    installArch2(Wopp, Object.assign({ mutMode: 'seg' }, got.cfg));
+    const prm = Wopp.EpirusPolicy.unpack(raw, true);
+    if (!prm) throw new Error('ppo-worker: failed to unpack pool opponent ' + p);
+    out.push({ name: 'pool:' + p.replace(/^.*[\\/]/, ''), sel: Wopp.EpirusTrainer.policyChooserN(prm, 0.15) });
+  }
+  return out;
+}
+
+export function createRolloutEnv(opts) {
+  const o = opts || {};
+  const ruleVariant = String(o.ruleVariant || 'V0').trim() || 'V0';
+  const W0 = variantSandbox(ruleVariant);
+  const refParams = Float64Array.from(loadChamp(W0, 'js/bundled-champion-3p.js', ''));
+  const W = variantSandbox(ruleVariant);
+  installArch2(W, Object.assign({ mutMode: 'seg' }, o.cfg, o.tacBias ? { tacBias: 1 } : {}));
+  const P = W.EpirusPolicy, T = W.EpirusTrainer, R = W.EpirusRules, Bots = W.EpirusBots;
+  const ly = layoutOf(P);
+
+  const VALID_SK = new Set(Object.values(R.SK));
+  const SK_TYPO_HINT = { big_t: R.SK.BIG_T, mini_t: R.SK.MINI_T, laser_eye: R.SK.LASER_EYE, dual_gun: R.SK.DUAL_GUN };
+  const resolveSk = (rawKey, flagName) => {
+    if (!rawKey) return null;
+    if (VALID_SK.has(rawKey)) return rawKey;
+    const byEnum = R.SK[String(rawKey).toUpperCase()];
+    if (byEnum && VALID_SK.has(byEnum) && !SK_TYPO_HINT[rawKey]) return byEnum;
+    throw new Error('--' + flagName + ' 含未知技能键 "' + rawKey + '"');
+  };
+
+  const TANK_SHIELD = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.SHIFT, R.SK.TRANSFER]);
+  const TANK_BAD = new Set([R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO]);
+
+  function protoThreat(state, pid) {
+    let incoming = 0, attackers = 0;
+    for (const q of state.p || []) {
+      if (!q || q.id === pid || q.hp <= 0) continue;
+      const def = q.lastSkill && R.byKey[q.lastSkill];
+      let dmg = def && def.dmg ? (def.dmg.amt || 0) : 0;
+      if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
+      if ((q.elec || 0) > 0) dmg = Math.max(dmg, 2);
+      if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+      if (dmg > 0) { incoming += dmg; attackers++; }
+    }
+    return { incoming, attackers };
+  }
+
+  const SHAPE_ITEMS = o.shapeKey
+    ? String(o.shapeKey).split(',').map((s) => s.trim()).filter(Boolean).map((ent) => {
+        const parts = ent.split(':');
+        const rawKey = parts[0].trim();
+        let key = rawKey, bead = null, cannon3 = false, protoMode = null, tankMode = null, curseMode = null, label = rawKey;
+        if (rawKey === 'cannon3') { key = R.SK.CANNON; cannon3 = true; }
+        else if (rawKey === 'proto#threat' || rawKey === 'proto#quiet') { key = R.SK.PROTO; protoMode = rawKey.split('#')[1]; }
+        else if (rawKey === 'tank#shield' || rawKey === 'tank#bad') { key = R.SK.TANK; tankMode = rawKey.split('#')[1]; }
+        else if (rawKey === 'curse#blocked' || rawKey === 'curse#landed') { key = R.SK.CURSE; curseMode = rawKey.split('#')[1]; }
+        else if (rawKey.indexOf('#') >= 0) {
+          const bits = rawKey.split('#');
+          key = R.SK.CHARGE; bead = bits[1];
+        } else key = resolveSk(rawKey, 'shapeKey');
+        const w = parts.length > 1 ? Number(parts[1]) : Number(o.shapeW || 0);
+        return { key, bead, cannon3, protoMode, tankMode, curseMode, label, w };
+      })
+    : [];
+
+  function shapeHit(d, it) {
+    if (d.key !== it.key || (it.bead && d.bead !== it.bead)) return false;
+    if (it.cannon3) return ((d.cannonCount || 0) % 3) === 2 && (d.targetEp || 0) >= 3 && d.targetEp === d.oppMaxEp;
+    if (it.protoMode === 'threat') return d.protoIncoming >= 2 || (d.protoIncoming >= 1 && d.hp <= 2) || d.protoAttackers >= 2;
+    if (it.protoMode === 'quiet') return d.protoIncoming < 2 && !(d.protoIncoming >= 1 && d.hp <= 2) && d.protoAttackers < 2;
+    if (it.tankMode === 'shield') return TANK_SHIELD.has(d.targetLastSkill);
+    if (it.tankMode === 'bad') return TANK_BAD.has(d.targetLastSkill);
+    if (it.curseMode === 'blocked') return d.curseBlocked === true;
+    if (it.curseMode === 'landed') return d.curseLanded === true;
+    return true;
+  }
+
+  const SHAPE_MODES = new Set(o.shapeModes ? String(o.shapeModes).split(',').map((s) => s.trim()).filter(Boolean) : []);
+  const NEG_SHAPE_KEYS = new Set(SHAPE_ITEMS.filter((x) => x.w < 0 && !x.curseMode).map((x) => x.key));
+
+  const PG_ROSTER = rosterFromArg(W, T, String(o.arenaPool || ''), 'ppo-worker');
+  const PG_SHAPES = shapesFromArg(String(o.arenaShapes || ''), 'ppo-worker');
+  const A2 = createArena2(W, Object.assign(
+    { refParams, temp: 0.15, highN: 1, wantEvents: 1 },
+    PG_ROSTER ? { roster: PG_ROSTER } : { stratified: true, stratCap: 2, stratMix: 0.5 },
+    PG_SHAPES ? { shapes: PG_SHAPES } : {},
+  ));
+  const poolOpps = (Number(o.poolOppFrac || 0) > 0) ? buildMixedOppBuilder(ruleVariant, o.poolOppPaths) : [];
+  const pv0Buf = o.pv0 ? Float64Array.from(o.pv0) : null;
+  const needProbs0 = Boolean(pv0Buf && Number(o.klCand || 0) > 0);
+
+  function playMixedGame(sel, slotIdx, gameSeq, spChoosers, spFrac, poolFrac, seed) {
+    if (spFrac <= 0 && poolFrac <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
+    Bots.resetBotMem();
+    const shape = A2.shapes[slotIdx];
+    const n = shape.n;
+    const gameSeed = ((101 + gameSeq * 104729 + slotIdx * 7919 + n * 97) >>> 0) || 1;
+    const seat = gameSeq % n;
+    const oppRng = mulberry32((seed * 1315423911 ^ gameSeq * 40503 ^ 0x9e3779b9) >>> 0);
+    const choosers = new Array(n);
+    choosers[seat] = sel;
+    const oppPids = [];
+    for (let pid = 0; pid < n; pid++) if (pid !== seat) oppPids.push(pid);
+
+    const stratHere = A2.stratified && ((gameSeq * 2654435761 ^ slotIdx * 40503 ^ 101) >>> 0) % 1000 < Math.round(A2.stratMix * 1000);
+    const predN = stratHere ? Math.min(oppPids.length, A2.stratCap) : 0;
+    const predStart = gameSeq % Math.max(1, A2.predators.length);
+
+    for (let pi = 0; pi < oppPids.length; pi++) {
+      const pid = oppPids[pi];
+      const u = oppRng();
+      if (spChoosers.length > 0 && u < spFrac) {
+        const sidx = Math.floor(oppRng() * spChoosers.length);
+        choosers[pid] = spChoosers[sidx];
+      } else if (poolOpps.length > 0 && u < spFrac + poolFrac) {
+        const pidx = Math.floor(oppRng() * poolOpps.length);
+        choosers[pid] = poolOpps[pidx].sel;
+      } else if (pi < predN) {
+        const k = A2.predators[(predStart + pi) % A2.predators.length];
+        choosers[pid] = A2.fixed(k);
+      } else {
+        const ri = (gameSeq * 7 + pid * 11 + slotIdx * 13 + 101) % A2.roster.length;
+        const e = A2.roster[ri];
+        choosers[pid] = e.kind === 'random' ? randChooser(P, T, (gameSeed ^ (pid * 2654435761)) >>> 0, R.SK.JI) : e.sel;
+      }
+    }
+
+    const rm = T.oneGameN(choosers, gameSeed, n, { regen: shape.regen != null ? shape.regen : 0, mode: shape.mode });
+    const st = rm.state;
+    const win = rm.winner === seat;
+    const draw = rm.winner === 'draw';
+    const wv = win ? 1 : (draw ? 0.5 : 0);
+    const scoreNet = (wv - 1 / n) / (1 - 1 / n);
+    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, evs: st.events || [] };
+  }
+
+  function runBatch(req) {
+    const pv = Float64Array.from(req.pv);
+    const spFrac = Number(req.spFrac || 0);
+    const poolFrac = Number(req.poolFrac || 0);
+    const temp = Number(req.temp || 0.5);
+    const seed = req.seed | 0;
+    const startSeq = req.startSeq | 0;
+    const count = req.count | 0;
+    const lamC = Number(o.lamC || 0);
+    const lamF = Number(o.lamF || 0);
+    const lamExp = Number(o.lamExp || 0);
+    const penDeadElec = Number(o.penDeadElec || 0);
+    const dmgW = Number(o.dmgW || 0);
+    const clearW = Number(o.clearW || 0);
+    const beadSpendW = Number(o.beadSpendW || 0);
+    const defTax = Number(o.defTax || 0);
+
+    const spChoosers = (req.spPacks || []).map((buf) => T.policyChooserN(Float64Array.from(buf), 0.15));
+
+    let curGame = null;
+    function collector(state, pid, legal) {
+      if (!curGame) return { key: R.SK.JI };
+      const cands = P.candidatesFor(state, pid, T.econBase(state, pid, legal), { lockTarget: false }) || [];
+      const rec = (push, c) => ({ push, key: c.key });
+      const asAct = (c) => ({ key: c.key, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2, bead: c.bead || null });
+      if (!cands.length) { curGame.decs.push(rec(true, { key: R.SK.JI })); return { key: R.SK.JI }; }
+      const pushed = T.bigTPushPick ? T.bigTPushPick(state, pid, cands) : null;
+      if (pushed) { curGame.decs.push(rec(true, pushed)); return asAct(pushed); }
+      if (cands.length < 2) { curGame.decs.push(rec(true, cands[0])); return asAct(cands[0]); }
+      const fr = P.forwardCands(state, pid, cands, pv, { temp, wantTape: 1 });
+      const act = tapeForward(fr.tape, pv, ly);
+      const r = curGame.rng();
+      let acc = 0, idx = fr.probs.length - 1;
+      for (let i = 0; i < fr.probs.length; i++) { acc += fr.probs[i]; if (r < acc) { idx = i; break; } }
+      let H = 0;
+      for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
+      const me = state.p[pid];
+      const modeHp = (state.mode && state.mode.hp) || 3;
+      let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0, oppStickers = 0;
+      for (let i = 0; i < state.p.length; i++) {
+        const q = state.p[i];
+        if (!q || q.hp <= 0) continue;
+        aliveLen++;
+        if (i === pid) continue;
+        if (q.hp > leadHp) leadHp = q.hp;
+        if ((q.ep || 0) > oppMaxEp) oppMaxEp = q.ep || 0;
+        oppStickers += (q.stickers ? q.stickers.length : 0);
+        sumOppHp += q.hp; oppN++;
+      }
+      const target = cands[idx].target == null ? null : state.p[cands[idx].target];
+      const targetEp = target ? (target.ep || 0) : 0;
+      const threat = protoThreat(state, pid);
+      const meanOppHp = oppN > 0 ? sumOppHp / oppN : (me ? me.hp : 0);
+      const myStickers = me && me.stickers ? me.stickers.length : 0;
+      const feat16 = Float64Array.from([
+        Math.min(1, state.round / 40),
+        (me ? (me.hp || 0) / modeHp : 0),
+        (me ? Math.min(me.ep, 12) / 12 : 0),
+        (me && me.elec ? 1 : 0),
+        (me && me.boom ? 1 : 0),
+        (me ? (me.ringStreak || 0) / 3 : 0),
+        (me ? (me.cannonCount || 0) / 3 : 0),
+        state.p.length / 10,
+        aliveLen / 10,
+        modeHp / 6,
+        (me ? (me.hp - leadHp) / 5 : 0),
+        (me ? (me.hp - meanOppHp) / 5 : 0),
+        aliveLen <= 2 ? 1 : 0,
+        Math.min(oppMaxEp, 6) / 6,
+        Math.min(myStickers, 3) / 3,
+        Math.min(oppStickers, 3) / 3,
+      ]);
+      const oldLogPi = Math.log(Math.max(1e-300, fr.probs[idx]));
+      let probs0 = null;
+      if (needProbs0) {
+        const act0 = tapeForward(fr.tape, pv0Buf, ly);
+        probs0 = Float64Array.from(tailOf(act0.logits, fr.tape.keys, temp).probs);
+      }
+      curGame.decs.push({
+        push: false,
+        tape: fr.tape,
+        idx,
+        oldLogPi,
+        probs0,
+        key: cands[idx].key,
+        bead: cands[idx].bead || null,
+        target: cands[idx].target == null ? null : cands[idx].target,
+        targetEp,
+        oppMaxEp,
+        targetLastSkill: target ? (target.lastSkill || null) : null,
+        protoIncoming: threat.incoming,
+        protoAttackers: threat.attackers,
+        cannonCount: me ? (me.cannonCount || 0) : 0,
+        hp: me ? (me.hp || 0) : 0,
+        ep: me ? (me.ep || 0) : 0,
+        elec: me ? (me.elec || 0) : 0,
+        H,
+        hctx: Float64Array.from(act.hctx),
+        feat16,
+      });
+      return asAct(cands[idx]);
+    }
+
+    const episodes = [];
+    const batchStat = {
+      score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
+      clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
+    };
+
+    for (let g = 0; g < count; g++) {
+      const gameSeq = startSeq + g;
+      const slot = A2.loopShapes[gameSeq % A2.loopShapes.length];
+      const seat = gameSeq % slot.n;
+      curGame = { decs: [], gid: gameSeq, rng: mulberry32((seed * 2654435761 ^ gameSeq * 40503) >>> 0) };
+      const row = playMixedGame(collector, slot.idx, gameSeq, spChoosers, spFrac, poolFrac, seed);
+      const ds = curGame.decs;
+      curGame = null;
+      batchStat.score += row.scoreNet;
+
+      const evs = (row.evs || []).filter((e) => e.type === 'action' && e.pid === seat);
+      batchStat.zipGames++;
+      if (evs.length !== ds.length) { batchStat.zipBad++; continue; }
+
+      if (SHAPE_ITEMS.some((it) => it.curseMode)) {
+        for (let i = 0; i < ds.length; i++) {
+          const d = ds[i];
+          if (d.push || d.key !== R.SK.CURSE || d.target == null || evs[i].outcome !== 'ok') continue;
+          const start = row.evs.indexOf(evs[i]);
+          if (start < 0) continue;
+          const next = (i + 1 < evs.length) ? row.evs.indexOf(evs[i + 1]) : -1;
+          const end = next > start ? next : row.evs.length;
+          let landed = false;
+          for (let k = start + 1; k < end; k++) {
+            const e = row.evs[k];
+            if (e && e.type === 'curse' && e.owner === seat && e.pid === d.target) { landed = true; break; }
+          }
+          d.curseLanded = landed;
+          d.curseBlocked = !landed;
+        }
+      }
+
+      const shape = new Float64Array(ds.length);
+      const allowPosShape = !SHAPE_MODES.size || SHAPE_MODES.has(slot.mode);
+      let lastFireIdx = -1;
+      if (NEG_SHAPE_KEYS.has(R.SK.CURSE)) {
+        for (let i = ds.length - 1; i >= 0; i--) {
+          if (!ds[i].push && ds[i].key === R.SK.FIRESTORM && evs[i].outcome === 'ok') { lastFireIdx = i; break; }
+        }
+      }
+      for (let i = 0; i < ds.length; i++) {
+        const d = ds[i], e = evs[i];
+        if (e.outcome === 'ok') batchStat.keyCounts[d.key] = (batchStat.keyCounts[d.key] || 0) + 1;
+        if (!d.push && e.outcome === 'ok') {
+          if (allowPosShape && d.key === R.SK.RAILGUN) { shape[i] += lamF; batchStat.fire++; }
+          else if (allowPosShape && d.key === R.SK.CHARGE && d.ep >= 3 && d.elec === 0 && (!penDeadElec || (d.bead || 'elec') === 'elec')) { shape[i] += lamC; batchStat.charge++; }
+          else if (penDeadElec > 0 && d.key === R.SK.CHARGE && (d.bead || 'elec') === 'elec' && d.ep < 3) { shape[i] -= penDeadElec; batchStat.deadElec++; }
+          for (const it of SHAPE_ITEMS) if (shapeHit(d, it) && (it.w < 0 || allowPosShape)) {
+            if (it.key === R.SK.CURSE && it.w < 0 && !it.curseMode && i < lastFireIdx) continue;
+            shape[i] += it.w; batchStat.shapeHits[it.label] = (batchStat.shapeHits[it.label] || 0) + 1;
+          }
+          if (defTax > 0 && allowPosShape && (d.key === R.SK.GUARD || d.key === R.SK.REFLECT || d.key === R.SK.BAGUA)) shape[i] -= defTax;
+        }
+        if (!d.push) { batchStat.ent += d.H; batchStat.decs++; }
+      }
+      if (lamExp > 0 || (allowPosShape && (dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
+        let ai = -1;
+        const lastChg = { elec: -1, boom: -1 };
+        for (const e of (row.evs || [])) {
+          if (e.type === 'damage') {
+            if (allowPosShape && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+              if (dmgW > 0) { shape[ai] += dmgW * Math.min(2, e.amt); batchStat.dmgAmt += e.amt; }
+            }
+          }
+          if (e.pid !== seat) continue;
+          if (e.type === 'action') { ai++; continue; }
+          if (e.type === 'bead') {
+            if (beadSpendW > 0 && allowPosShape && e.delta < 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+              shape[ai] += beadSpendW;
+            }
+            if (lamExp > 0) {
+              if (e.delta > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CHARGE) lastChg[e.kind] = ai;
+              else if (e.delta < 0 && lastChg[e.kind] >= 0) { lastChg[e.kind] = -1; batchStat.beadSpent++; }
+            }
+          } else if (lamExp > 0 && e.type === 'beadExpire' && lastChg[e.kind] >= 0) {
+            shape[lastChg[e.kind]] -= lamExp;
+            batchStat.beadExp++;
+            lastChg[e.kind] = -1;
+          }
+        }
+        if (clearW > 0 && allowPosShape) {
+          const cs = preShrinkClearStats(row.evs || [], seat, ds.length);
+          for (const r of cs.rewards) shape[r.decision] += clearW;
+          batchStat.clearKills += cs.rewarded;
+        }
+      }
+
+      /* 折叠 pushed 决策步的 shape 到前一个真实决策步，保证非 push 步回报完整闭合 */
+      const epSteps = [];
+      let pendingTailShape = 0;
+      for (let i = 0; i < ds.length; i++) {
+        if (ds[i].push) {
+          if (epSteps.length > 0) epSteps[epSteps.length - 1].reward += shape[i];
+          else pendingTailShape += shape[i];
+        } else {
+          epSteps.push({
+            tape: ds[i].tape,
+            idx: ds[i].idx,
+            oldLogPi: ds[i].oldLogPi,
+            probs0: ds[i].probs0,
+            hctx: ds[i].hctx,
+            feat16: ds[i].feat16,
+            reward: shape[i] + pendingTailShape,
+          });
+          pendingTailShape = 0;
+        }
+      }
+      if (epSteps.length > 0) {
+        epSteps[epSteps.length - 1].reward += row.scoreNet;
+        episodes.push({ gameSeq, scoreNet: row.scoreNet, mode: slot.mode, steps: epSteps });
+      }
+    }
+    return { episodes, batchStat };
+  }
+
+  function computeGradShard(req) {
+    const pvBuf = Float64Array.from(req.pv);
+    const dim = pvBuf.length;
+    const grad = new Float64Array(dim);
+    const items = req.items || [];
+    const anchors = req.anchors || [];
+    const temp = Number(req.temp || 0.5);
+    const clipEps = Number(req.clipEps || 0.15);
+    const entW = Number(req.entW || 0);
+    const klCand = Number(req.klCand || 0);
+    const anchorScale = Number(req.anchorScale || 0);
+
+    let klSum = 0, klCnt = 0, clipCnt = 0;
+    for (let k = 0; k < items.length; k++) {
+      const it = items[k];
+      const act = tapeForward(it.tape, pvBuf, ly);
+      const t = tailOf(act.logits, it.tape.keys, temp);
+      const logPi = Math.log(Math.max(1e-300, t.probs[it.idx]));
+      const logRatio = Math.max(-20, Math.min(20, logPi - it.oldLogPi));
+      const ratio = Math.exp(logRatio);
+      const klApprox = (ratio - 1) - logRatio;
+      klSum += klApprox; klCnt++;
+      const A = it.A;
+      const clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
+      if (clipped) clipCnt++;
+
+      const up = new Float64Array(act.logits.length);
+      if (!clipped) {
+        const gPi = dLogPi(it.idx, act.logits, it.tape.keys, temp, t);
+        const w = -ratio * A;
+        for (let j = 0; j < up.length; j++) up[j] += w * gPi[j];
+      }
+      if (entW > 0) {
+        const gEnt = dEntropy(act.logits, it.tape.keys, temp, t);
+        for (let j = 0; j < up.length; j++) up[j] -= entW * gEnt[j];
+      }
+      if (klCand > 0 && it.probs0) {
+        for (let i = 0; i < act.logits.length; i++) {
+          const p0 = it.probs0[i] || 0;
+          if (!(p0 > 0)) continue;
+          const u0 = dLogPi(i, act.logits, it.tape.keys, temp, t);
+          const kw = klCand * p0;
+          for (let j = 0; j < up.length; j++) up[j] -= kw * u0[j];
+        }
+      }
+      tapeBackward(it.tape, pvBuf, ly, act, up, grad);
+    }
+
+    if (anchorScale > 0 && anchors.length > 0) {
+      for (let ai = 0; ai < anchors.length; ai++) {
+        const a = anchors[ai];
+        const actA = tapeForward(a.tape, pvBuf, ly);
+        const tA = tailOf(actA.logits, a.tape.keys, temp);
+        const upA = new Float64Array(actA.logits.length);
+        for (let i = 0; i < actA.logits.length; i++) {
+          const p0 = a.probs0[i] || 0;
+          if (!(p0 > 0)) continue;
+          const u0 = dLogPi(i, actA.logits, a.tape.keys, temp, tA);
+          const w = anchorScale * p0;
+          for (let j = 0; j < upA.length; j++) upA[j] -= w * u0[j];
+        }
+        tapeBackward(a.tape, pvBuf, ly, actA, upA, grad);
+      }
+    }
+
+    return { grad, klSum, klCnt, clipCnt };
+  }
+
+  return { W, P, T, R, ly, A2, runBatch, computeGradShard };
+}
+
+if (!isMainThread && parentPort) {
+  const env = createRolloutEnv(workerData);
+  parentPort.on('message', (msg) => {
+    if (msg && msg.cmd === 'rollout') {
+      const res = env.runBatch(msg);
+      parentPort.postMessage({ id: msg.id, res });
+    } else if (msg && msg.cmd === 'grad') {
+      const res = env.computeGradShard(msg);
+      parentPort.postMessage({ id: msg.id, res });
+    } else if (msg && msg.cmd === 'close') {
+      process.exit(0);
+    }
+  });
+}

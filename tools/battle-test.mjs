@@ -234,7 +234,7 @@ async function main() {
   /* 蓄能与攻击技能都可能弹窗；统一点第一项，保证回合持续落地。 */
   let modalAns = 0;
   const pickModal = async () => {
-    const hit = await evalJS(`(()=>{const r=document.getElementById('modal-root'); if(r && !r.classList.contains('hidden')){const b=document.querySelector('#modal-card #mbtn'); if(b){b.click(); return 1;}} return 0;})()`);
+    const hit = await evalJS(`(()=>{const r=document.getElementById('modal-root'); if(r && !r.classList.contains('hidden')){const b=document.querySelector('#modal-card .mbtn'); if(b){b.click(); return 1;}} return 0;})()`);
     if (hit) modalAns++;
     return hit;
   };
@@ -249,7 +249,7 @@ async function main() {
     for (const nm of ATK) {
       if (!(await click(nm))) continue;
       await sleep(170);
-      /* 攻击技指向别人 ⇒ 多人局会弹目标选择框（#modal-card #mbtn）；自指向技能直接落子 */
+      /* 攻击技指向别人 ⇒ 多人局会弹目标选择框（#modal-card .mbtn）；自指向技能直接落子 */
       await pickModal();
       acted = true; break;
     }

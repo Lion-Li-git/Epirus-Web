@@ -121,6 +121,11 @@ async function main() {
   check('对局页可见 & 技能按钮=30', await evalJS(`document.querySelectorAll('.skillbtn').length === 30`));
   check('多人专用技能置灰(≥2 disabled)', await evalJS(`document.querySelectorAll('.skillbtn:disabled').length >= 2`));
   check('双方 HP 显示 3', await evalJS(`[...document.querySelectorAll('.side .statbar .stat')].some(s=>s.textContent.includes('HP')&&s.textContent.includes('3'))`));
+  check('中间重复的战斗日志已移除', await evalJS(`!document.getElementById('clash-stage')`));
+  check('技能说明固定在左栏玩家信息下方', await evalJS(`!!document.querySelector('#side-0 #skill-inspector')`));
+  check('技能卡悬停更新左栏说明', await evalJS(`(()=>{const b=document.querySelector('.skillbtn'); if(!b)return false; b.dispatchEvent(new MouseEvent('mouseover',{bubbles:true})); const t=document.querySelector('#side-0 #skill-inspector'); return !!t && t.textContent.indexOf('【ジ') >= 0;})()`));
+  check('技能卡已无快捷键角标', await evalJS(`document.querySelectorAll('.skillbtn .hk').length === 0`));
+  check('技能说明不再显示快捷键', await evalJS(`!document.querySelector('#side-0 #skill-inspector') || document.querySelector('#side-0 #skill-inspector').textContent.indexOf('快捷键') < 0`));
 
   // 四回合交互夹具：先确认默认 3 血，再抬高双方生命，让随机 AI 稳定陪跑四回合
   check('四回合夹具生命已设为 99', await evalJS(`(()=>{const st=EpirusUI.B.state;if(!st||st.over)return false;for(const p of st.p)p.hp=99;EpirusUI.refresh();return st.p.every(p=>p.hp===99)&&!st.over;})()`));

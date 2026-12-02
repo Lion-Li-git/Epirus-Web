@@ -85,9 +85,9 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=17#53883f959bb8;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=34#773fffd33b93;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=17#5f0369da79f2',
-  source: '2026-12-01 v2.1.61 池（34 枚：hard 17 ‖ soft 17；TA-R9 进 hard 替 TK-FS4）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 0.3/5.1/11.0%；long 4.5/7.9/19.7%）' +
-    ' ‖ 已知人数边界（见 docs/research/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身三档平齐（69/68/67.4% · 85.6/85.2/86.0%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
+  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=17#624dc4ff3bf9;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=34#a113511ad37b;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=17#6af02d7ece9b',
+  source: '2026-12-02 v2.1.63 池（34 枚：hard 17 ‖ soft 17；5 枚 PPO 升级包入池 + 3 对 3 带位平衡换档：LES2-PPO-6K/PUR-DR/RING-PPO-P2↔FS2-LE26/PUR-H1-S600/MT-TAC-B2K）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 0.1/5.1/10.9%；long 4.1/7.9/20.1%）' +
+    ' ‖ 已知人数边界（见 docs/research/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身困难↔普通仍在噪声带内（1000g：44.6/43.4/52.1%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-01',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
@@ -178,12 +178,12 @@ export const LADDER_CLAIM = {
    */
   modes: {
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 5.87, se: 0.97, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 4.80, se: 0.58, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 5.80, se: 0.98, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 5.00, se: 0.57, sep: true }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 11.73, se: 1.25, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.47, se: 0.90, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 12.20, se: 1.23, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.73, se: 0.87, sep: true }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },

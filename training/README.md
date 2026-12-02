@@ -8,8 +8,10 @@
 
 | 你要做什么 | 用哪个 | 别用哪个 |
 |---|---|---|
-| **统一 2.0 训练总入口**（一键分发下述各路 / 自检） | `node training/train.mjs --mode=pg\|supfit\|fuse\|selftest` | 直接传 env 旋钮给 2.0 产线（改走 `--flag`） |
-| **2.0 (obs6) 包的强化/塑形后训练**（现役主力） | `proto2/pg-train.mjs`（REINFORCE + `--shapeKey` 事件塑形 + `--klW/--klTilt` 键频锚 + `--segEvery` 多节点） | ❌ klTilt 抬不起**零覆盖键**（放大起点分布，3×0=0）——零覆盖键走蒸馏 |
+| **统一 2.0 训练总入口**（一键分发下述各路 / 自检） | `node training/train.mjs --mode=pg\|ppo\|supfit\|fuse\|selftest` | 直接传 env 旋钮给 2.0 产线（改走 `--flag`） |
+| **2.0 (obs6) 包的并行 PPO 强化/稀缺保真训练** | `proto2/ppo-train.mjs`（Clip-PPO + GAE + MLP Critic + 稀缺 Anchor Buffer + 自对局/强池混合 + `--workers=8`） | ❌ 多线程下勿改动逐局种子协议 |
+| **2.0 (obs6) 包的强化/塑形后训练** | `proto2/pg-train.mjs`（REINFORCE + `--shapeKey` 事件塑形 + `--klW/--klTilt` 键频锚 + `--segEvery` 多节点） | ❌ klTilt 抬不起**零覆盖键**（放大起点分布，3×0=0）——零覆盖键走蒸馏 |
+| **2.0 (obs6) 无损拓宽候选头 (`hid2` 24→64)** | `proto2/widen-pack.mjs`（Net2WiderNet 函数保持 + `--freezeBaseCand=24` 分离微调） | — |
 | **2.0 包的教师蒸馏 / DAgger / 多教师** | `proto2/supfit-gd.mjs`（`--teacher=toolkit\|chain\|v7mix\|beadSpend\|noCurse\|pack:<任意包>\|packNoCurse:<包>\|packBeadSpend:<包>\|packGrabFs:<包>` + `--teacher2/3/4` 键道轮替 + `--winOnly` 胜局语境；EQ-S4/TZ2C/DIV/night2 系全出自它） | ❌ 从融合/插值产物出发时教师必须 ⊇ 两父系键道（METHODOLOGY §148.6） |
 | 浏览器页面本地 SSE 训练服务 | `node training/server/train-server.mjs`（或双击 `training/start-train-server.cmd`） | 启动后把控制台打印的随机令牌填入训练页；启动/停止只接受带令牌的 POST |
 | 融合两枚同形状包 | `tools/pack-fuse.mjs`（--a --b --t --out；产物只当教师/候选） | ❌ 融合产物不能当自由巩固起点（单教师巩固 = 洗掉融合） |
@@ -58,6 +60,8 @@
 
 | 入口 | 机制 | 产物作证 |
 |---|---|---|
+| `proto2/ppo-train.mjs` + `ppo-worker.mjs` | 并行 PPO（Clipped Surrogate + 折扣 GAE + 仅训练期 MLP Critic + 稀缺状态 Anchor Buffer + 自对局/强池混合，`--workers=8`） | `BENCH-PGDR-ppo` / `BENCH-LES2-ppo`（见 `docs/research/REPORT-2026-12-01-ppo-and-network-upgrade.md`） |
+| `proto2/widen-pack.mjs` | 函数保持型 Net2WiderNet（`cand` 隐藏宽度 `hid2` 无损扩至 64，初始 logits 逐位相同，`--freezeBaseCand` 冻结底座通道） | `LE-S2-w64` / `PG-DR-w64` |
 | `proto2/pg-train.mjs` | REINFORCE + 行为塑形常驻（λc 充能链 / λf 电磁炮 / `--shapeKey=key:weight` 任意卡塑形）+ `--klW/--klTilt/--klTiltMul` 批级键频锚（mode-covering，不依赖键被采样）+ `--segEvery` 多节点快照防漂移 | 11-14 obs6-coldstart 系、DIV 系的 PG 腿 |
 | `proto2/supfit-gd.mjs` | 教师蒸馏精确梯度版（Adam+反传）；教师 = `toolkit`（杂货铺本体：聚能环 3 珠链/避雷针/大雷三层选靶/贴贴渐进/过载炮 phase/断环）｜`chain`｜`v7mix`｜`pack:<任意 2.0/v7 包>`（**v7 包当教师 = 跨线蒸馏，v7 退役后知识平移的唯一通道**）｜内部键道教师全表见 `buildTeacherPick`：`cannon`（过载炮专职，toolkit 的 cannon phase 只 2/6600 ⇒ 专职教师才是正解）/`transfer`/`antiReflect`/`breakAll`/`ration6(t)`/`oracleDef`｜`--teacher2/3/4` 键道轮替（双教师轮替治蒸馏窄化：S3 五阻断 → S6 一阻断）；`--objective=key\|cand`（珠种/目标要 cand）；`--dagger` DAgger 轮；`--winOnly=1|2` 胜局/败局语境蒸馏（**语境集中器：两向都锐化**——镜像对照已否方向性假说，机制与规矩见 METHODOLOGY §149） | EQ-S4 系（recipe：lr 4e-4/steps 180/groups 3300/objective=cand/dagger=1/classPow=0.35/shapeBal=1）、TZ2C 链、night2-S 系 |
 | `proto2/pg-lib.mjs` / `arena2.mjs` / `roster-lib.mjs` / `chain-lib.mjs` / `skill-mastery.mjs` | 上两台的共用库（tape 反传 / 对手表 / 桌形 / 链教师 / 预示式代理）——单一来源，不许抄第二份 | — |

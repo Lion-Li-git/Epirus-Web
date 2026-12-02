@@ -1,0 +1,254 @@
+/* replay.js —— 逐回合交互式棋盘复盘器 + 本局战报统计 + 生涯战绩 */
+(function (global) {
+  'use strict';
+
+  var STATS_KEY = 'epirus.stats';
+  var autoTimer = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function captureFrame(state, parts, styledLines, events) {
+    if (!state || !state.p) return null;
+    var players = state.p.map(function (p, i) {
+      return {
+        id: i,
+        name: p.name,
+        hp: p.hp,
+        ep: p.ep,
+        elec: i === 0 ? (p.elec || 0) : 0,
+        boom: i === 0 ? (p.boom || 0) : 0,
+        hasBead: !!(p.elec || p.boom),
+        mine: p.mineArmed ? (p.mineTurns || 1) : 0,
+        rod: p.rodGuard || 0,
+        stickers: p.stickers ? p.stickers.length : 0,
+        taunt: !!p.tauntActive,
+        nightmare: !!p.nightmare,
+        vampire: !!p.vampire,
+        dead: p.hp <= 0
+      };
+    });
+    var liteEvs = [];
+    for (var j = 0; j < (events || []).length; j++) {
+      var e = events[j];
+      if (!e) continue;
+      if (e.type === 'damage' || e.type === 'blocked' || e.type === 'reflect' || e.type === 'death') {
+        liteEvs.push({
+          type: e.type,
+          to: e.to,
+          from: e.from,
+          source: e.source,
+          attributedTo: e.attributedTo,
+          amt: e.amt || 0,
+          pid: e.pid
+        });
+      }
+    }
+    return {
+      round: state.round || 0,
+      players: players,
+      parts: (parts || []).slice(),
+      styledLines: (styledLines || []).map(function (sl) {
+        return { cls: sl.cls || 'ev', html: sl.html || '' };
+      }),
+      events: liteEvs
+    };
+  }
+
+  function computeStats(frames, state) {
+    var N = (state && state.p && state.p.length) || ((frames && frames[0] && frames[0].players.length) || 0);
+    var out = [];
+    for (var i = 0; i < N; i++) {
+      var nm = (state && state.p && state.p[i]) ? state.p[i].name : ('玩家' + (i + 1));
+      out.push({ pid: i, name: nm, dealt: 0, taken: 0, blocked: 0, reflected: 0 });
+    }
+    for (var f = 0; f < (frames || []).length; f++) {
+      var evs = frames[f].events || [];
+      for (var k = 0; k < evs.length; k++) {
+        var e = evs[k];
+        if (e.type === 'damage') {
+          if (e.to != null && out[e.to]) out[e.to].taken += (e.amt || 0);
+          var by = (e.attributedTo != null) ? e.attributedTo : e.source;
+          if (by != null && e.to !== by && out[by]) out[by].dealt += (e.amt || 0);
+        } else if (e.type === 'blocked') {
+          if (e.to != null && out[e.to]) out[e.to].blocked += (e.amt || 1);
+        } else if (e.type === 'reflect') {
+          if (e.to != null && out[e.to]) out[e.to].reflected += (e.amt || 1);
+        }
+      }
+    }
+    return out;
+  }
+
+  function readCareer() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(STATS_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') return parsed;
+    } catch (e) { /* ignore */ }
+    return { games: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0 };
+  }
+
+  function recordCareer(diffId, winner) {
+    var st = readCareer();
+    st.games = (st.games || 0) + 1;
+    if (winner === 0) {
+      st.wins = (st.wins || 0) + 1;
+      st.streak = (st.streak || 0) + 1;
+      st.bestStreak = Math.max(st.bestStreak || 0, st.streak);
+    } else if (winner === 'draw') {
+      st.draws = (st.draws || 0) + 1;
+      st.streak = 0;
+    } else {
+      st.losses = (st.losses || 0) + 1;
+      st.streak = 0;
+    }
+    st.lastDiff = diffId || st.lastDiff || '';
+    try {
+      if (global.localStorage) global.localStorage.setItem(STATS_KEY, JSON.stringify(st));
+    } catch (e) { /* ignore */ }
+    return st;
+  }
+
+  function careerSummary() {
+    var st = readCareer();
+    if (!st.games) return '';
+    var wr = Math.round((st.wins / Math.max(1, st.games)) * 100);
+    return '生涯战绩：' + st.wins + ' 胜 ' + st.draws + ' 平 ' + st.losses + ' 负（胜率 ' + wr + '% · 最高连胜 ' + (st.bestStreak || 0) + '）';
+  }
+
+  function renderBoardCards(frame) {
+    return (frame.players || []).map(function (p) {
+      var tags = [];
+      if (p.mine) tags.push('雷(' + p.mine + ')');
+      if (p.rod) tags.push('避雷(' + p.rod + ')');
+      if (p.stickers) tags.push('符×' + p.stickers);
+      if (p.taunt) tags.push('挑衅');
+      if (p.nightmare) tags.push('梦魇');
+      if (p.vampire) tags.push('吸血鬼');
+      var beadText = p.id === 0
+        ? ('电' + p.elec + ' 爆' + p.boom)
+        : (p.hasBead ? '持珠?' : '');
+      return '<div class="rpl-seat' + (p.dead ? ' dead' : '') + (p.id === 0 ? ' self' : '') + '">' +
+        '<div class="rpl-sn">' + (p.id === 0 ? '🧑 ' : '🤖 ') + esc(p.name) + '</div>' +
+        '<div class="rpl-sm">HP <b>' + Math.max(0, p.hp) + '</b> · ジ <b>' + p.ep + '</b>' + (beadText ? (' · ' + esc(beadText)) : '') + '</div>' +
+        (tags.length ? '<div class="rpl-st">' + esc(tags.join(' ')) + '</div>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  function open(opts) {
+    stopAuto();
+    var root = document.getElementById('overlay-root');
+    var card = document.getElementById('overlay-card');
+    if (!root || !card) return;
+    var frames = (opts && opts.frames) || [];
+    if (!frames.length) return;
+    var idx = frames.length - 1;
+    var stats = computeStats(frames, opts.state);
+    var maxDealt = 0;
+    for (var s0 = 0; s0 < stats.length; s0++) if (stats[s0].dealt > maxDealt) maxDealt = stats[s0].dealt;
+
+    card.classList.add('replay-card');
+
+    function render() {
+      var f = frames[idx];
+      var actionsHtml = (f.parts && f.parts.length)
+        ? f.parts.map(function (pt, pi) {
+            return '<span class="logsum-act' + (pi === 0 ? ' you' : '') + '">' + esc(pt) + '</span>';
+          }).join('')
+        : '<span class="dim" style="font-size:12px">开局初始局面</span>';
+      var logsHtml = (f.styledLines && f.styledLines.length)
+        ? f.styledLines.map(function (sl) {
+            return '<div class="' + esc(sl.cls || 'ev') + '">' + sl.html + '</div>';
+          }).join('')
+        : '<div class="ev dim">（本帧无结算事件）</div>';
+      var statsRows = stats.map(function (r) {
+        var mvp = (maxDealt > 0 && r.dealt === maxDealt) ? ' <span class="rpl-mvp">MVP</span>' : '';
+        return '<tr><td>' + esc(r.name) + mvp + '</td><td>' + r.dealt + '</td><td>' + r.taken + '</td><td>' + r.blocked + '</td><td>' + r.reflected + '</td></tr>';
+      }).join('');
+
+      card.innerHTML =
+        '<div class="rpl-hd">' +
+          '<h2>📜 本局复盘（共 ' + Math.max(0, frames.length - 1) + ' 回合）</h2>' +
+          '<div class="rpl-meta">' +
+            esc((opts.modeName || '') + ' · ' + (opts.diffLabel || '')) +
+            (opts.matchSeed != null ? (' · 种子 <code>' + esc(opts.matchSeed) + '</code> <button type="button" class="ctl rpl-copy" id="rpl-copy-seed">复制种子</button>') : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="rpl-controls">' +
+          '<button type="button" class="ctl" id="rpl-first" title="跳到开局">⏮</button>' +
+          '<button type="button" class="ctl" id="rpl-prev" title="上一回合">◀</button>' +
+          '<button type="button" class="ctl primary" id="rpl-auto">' + (autoTimer ? '⏸ 暂停' : '▶ 自动播放') + '</button>' +
+          '<button type="button" class="ctl" id="rpl-next" title="下一回合">▶</button>' +
+          '<button type="button" class="ctl" id="rpl-last" title="跳到终局">⏭</button>' +
+          '<input type="range" id="rpl-range" min="0" max="' + (frames.length - 1) + '" value="' + idx + '">' +
+          '<span class="rpl-rnd">' + (f.round === 0 ? '开局' : ('第 ' + f.round + ' 回合')) + ' / ' + Math.max(0, frames.length - 1) + '</span>' +
+        '</div>' +
+        '<div class="rpl-board">' + renderBoardCards(f) + '</div>' +
+        '<div class="rpl-acts">' + actionsHtml + '</div>' +
+        '<div class="rpl-log">' + logsHtml + '</div>' +
+        '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（伤害 / 承伤 / 格挡 / 反弹）</summary>' +
+          '<table class="eval rpl-stats"><tr><th>玩家</th><th>造成伤害</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
+        '</details>' +
+        '<div class="btns" style="display:flex;justify-content:center;gap:10px;margin-top:12px">' +
+          '<button class="obtn" id="rpl-export">导出记录</button>' +
+          '<button class="obtn" id="rpl-close">关闭</button>' +
+          '<button class="obtn" id="rpl-new">再来一局</button>' +
+        '</div>';
+
+      document.getElementById('rpl-first').onclick = function () { stopAuto(); idx = 0; render(); };
+      document.getElementById('rpl-prev').onclick = function () { stopAuto(); if (idx > 0) idx--; render(); };
+      document.getElementById('rpl-next').onclick = function () { stopAuto(); if (idx < frames.length - 1) idx++; render(); };
+      document.getElementById('rpl-last').onclick = function () { stopAuto(); idx = frames.length - 1; render(); };
+      document.getElementById('rpl-range').oninput = function () { stopAuto(); idx = Number(this.value) || 0; render(); };
+      document.getElementById('rpl-auto').onclick = function () {
+        if (autoTimer) { stopAuto(); render(); return; }
+        if (idx >= frames.length - 1) idx = 0;
+        autoTimer = setInterval(function () {
+          if (idx >= frames.length - 1) { stopAuto(); render(); return; }
+          idx++;
+          render();
+        }, 850);
+        render();
+      };
+      var cp = document.getElementById('rpl-copy-seed');
+      if (cp) {
+        cp.onclick = function () {
+          var s = String(opts.matchSeed);
+          if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+            global.navigator.clipboard.writeText(s).then(function () { cp.textContent = '已复制 ✓'; }).catch(function () { cp.textContent = s; });
+          } else {
+            cp.textContent = s;
+          }
+        };
+      }
+      document.getElementById('rpl-export').onclick = function () { if (opts.onExport) opts.onExport(); };
+      document.getElementById('rpl-close').onclick = function () { stopAuto(); if (opts.onClose) opts.onClose(); };
+      document.getElementById('rpl-new').onclick = function () { stopAuto(); if (opts.onNewGame) opts.onNewGame(); };
+    }
+
+    render();
+    root.classList.remove('hidden');
+  }
+
+  global.EpirusReplay = {
+    captureFrame: captureFrame,
+    computeStats: computeStats,
+    readCareer: readCareer,
+    recordCareer: recordCareer,
+    careerSummary: careerSummary,
+    open: open,
+    stopAuto: stopAuto
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

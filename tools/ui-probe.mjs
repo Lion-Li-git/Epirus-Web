@@ -92,7 +92,7 @@ async function main() {
     return evalJS('(function(){var b=[].slice.call(document.querySelectorAll(".skillbtn")).filter(function(x){var n=x.querySelector(".nm"); return n && n.textContent===' + JSON.stringify(name) + ';}); if(!b.length) return "no-btn"; if(b[0].disabled) return "disabled"; b[0].click(); return "clicked";})()');
   };
   const clickModalOption = function (i) {
-    return evalJS('(function(){var b=document.querySelectorAll("#modal-card #mbtn"); if(!b.length) return "no-option"; b[' + i + '].click(); return "clicked";})()');
+    return evalJS('(function(){var b=document.querySelectorAll("#modal-card .mbtn"); if(!b.length) return "no-option"; b[' + i + '].click(); return "clicked";})()');
   };
   const pressEsc = function () {
     return evalJS('(function(){document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true})); return true;})()');
@@ -183,7 +183,7 @@ async function main() {
   for (let i = 0; i < 50 && !(await evalJS('window.EpirusUI.B.packsReady')); i++) await sleep(100);
   await evalJS('(function(){window.EpirusUI.B.state.p[0].ep=2;window.EpirusUI.refresh();return 1;})()');
   await clickSkill('激光剑');
-  await evalJS('(function(){var b=document.querySelectorAll("#modal-card #mbtn");if(b.length)b[0].focus();document.getElementById("btn-newgame").click();return 1;})()');
+  await evalJS('(function(){var b=document.querySelectorAll("#modal-card .mbtn");if(b.length)b[0].focus();document.getElementById("btn-newgame").click();return 1;})()');
   await sleep(250);
   await evalJS('(function(){var p=document.getElementById("sel-players");p.value="2";p.dispatchEvent(new Event("change"));return 1;})()');
   for (let i = 0; i < 50 && !(await evalJS('window.EpirusUI.B.packsReady')); i++) await sleep(100);

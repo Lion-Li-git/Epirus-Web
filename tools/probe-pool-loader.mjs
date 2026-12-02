@@ -28,7 +28,7 @@ function makeLoader(members, opts) {
     },
   };
   const w = {
-    location: { protocol: 'http:' }, crypto, TextEncoder,
+    location: { protocol: (opts && opts.protocol) || 'http:' }, crypto, TextEncoder,
     console: { warn: msg => warnings.push(msg) },
     EpirusPoolPacks: {},
     EPIRUS_CHAMPION_POOL: { lazy: true, ver: 'probe', members },
@@ -122,4 +122,17 @@ duplicated.monolith(2, [
 ]);
 await assert.rejects(duplicatedDone, /重复 ID/);
 
-console.log('POOL_LOADER_SELFTEST OK（晚到分片不覆盖整表；wid 不符、超时、截断与重复均触发回退；无 Web Crypto 可用）');
+// file:// 按本局席位惰性校验 wid：未抽到的席位（哪怕载荷非数组以外的错 wid）不拖慢启动，但抽到的席位 wid 不符必拒
+const fileLazy = makeLoader([memberA, memberB], { protocol: 'file:', noCrypto: true });
+const fileLazyDone = fileLazy.loader.ensure(['A']);
+await flush();
+fileLazy.monolith(0, [
+  { id: 'A', wid: memberA.wid, pack: packA },
+  { id: 'B', wid: memberB.wid, pack: wrong },
+]);
+await fileLazyDone;
+assert.equal(fileLazy.loader.get('A'), packA, 'file:// 应仅校验并挂载本局抽到的成员 A');
+assert.equal(fileLazy.loader.get('B'), null, '未抽到的成员 B 不应提前校验或挂载');
+await assert.rejects(fileLazy.loader.ensure(['B']), /wid 不符/);
+
+console.log('POOL_LOADER_SELFTEST OK（晚到分片不覆盖整表；wid 不符、超时、截断与重复均触发回退；无 Web Crypto 可用；file:// 惰性校验）');

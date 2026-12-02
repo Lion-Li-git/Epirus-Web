@@ -11,6 +11,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { readPack2 } from '../proto2/arch2.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
@@ -94,14 +95,30 @@ export function validateTeacher(raw) {
   return t;
 }
 
+function extractAssignedJson(txt, varName) {
+  let at = -1;
+  for (let i = txt.indexOf(varName); i >= 0; i = txt.indexOf(varName, i + 1)) {
+    if (/^\s*=/.test(txt.slice(i + varName.length, i + varName.length + 5))) { at = i; break; }
+  }
+  if (at < 0) return null;
+  const ob = txt.indexOf('{', at);
+  if (ob < 0) return null;
+  let depth = 0, end = -1, inStr = false, esc = false;
+  for (let i = ob; i < txt.length; i++) {
+    const ch = txt[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') { depth--; if (depth === 0) { end = i; break; } }
+  }
+  return end >= 0 ? JSON.parse(txt.slice(ob, end + 1)) : null;
+}
+
 function extractPackFromBak(filePath) {
   if (!existsSync(filePath)) return null;
   const txt = readFileSync(filePath, 'utf8');
-  const mChamp = /window\.EPIRUS_CHAMPION_3P\s*=\s*(\{[\s\S]*?\})\s*;/.exec(txt);
-  if (!mChamp) return null;
-  const champion = JSON.parse(mChamp[1]);
-  const mMeta = /window\.EPIRUS_CHAMPION_3P_META\s*=\s*(\{[\s\S]*?\})\s*;/.exec(txt);
-  const meta = mMeta ? JSON.parse(mMeta[1]) : null;
+  const champion = readPack2(filePath);
+  const meta = extractAssignedJson(txt, 'EPIRUS_CHAMPION_3P_META');
   return { champion, meta };
 }
 

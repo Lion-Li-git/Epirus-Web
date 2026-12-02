@@ -21,12 +21,17 @@
   var fellBack = false;
   var epoch = 0;
   var monoPacks = {};
+  var monoRaw = {};
+  var monoVerified = {};
+  var monoMode = false;
+  var origManifest = null;
 
   function manifest() { return global.EPIRUS_CHAMPION_POOL || null; }
-  function isLazy() { return !!(manifest() && manifest().lazy === true); }
+  function isLazy() { return !!(monoMode || (manifest() && manifest().lazy === true)); }
   function get(id) { return (fellBack && monoPacks[id]) ? monoPacks[id] : (REG[id] || null); }
   function memberOf(id) {
-    var ms = (manifest() && manifest().members) || [];
+    var src = origManifest || manifest();
+    var ms = (src && src.members) || [];
     for (var i = 0; i < ms.length; i++) if (ms[i].id === id) return ms[i];
     return null;
   }
@@ -91,7 +96,8 @@
   }
   function loadMonolith() {
     if (monoPromise) return monoPromise;
-    var origM = manifest();
+    var origM = origManifest || manifest();
+    if (!origManifest && origM && origM.lazy === true) origManifest = origM;
     var origById = null;
     if (origM && Array.isArray(origM.members)) {
       origById = {};
@@ -113,43 +119,59 @@
     monoPromise = loadScript('js/bundled-champion-pool.js?v=' + encodeURIComponent(v)).then(function () {
       var full = global.EPIRUS_CHAMPION_POOL;
       if (!full || !Array.isArray(full.members)) throw new Error('整表 bundle 加载了但形状不对');
-      return Promise.all(full.members.map(function (m) {
+      var seen = Object.create(null);
+      var rawMap = {};
+      for (var i = 0; i < full.members.length; i++) {
+        var m = full.members[i];
         if (!m || !m.id || !m.pack) throw new Error('整表 bundle 里有成员缺少 id/pack');
+        if (!Array.isArray(m.pack.a)) throw new Error('整表成员权重形状不对：' + m.id);
+        if (seen[m.id]) throw new Error('整表成员重复 ID：' + m.id);
+        seen[m.id] = true;
         if (origById) {
           var want = origById[m.id];
           if (!want || want.wid !== m.wid) throw new Error('整表成员与原清单身份不符：' + m.id);
         }
-        return widOf(m.pack).then(function (got) {
-          if (got !== m.wid) throw new Error('整表成员 wid 不符：' + m.id + '（应为 ' + m.wid + '，实得 ' + got + '）');
-          return m;
-        });
-      })).then(function (checked) {
-        if (origM && Array.isArray(origM.members)) {
-          if (checked.length !== origM.members.length) throw new Error('整表成员数量与原清单不符：' + checked.length + ' !== ' + origM.members.length);
-          var seen = Object.create(null);
-          for (var ci = 0; ci < checked.length; ci++) {
-            var cid = checked[ci].id;
-            if (seen[cid]) throw new Error('整表成员重复 ID：' + cid);
-            seen[cid] = true;
-          }
-          for (var oi2 = 0; oi2 < origM.members.length; oi2++) {
-            var om2 = origM.members[oi2];
-            if (om2 && om2.id && !seen[om2.id]) throw new Error('整表缺少原清单成员：' + om2.id);
-          }
+        rawMap[m.id] = { pack: m.pack, wid: m.wid };
+      }
+      if (origM && Array.isArray(origM.members)) {
+        if (full.members.length !== origM.members.length) throw new Error('整表成员数量与原清单不符：' + full.members.length + ' !== ' + origM.members.length);
+        for (var oi2 = 0; oi2 < origM.members.length; oi2++) {
+          var om2 = origM.members[oi2];
+          if (om2 && om2.id && !seen[om2.id]) throw new Error('整表缺少原清单成员：' + om2.id);
         }
-        monoPacks = {};
-        for (var i = 0; i < checked.length; i++) {
-          var m = checked[i];
-          monoPacks[m.id] = m.pack;
-          REG[m.id] = m.pack;
-        }
-        return true;
-      });
+      }
+      monoPacks = {};
+      monoRaw = rawMap;
+      monoVerified = {};
+      monoMode = true;
+      return true;
     }).catch(function (e) {
       monoPromise = null;
       throw e;
     });
     return monoPromise;
+  }
+  function verifyMonoIds(ids) {
+    var tasks = [];
+    for (var i = 0; i < ids.length; i++) {
+      (function (id) {
+        if (monoVerified[id]) return;
+        var entry = monoRaw[id];
+        if (!entry) {
+          if (memberOf(id)) tasks.push(Promise.reject(new Error('整表缺少原清单成员：' + id)));
+          return;
+        }
+        var want = memberOf(id);
+        var wantWid = (want && want.wid) || entry.wid;
+        tasks.push(widOf(entry.pack).then(function (got) {
+          if (got !== wantWid) throw new Error('整表成员 wid 不符：' + id + '（应为 ' + wantWid + '，实得 ' + got + '）');
+          monoPacks[id] = entry.pack;
+          REG[id] = entry.pack;
+          monoVerified[id] = true;
+        }));
+      })(ids[i]);
+    }
+    return Promise.all(tasks);
   }
   function loadOne(id) {
     if (get(id)) return Promise.resolve(get(id));
@@ -189,9 +211,9 @@
     if (!isLazy()) return Promise.resolve(ids.map(get));
     var missing = ids.filter(function (id) { return !get(id); });
     if (!missing.length) return Promise.resolve(ids.map(get));
-    if (fellBack) return loadMonolith().then(function () { return ids.map(get); });
+    if (fellBack) return loadMonolith().then(function () { return verifyMonoIds(ids); }).then(function () { return ids.map(get); });
     if (global.location && global.location.protocol === 'file:') {
-      return loadMonolith().then(function () { return ids.map(get); });
+      return loadMonolith().then(function () { return verifyMonoIds(ids); }).then(function () { return ids.map(get); });
     }
     return Promise.all(missing.map(loadOne)).then(function () {
       return ids.map(get);
@@ -201,7 +223,7 @@
       if (global.console && console.warn) {
         console.warn('[pool-loader] 分片加载失败，回退到整表 js/bundled-champion-pool.js：' + e.message);
       }
-      return loadMonolith().then(function () { return ids.map(get); });
+      return loadMonolith().then(function () { return verifyMonoIds(ids); }).then(function () { return ids.map(get); });
     });
   }
   global.EpirusPoolLoader = {

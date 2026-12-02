@@ -2,7 +2,22 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：本批 38 个 band/seg 原始快照（MSB16/MSB16T/MSB17 系）未入仓；目录 docs/artifacts 被忽略，读数与哈希见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四；原始文件约 10 MB，只在盘上保留。
+> 产物点名（D82）：PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.1.63 — 12-01（训练栈与 AI 实力升级 + PPO 新家族归位 + 难易带平衡换档 + 新手引导与 P0/P1 体验完善）
+
+**这一版是什么**：`js/core/` 随同批 P0 规则修复换代（全息屏障优先/兜底、大雷同层互劈不互标无效化、全灭判胜排除自伤；激光眼 / 原型制御维持现行 `V0` 规则），规则指纹 `b0307d55 → d6f9e421`，两个线上 bundle meta 已同步；在 `obs6`（`v:92` / `S1o`）主线落地 Clipped PPO + MLP 评论家 + 稀缺态锚缓冲训练管线与 Net2WiderNet 无损扩容（`hid2: 24 → 64`），并完成 5 枚冠军池弱点/主力载体的升级换代；同步纳入已验收的 P0 修复与 P1 新手引导、音效及战报回放升级。池保持 **34 枚（`hard 17 / soft 17`）**。
+
+- **PPO + Net2WiderNet 训练管线升级**（`training/proto2/ppo-train.mjs`、`ppo-worker.mjs`、`widen-pack.mjs`、`pg-lib.mjs:dEntropy`、`training/train.mjs --mode=ppo`）：实现 Clipped PPO（多 epoch minibatch + approx-KL 早停 + GAE）、仅训练期存在的 MLP Critic（48→64→32→1）、稀缺技能窗口经验锚缓冲（AnchorBuf）、`--freezeBaseCand` 扩容后底座冻结、Self-Play + 强池对手混抽及 `worker_threads` 确定性多核并行（`workers=1/4` 同 `wid`、`workers=8` 实测 `61.9–78.6 g/s`）；Net2WiderNet 经 `selftest3` 6/6 与 `browser-parity` 全绿验证（`max|Δlogit| = 0.00e+0`），零新增 `EPIRUS_*` 旋钮（维持 35/40）。
+- **5 枚冠军池升级换代**（均通过 `promote --dry --support=2` 零阻断、90210/90211 人席 `seatKill=0`、24 锚点前线 `Arena B` 及 Stage 1/2 技能普查 `fx-pool1201a` 全池 34/34 统一重测）：
+  - `hard` 替换：`PGW64-PPO-6K`（[`docs/artifacts/PGW64-PPO-6K.bak`](docs/artifacts/PGW64-PPO-6K.bak)，`hid2=64` 19,681 参数，替 `PG-DR`：`Arena B` `+15.91 → +55.57pt`、`exam-4n` C 尺 `+0.1003 → +0.1835`、三方对撞 `71.43%` vs `10.49%`、`G4/G5 mean = 0.0% / 0.0%`）；`FS-PPO-6K`（[`docs/artifacts/FS-PPO-6K.bak`](docs/artifacts/FS-PPO-6K.bak)，替 `FS-DR`：`Arena B` `+14.45 → +52.54pt`、`exam-4n` C 尺 `+0.1124 → +0.2286`、废电率 `65.7% → 11.1%`、珠闭环 `91.7%` / 天火闭环 `78%`）；`TN-PPO-P2`（[`docs/artifacts/TN-PPO-P2.bak`](docs/artifacts/TN-PPO-P2.bak)，替唯一负分硬带成员 `TN-S5`：`Arena B` `-2.57 → +44.35pt`、`exam-4n` C 尺 `+0.1077 → +0.1764`、保留全息屏障并修复纯防刷局）。
+  - `soft` 替换：`LES2-PPO-6K`（[`docs/artifacts/LES2-PPO-6K.bak`](docs/artifacts/LES2-PPO-6K.bak)，替 `LE-S2`：`Arena B` `-2.52 → +37.53pt`、`exam-4n` C 尺 `+0.0385 → +0.1499`、珠闭环 `89.1%` / 天火闭环 `72%`）；`RING-PPO-P2`（[`docs/artifacts/RING-PPO-P2.bak`](docs/artifacts/RING-PPO-P2.bak)，替原全池最低 `SOFT-RING-C3G25`：`Arena B` `-32.56 → +53.87pt`、`exam-4n` C 尺 `-0.0165 → +0.1283`、对撞 `62.41%` vs `16.48%`）。
+- **PPO 新家族（`fam 28`）与失败/消融代表补档**：[`family-classifier.mjs`](champion-map/pipeline/family-classifier.mjs) 新增 `ppo`（`PPO 强化`）方法识别；补录 3 枚代表性失败/消融包进图（[`TN-PPO-6K.bak`](docs/artifacts/TN-PPO-6K.bak) 人席 `只防御` 27% 过线前缺陷态、[`RING-PPO-6K.bak`](docs/artifacts/RING-PPO-6K.bak) 体检 `场B 清场=0.00` 失败态、[`BENCH-LES2-ppo-w64f.bak`](docs/artifacts/BENCH-LES2-ppo-w64f.bak) `hid2=64` 冻结底座消融臂），并修正 `TN-PPO-P2` / `RING-PPO-P2` 直系父节点，将全部 8 枚 PPO + Net2WiderNet 产物统一归入 `fam 28`（`2.0 obs6 Clipped PPO + Net2WiderNet`）。
+- **难易带 3 对 3 平衡换档（保持全部分层稀疏技能覆盖不丢失）**：针对 `soft` 强包与 `hard` 弱点倒挂问题，经 `pool-add --dry` 全员靶向 `seatKill=0` 验证后执行对位互换：`LES2-PPO-6K`（Arena B `+37.5pt`, 替 `FS2-LE26` `+14.5pt`, 保住 `laserEye+firestorm+curse`）、`PUR-DR`（`+26.7pt`, 替 `PUR-H1-S600` `+16.6pt`, 保住 `purify+drain+ring`）、`RING-PPO-P2`（`+53.9pt`, 替 `MT-TAC-B2K` `+10.6pt`），使 `hard` 成员下限从 `+10.6pt` 抬至 `+17.5pt` 且两侧仍覆盖全部 21 项稀有技能。
+- **换档后难度阶梯实测**（`tools/probe-diff-ladder.mjs --pool=1`）：`5P multi`（1500 局）`困难 0.1% < 普通 5.1%`（`+5.00 ±0.57pt = 8.8σ`）`< 简单 10.9%`（`+5.80 ±0.98pt = 5.9σ`）；`5P long`（1500 局）`困难 4.1% < 普通 7.9%`（`+3.73 ±0.87pt = 4.3σ`）`< 简单 20.1%`（`+12.20 ±1.23pt = 9.9σ`）；`2P standard`（1000 局）`困难 44.6% / 普通 43.4% / 简单 52.1%`。
+- **规则引擎 P0 修复**：全息屏障优先于无极变速次轮八卦，并在自身架势被穿透/八卦判定失败时兜底生效；大雷同层批量（含 ≥3 人环形互劈）各自按入口快照完整结算、不互标无效化；全灭判胜的累计伤害排除自伤。规则指纹 `b0307d55 → d6f9e421`，两个 bundle meta / `tests/spec.js` / `docs/RULES-NP.md` 同步；2P 考卷 98.25%、3P 55.2% 复测。
+- **P1 新手引导 / 体验升级**：新增 `js/ui/guide.js`（首局引导与 QA 指引）、`js/ui/sfx.js`（Web Audio 合成音效）、`js/ui/replay.js`（对战复盘）；同步纳入 `rules-panel.js`、`pool-loader.js`、`train-server.mjs`、`ui.js` 与 `style.css` 的体验及兼容修复。
+- **缓存戳与产物同步**：`index.html`、`README.md` 与 `CHANGELOG.md` 同步升至 `v2.1.63` / `?v=epirus2163`，已通过 `build-pool-bundle.mjs --split`（34 枚分片 + 整表）与 `champion-map/rebuild-map.mjs`（`shot` 页内自检 `101 PASS / 0 FAIL`）重烘，退役旧成员报告已按相对路径备份至仓外隔离目录。
 
 ## v2.1.62 — 12-01（规则校正：全灭判胜按归因计入无来源伤害；净化清无极变速次轮八卦）
 

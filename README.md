@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.1.62** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.1.63** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -13,7 +13,7 @@
 ## 快速开始
 
 1. 双击 `index.html`。默认「**3 人 · 3 血** + 普通难度」直接开打：点技能出招，所有席位同时行动，回合日志逐条结算；技能按钮按当前资源实时置灰（ジ/珠不足或条件不满足不可点）。
-2. 想自训 2.0 AI：通过 `node training/train.mjs --mode=pg|supfit|fuse|selftest`（详见 [`training/README.md`](training/README.md)）；或在「🧪 训练场」tab 连接 `training/start-train-server.cmd` 发起本地 `2.0 / obs6` 训练并实时查看曲线。
+2. 想自训 2.0 AI：通过 `node training/train.mjs --mode=ppo|pg|supfit|fuse|selftest`（详见 [`training/README.md`](training/README.md)）；或在「🧪 训练场」tab 连接 `training/start-train-server.cmd` 发起本地 `2.0 / obs6` 训练并实时查看曲线。
 3. 冠军策略可「导出 JSON」分享，也可在对局区或训练场「导入」`.bak`/JSON 冠军包。
 
 > 本机包（`localStorage['epirus.champion.v3']` = 2P ‖ `['epirus.champion3p']` = 多人）**优先于冠军池**：当前桌对应的槽有手工载入的包时，整桌使用该包。清空本机包后，每席从冠军池抽取；内置 2P/3P 包作为单包入口。

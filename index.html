@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Epirus 拍手游戏 — 2~8 人对战（3/4/5 血）</title>
-<link rel="stylesheet" href="css/style.css?v=epirus2162">
+<link rel="stylesheet" href="css/style.css?v=epirus2163">
 </head>
 <body>
 <div id="app">
   <header class="top">
     <h1>拍手游戏 <span class="jp">ジ Epirus</span></h1>
-    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.1.62 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
+    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.1.63 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
   </header>
 
   <nav class="tabs">
@@ -68,11 +68,28 @@
         <button class="ctl" id="btn-exportlog">导出对局记录</button>
         <button class="ctl" id="btn-lastlog">上局记录</button>
         <button class="ctl" id="btn-import">导入冠军包</button><input type="file" id="file-import" accept="application/json,.json,.bak,.js,.txt" style="display:none">
+        <button class="ctl" id="btn-guide" title="3 分钟沙盒互动新手教学">🎓 教学</button>
+        <button class="ctl" id="btn-matrix" title="打开攻防克制速查表">⚔ 克制表</button>
+        <button class="ctl" id="btn-sfx" title="开关对局音效">🔊 音效</button>
         <!-- 2026-11-19：导入控件同时挂在对局区与 2.0 训练场，共用 #file-import -->
       </div>
-      <div class="hint" id="battle-hint">点击下方一个技能出招（与电脑同时行动）。需要选择珠种的技能会弹窗：蓄能 / 电磁炮 / 激光眼。</div>
+      <div id="onboard-bar" class="onboard-bar hidden">
+        <span>👋 第一次玩拍手游戏？不用硬背 30 张卡，3 分钟互动带练直接上手：</span>
+        <button type="button" class="ctl primary" id="btn-onboard-start">🎓 开始互动教学</button>
+        <button type="button" class="ctl" id="btn-onboard-matrix">⚔ 看克制表</button>
+        <button type="button" class="ctl" id="btn-onboard-dismiss">知道了</button>
+      </div>
+      <div class="hint" id="battle-hint">点击下方一个技能出招（全员同时行动）。使用【蓄能】时会弹窗选择电珠或爆珠。</div>
       <!-- 手机端速览条：技能区可能很长，选招时靠它把对手 HP 留在视口内（桌面端隐藏，右侧已有完整面板）。 -->
       <div class="quickopps" id="quickopps" aria-label="对手状态速览"></div>
+      <div class="skill-filter" id="skill-filter">
+        <button type="button" class="ctl on" data-cat="all">全部 (30)</button>
+        <button type="button" class="ctl" data-cat="energy">能量</button>
+        <button type="button" class="ctl" data-cat="attack">攻击</button>
+        <button type="button" class="ctl" data-cat="defense">防御</button>
+        <button type="button" class="ctl" data-cat="special">特殊</button>
+        <button type="button" class="ctl" id="btn-inspect-mode" title="开启后点击任意技能卡查看详细说明（适合手机触屏）">ℹ 点卡看说明</button>
+      </div>
       <div class="skillgrid" id="skillgrid"></div>
     </div>
     <div class="side" id="side-1"></div>
@@ -161,6 +178,7 @@
   <!-- ============ 规则说明 ============ -->
   <section id="page-rules" class="panel rules hidden">
     <div id="rules-body"></div>
+    <div id="rules-extra"></div>
     <p class="hint">内容由本程序现读引擎常量生成；技能数值以实际对局为准。</p>
   </section>
 
@@ -182,31 +200,35 @@
 
 <div id="modal-root" class="modal hidden"><div class="card" id="modal-card"></div></div>
 <div id="overlay-root" class="overlay hidden"><div class="card" id="overlay-card"></div></div>
+<div id="guide-root" class="modal hidden"><div class="card guide-card" id="guide-card"></div></div>
 
 <!-- 引擎（加载顺序即依赖顺序） -->
-<script src="js/core/rules.js?v=epirus2162"></script>
-<script src="js/core/state.js?v=epirus2162"></script>
-<script src="js/core/resolve.js?v=epirus2162"></script>
-<script src="js/core/play.js?v=epirus2162"></script>
-<script src="js/train/bots.js?v=epirus2162"></script>
-<script src="js/train/policy.js?v=epirus2162"></script>
-<script src="js/train/policy2.js?v=epirus2162"></script>
-<script src="js/train/evo.js?v=epirus2162"></script>
-<script src="js/train/trainer.js?v=epirus2162"></script>
-<script src="js/bundled-champion.js?v=epirus2162"></script>
-    <script src="js/bundled-champion-3p.js?v=epirus2162"></script>
-<script src="js/champion-pack.js?v=epirus2162"></script>
-<script src="js/pool-draw.js?v=epirus2162"></script>
-<script src="js/ui/skill-tip.js?v=epirus2162"></script>
-<script src="js/ui/bead-choice.js?v=epirus2162"></script>
-<script src="js/ui/rules-panel.js?v=epirus2162"></script>
+<script src="js/core/rules.js?v=epirus2163"></script>
+<script src="js/core/state.js?v=epirus2163"></script>
+<script src="js/core/resolve.js?v=epirus2163"></script>
+<script src="js/core/play.js?v=epirus2163"></script>
+<script src="js/train/bots.js?v=epirus2163"></script>
+<script src="js/train/policy.js?v=epirus2163"></script>
+<script src="js/train/policy2.js?v=epirus2163"></script>
+<script src="js/train/evo.js?v=epirus2163"></script>
+<script src="js/train/trainer.js?v=epirus2163"></script>
+<script src="js/bundled-champion.js?v=epirus2163"></script>
+    <script src="js/bundled-champion-3p.js?v=epirus2163"></script>
+<script src="js/champion-pack.js?v=epirus2163"></script>
+<script src="js/pool-draw.js?v=epirus2163"></script>
+<script src="js/ui/skill-tip.js?v=epirus2163"></script>
+<script src="js/ui/bead-choice.js?v=epirus2163"></script>
+<script src="js/ui/rules-panel.js?v=epirus2163"></script>
+<script src="js/ui/sfx.js?v=epirus2163"></script>
+<script src="js/ui/guide.js?v=epirus2163"></script>
+<script src="js/ui/replay.js?v=epirus2163"></script>
 <!-- 冠军池：懒加载清单只有 id/wid/tier/file；真源 champion-map/data/page/pool-members.tsv，由 build-pool-bundle --split 生成。
      分片权重在 js/pool-packs/<id>.js，按本局抽到的 N−1 席注入；本地 file:// 使用整表 js/bundled-champion-pool.js。 -->
 <script defer src="js/pool-manifest.js?v=p1128a"></script>
-<script defer src="js/pool-loader.js?v=epirus2162"></script>
+<script defer src="js/pool-loader.js?v=epirus2163"></script>
 <!-- 2P 与多人桌共用统一冠军池；pool-members-2p.tsv 作为 2P 训练对手名册。 -->
 <!-- ui.js 在清单/loader 之后 defer 执行；newGame 按本局席位调用 EpirusPoolLoader.ensure()。
      加载期间技能按钮置灰并显示"冠军包加载中"；整表与单包入口提供本地回退。 -->
-<script defer src="js/ui/ui.js?v=epirus2162"></script>
+<script defer src="js/ui/ui.js?v=epirus2163"></script>
 </body>
 </html>
