@@ -60,3 +60,9 @@
 - 干跑：唯一副本 3451 件 / 743.2 MB；可清 4678 件 / 172.0 MB（全在 `cleanup-2026-12-02`）。
 - 已执行 `--apply`：4678 件 / 172.0 MB 挪到 `D:\code\Epirus-Web-artifacts-quarantine\_pruned-20261202`；3451 件唯一副本原地保留。
 - 这是**隔离区内再分类**，不是物理删除；唯一副本仍可恢复。
+
+## 七、回收站（12-02 执行）
+
+- `_pruned-20261202`（4690 个 / 173.6 MB，含最后 11 份 dedupe 副本）已通过 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(..., SendToRecycleBin)` 移入 **回收站**；原路径已不存在。
+- 移入前再跑 `quarantine-prune.mjs`：**可清 0 / 0.0 MB**；唯一副本仍是 **3451 件 / 743.2 MB**，留在 quarantine，没有物理删除。
+- 回收站当前共 **113 项 / 约 1986.6 MB**；其中来自 Epirus 面的是 **21 项**：20 个 `champion-map/staging/MT-DR-*` 小文件 + 本次 `_pruned-20261202`；**没有** 千问上次那批 quarantine `.bak` 大件。其余约 1.99 GB 是 `D:\图像` 的图片，与本仓无关。
