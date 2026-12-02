@@ -872,9 +872,16 @@ function ROTH(d) { return RLONG() ? d.oks : d.okl; }          /* 另一把纯桌
 function ROTHNAME() { return RLONG() ? '全腿短程闸' : '全腿长程闸'; }
 function RYESNO(v) { return v === 1 ? '是' : (v === 0 ? '否' : '没量过'); }   /* 「没量」与「没过」不许同形 */
 function RSUBSRC() { return RLONG() ? (LSRCJ || '（没读到全腿长程的腿表）') : (MSRCJ || '（没读到全腿短程的腿表）'); }
-(function () { var xa = [], ya = [];
-  for (var i = 0; i < N; i++) { xa.push(P[i].x2); ya.push(P[i].y2); }
-  PV = { x0: pct(xa, .005), x1: pct(xa, .995), y0: pct(ya, .005), y1: pct(ya, .995) }; })();
+function recomputePV(verFilter) {
+  var xa = [], ya = [];
+  for (var i = 0; i < N; i++) {
+    if (verFilter && verFilter !== 'all' && batchOf(P[i]) !== verFilter) continue;
+    xa.push(P[i].x2); ya.push(P[i].y2);
+  }
+  if (!xa.length) for (var j = 0; j < N; j++) { xa.push(P[j].x2); ya.push(P[j].y2); }
+  PV = { x0: pct(xa, .005), x1: pct(xa, .995), y0: pct(ya, .005), y1: pct(ya, .995) };
+}
+recomputePV('all');
 /* 环的计数（图例那串 N/M 与阈值标签上的底率共用**同一份**）：缓存键必须带桌形 —— 与 §E617 那条
  *   "凡缓存由 Fv 导出的量，键就要带上 Fv 的每一个自由度"是同一条规矩。主语换了而缓存不换，
  *   印出去的就是上一档桌的数（那正是用户 10-16 点名的"读数与状态脱钩"）。 */
@@ -3012,7 +3019,7 @@ function drawMap(fr) {
   /* 视野按**截尾范围**拟合（默认视图不被离群点压扁），场位图按**全幅范围**铺 ⇒ 每枚点脚下都有地。
    *   基础比例尺（不含 st.k）先于建场算好：场的距离/淡出半径都按这套屏幕度量定义。*/
   /* 点云与底图共用统一比例：旋转时几何仍是正圆/正方；最小缩放档保留全点可见。 */
-  var bs0 = Math.min(w / (PV.x1 - PV.x0) * 0.90, h / (PV.y1 - PV.y0) * 0.86), bx0 = bs0, by0 = bs0;
+  var bs0 = Math.min(w / Math.max(1e-6, PV.x1 - PV.x0) * 0.93, h / Math.max(1e-6, PV.y1 - PV.y0) * 0.90), bx0 = bs0, by0 = bs0;
   ensureField('x2y2', bx0, by0);
   var nb = NBK[FL.key], cb = cam();
   var bx = bx0, byy = by0;
@@ -4036,6 +4043,7 @@ function setProj(kind) {
     if (q) { P[i].x2 = q[0]; P[i].y2 = q[1]; }
     if (q3) { P[i].x3 = q3[0]; P[i].y3 = q3[1]; P[i].z3 = q3[2]; }
   }
+  if (typeof recomputePV === 'function') recomputePV(PCUR);
   for (var kb in NBK) delete NBK[kb];
   FL = null;
   FSRT.key = ''; _FR.k = ''; _SCR.k = '';
@@ -7324,7 +7332,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '#tip{position:fixed;display:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre;font-size:12px;line-height:1.5;pointer-events:none;z-index:9;box-shadow:0 6px 22px rgba(0,0,0,.55);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}\n' +
 '#legend{position:absolute;right:6px;top:12px;cursor:move;user-select:none;touch-action:none;   /* §E431 用户 10-08：整块往右缩（贴右缘），别压到一维图 */font-size:11px;color:var(--ink);text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:6px}\n' +
 '#legend canvas{border:1px solid #8ea2c0;margin:3px 0}\n' +
-'#stat{position:absolute;left:14px;top:10px;color:var(--dim);font-size:12px;pointer-events:none}\n' +
+'#stat{position:absolute;left:14px;top:10px;color:var(--dim);font-size:12px;pointer-events:none;max-width:calc(100% - 320px);line-height:1.35}\n' +
 'label{color:var(--dim);display:flex;gap:6px;align-items:center}\n' +
 /* §E371 强度窗口那两根：默认宽度（约 128px）会把工具栏挤到多一行，而这两根本来就是"拉个区间"的细活 ⇒ 收窄。 */
 /* §E379 原生滑杆"两端各空出来一点"（用户那张 T 的截图）：根因是两条叠在一起的 ——

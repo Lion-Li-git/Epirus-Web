@@ -142,14 +142,36 @@ function condP(targetPerp) {
   return P;
 }
 
+function pcaInit(DIM) {
+  const D = Zc.length, pts = new Array(DIM), work = Zc.map(r => r.slice());
+  for (let k = 0; k < DIM; k++) {
+    let w = new Array(D).fill(0); w[k % D] = 1;
+    for (let it = 0; it < 40; it++) {
+      const proj = new Array(N).fill(0);
+      for (let i = 0; i < N; i++) { let s = 0; for (let d = 0; d < D; d++) s += w[d] * work[d][i]; proj[i] = s; }
+      const nw = new Array(D).fill(0);
+      for (let d = 0; d < D; d++) { let s = 0; for (let i = 0; i < N; i++) s += work[d][i] * proj[i]; nw[d] = s; }
+      const norm = Math.hypot(...nw) || 1; w = nw.map(v => v / norm);
+    }
+    const proj = new Array(N).fill(0);
+    for (let i = 0; i < N; i++) { let s = 0; for (let d = 0; d < D; d++) s += w[d] * work[d][i]; proj[i] = s; }
+    const sd = Math.sqrt(proj.reduce((s, v) => s + v * v, 0) / N) || 1;
+    pts[k] = proj.map(v => v / sd);
+    for (let d = 0; d < D; d++) for (let i = 0; i < N; i++) work[d][i] -= w[d] * proj[i];
+  }
+  return pts;
+}
+
 function tsne(DIM, targetPerp, iters, seed) {
   const P = condP(targetPerp);
   /* 对称化 + 下限（数值稳定）*/
   const Q0 = new Float64Array(N * N);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) Q0[i * N + j] = Math.max((P[i * N + j] + P[j * N + i]) / (2 * N), 1e-12);
-  const rnd = mulberry(seed);
+  /* PCA 初始化：全局距离保真显著更高且消除随机旋角，无需任何权重重算（只读 12 维已有列）。 */
   let Y = new Float64Array(N * DIM), V = new Float64Array(N * DIM);
-  for (let i = 0; i < N * DIM; i++) Y[i] = (rnd() - 0.5) * 1e-3;
+  const pcaScale = N >= 60 ? 0.2 : 0.05;
+  const pca = pcaInit(DIM);
+  for (let d = 0; d < DIM; d++) for (let i = 0; i < N; i++) Y[i * DIM + d] = pca[d][i] * pcaScale;
   const LR = N >= 600 ? 180 : 50;
   for (let t = 0; t < iters; t++) {
     const num = new Float64Array(N * N); let s = 0;
@@ -168,10 +190,44 @@ function tsne(DIM, targetPerp, iters, seed) {
       Y[i * DIM + d] += V[i * DIM + d];
     }
   }
-  /* 每维减去均值、按 IQR 归一（尺度任意，但给查看器一个与旧列同量级的数）*/
   const out = [];
   for (let d = 0; d < DIM; d++) { for (let i = 0; i < N; i++) out.push(Y[i * DIM + d]); }
   return out;
+}
+
+function pcaAlign2D(xs, ys) {
+  const mx = xs.reduce((a, b) => a + b, 0) / N, my = ys.reduce((a, b) => a + b, 0) / N;
+  let cxx = 0, cyy = 0, cxy = 0;
+  for (let i = 0; i < N; i++) { const dx = xs[i] - mx, dy = ys[i] - my; cxx += dx * dx; cyy += dy * dy; cxy += dx * dy; }
+  let th = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  let cs = Math.cos(th), sn = Math.sin(th);
+  let rx = xs.map((x, i) => cs * (x - mx) + sn * (ys[i] - my));
+  let ry = ys.map((y, i) => -sn * (xs[i] - mx) + cs * (ys[i] - my));
+  const vx = rx.reduce((s, v) => s + v * v, 0), vy = ry.reduce((s, v) => s + v * v, 0);
+  if (vy > vx) { const tmp = rx; rx = ry.map(v => -v); ry = tmp; }
+  return [rx, ry];
+}
+
+function smoothSpread2D(xs, ys, tail) {
+  const [ax, ay] = pcaAlign2D(xs, ys);
+  /* §E820 无硬截断、无平直边界的 C¹ 软膝归一：
+   *   主体 [P_tail, P_{1-tail}] 保持 1:1 欧氏比例（局部簇不被拉变形），
+   *   极少数离群点平滑过 log1p 软膝（既不压扁主云、也不像 clamp / tanh 那样在边角排队成直线）。 */
+  const softNorm = (arr) => {
+    const s = arr.slice().sort((a, b) => a - b);
+    const lo = s[Math.floor(N * tail)], hi = s[Math.min(N - 1, Math.floor(N * (1 - tail)))];
+    const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
+    const knee = 0.80, pad = 0.22;
+    const raw = arr.map((v) => {
+      const u = (v - mid) / half, a = Math.abs(u), sg = u < 0 ? -1 : 1;
+      return a <= knee ? u : sg * (knee + pad * Math.log1p((a - knee) / pad));
+    });
+    let mx = 0;
+    for (let i = 0; i < N; i++) if (Math.abs(raw[i]) > mx) mx = Math.abs(raw[i]);
+    const cap = mx > 1.04 ? 1.04 / mx : 1;
+    return raw.map((v) => v * cap);
+  };
+  return [softNorm(ax), softNorm(ay)];
 }
 
 /* ===== 指标（与"先定度量"一致）===== */
@@ -207,19 +263,18 @@ if (METHOD !== 'tsne') {
   process.exit(2);
 }
 /* 小表的 0.5% 尾部只有约 1 枚，极端点会撑满纵轴并把主云压成一条带。 */
-const TAIL = N <= 300 ? 0.05 : 0.005;
+const TAIL = N <= 300 ? 0.05 : 0.025;
 const scale = (arr) => { const s = arr.slice().sort((a, b) => a - b);
   const lo = s[Math.floor(s.length * TAIL)], hi = s[Math.min(s.length - 1, Math.floor(s.length * (1 - TAIL)))];
   const sp = (hi - lo) || 1;
   return arr.map(v => Math.max(-1.05, Math.min(1.05, (v - lo) / sp * 2 - 1))); };
-const m = metrics([scale(T2.slice(0, N)), scale(T2.slice(N, 2 * N))]);
+const [x2, y2] = smoothSpread2D(T2.slice(0, N), T2.slice(N, 2 * N), TAIL);
+const m = metrics([x2, y2]);
 const chance = KN / (N - 1);
-console.log('  ⇒ 落盘 xt/yt 用 t-SNE：Spearman=' + m.sp.toFixed(3) + '  kNN@' + KN + '=' + m.knn.toFixed(3) +
+console.log('  ⇒ 落盘 xt/yt 用 PCA-tSNE+软膝舒展：Spearman=' + m.sp.toFixed(3) + '  kNN@' + KN + '=' + m.knn.toFixed(3) +
   ' ‖ 瞎猜基线 ' + chance.toFixed(3) + ' ⇒ 高出 ' + (m.knn / chance).toFixed(1) + '×' +
   '   （旧 x2/y2 在 800+ 枚大表上的基线：0.365 / 0.08，小表不可直接引用）');
-const out2 = T2.slice(0, 2 * N);
 const out3 = T3.slice(0, 3 * N);
-const x2 = scale(out2.slice(0, N)), y2 = scale(out2.slice(N, 2 * N));
 
 if (WRITE) {
   let hx = H.indexOf('xt'), hy = H.indexOf('yt'), hx3 = H.indexOf('xt3'), hy3 = H.indexOf('yt3'), hz3 = H.indexOf('zt3');

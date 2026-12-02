@@ -2,7 +2,19 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+> 产物点名（D82）：DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.2.1 — 12-02（PCA 软拐点平滑展开演化图投影 + A6/A3 跨环境替补收口 + 长程阶梯与全量门禁认证）
+
+**这一版是什么**：在 `v2.2.0` 基础上收口了两项工作：将演化图 `t-SNE` 投影由随机初始化与硬边框钳位升级为确定性 PCA 初始化＋主轴旋转对齐＋C¹ 软拐点平滑展开（不依赖缺失权重、保留局域邻近结构同时消除四角挤成直线贴边），并将跨环境新替补 `DG-PG2-ECO-A6`（`hard`）/ `DG-PG2-SOFT-A3`（`soft`）补齐 `90210/90211` 标准人席测数、清除 `invited=1`、补齐 `--mode=long` 1500 局阶梯实测，同步版本与缓存戳至 `v2.2.1`（`?v=epirus221`）。池保持 **34 枚（`hard 17 / soft 17`，`fam 28` 10 枚）**。
+
+- **演化图投影与画布布局重构**（[`champion-map/proj-tsne.mjs`](champion-map/proj-tsne.mjs)、[`champion-map/viewer.mjs`](champion-map/viewer.mjs)、[`champion-map/data/feasibility.tsv`](champion-map/data/feasibility.tsv)）：
+  - **PCA 初始化＋主轴对齐＋软拐点平滑展开**：`proj-tsne.mjs` 新增确定性 `pcaInit(DIM)`（替代早先依赖 PRNG 的初始化与内缩偏斜）、`pcaAlign2D` 主轴对齐与 `smoothSpread2D`（`knee=0.80, pad=0.22`，核心线性保留局部邻域、尾部以 C¹ `log1p` 平滑外延并彻底移除正方形硬边框钳位）；`viewer.mjs` 的 `setProj()` 按当前视图点集动态重算 `recomputePV(PCUR)`、`drawMap` 提升画幅填充至 `0.93 / 0.90` 并约束 `#stat` `max-width: calc(100% - 320px)` 避免与右侧图例重叠；同步重跑全库 `1097` 枚坐标（`rebuild-map.mjs` 页内自检四视图 **`104 PASS / 0 FAIL`**），并合并清除 `feasibility.tsv` 中 `DG-PG2-ECO-A6` 重复行。
+- **跨环境新替补入池与演化图对比样本入册**（5 枚新产物点名，`fam 28` 维持 10 枚）：
+  - `DG-PG2-ECO-A6`（[`docs/artifacts/DG-PG2-ECO-A6.bak`](docs/artifacts/DG-PG2-ECO-A6.bak)）替 `MNW64-ECO` 入 `hard`；`DG-PG2-SOFT-A3`（[`docs/artifacts/DG-PG2-SOFT-A3.bak`](docs/artifacts/DG-PG2-SOFT-A3.bak)）替 `DG-PG2` 入 `soft`；同批对照与失败代表 `DG-PG2-ECO-A9-COV.bak`、`DG-PG2-SOFT-A5.bak`、`DG-PG2-SOFT-A7.bak` 归档入图，地图与趋势页新增 `arS` 标签辅助定位。
+- **标准人席、难度阶梯复测与版本收口**：
+  - **90210/90211 标准人席补齐与去 `invited`**：对 `DG-PG2-ECO-A6` 与 `DG-PG2-SOFT-A3` 补跑 `probe-human-seat`（200 局 × `multi,long` × `90210/90211`），两批 `multi` 最大格 `0.0% / 0.5% / 2.0%`、`long` 最大格 `3.5% / 4.0%`，两席均 **`seatKill=0`**；写入 [pool-seat-90210.tsv](champion-map/pool-seat-90210.tsv) / [pool-seat-90211.tsv](champion-map/pool-seat-90211.tsv)，将 `pool-members.tsv` 的 `invited=1` 清零回归自动审计（`pool-add --audit` `34/34` `bad=[]`，`check-canonical-seat` 34/34 通过）。
+  - **1500 局 `--mode=long` 难度阶梯实测**（`tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=long`）：困难 `3.9%` < 普通 `7.7%`（`+3.80 ±0.86pt = 4.4σ`）< 简单 `20.1%`（`+12.40 ±1.22pt = 10.1σ`）；联合 `multi`（`0.07% / 5.07% / 11.47%`）更新 [`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs)、[`index.html`](index.html)（`?v=epirus221`）、[`README.md`](README.md) 与 `CHANGELOG.md`，并重烘 34 分片包与全图页面。
 
 ## v2.2.0 — 12-02（PPO 跨环境多技能训练 + 5 枚 `hid2=64` hard 主力迭代 + 演化图全触屏与紧凑顶栏 + 全图缺测清零）
 
