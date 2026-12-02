@@ -1,17 +1,17 @@
 # AUDIT · 2026-12-02 · docs/artifacts 对账清单（只读）
 
-> 对象：仓库内 **914 个 git 跟踪文件**（约 177.4 MB），其中 **687 个已跟踪 `.bak`**；磁盘上另有未跟踪件。
+> 对象：仓库内 **919 个 git 跟踪文件**（约 179.6 MB；v2.2.0 +5 个 W64 产物），其中 **692 个已跟踪 `.bak`**；磁盘上另有未跟踪件。
 > 方法：只跑只读量具，**未移动、未删除、未改任何权重**。
 > 量具：
 > - `node tools/audit-register-coverage.mjs` → **34/34 池成员全绿**（每枚在册表有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑）
-> - `node tools/dedupe-artifacts.mjs --audit` → 960 个包文件 / 942 组权重 / 10 个重复组 / 11 份多余拷贝（tracked 11）/ **unregistered=0** / 7 个读不出权重的跳过
+> - `node tools/dedupe-artifacts.mjs --audit` → 965 个包文件 / 947 组权重 / 10 个重复组 / 11 份多余拷贝（tracked 11）/ **unregistered=0** / 7 个读不出权重的跳过
 
 ## 一、结论先说
 
 `docs/artifacts` **不是“一堆该删的旧权重”**：
 
 - **unregistered = 0**：扫到的包文件都能在 `registry.tsv` / 下游表里找到身份；
-- **942 组权重只有 10 组重复、11 份多余拷贝**；绝大多数是唯一副本，删掉就是删证据；
+- **947 组权重只有 10 组重复、11 份多余拷贝**；绝大多数是唯一副本，删掉就是删证据；
 - 真正可做的是 **11 份 tracked 冗余副本**（要用 `--include-tracked` 才会进移动名单），不是 177 MB 规模；
 - `AUDIT-2026-11-30-quarantine.md` 已记录硬依赖：`TK-PG` 唯一副本只在仓外隔离区、`TK-FIELD-H2` 双载荷、`dupes-manifest` 有 393 行指向已不存在的 quarantineTo ⇒ **不能按账本批量删**。
 

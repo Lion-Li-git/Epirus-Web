@@ -10,7 +10,7 @@
 
 - **PPO 跨环境多技能机制升级**（`training/proto2/ppo-train.mjs`、`ppo-worker.mjs`）：
   - `--ecoMix` 接入 `OPP_SPECS` 分层对局生态（`turtleWall`、`heavyFire`、`econBurst`、`meleeTempo`、`curseChaos`）；`--unlock`/`--unlockProb` 仅在真实战术触发窗内注入条件探索（保持 unperturbed `oldLogPi` 并跳过探索步的 KL 早停异常值，避免 `targetKl` 误中断 epoch）；`--payoffW` 对接 `js/core/resolve.js` 的 `blocked` / `reflect` / `tank` 破防 / `过载炮` 3 阶段吸蓝 / `地雷` 炸伤（`attributedTo`）真实收益。
-  - **缺省同源复现（AGENTS §17）**：不传新旗标时 `FS-PPO-6K.bak --games=192 --seed=777` 修改前后产出权重 `wid` 逐位一致（`4520607754b28511`）；受控 A/B（`AB-FSW64-ECO` vs `AB-FSW64-CTRL`）实测跨环境 `switchJs` `0.1370 → 0.1837`（`+34%`），`TAR9W64-ECO` 相比 `TA-R9` 跨环境胜率 `42.29% → 48.13%`、`tank 90 → 220`。
+  - **缺省同源复现（AGENTS §17）**：不传新旗标时 `FS-PPO-6K.bak --games=192 --seed=777` 修改前后产出权重 `wid` 逐位一致（`c9611d7c4deffe35`；v2.1.63 与 v2.2.0 两版同值）；受控 A/B（`AB-FSW64-ECO` vs `AB-FSW64-CTRL`）实测跨环境 `switchJs` `0.1370 → 0.1837`（`+34%`），`TAR9W64-ECO` 相比 `TA-R9` 跨环境胜率 `42.29% → 48.13%`、`tank 90 → 220`。
 - **5 枚 `hard` 冠军包 `hid2=64` 升级入池**（全员通过 `selftest3`、`promote --dry --support=2` 零阻断、`90210/90211` 人席 `seatKill=0`、6 粒 seed Arena 噪声地板标定与 Stage 1/2 重测，全部归入 `fam 28`）：
   - `DGW64-PPO`（[`docs/artifacts/DGW64-PPO.bak`](docs/artifacts/DGW64-PPO.bak)，替 `DG-H1-S1200`）：单粒 Arena B `+41.4 → +60.3pt`（6 seed 中位 `+43.0pt`）、跨环境胜率 `35.63% → 48.96%`（`+13.33pt`）、`switchJs` `0.0551 → 0.1176`（`+113%`），Stage 1/2 并集 `18/30` / 强度 `24` 技，保留 `dualGun/mirror/rod` 专精生态位。
   - `MNW64-ECO`（[`docs/artifacts/MNW64-ECO.bak`](docs/artifacts/MNW64-ECO.bak)，替 `MN-H2-FIX2`）：单粒 Arena B `+49.6 → +70.8pt`（6 seed 中位 `+52.9pt`）、跨环境胜率 `36.88% → 45.42%`（`+8.54pt`）、Stage 1/2 并集 `15/30` / 强度 `23` 技，`long page` 同时覆盖 `mine/proto/tank/cannon/purify/jinshield` 与珠闭环 ✓。

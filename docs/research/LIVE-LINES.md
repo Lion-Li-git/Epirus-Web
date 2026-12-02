@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-02 13:35（从 `date` 现读）** · 当前版本 `v2.1.63` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-02 18:15（从 `date` 现读）** · 当前版本 `v2.2.0` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -11,17 +11,17 @@
 | 线 | 归属 | 状态 | 继续做之前的入口条件 |
 |---|---|---|---|
 | `main` | 公共脊柱 | **活** | 主工作树常驻这里；当前 HEAD 用 `git log -1 --oneline` 现读，本表不写死 |
-| 训练/规则/池研究线 | — | **无活跃研究分支**（v2.1.63 后收口） | 当前结论见 `CHANGELOG.md`、`docs/research/PLAN-2026-12-01-next-phase.md`、`docs/METHODOLOGY.md`；历史流水在 `docs/research/archive/` |
+| 训练/规则/池研究线 | — | **无活跃研究分支**（v2.2.0 后收口） | 当前结论见 `CHANGELOG.md`、`docs/research/PLAN-2026-12-01-next-phase.md`、`docs/METHODOLOGY.md`；历史流水在 `docs/research/archive/` |
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
 
-- **发布**：`v2.1.63` 已发布（`04bb9d8f`）；训练工作流 `training.yml` 已删除（`442a870b`）；研究流水已归档（`f5788d43`）。
+- **发布**：`v2.2.0` 已发布（`8345025b`，`gates`/`pages` 绿）；5 枚 hard 换 `DGW64-PPO / MNW64-ECO / PROTW64-ECO / TAR9W64-FIX / PGW64-ECO3`；训练工作流 `training.yml` 已删除（`442a870b`）。
 - **池**：34 枚（`hard 17 / soft 17`）；规则指纹 `d6f9e421`；线上 bundle meta 已同步。
-- **训练侧**：PPO/Net2WiderNet 训练栈已入 `training/proto2/ppo-train.mjs` 等；训练自检走本地 `node training/train.mjs --selftest` 与 `node training/knobs.mjs --check`，CI 不再自动跑。
-- **文档**：`docs/research/` 根 12 份（新增 `AUDIT-2026-12-02-artifacts.md`）；11 月流水在 `docs/research/archive/2026-12-02-doc-sweep/`。
-- **artifacts 审计（12-02）**：`docs/artifacts` 914 个跟踪件/177 MB；`dedupe-artifacts --audit` 为 960 包 / 942 权重 / 10 重复组 / 11 份 tracked 冗余 / **unregistered=0**；池 34/34 覆盖全绿。11 份冗余实测**不能按 dedupe 清**（`kept/MANIFEST` 双登记 + 既有 211 条断链）⇒ 已回滚，仓库无 artifacts 删除；完整记录见 `AUDIT-2026-12-02-artifacts.md` §五。
-- **仓外**：`scratch` 未跟踪实验产物已整体挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-02\scratch`；29 个 git 跟踪脚本/证据（含 registry 在册的 `scratch/arms/GD16m-D1.bak`，0.8 MB）仍留在 `scratch/`。quarantine 内曾判“可清”的 `_pruned-20261202`（4690 件/173.6 MB，含 11 份 dedupe 副本）已移入回收站；`quarantine-prune` 复核可清 0，唯一副本 3451 件/743.2 MB 仍留仓外。
+- **训练侧**：PPO 跨环境多技能（`--ecoMix`/`--unlock`/`--payoffW`）；`train.mjs --selftest` 与 `knobs --check`（35/0）本地通过；CI 不再自动跑训练。
+- **文档**：`docs/research/` 根 **13 份**（新增 `REPORT-2026-12-02-v2.2.0.md`）；11 月流水在 `docs/research/archive/2026-12-02-doc-sweep/`。
+- **artifacts 审计（12-02 18:xx）**：`docs/artifacts` **919 个跟踪件/179.6 MB**；`dedupe-artifacts --audit` 为 **965 包 / 947 权重 / 10 重复组 / 11 份 tracked 冗余 / unregistered=0**；池 34/34 覆盖全绿。11 份冗余实测**不能按 dedupe 清**（`kept/MANIFEST` 双登记 + 既有 211 条断链）⇒ 已回滚，仓库无 artifacts 删除。
+- **仓外**：`scratch` 的 52 个未跟踪 v2.2.0 AB/W64 中间件（9.8 MB）已挪到 `cleanup-2026-12-02-v220`；29 个 git 跟踪脚本/证据（0.8 MB）仍留 `scratch/`。`_pruned-20261202`（173.6 MB）在回收站；唯一副本 3451 件/743.2 MB 留 quarantine。
 
 ## 三、历史
 
