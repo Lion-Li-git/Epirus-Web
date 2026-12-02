@@ -108,7 +108,7 @@ Epirus-Web/
 │   ├─ TRAINING-RUN-LOG.md           ★ 训练参数固定台账（每臂超参 / 上游 / 读数流水）
 │   └─ research/                     交接状态、发现记录与待办（如 TODO-2026-11-13-repo-audit.md）
 ├─ results/                      个人对局记录（不入仓）
-└─ .github/workflows/            CI（gates.yml ‖ training.yml ‖ pages.yml）
+└─ .github/workflows/            CI（gates.yml ‖ pages.yml）
 ```
 
 ## 规则裁定说明
