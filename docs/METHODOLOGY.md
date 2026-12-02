@@ -532,7 +532,7 @@
 
 ## 148. 长程 / 短程训练方法（2026-11-16 更新：底座优先、均衡蒸馏、单包统一）
 
-> 这一节取代 §40 末尾“同一个包不可能同时服务两套经济学”的旧结论。只写会复发的规律；逐包读数见 `docs/research/FINDING-2026-11-16-equilibrated-bases.md` 与 `FINDING-2026-11-16-gemini-eq-review.md`。
+> 这一节取代 §40 末尾“同一个包不可能同时服务两套经济学”的旧结论。只写会复发的规律；逐包读数见 `docs/research/archive/2026-12-02-doc-sweep/FINDING-2026-11-16-equilibrated-bases.md` 与 `FINDING-2026-11-16-gemini-eq-review.md`。
 
 ### 148.1 先选底座，再谈策略
 - `BASE-U1-2L / US1-2L`：2P 89–94%，但 **Wall 0 / G5 48–78%**；在这种底座上做 soup、反反弹教师、短 PG，墙/G5 都补不出来。

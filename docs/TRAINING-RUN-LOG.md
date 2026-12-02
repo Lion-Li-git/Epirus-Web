@@ -353,7 +353,7 @@
 | `preShrinkClearStats` 归因修复 | `clearW` 只认同一决策、同一目标、收缩前最后伤害来源；删除“最近攻击者”兜底 | `tools/audit-lib.mjs`、`training/proto2/pg-train.mjs`、D106 合成事件断言 | 直接击杀奖 1；收缩、别人后续伤害、旧回合伤害、回魂结束、无目标伤害均奖 0 | ✅ 修复误归因 |
 | `CLEARW-META-A0` | MT-H2-S600；mean；seed 20261130；1000g；仅 tacBias；clearW=0.25 | `scratch/arms/CLEARW-META-A0.bak` / `.meta.json` | clearKills 1.064/局、deaths 2.985/局；ignored shrink 0.590、foreign 1.322、stale 0.003、unattributed 0.006；meta 已含 clearW 与 ignored 分项 | ✅ 审计留痕链路打通 |
 | `tacBias` 零扩充与梯度验证 | MT-H2-S600 16561 → 16741；零尾段前向对账 + 六腿 selftest3 | 41 候选 logits 逐位同；`selftest3` 六腿全绿 | 参数 16741；数值梯度 17295 格对账；浏览器镜像 10 决策点逐位同 | ✅ 架构扩展有效 |
-| 通宵计划修订 | 保留 Track B/C/D/E 全部方向；加 T0/T1/T2、A/B/C、显式 seed/baseline、原始评测落盘、安全退池顺序、动态队列 | `docs/research/PLAN-2026-11-30-overnight-qwen.md` §零 | 19 个标题结构检查通过；所有正式臂显式 seed/mean；旧包退役移到候选完整链之后 | ✅ 可执行，不缩线 |
+| 通宵计划修订 | 保留 Track B/C/D/E 全部方向；加 T0/T1/T2、A/B/C、显式 seed/baseline、原始评测落盘、安全退池顺序、动态队列 | `docs/research/archive/2026-12-02-doc-sweep/PLAN-2026-11-30-overnight-qwen.md` §零 | 19 个标题结构检查通过；所有正式臂显式 seed/mean；旧包退役移到候选完整链之后 | ✅ 可执行，不缩线 |
 
 ---
 

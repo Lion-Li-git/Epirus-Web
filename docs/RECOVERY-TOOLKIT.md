@@ -1,6 +1,6 @@
 # RECOVERY TOOLKIT —— 仓库清理事故的恢复工具箱（2026-11-20 深夜从夜班实战件升格）
 
-> 背景：11-19 白班清理误删大批权重（台账 missing 668），当夜用「四 harness 会话记录挖掘 + era-correct worktree 复跑 + wid 试金」把 B 轴 7 枚缺失锚全部逐位复原（24/24）。工具从实战件升格入 `tools/`，方法全文见 [docs/research/ANCHOR-LOSS-2026-11-19.md](research/ANCHOR-LOSS-2026-11-19.md) 与 [RECIPE-BOOK-1119.md](research/RECIPE-BOOK-1119.md)。
+> 背景：11-19 白班清理误删大批权重（台账 missing 668），当夜用「四 harness 会话记录挖掘 + era-correct worktree 复跑 + wid 试金」把 B 轴 7 枚缺失锚全部逐位复原（24/24）。工具从实战件升格入 `tools/`，方法全文见 [docs/research/archive/2026-12-02-doc-sweep/ANCHOR-LOSS-2026-11-19.md](research/ANCHOR-LOSS-2026-11-19.md) 与 [RECIPE-BOOK-1119.md](research/RECIPE-BOOK-1119.md)。
 
 ## 1. `tools/session-mine.mjs` —— 四 harness 会话命令挖掘
 
@@ -103,7 +103,7 @@ cd /d/code/Epirus-Web && node tools/anchor-recover.mjs --sources="$(cat "$TEMP/s
 ## 9. `tools/v7-scan-plan.mjs` —— 早期 server 缺件的复现队列（11-22 · Qoder）
 
 吃 `page/lineage.tsv` 的 `parent`/`parentOf`/`metaSeed` + 16 列表内配方 + 台账态，输出"每批先跑 1 枚探针"的队列 TSV
-（缺省落 `docs/research/v7-scan-plan.tsv`，`--out=` 可改，`--fams=` 可换族）。
+（缺省落 `docs/research/archive/2026-12-02-doc-sweep/v7-scan-plan.tsv`，`--out=` 可改，`--fams=` 可换族）。
 存在的理由：`lineage` 此前只被当身份账（`wid`）和画图账（`fam`/`ts`）用，
 而**根与 seed 一直都在表里**（fam4/5/6 的 310 枚缺件 310/310 有值）⇒ 扫描不该从"猜 env 阶梯"起步。
 自带进出对账：读不到缺件行就 exit 2，不出口径不明的半张表。算法与收益排序见

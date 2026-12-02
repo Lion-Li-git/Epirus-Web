@@ -10,7 +10,7 @@
  *   本工具把三者合成"每批先跑 1 枚探针"的队列：探针中 ⇒ 整批按表内 seed 铺开；不中 ⇒ 该批确有表外变量，
  *   考古目标从"猜配置"缩成"差分定位这一批缺哪一维"。
  *
- * 用法：node tools/v7-scan-plan.mjs [--fams=4,5,6] [--out=docs/research/v7-scan-plan.tsv] [--no-tsv]
+ * 用法：node tools/v7-scan-plan.mjs [--fams=4,5,6] [--out=docs/research/archive/2026-12-02-doc-sweep/v7-scan-plan.tsv] [--no-tsv]
  *   退出码 0=出表；2=输入对不上（缺件数与台账不符等，宁可红也不出半张表）。
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ if (process.argv[1] && process.argv[1].endsWith('v7-scan-plan.mjs')) {
 }
 const arg = (k, d) => { const a = process.argv.find((x) => x.indexOf('--' + k + '=') === 0); return a ? a.slice(k.length + 3) : d; };
 const FAMS = new Set((arg('fams', '4,5,6') || '').split(',').filter(Boolean));
-const OUT = arg('out', 'docs/research/v7-scan-plan.tsv');
+const OUT = arg('out', 'docs/research/archive/2026-12-02-doc-sweep/v7-scan-plan.tsv');
 
 const tsv = (f) => readFileSync(f, 'utf8').replace(/\r/g, '').trim().split('\n');
 const lin = tsv('champion-map/data/page/lineage.tsv');
