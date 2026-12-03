@@ -130,6 +130,7 @@ export function createRolloutEnv(opts) {
   ));
   const poolOpps = (Number(o.poolOppFrac || 0) > 0) ? buildMixedOppBuilder(ruleVariant, o.poolOppPaths) : [];
   const ecoMix = Math.max(0, Math.min(1, Number(o.ecoMix || 0)));
+  const ecoPresetName = String(o.ecoPreset || '').trim();
   const ECO_PRESETS = [
     { name: 'turtleWall', bots: ['wall', 'guardspam', 'baguaspam', 'protowall', 'guardgun', 'cautious'] },
     { name: 'heavyFire', bots: ['heavyfire', 'gunspam', 'snipespam', 'targeter', 'gunfocus', 'killsecure'] },
@@ -186,7 +187,9 @@ export function createRolloutEnv(opts) {
       ecoRng = mulberry32((seed * 2246822519 ^ gameSeq * 3266489917 ^ 0x85ebca6b) >>> 0);
       if (ecoRng() < ecoMix) {
         useEco = true;
-        ecoPreset = ECO_PRESETS[(gameSeq + Math.floor(ecoRng() * ECO_PRESETS.length)) % ECO_PRESETS.length];
+        const ecoPool = ecoPresetName ? ECO_PRESETS.filter((p) => p.name === ecoPresetName) : ECO_PRESETS;
+        if (ecoPresetName && ecoPool.length === 0) throw new Error('ppo-worker: unknown --ecoPreset "' + ecoPresetName + '"');
+        ecoPreset = ecoPool[(gameSeq + Math.floor(ecoRng() * ecoPool.length)) % ecoPool.length];
       }
     }
 
@@ -390,7 +393,7 @@ export function createRolloutEnv(opts) {
     const batchStat = {
       score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
       clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
-      payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0 },
+      payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, combo: 0 },
     };
 
     for (let g = 0; g < count; g++) {
@@ -465,6 +468,12 @@ export function createRolloutEnv(opts) {
               shape[ai] += payoffW * 0.7; batchStat.payoffHits.miniT++;
             } else if (e.type === 'voided' && e.byPid === seat && e.by === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
               shape[ai] += payoffW * 0.8; batchStat.payoffHits.laserEye++;
+            }
+          }
+          if (allowPosShape && payoffW > 0 && e.type === 'action' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            const prev = ai > 0 ? ds[ai - 1] : null;
+            if (prev && prev.key === R.SK.TAUNT && (e.key === R.SK.TRANSFER || e.key === R.SK.MINI_T || e.key === R.SK.PROTO)) {
+              shape[ai] += payoffW * 0.5; batchStat.payoffHits.combo++;
             }
           }
           if (e.type === 'damage') {

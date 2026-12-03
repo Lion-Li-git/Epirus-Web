@@ -32,7 +32,7 @@ rejectUnknownFlags(argv, [
   'anchorBuf', 'anchorKlW', 'klCand', 'freezeBaseCand', 'onlySeg',
   'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
-  'ecoMix', 'unlock', 'unlockProb', 'payoffW',
+  'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'ruleVariant',
 ], 'ppo-train');
@@ -83,6 +83,7 @@ const SHAPE_MODES = String(arg('shapeModes', '') || '').trim();
 const ARENA_POOL = String(arg('arenaPool', '') || '').trim();
 const ARENA_SHAPES = String(arg('arenaShapes', '') || '').trim();
 const ECO_MIX = Math.max(0, Math.min(1, Number(arg('ecoMix', 0)) || 0));
+const ECO_PRESET = String(arg('ecoPreset', '')).trim();
 const UNLOCK = String(arg('unlock', '') || '').trim();
 const UNLOCK_PROB = Math.max(0, Math.min(0.4, Number(arg('unlockProb', 0)) || 0));
 const PAYOFF_W = Math.max(0, Number(arg('payoffW', 0)) || 0);
@@ -267,7 +268,7 @@ const envOpts = {
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
-  ecoMix: ECO_MIX, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
+  ecoMix: ECO_MIX, ecoPreset: ECO_PRESET || undefined, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC,
   pv0: Array.from(pv0),
   klCand: KL_CAND,
@@ -413,7 +414,7 @@ function savePack(to, curGames) {
     epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL,
     entW: ENT_W, gamma: GAMMA, gaeLambda: GAE_LAMBDA, anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W,
     klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND, selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC,
-    ecoMix: ECO_MIX, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined,
+    ecoMix: ECO_MIX, ecoPreset: ECO_PRESET || undefined, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined,
     ruleVariant: RULE_VARIANT,
   };
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
