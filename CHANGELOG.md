@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
+
+**这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。
+
+- **模式统一**（[`js/core/rules.js`](js/core/rules.js)、[`js/ui/ui.js`](js/ui/ui.js)）：`standard` 与 `AVAILABLE_2P` 删除，`MODE_DEFAULT='multi'`；2P 3/4/5 血 = `multi` / `multi4` / `long`，2P 使用 30 张牌表、存活 ≤2 时多人专用卡自动禁用。2P 考卷 `examMode` 改为 `2p-multi`，98.25% / 最低 80% 复跑一致。
+- **2P 难度阶梯**（[`js/train/bots.js`](js/train/bots.js)）：`lv:hard` 加 `eps2: 0`；`tierEpsAt` 只在 `nPlayers <= 2` 读它，5P 的 `tierEps` / 池 / 技能覆盖率不变。2P 8 seed×1000：hard 38.71 / regular 45.31 / sparring 52.80；hard−regular −6.60pt（95%CI≈[−8.68,−4.52]）显著。
+- **产品修复**（[`js/ui/ui.js`](js/ui/ui.js)、[`js/core/resolve.js`](js/core/resolve.js)）：结算摘要导出不再钳负 HP（心形血条仍按 0）；回魂回合末置 `deadLogged`，同一角色同回合只报一次死亡，R48 补断言。
+- **规则指纹与包**：两枚线上冠军包重记 `6330a28a`，权重逐字节未动；3P 考卷 55.2% 复跑一致。
+
 ## v2.2.5 — 12-03（条件挑衅连招修复 + 人多下雷规则 + 软带稀有技能扩容）
 
 **这一版是什么**：修复 `ppo-worker.mjs` 挑衅连招激励错位（`ai++` 之前落账且未门控 `tauntedOppEp >= 2` 导致 `proto` 空刷），并依据「杂货铺仅少量显式规划且缺地雷判断、地雷应前期人多才埋且剩 ≤3 人完全不用」将 `alive >= 4` / `<= 3` 规则接进 `ppo-worker.mjs` 与 `supfit-gd.mjs`；训练并验证 4 枚 `hid2=64`（`19,681` 参数）PPO 新包替换 4 枚旧冗余包，保持 **36 枚（`hard 16 / soft 20`）** 池规模、继续软化 `soft` 带的同时提升池内稀有技能覆盖，同步版本与缓存戳至 `v2.2.5` / `?v=epirus225`。
