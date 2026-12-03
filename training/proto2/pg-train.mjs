@@ -351,7 +351,7 @@ if (needTacUpgrade) delete unpackSrc.layout;
 const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP + (needTacUpgrade ? '（tacBias 零扩充后形状仍不符）' : '')); process.exit(2); }
 if (needTacUpgrade) console.log('  ⚑ tacBias：零初始化扩充尾部 ' + (R.skills.length * 6) + ' 维（起点策略逐位不变）');
-printNetworkBanner({ tool: 'pg-train', source: UP, input: got.cfg.input || '?', params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
+printNetworkBanner({ tool: 'pg-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);   /* KL 锚的冻结起点（--klW；起点=UP 本尊的权重） */
 const ly = layoutOf(P);

@@ -95,7 +95,7 @@ const up = (() => {
   return P.unpack(raw, true);
 })();
 if (!up || up.length !== P.paramCount()) { console.error('⛔ 上游读不出/参数数不符：' + UP + '（' + (up ? up.length : 'null') + ' vs ' + P.paramCount() + '）'); process.exit(2); }
-printNetworkBanner({ tool: 'supfit-gd', source: UP, input: got.cfg.input || '?', params: up.length, modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: false, canAddTacBias: false });
+printNetworkBanner({ tool: 'supfit-gd', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: up.length, modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: false, canAddTacBias: false });
 const ly = layoutOf(P);
 if (ly.L.tinterK > 0 || ly.L.interK > 0) { console.error('⛔ interK/tinterK>0 ⇒ pg-lib 拒跑'); process.exit(2); }
 const preflight = runSelftest3(W, P, up, UP);
@@ -215,11 +215,16 @@ const purifyPick = (state, pid, cs) => {
 /* 11-21 挑衅 / 避雷针 / 镜面 专项教师（仅在键道触发，平时返回 null 交由主教师保底强度） */
 const tauntPick = (state, pid, cs) => {
   if (castCount(state, pid, R.SK.TAUNT) >= 2) return null;
+  /* 用户 12-03 策略：挑衅最优先选正在用聚能环的包；其余目标按 HP 次序。 */
+  const ringT = (state.p || []).find((q) => q && q.id !== pid && q.hp > 0 && (q.ringStreak || 0) > 0);
   let best = null, bestScore = -Infinity;
   for (const c of cs) {
     if (!c || c.key !== R.SK.TAUNT || c.affordable === false || c.target == null) continue;
     const o = state.p[c.target];
     if (!o || o.hp <= 0 || o.tauntPending || o.tauntActive) continue;
+    const needEp = (o.ep || 0) >= 2 ? 4 : 2;   /* 挑衅后还要留 2 费接转伤/小雷；EP0/1 只需 2 */
+    if ((state.p[pid].ep || 0) < needEp) continue;
+    if (ringT && c.target === ringT.id) return c;
     const sc = (o.hp || 0) * 10 - (o.ep || 0);
     if (sc > bestScore) { bestScore = sc; best = c; }
   }
@@ -628,7 +633,7 @@ const ration5Pick = (state, pid, cs) => {
  *   挑衅→转移/制御 = 挑衅者知道"谁欠我一刀"（resolve.js:1135 `you.tauntByPending.push(i)` ⇒ 目标.tauntBy += 施放者）。
  * 干预全关协议：本教师供 GD3-ALL 训练 ⇒ 训练侧四键必须 0；教师标签不依赖任何引擎注入。
  * 剂量：DOSE6 每格每局上限（连招/功能卡全部窄剂量，让配给骨架管经济、门管语义）。 */
-const DOSE6 = { firestorm: 2, curse: 4, armor: 3, taunt: 2, transfer: 2, proto: 1, mine: 1, rod: 1, holo: 1, cannon: 2, railgun: 8, charge: 1, drain: 3 };
+const DOSE6 = { firestorm: 2, curse: 4, armor: 3, taunt: 2, transfer: 2, miniT: 2, proto: 1, mine: 1, rod: 1, holo: 1, cannon: 2, railgun: 8, charge: 1, drain: 3 };
 /* 11-17：ration6b = ration6 的减剂量变体——taunt/armor 归零（实测它们喂 G5[long] 防席夺冠门：R6 31%/25%、SOUP4 26%/25% 同一道门），mine 加倍（池真空目标）。其余同 DOSE6。 */
 const DOSE6B = { ...DOSE6, taunt: 0, armor: 0, mine: 2 };
 /* 11-17：ration6t = ration6 的挑衅专项变体——清掉前置占拍的 curse/armor/mine/rod/cannon，保住 taunt 发射窗口。 */
@@ -654,6 +659,22 @@ const myStickersOn = (state, pid) => {   /* 我贴出去、还挂着的符咒数
     for (const s of (q.stickers || [])) if (s.owner === pid) n++;
   }
   return n;
+};
+/* 挑衅连招（用户 12-03 口径）：目标回合末 EP 0 ⇒ 不接；EP1 ⇒ 免费反弹；EP≥2 ⇒
+ *   转移/小雷/原型制御；自己 EP<2 时只能原型制御保证防住。 */
+const tauntComboPick = (state, pid, cs, DOSE = DOSE6) => {
+  const owes = (state.p || []).find((q) => q && q.hp > 0 && (q.tauntBy || []).indexOf(pid) >= 0);
+  if (!owes) return null;
+  const ep = owes.ep || 0;
+  if (ep <= 0) return null;                                   /* 无费攻击 ⇒ 必扣血，不接 */
+  if (ep === 1) return cs.find((c) => c.key === R.SK.REFLECT) || null;  /* 只能枪 ⇒ 免费反弹 */
+  const me = state.p[pid] || {};
+  if ((me.ep || 0) < 2) return pickKey(cs, R.SK.PROTO) || null;          /* 自己不够 2 费 ⇒ 原型制御 */
+  const tr = highestHpEnemy(state, pid, cs, R.SK.TRANSFER);
+  if (tr && castCount(state, pid, R.SK.TRANSFER) < DOSE.transfer) return tr;
+  const mt = cs.find((c) => c.key === R.SK.MINI_T && c.target === owes.id);
+  if (mt && castCount(state, pid, R.SK.MINI_T) < (DOSE.miniT || 0)) return mt;
+  return pickKey(cs, R.SK.PROTO) || null;
 };
 const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
   const me = state.p[pid] || {};
@@ -688,6 +709,8 @@ const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
   if (tkWeak) return tkWeak;
   const owes = state.p.some((q) => q && q.hp > 0 && (q.tauntBy || []).indexOf(pid) >= 0);
   if (owes) {
+    const tc = tauntComboPick(state, pid, cs, DOSE);
+    if (tc) return tc;
     const tr = highestHpEnemy(state, pid, cs, R.SK.TRANSFER);
     if (tr && castCount(state, pid, R.SK.TRANSFER) < DOSE.transfer) return tr;
     const pr = pickKey(cs, R.SK.PROTO);
@@ -727,8 +750,10 @@ const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
     if (cu && castCount(state, pid, R.SK.CURSE) < DOSE.curse) return cu;
     const ar = highestHpEnemy(state, pid, cs, R.SK.ARMOR);                     /* 贴最大威胁：自得反弹 + 目标火弱 */
     if (ar && castCount(state, pid, R.SK.ARMOR) < DOSE.armor) return ar;
-    const tn = highestHpEnemy(state, pid, cs, R.SK.TAUNT);                     /* 连招前半：挂必打义务 */
-    if (tn && castCount(state, pid, R.SK.TAUNT) < DOSE.taunt) return tn;
+    const ringT = (state.p || []).find((q) => q && q.id !== pid && q.hp > 0 && (q.ringStreak || 0) > 0);
+    const tn = ringT ? cs.find((c) => c.key === R.SK.TAUNT && c.target === ringT.id) : highestHpEnemy(state, pid, cs, R.SK.TAUNT);  /* 连招前半：优先聚能环目标 */
+    const tnEp = tn ? (state.p[tn.target].ep || 0) : 0;
+    if (tn && (me.ep || 0) >= (tnEp >= 2 ? 4 : 2) && castCount(state, pid, R.SK.TAUNT) < DOSE.taunt) return tn;
     const mn = pickKey(cs, R.SK.MINE);
     if (mn && castCount(state, pid, R.SK.MINE) < DOSE.mine) return mn;
     const rodThreat = state.p.some((q) => q && q.hp > 0 && (q.ep || 0) >= 5);  /* 桌上有买得起大雷的敌人 */

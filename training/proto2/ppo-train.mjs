@@ -122,7 +122,7 @@ const unpackSrc = needTacUpgrade
 if (needTacUpgrade) delete unpackSrc.layout;
 const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
-printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
+printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);
@@ -431,7 +431,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
-const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0 } };
+const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0 } };
 let lastR2 = 0, lastCriticLoss = 0, lastKl = 0, lastClipFrac = 0;
 
 while (games < GAMES) {
@@ -602,10 +602,13 @@ while (games < GAMES) {
   if (upd % 10 === 0 || games >= GAMES) {
     const cProto = totStat.keyCounts[R.SK.PROTO] || 0;
     const cLas = totStat.keyCounts[R.SK.LASER_EYE] || 0;
+    const cMini = totStat.keyCounts[R.SK.MINI_T] || 0;
     const cTank = totStat.keyCounts[R.SK.TANK] || 0;
     const cArm = totStat.keyCounts[R.SK.ARMOR] || 0;
     const cCan = totStat.keyCounts[R.SK.CANNON] || 0;
     const cMin = totStat.keyCounts[R.SK.MINE] || 0;
+    const cTnt = totStat.keyCounts[R.SK.TAUNT] || 0;
+    const cTrn = totStat.keyCounts[R.SK.TRANSFER] || 0;
     const gps = (games / Math.max(0.05, (Date.now() - t0) / 1000)).toFixed(1);
     console.log(
       '  局 ' + games + ' ‖ 步 ' + upd + ' ‖ 均净分 ' + (totStat.score / Math.max(1, games)).toFixed(3) +
@@ -613,9 +616,9 @@ while (games < GAMES) {
       ' ‖ kl=' + lastKl.toFixed(4) + ' clip=' + (lastClipFrac * 100).toFixed(1) + '%' +
       ' ‖ 熵 ' + (totStat.ent / Math.max(1, totStat.decs)).toFixed(3) +
       ' ‖ 炮/局 ' + (totStat.fire / Math.max(1, games)).toFixed(2) +
-      ' ‖ proto=' + cProto + ' laser=' + cLas +
-      (UNLOCK || PAYOFF_W > 0 ? ' tk/am/cn/mn=' + cTank + '/' + cArm + '/' + cCan + '/' + cMin +
-        ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + ')' : '') +
+      ' ‖ proto=' + cProto + ' laser=' + cLas + ' miniT=' + cMini +
+      (UNLOCK || PAYOFF_W > 0 ? ' tk/am/cn/mn/tn/tr=' + cTank + '/' + cArm + '/' + cCan + '/' + cMin + '/' + cTnt + '/' + cTrn +
+        ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + '/' + totStat.payoffHits.taunt + '/' + totStat.payoffHits.transfer + '/m' + totStat.payoffHits.miniT + '/l' + totStat.payoffHits.laserEye + ')' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
     );

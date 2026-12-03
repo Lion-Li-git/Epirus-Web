@@ -72,9 +72,28 @@ console.log('腿B 前向重放:   ' + (badB === 0 ? '✔ 逐位同' : '✘ ' + b
 
 /* —— 腿 C：数值梯度 —— */
 /* 目标函数：对数 π(chosen)（链上有意义的标量）。解析梯度 = dLogPi(u) 过 tapeBackward。 */
+/* ⚑ log-space 算 log π(idx)：logits 跨度 >103（@temp=0.15）时 float64 exp 会下溢成 0，
+ *   旧式 `Math.log(Math.max(1e-300, fr.probs[idx]))` 会把 lp/lm 双双钳在 -690.7755，
+ *   导致中心差分假报 0.000e+0（12-03 扩容线实测）。两级 softmax 在对数域可无损求精确值。 */
 function logPiOf(pv, pt, idx) {
-  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, pv, { temp: 0.15 });
-  return Math.log(Math.max(1e-300, fr.probs[idx]));
+  const temp = 0.15;
+  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, pv, { temp });
+  const logits = fr.logits;
+  const n = logits.length;
+  const bestOf = {}, keysU = [];
+  for (let i = 0; i < n; i++) {
+    const k = pt.cands[i].key;
+    if (!(k in bestOf)) { bestOf[k] = -1e9; keysU.push(k); }
+    if (logits[i] > bestOf[k]) bestOf[k] = logits[i];
+  }
+  let kmax = -1e9;
+  for (const k of keysU) if (bestOf[k] > kmax) kmax = bestOf[k];
+  let ktot = 0;
+  for (const k of keysU) ktot += Math.exp((bestOf[k] - kmax) / temp);
+  const myK = pt.cands[idx].key;
+  let kSum = 0;
+  for (let i = 0; i < n; i++) if (pt.cands[i].key === myK) kSum += Math.exp((logits[i] - bestOf[myK]) / temp);
+  return ((bestOf[myK] - kmax) / temp - Math.log(ktot)) + ((logits[idx] - bestOf[myK]) / temp - Math.log(kSum));
 }
 function analyticGrad(pt, idx) {
   const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: 0.15, wantTape: 1 });

@@ -14,11 +14,11 @@
    "sword": 77,
    "gun": 110,
    "reflect": 94,
-   "snipe": 82,
-   "guard": 47,
-   "bagua": 70,
+   "snipe": 83,
+   "guard": 48,
+   "bagua": 71,
    "ring": 40,
-   "drain": 19,
+   "drain": 18,
    "bigT": 10,
    "charge": 4,
    "rod": 0,
@@ -28,15 +28,15 @@
    "holo": 0
   },
   "totalUses": {
-   "ji": 14210,
-   "sword": 2137,
-   "gun": 3773,
-   "reflect": 1826,
-   "snipe": 2445,
-   "guard": 2305,
-   "bagua": 1996,
-   "ring": 2194,
-   "drain": 180,
+   "ji": 14363,
+   "sword": 2173,
+   "gun": 3840,
+   "reflect": 1837,
+   "snipe": 2442,
+   "guard": 2319,
+   "bagua": 1993,
+   "ring": 2193,
+   "drain": 179,
    "bigT": 265,
    "charge": 34,
    "rod": 6,
@@ -46,19 +46,19 @@
    "holo": 1
   },
   "totalCells": 120,
-  "decN": 31420,
+  "decN": 31693,
   "closure": {
    "sword": {
-    "uses": 533,
-    "paid": 441,
-    "wasted": 92,
+    "uses": 532,
+    "paid": 434,
+    "wasted": 98,
     "unit": "games",
     "byShape": {
      "2:multi": {
       "uses": 119,
-      "paid": 109,
-      "wasted": 10,
-      "rate": 0.9159663865546218
+      "paid": 106,
+      "wasted": 13,
+      "rate": 0.8907563025210085
      },
      "2:long": {
       "uses": 139,
@@ -68,91 +68,91 @@
      },
      "3:long": {
       "uses": 68,
-      "paid": 53,
-      "wasted": 15,
-      "rate": 0.7794117647058824
+      "paid": 48,
+      "wasted": 20,
+      "rate": 0.7058823529411765
      },
      "5:multi": {
-      "uses": 20,
-      "paid": 17,
+      "uses": 21,
+      "paid": 18,
       "wasted": 3,
-      "rate": 0.85
+      "rate": 0.8571428571428571
      },
      "5:long": {
-      "uses": 68,
-      "paid": 55,
-      "wasted": 13,
-      "rate": 0.8088235294117647
+      "uses": 64,
+      "paid": 52,
+      "wasted": 12,
+      "rate": 0.8125
      },
      "8:multi": {
-      "uses": 17,
-      "paid": 15,
-      "wasted": 2,
+      "uses": 18,
+      "paid": 17,
+      "wasted": 1,
       "rate": null
      },
      "8:long": {
-      "uses": 47,
-      "paid": 38,
-      "wasted": 9,
-      "rate": 0.8085106382978723
+      "uses": 48,
+      "paid": 40,
+      "wasted": 8,
+      "rate": 0.8333333333333334
      },
      "3:multi": {
       "uses": 55,
-      "paid": 38,
-      "wasted": 17,
-      "rate": 0.6909090909090909
+      "paid": 37,
+      "wasted": 18,
+      "rate": 0.6727272727272727
      }
     },
-    "rate": 0.8273921200750469,
+    "rate": 0.8157894736842105,
     "readable": true
    },
    "gun": {
-    "uses": 996,
+    "uses": 995,
     "paid": 830,
-    "wasted": 166,
+    "wasted": 165,
     "unit": "games",
     "byShape": {
      "2:multi": {
-      "uses": 102,
-      "paid": 68,
-      "wasted": 34,
-      "rate": 0.6666666666666666
+      "uses": 95,
+      "paid": 59,
+      "wasted": 36,
+      "rate": 0.6210526315789474
      },
      "2:long": {
-      "uses": 146,
-      "paid": 128,
+      "uses": 148,
+      "paid": 130,
       "wasted": 18,
-      "rate": 0.8767123287671232
+      "rate": 0.8783783783783784
      },
      "3:multi": {
-      "uses": 129,
-      "paid": 99,
-      "wasted": 30,
-      "rate": 0.7674418604651163
+      "uses": 131,
+      "paid": 103,
+      "wasted": 28,
+      "rate": 0.7862595419847328
      },
      "3:long": {
-      "uses": 134,
-      "paid": 111,
-      "wasted": 23,
-      "rate": 0.8283582089552238
+      "uses": 136,
+      "paid": 112,
+      "wasted": 24,
+      "rate": 0.8235294117647058
      },
      "5:multi": {
-      "uses": 123,
-      "paid": 100,
+      "uses": 121,
+      "paid": 98,
       "wasted": 23,
-      "rate": 0.8130081300813008
+      "rate": 0.8099173553719008
      },
      "5:long": {
-      "uses": 118,
+      "uses": 119,
       "paid": 108,
-      "wasted": 10,
-      "rate": 0.9152542372881356
+      "wasted": 11,
+      "rate": 0.907563025210084
      },
      "8:multi": {
-      "uses": 119,
-      "paid": 106,
-      "wasted": 13,
-      "rate": 0.8907563025210085
+      "uses": 120,
+      "paid": 110,
+      "wasted": 10,
+      "rate": 0.9166666666666666
      },
      "8:long": {
       "uses": 125,
@@ -161,7 +161,7 @@
       "rate": 0.88
      }
     },
-    "rate": 0.8333333333333334,
+    "rate": 0.8341708542713567,
     "readable": true
    },
    "charge": {
@@ -223,67 +223,67 @@
     "readable": true
    },
    "reflect": {
-    "uses": 836,
-    "paid": 289,
-    "wasted": 547,
+    "uses": 839,
+    "paid": 300,
+    "wasted": 539,
     "unit": "games",
     "byShape": {
      "3:multi": {
       "uses": 130,
-      "paid": 35,
-      "wasted": 95,
-      "rate": 0.2692307692307692
+      "paid": 36,
+      "wasted": 94,
+      "rate": 0.27692307692307694
      },
      "3:long": {
       "uses": 127,
-      "paid": 59,
-      "wasted": 68,
-      "rate": 0.4645669291338583
+      "paid": 56,
+      "wasted": 71,
+      "rate": 0.4409448818897638
      },
      "5:multi": {
       "uses": 125,
-      "paid": 43,
-      "wasted": 82,
-      "rate": 0.344
+      "paid": 44,
+      "wasted": 81,
+      "rate": 0.352
      },
      "5:long": {
       "uses": 135,
-      "paid": 49,
-      "wasted": 86,
-      "rate": 0.362962962962963
+      "paid": 51,
+      "wasted": 84,
+      "rate": 0.37777777777777777
      },
      "8:multi": {
       "uses": 138,
-      "paid": 34,
-      "wasted": 104,
-      "rate": 0.2463768115942029
+      "paid": 41,
+      "wasted": 97,
+      "rate": 0.2971014492753623
      },
      "8:long": {
-      "uses": 75,
-      "paid": 27,
-      "wasted": 48,
-      "rate": 0.36
+      "uses": 74,
+      "paid": 25,
+      "wasted": 49,
+      "rate": 0.33783783783783783
      },
      "2:multi": {
-      "uses": 40,
+      "uses": 42,
       "paid": 10,
-      "wasted": 30,
-      "rate": 0.25
+      "wasted": 32,
+      "rate": 0.23809523809523808
      },
      "2:long": {
-      "uses": 66,
-      "paid": 32,
-      "wasted": 34,
-      "rate": 0.48484848484848486
+      "uses": 68,
+      "paid": 37,
+      "wasted": 31,
+      "rate": 0.5441176470588235
      }
     },
-    "rate": 0.3456937799043062,
+    "rate": 0.3575685339690107,
     "readable": true
    },
    "snipe": {
-    "uses": 696,
-    "paid": 573,
-    "wasted": 123,
+    "uses": 698,
+    "paid": 581,
+    "wasted": 117,
     "unit": "games",
     "byShape": {
      "3:multi": {
@@ -294,33 +294,33 @@
      },
      "3:long": {
       "uses": 92,
-      "paid": 79,
-      "wasted": 13,
-      "rate": 0.8586956521739131
+      "paid": 80,
+      "wasted": 12,
+      "rate": 0.8695652173913043
      },
      "5:multi": {
       "uses": 99,
-      "paid": 80,
-      "wasted": 19,
-      "rate": 0.8080808080808081
+      "paid": 81,
+      "wasted": 18,
+      "rate": 0.8181818181818182
      },
      "8:multi": {
-      "uses": 102,
-      "paid": 85,
-      "wasted": 17,
-      "rate": 0.8333333333333334
+      "uses": 100,
+      "paid": 86,
+      "wasted": 14,
+      "rate": 0.86
      },
      "8:long": {
-      "uses": 64,
+      "uses": 65,
       "paid": 56,
-      "wasted": 8,
-      "rate": 0.875
+      "wasted": 9,
+      "rate": 0.8615384615384616
      },
      "2:multi": {
-      "uses": 68,
-      "paid": 62,
+      "uses": 71,
+      "paid": 65,
       "wasted": 6,
-      "rate": 0.9117647058823529
+      "rate": 0.9154929577464789
      },
      "2:long": {
       "uses": 66,
@@ -330,101 +330,101 @@
      },
      "5:long": {
       "uses": 94,
-      "paid": 71,
-      "wasted": 23,
-      "rate": 0.7553191489361702
+      "paid": 73,
+      "wasted": 21,
+      "rate": 0.776595744680851
      }
     },
-    "rate": 0.8232758620689655,
+    "rate": 0.832378223495702,
     "readable": true
    },
    "guard": {
-    "uses": 299,
-    "paid": 94,
-    "wasted": 205,
+    "uses": 303,
+    "paid": 99,
+    "wasted": 204,
     "unit": "games",
     "byShape": {
      "3:multi": {
-      "uses": 32,
+      "uses": 33,
       "paid": 3,
-      "wasted": 29,
-      "rate": 0.09375
+      "wasted": 30,
+      "rate": 0.09090909090909091
      },
      "3:long": {
-      "uses": 69,
-      "paid": 39,
-      "wasted": 30,
-      "rate": 0.5652173913043478
+      "uses": 67,
+      "paid": 38,
+      "wasted": 29,
+      "rate": 0.5671641791044776
      },
      "5:multi": {
-      "uses": 29,
-      "paid": 8,
+      "uses": 28,
+      "paid": 7,
       "wasted": 21,
-      "rate": 0.27586206896551724
+      "rate": 0.25
      },
      "5:long": {
-      "uses": 60,
-      "paid": 27,
-      "wasted": 33,
-      "rate": 0.45
+      "uses": 61,
+      "paid": 26,
+      "wasted": 35,
+      "rate": 0.4262295081967213
      },
      "8:multi": {
       "uses": 18,
-      "paid": 1,
-      "wasted": 17,
+      "paid": 2,
+      "wasted": 16,
       "rate": null
      },
      "8:long": {
-      "uses": 47,
+      "uses": 48,
       "paid": 7,
-      "wasted": 40,
-      "rate": 0.14893617021276595
+      "wasted": 41,
+      "rate": 0.14583333333333334
      },
      "2:long": {
-      "uses": 41,
-      "paid": 7,
-      "wasted": 34,
-      "rate": 0.17073170731707318
+      "uses": 43,
+      "paid": 12,
+      "wasted": 31,
+      "rate": 0.27906976744186046
      },
      "2:multi": {
-      "uses": 3,
-      "paid": 2,
+      "uses": 5,
+      "paid": 4,
       "wasted": 1,
       "rate": null
      }
     },
-    "rate": 0.31438127090301005,
+    "rate": 0.32673267326732675,
     "readable": true
    },
    "bagua": {
-    "uses": 490,
-    "paid": 85,
-    "wasted": 405,
+    "uses": 492,
+    "paid": 86,
+    "wasted": 406,
     "unit": "games",
     "byShape": {
      "5:multi": {
-      "uses": 58,
+      "uses": 57,
       "paid": 2,
-      "wasted": 56,
-      "rate": 0.034482758620689655
+      "wasted": 55,
+      "rate": 0.03508771929824561
      },
      "5:long": {
-      "uses": 98,
+      "uses": 97,
       "paid": 18,
-      "wasted": 80,
-      "rate": 0.1836734693877551
+      "wasted": 79,
+      "rate": 0.18556701030927836
      },
      "8:multi": {
-      "uses": 43,
+      "uses": 46,
       "paid": 8,
-      "wasted": 35,
-      "rate": 0.18604651162790697
+      "wasted": 38,
+      "rate": 0.17391304347826086
      },
      "8:long": {
-      "uses": 89,
-      "paid": 20,
-      "wasted": 69,
-      "rate": 0.2247191011235955
+      "uses": 87,
+      "paid": 21,
+      "wasted": 66,
+      "rate": 0.2413793103448276
      },
      "2:multi": {
       "uses": 9,
@@ -434,9 +434,9 @@
      },
      "2:long": {
       "uses": 60,
-      "paid": 26,
-      "wasted": 34,
-      "rate": 0.43333333333333335
+      "paid": 25,
+      "wasted": 35,
+      "rate": 0.4166666666666667
      },
      "3:multi": {
       "uses": 70,
@@ -445,13 +445,13 @@
       "rate": 0.04285714285714286
      },
      "3:long": {
-      "uses": 63,
-      "paid": 8,
-      "wasted": 55,
-      "rate": 0.12698412698412698
+      "uses": 66,
+      "paid": 9,
+      "wasted": 57,
+      "rate": 0.13636363636363635
      }
     },
-    "rate": 0.17346938775510204,
+    "rate": 0.17479674796747968,
     "readable": true
    },
    "bigT": {
@@ -473,16 +473,16 @@
       "rate": null
      },
      "5:long": {
-      "uses": 17,
-      "paid": 15,
+      "uses": 18,
+      "paid": 16,
       "wasted": 2,
       "rate": null
      },
      "8:long": {
-      "uses": 21,
-      "paid": 20,
+      "uses": 20,
+      "paid": 19,
       "wasted": 1,
-      "rate": 0.9523809523809523
+      "rate": 0.95
      },
      "2:long": {
       "uses": 8,
@@ -653,9 +653,9 @@
     "readable": false
    }
   },
-  "switchJs": 0.0674,
+  "switchJs": 0.064,
   "switchJsCells": 11,
-  "winRate": 0.45,
+  "winRate": 0.4608,
   "bead": {
    "elecGained": 34,
    "elecSpent": 15,
@@ -1063,38 +1063,6 @@
     "w": 1,
     "g": 10
    },
-   "DR-R3E@2m": {
-    "w": 8,
-    "g": 10
-   },
-   "DR-R3E@2l": {
-    "w": 6,
-    "g": 10
-   },
-   "DR-R3E@3m": {
-    "w": 5,
-    "g": 10
-   },
-   "DR-R3E@3l": {
-    "w": 2,
-    "g": 10
-   },
-   "DR-R3E@5m": {
-    "w": 2,
-    "g": 10
-   },
-   "DR-R3E@5l": {
-    "w": 1,
-    "g": 10
-   },
-   "DR-R3E@8m": {
-    "w": 2,
-    "g": 10
-   },
-   "DR-R3E@8l": {
-    "w": 2,
-    "g": 10
-   },
    "FS-PPO-6K@2m": {
     "w": 0,
     "g": 10
@@ -1127,35 +1095,67 @@
     "w": 2,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@2m": {
+   "JN-DR@2m": {
+    "w": 6,
+    "g": 10
+   },
+   "JN-DR@2l": {
     "w": 10,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@2l": {
-    "w": 3,
+   "JN-DR@3m": {
+    "w": 8,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@3m": {
-    "w": 3,
+   "JN-DR@3l": {
+    "w": 4,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@3l": {
+   "JN-DR@5m": {
     "w": 2,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@5m": {
+   "JN-DR@5l": {
+    "w": 4,
+    "g": 10
+   },
+   "JN-DR@8m": {
     "w": 1,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@5l": {
+   "JN-DR@8l": {
     "w": 0,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@8m": {
+   "DR-R3E@2m": {
+    "w": 8,
+    "g": 10
+   },
+   "DR-R3E@2l": {
+    "w": 6,
+    "g": 10
+   },
+   "DR-R3E@3m": {
+    "w": 5,
+    "g": 10
+   },
+   "DR-R3E@3l": {
+    "w": 2,
+    "g": 10
+   },
+   "DR-R3E@5m": {
+    "w": 2,
+    "g": 10
+   },
+   "DR-R3E@5l": {
     "w": 1,
     "g": 10
    },
-   "DG-PG2-SOFT-A3@8l": {
+   "DR-R3E@8m": {
+    "w": 2,
+    "g": 10
+   },
+   "DR-R3E@8l": {
     "w": 2,
     "g": 10
    }
@@ -5693,6 +5693,909 @@
     }
    },
    {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 2,
+    "mode": "multi",
+    "games": 10,
+    "win": 0,
+    "keys": {
+     "ji": 60,
+     "ring": 20,
+     "drain": 10
+    },
+    "buckets": {
+     "4": {
+      "ji": 20
+     },
+     "5": {
+      "ji": 10,
+      "ring": 10
+     },
+     "6": {
+      "ji": 10
+     },
+     "7": {
+      "ring": 10
+     },
+     "9": {
+      "ji": 10
+     },
+     "10": {
+      "ji": 10
+     },
+     "11": {
+      "drain": 10
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 2,
+    "mode": "long",
+    "games": 10,
+    "win": 3,
+    "keys": {
+     "ji": 115,
+     "purify": 5,
+     "gun": 37,
+     "reflect": 14,
+     "sword": 12,
+     "snipe": 8,
+     "ring": 4,
+     "bagua": 3,
+     "bigT": 2,
+     "guard": 4
+    },
+    "buckets": {
+     "0": {
+      "ji": 32
+     },
+     "1": {
+      "ji": 24,
+      "gun": 7,
+      "reflect": 5
+     },
+     "2": {
+      "ji": 11,
+      "sword": 7,
+      "snipe": 6,
+      "reflect": 1
+     },
+     "3": {
+      "purify": 5,
+      "ring": 4
+     },
+     "4": {
+      "ji": 31,
+      "bagua": 1,
+      "guard": 2
+     },
+     "5": {
+      "gun": 29,
+      "reflect": 7,
+      "ji": 6
+     },
+     "6": {
+      "snipe": 2,
+      "sword": 1
+     },
+     "7": {
+      "ji": 4,
+      "bigT": 2
+     },
+     "8": {
+      "ji": 5,
+      "guard": 2,
+      "bagua": 2,
+      "reflect": 1
+     },
+     "9": {
+      "ji": 2,
+      "gun": 1
+     },
+     "10": {
+      "sword": 4
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 3,
+    "mode": "multi",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 76,
+     "reflect": 17,
+     "snipe": 17,
+     "gun": 8,
+     "sword": 14,
+     "bagua": 1,
+     "guard": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 34,
+      "bagua": 1
+     },
+     "5": {
+      "reflect": 15,
+      "ji": 28,
+      "gun": 4
+     },
+     "6": {
+      "snipe": 16,
+      "sword": 8
+     },
+     "8": {
+      "ji": 10,
+      "guard": 2
+     },
+     "9": {
+      "reflect": 2,
+      "gun": 4,
+      "ji": 4
+     },
+     "10": {
+      "snipe": 1,
+      "sword": 6
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 3,
+    "mode": "long",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 98,
+     "reflect": 18,
+     "snipe": 28,
+     "sword": 7,
+     "gun": 23,
+     "bagua": 5,
+     "guard": 78
+    },
+    "buckets": {
+     "0": {
+      "ji": 18
+     },
+     "1": {
+      "reflect": 10,
+      "ji": 16,
+      "gun": 2
+     },
+     "2": {
+      "snipe": 10
+     },
+     "4": {
+      "ji": 30,
+      "bagua": 2,
+      "guard": 2,
+      "reflect": 1
+     },
+     "5": {
+      "gun": 13,
+      "reflect": 7,
+      "ji": 13,
+      "bagua": 2
+     },
+     "6": {
+      "sword": 4,
+      "snipe": 14
+     },
+     "8": {
+      "ji": 14,
+      "guard": 76,
+      "bagua": 1
+     },
+     "9": {
+      "gun": 8,
+      "ji": 7
+     },
+     "10": {
+      "sword": 3,
+      "snipe": 4
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 5,
+    "mode": "multi",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 61,
+     "reflect": 12,
+     "snipe": 17,
+     "gun": 15,
+     "bagua": 1,
+     "sword": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 34,
+      "reflect": 1,
+      "bagua": 1
+     },
+     "5": {
+      "reflect": 10,
+      "ji": 18,
+      "gun": 13
+     },
+     "6": {
+      "snipe": 15,
+      "sword": 2
+     },
+     "8": {
+      "ji": 7
+     },
+     "9": {
+      "ji": 2,
+      "gun": 2,
+      "reflect": 1
+     },
+     "10": {
+      "snipe": 2
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 5,
+    "mode": "long",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 60,
+     "reflect": 11,
+     "snipe": 16,
+     "gun": 8,
+     "bagua": 1,
+     "ring": 11,
+     "bigT": 4,
+     "sword": 5,
+     "guard": 1
+    },
+    "buckets": {
+     "0": {
+      "ji": 25
+     },
+     "1": {
+      "reflect": 11,
+      "ji": 20,
+      "gun": 6,
+      "bagua": 1,
+      "ring": 1
+     },
+     "2": {
+      "snipe": 11,
+      "ji": 2,
+      "sword": 2
+     },
+     "3": {
+      "ring": 10,
+      "bigT": 4,
+      "sword": 2
+     },
+     "4": {
+      "ji": 6
+     },
+     "5": {
+      "ji": 3,
+      "gun": 1
+     },
+     "6": {
+      "snipe": 3
+     },
+     "8": {
+      "ji": 3,
+      "guard": 1
+     },
+     "9": {
+      "ji": 1,
+      "gun": 1
+     },
+     "10": {
+      "snipe": 2,
+      "sword": 1
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 8,
+    "mode": "multi",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 67,
+     "reflect": 15,
+     "snipe": 17,
+     "gun": 15,
+     "ring": 7,
+     "bigT": 2,
+     "sword": 1,
+     "bagua": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 36,
+      "reflect": 1,
+      "bagua": 2
+     },
+     "5": {
+      "reflect": 12,
+      "ji": 20,
+      "gun": 12,
+      "ring": 2
+     },
+     "6": {
+      "snipe": 15,
+      "ji": 2,
+      "ring": 1
+     },
+     "7": {
+      "ring": 4,
+      "bigT": 2,
+      "ji": 2
+     },
+     "8": {
+      "ji": 4
+     },
+     "9": {
+      "gun": 3,
+      "ji": 3,
+      "reflect": 2
+     },
+     "10": {
+      "snipe": 2,
+      "sword": 1
+     }
+    }
+   },
+   {
+    "opp": "FS-PPO-6K",
+    "real": true,
+    "n": 8,
+    "mode": "long",
+    "games": 10,
+    "win": 2,
+    "keys": {
+     "ji": 63,
+     "gun": 27,
+     "reflect": 13,
+     "snipe": 5,
+     "guard": 3,
+     "ring": 26,
+     "bigT": 7,
+     "bagua": 6,
+     "charge": 1,
+     "railgun": 1,
+     "sword": 3,
+     "drain": 1
+    },
+    "buckets": {
+     "0": {
+      "ji": 23,
+      "reflect": 3,
+      "guard": 3,
+      "bagua": 1
+     },
+     "1": {
+      "gun": 11,
+      "reflect": 8,
+      "ji": 5,
+      "ring": 1
+     },
+     "2": {
+      "snipe": 2,
+      "ji": 1,
+      "sword": 1
+     },
+     "3": {
+      "ring": 10,
+      "bigT": 2
+     },
+     "4": {
+      "ji": 17,
+      "bagua": 4,
+      "reflect": 2
+     },
+     "5": {
+      "gun": 14,
+      "ji": 6,
+      "ring": 2
+     },
+     "6": {
+      "snipe": 3,
+      "ji": 2,
+      "railgun": 1,
+      "sword": 2
+     },
+     "7": {
+      "ring": 12,
+      "bigT": 5,
+      "ji": 2,
+      "charge": 1,
+      "drain": 1
+     },
+     "8": {
+      "ji": 3,
+      "bagua": 1
+     },
+     "9": {
+      "ji": 3,
+      "gun": 2
+     },
+     "10": {
+      "ji": 1
+     },
+     "11": {
+      "ring": 1
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 2,
+    "mode": "multi",
+    "games": 10,
+    "win": 6,
+    "keys": {
+     "ji": 206,
+     "ring": 26,
+     "sword": 85,
+     "snipe": 3,
+     "guard": 2,
+     "gun": 4,
+     "reflect": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 72
+     },
+     "5": {
+      "ji": 89,
+      "ring": 10,
+      "gun": 3,
+      "guard": 1
+     },
+     "6": {
+      "ji": 20,
+      "sword": 61,
+      "reflect": 1
+     },
+     "7": {
+      "ring": 16,
+      "sword": 14
+     },
+     "8": {
+      "guard": 1,
+      "ji": 14
+     },
+     "9": {
+      "gun": 1,
+      "reflect": 1,
+      "ji": 11
+     },
+     "10": {
+      "snipe": 3,
+      "sword": 10
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 2,
+    "mode": "long",
+    "games": 10,
+    "win": 10,
+    "keys": {
+     "ji": 100,
+     "sword": 21,
+     "gun": 48,
+     "bagua": 9,
+     "guard": 10,
+     "reflect": 10,
+     "drain": 1
+    },
+    "buckets": {
+     "0": {
+      "ji": 28,
+      "bagua": 4,
+      "guard": 4
+     },
+     "1": {
+      "ji": 10,
+      "gun": 22
+     },
+     "2": {
+      "ji": 9,
+      "reflect": 1,
+      "sword": 1
+     },
+     "3": {
+      "sword": 9
+     },
+     "4": {
+      "ji": 25,
+      "bagua": 4,
+      "reflect": 1,
+      "guard": 1
+     },
+     "5": {
+      "ji": 12,
+      "gun": 17,
+      "reflect": 1
+     },
+     "6": {
+      "sword": 6
+     },
+     "8": {
+      "guard": 5,
+      "ji": 15,
+      "bagua": 1
+     },
+     "9": {
+      "gun": 9,
+      "reflect": 7
+     },
+     "10": {
+      "sword": 5,
+      "ji": 1
+     },
+     "11": {
+      "drain": 1
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 3,
+    "mode": "multi",
+    "games": 10,
+    "win": 8,
+    "keys": {
+     "ji": 76,
+     "reflect": 21,
+     "snipe": 11,
+     "sword": 14,
+     "gun": 25,
+     "guard": 3,
+     "bagua": 1
+    },
+    "buckets": {
+     "4": {
+      "ji": 42,
+      "reflect": 1,
+      "guard": 3,
+      "bagua": 1
+     },
+     "5": {
+      "reflect": 14,
+      "ji": 25,
+      "gun": 15
+     },
+     "6": {
+      "snipe": 10,
+      "sword": 14
+     },
+     "8": {
+      "ji": 9
+     },
+     "9": {
+      "reflect": 6,
+      "gun": 10
+     },
+     "10": {
+      "snipe": 1
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 3,
+    "mode": "long",
+    "games": 10,
+    "win": 4,
+    "keys": {
+     "ji": 304,
+     "reflect": 25,
+     "snipe": 13,
+     "gun": 49,
+     "sword": 105,
+     "guard": 5,
+     "bagua": 4,
+     "drain": 3
+    },
+    "buckets": {
+     "0": {
+      "ji": 62,
+      "bagua": 2,
+      "guard": 1
+     },
+     "1": {
+      "reflect": 11,
+      "ji": 40,
+      "gun": 21
+     },
+     "2": {
+      "snipe": 10,
+      "sword": 30
+     },
+     "4": {
+      "ji": 108,
+      "reflect": 5,
+      "guard": 1
+     },
+     "5": {
+      "reflect": 9,
+      "ji": 81,
+      "gun": 27,
+      "guard": 3
+     },
+     "6": {
+      "sword": 75,
+      "snipe": 1,
+      "ji": 1
+     },
+     "7": {
+      "drain": 1
+     },
+     "8": {
+      "ji": 6,
+      "bagua": 2
+     },
+     "9": {
+      "ji": 4,
+      "gun": 1
+     },
+     "10": {
+      "snipe": 2,
+      "ji": 2
+     },
+     "11": {
+      "drain": 2
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 5,
+    "mode": "multi",
+    "games": 10,
+    "win": 2,
+    "keys": {
+     "ji": 47,
+     "reflect": 17,
+     "snipe": 12,
+     "gun": 15,
+     "sword": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 29,
+      "reflect": 2
+     },
+     "5": {
+      "reflect": 14,
+      "ji": 14,
+      "gun": 11
+     },
+     "6": {
+      "snipe": 12,
+      "sword": 2
+     },
+     "8": {
+      "ji": 4
+     },
+     "9": {
+      "gun": 4,
+      "reflect": 1
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 5,
+    "mode": "long",
+    "games": 10,
+    "win": 4,
+    "keys": {
+     "ji": 109,
+     "reflect": 28,
+     "snipe": 14,
+     "gun": 55,
+     "sword": 5,
+     "guard": 11,
+     "bagua": 5,
+     "drain": 2,
+     "ring": 3,
+     "bigT": 1
+    },
+    "buckets": {
+     "0": {
+      "ji": 45,
+      "reflect": 3,
+      "bagua": 3,
+      "guard": 1
+     },
+     "1": {
+      "reflect": 10,
+      "ji": 15,
+      "gun": 29,
+      "ring": 1
+     },
+     "2": {
+      "snipe": 11,
+      "ji": 2
+     },
+     "3": {
+      "snipe": 1,
+      "ring": 2,
+      "bigT": 1
+     },
+     "4": {
+      "reflect": 10,
+      "ji": 23,
+      "guard": 8,
+      "bagua": 1
+     },
+     "5": {
+      "ji": 5,
+      "gun": 18,
+      "reflect": 2,
+      "guard": 1
+     },
+     "6": {
+      "sword": 3,
+      "ji": 2,
+      "snipe": 2
+     },
+     "7": {
+      "drain": 2
+     },
+     "8": {
+      "reflect": 1,
+      "bagua": 1,
+      "guard": 1,
+      "ji": 12
+     },
+     "9": {
+      "gun": 8,
+      "reflect": 2,
+      "ji": 5
+     },
+     "10": {
+      "sword": 2
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 8,
+    "mode": "multi",
+    "games": 10,
+    "win": 1,
+    "keys": {
+     "ji": 68,
+     "reflect": 22,
+     "gun": 28,
+     "sword": 6,
+     "snipe": 11,
+     "bagua": 3,
+     "guard": 2
+    },
+    "buckets": {
+     "4": {
+      "ji": 41,
+      "reflect": 9,
+      "bagua": 3,
+      "guard": 1
+     },
+     "5": {
+      "reflect": 11,
+      "gun": 24,
+      "ji": 15
+     },
+     "6": {
+      "sword": 4,
+      "snipe": 9,
+      "ji": 1
+     },
+     "7": {
+      "snipe": 1
+     },
+     "8": {
+      "ji": 8
+     },
+     "9": {
+      "ji": 3,
+      "reflect": 2,
+      "gun": 4,
+      "guard": 1
+     },
+     "10": {
+      "sword": 2,
+      "snipe": 1
+     }
+    }
+   },
+   {
+    "opp": "JN-DR",
+    "real": true,
+    "n": 8,
+    "mode": "long",
+    "games": 10,
+    "win": 0,
+    "keys": {
+     "ji": 77,
+     "gun": 43,
+     "bagua": 2,
+     "reflect": 10,
+     "sword": 6,
+     "snipe": 9,
+     "guard": 2
+    },
+    "buckets": {
+     "0": {
+      "ji": 41,
+      "reflect": 6
+     },
+     "1": {
+      "gun": 31,
+      "ji": 10,
+      "reflect": 1
+     },
+     "2": {
+      "sword": 2,
+      "snipe": 8
+     },
+     "4": {
+      "ji": 18,
+      "bagua": 2,
+      "reflect": 1,
+      "guard": 2
+     },
+     "5": {
+      "gun": 11,
+      "reflect": 2,
+      "ji": 5
+     },
+     "6": {
+      "ji": 1,
+      "sword": 3,
+      "snipe": 1
+     },
+     "7": {
+      "sword": 1
+     },
+     "8": {
+      "ji": 2
+     },
+     "9": {
+      "gun": 1
+     }
+    }
+   },
+   {
     "opp": "DR-R3E",
     "real": true,
     "n": 2,
@@ -6151,891 +7054,16 @@
       "sword": 1
      }
     }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 2,
-    "mode": "multi",
-    "games": 10,
-    "win": 0,
-    "keys": {
-     "ji": 60,
-     "ring": 20,
-     "drain": 10
-    },
-    "buckets": {
-     "4": {
-      "ji": 20
-     },
-     "5": {
-      "ji": 10,
-      "ring": 10
-     },
-     "6": {
-      "ji": 10
-     },
-     "7": {
-      "ring": 10
-     },
-     "9": {
-      "ji": 10
-     },
-     "10": {
-      "ji": 10
-     },
-     "11": {
-      "drain": 10
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 2,
-    "mode": "long",
-    "games": 10,
-    "win": 3,
-    "keys": {
-     "ji": 115,
-     "purify": 5,
-     "gun": 37,
-     "reflect": 14,
-     "sword": 12,
-     "snipe": 8,
-     "ring": 4,
-     "bagua": 3,
-     "bigT": 2,
-     "guard": 4
-    },
-    "buckets": {
-     "0": {
-      "ji": 32
-     },
-     "1": {
-      "ji": 24,
-      "gun": 7,
-      "reflect": 5
-     },
-     "2": {
-      "ji": 11,
-      "sword": 7,
-      "snipe": 6,
-      "reflect": 1
-     },
-     "3": {
-      "purify": 5,
-      "ring": 4
-     },
-     "4": {
-      "ji": 31,
-      "bagua": 1,
-      "guard": 2
-     },
-     "5": {
-      "gun": 29,
-      "reflect": 7,
-      "ji": 6
-     },
-     "6": {
-      "snipe": 2,
-      "sword": 1
-     },
-     "7": {
-      "ji": 4,
-      "bigT": 2
-     },
-     "8": {
-      "ji": 5,
-      "guard": 2,
-      "bagua": 2,
-      "reflect": 1
-     },
-     "9": {
-      "ji": 2,
-      "gun": 1
-     },
-     "10": {
-      "sword": 4
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 3,
-    "mode": "multi",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 76,
-     "reflect": 17,
-     "snipe": 17,
-     "gun": 8,
-     "sword": 14,
-     "bagua": 1,
-     "guard": 2
-    },
-    "buckets": {
-     "4": {
-      "ji": 34,
-      "bagua": 1
-     },
-     "5": {
-      "reflect": 15,
-      "ji": 28,
-      "gun": 4
-     },
-     "6": {
-      "snipe": 16,
-      "sword": 8
-     },
-     "8": {
-      "ji": 10,
-      "guard": 2
-     },
-     "9": {
-      "reflect": 2,
-      "gun": 4,
-      "ji": 4
-     },
-     "10": {
-      "snipe": 1,
-      "sword": 6
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 3,
-    "mode": "long",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 98,
-     "reflect": 18,
-     "snipe": 28,
-     "sword": 7,
-     "gun": 23,
-     "bagua": 5,
-     "guard": 78
-    },
-    "buckets": {
-     "0": {
-      "ji": 18
-     },
-     "1": {
-      "reflect": 10,
-      "ji": 16,
-      "gun": 2
-     },
-     "2": {
-      "snipe": 10
-     },
-     "4": {
-      "ji": 30,
-      "bagua": 2,
-      "guard": 2,
-      "reflect": 1
-     },
-     "5": {
-      "gun": 13,
-      "reflect": 7,
-      "ji": 13,
-      "bagua": 2
-     },
-     "6": {
-      "sword": 4,
-      "snipe": 14
-     },
-     "8": {
-      "ji": 14,
-      "guard": 76,
-      "bagua": 1
-     },
-     "9": {
-      "gun": 8,
-      "ji": 7
-     },
-     "10": {
-      "sword": 3,
-      "snipe": 4
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 5,
-    "mode": "multi",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 61,
-     "reflect": 12,
-     "snipe": 17,
-     "gun": 15,
-     "bagua": 1,
-     "sword": 2
-    },
-    "buckets": {
-     "4": {
-      "ji": 34,
-      "reflect": 1,
-      "bagua": 1
-     },
-     "5": {
-      "reflect": 10,
-      "ji": 18,
-      "gun": 13
-     },
-     "6": {
-      "snipe": 15,
-      "sword": 2
-     },
-     "8": {
-      "ji": 7
-     },
-     "9": {
-      "ji": 2,
-      "gun": 2,
-      "reflect": 1
-     },
-     "10": {
-      "snipe": 2
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 5,
-    "mode": "long",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 60,
-     "reflect": 11,
-     "snipe": 16,
-     "gun": 8,
-     "bagua": 1,
-     "ring": 11,
-     "bigT": 4,
-     "sword": 5,
-     "guard": 1
-    },
-    "buckets": {
-     "0": {
-      "ji": 25
-     },
-     "1": {
-      "reflect": 11,
-      "ji": 20,
-      "gun": 6,
-      "bagua": 1,
-      "ring": 1
-     },
-     "2": {
-      "snipe": 11,
-      "ji": 2,
-      "sword": 2
-     },
-     "3": {
-      "ring": 10,
-      "bigT": 4,
-      "sword": 2
-     },
-     "4": {
-      "ji": 6
-     },
-     "5": {
-      "ji": 3,
-      "gun": 1
-     },
-     "6": {
-      "snipe": 3
-     },
-     "8": {
-      "ji": 3,
-      "guard": 1
-     },
-     "9": {
-      "ji": 1,
-      "gun": 1
-     },
-     "10": {
-      "snipe": 2,
-      "sword": 1
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 8,
-    "mode": "multi",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 67,
-     "reflect": 15,
-     "snipe": 17,
-     "gun": 15,
-     "ring": 7,
-     "bigT": 2,
-     "sword": 1,
-     "bagua": 2
-    },
-    "buckets": {
-     "4": {
-      "ji": 36,
-      "reflect": 1,
-      "bagua": 2
-     },
-     "5": {
-      "reflect": 12,
-      "ji": 20,
-      "gun": 12,
-      "ring": 2
-     },
-     "6": {
-      "snipe": 15,
-      "ji": 2,
-      "ring": 1
-     },
-     "7": {
-      "ring": 4,
-      "bigT": 2,
-      "ji": 2
-     },
-     "8": {
-      "ji": 4
-     },
-     "9": {
-      "gun": 3,
-      "ji": 3,
-      "reflect": 2
-     },
-     "10": {
-      "snipe": 2,
-      "sword": 1
-     }
-    }
-   },
-   {
-    "opp": "FS-PPO-6K",
-    "real": true,
-    "n": 8,
-    "mode": "long",
-    "games": 10,
-    "win": 2,
-    "keys": {
-     "ji": 63,
-     "gun": 27,
-     "reflect": 13,
-     "snipe": 5,
-     "guard": 3,
-     "ring": 26,
-     "bigT": 7,
-     "bagua": 6,
-     "charge": 1,
-     "railgun": 1,
-     "sword": 3,
-     "drain": 1
-    },
-    "buckets": {
-     "0": {
-      "ji": 23,
-      "reflect": 3,
-      "guard": 3,
-      "bagua": 1
-     },
-     "1": {
-      "gun": 11,
-      "reflect": 8,
-      "ji": 5,
-      "ring": 1
-     },
-     "2": {
-      "snipe": 2,
-      "ji": 1,
-      "sword": 1
-     },
-     "3": {
-      "ring": 10,
-      "bigT": 2
-     },
-     "4": {
-      "ji": 17,
-      "bagua": 4,
-      "reflect": 2
-     },
-     "5": {
-      "gun": 14,
-      "ji": 6,
-      "ring": 2
-     },
-     "6": {
-      "snipe": 3,
-      "ji": 2,
-      "railgun": 1,
-      "sword": 2
-     },
-     "7": {
-      "ring": 12,
-      "bigT": 5,
-      "ji": 2,
-      "charge": 1,
-      "drain": 1
-     },
-     "8": {
-      "ji": 3,
-      "bagua": 1
-     },
-     "9": {
-      "ji": 3,
-      "gun": 2
-     },
-     "10": {
-      "ji": 1
-     },
-     "11": {
-      "ring": 1
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 2,
-    "mode": "multi",
-    "games": 10,
-    "win": 10,
-    "keys": {
-     "ji": 70,
-     "ring": 20,
-     "sword": 30,
-     "gun": 10
-    },
-    "buckets": {
-     "4": {
-      "ji": 20
-     },
-     "5": {
-      "ji": 30,
-      "ring": 10,
-      "gun": 10
-     },
-     "6": {
-      "ji": 20,
-      "sword": 10
-     },
-     "7": {
-      "ring": 10,
-      "sword": 20
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 2,
-    "mode": "long",
-    "games": 10,
-    "win": 3,
-    "keys": {
-     "ji": 204,
-     "sword": 82,
-     "gun": 31,
-     "bagua": 11,
-     "reflect": 7,
-     "guard": 3
-    },
-    "buckets": {
-     "0": {
-      "ji": 18
-     },
-     "1": {
-      "ji": 10,
-      "gun": 7
-     },
-     "2": {
-      "ji": 9,
-      "sword": 8,
-      "reflect": 1
-     },
-     "3": {
-      "ji": 7,
-      "sword": 7
-     },
-     "4": {
-      "ji": 84,
-      "bagua": 11,
-      "reflect": 2
-     },
-     "5": {
-      "gun": 20,
-      "reflect": 2,
-      "ji": 62
-     },
-     "6": {
-      "sword": 59
-     },
-     "7": {
-      "ji": 2,
-      "sword": 2
-     },
-     "8": {
-      "ji": 10,
-      "guard": 3
-     },
-     "9": {
-      "gun": 4,
-      "ji": 2,
-      "reflect": 2
-     },
-     "10": {
-      "sword": 6
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 3,
-    "mode": "multi",
-    "games": 10,
-    "win": 3,
-    "keys": {
-     "ji": 60,
-     "reflect": 15,
-     "snipe": 11,
-     "sword": 5,
-     "gun": 20,
-     "guard": 1,
-     "bagua": 2
-    },
-    "buckets": {
-     "4": {
-      "ji": 30
-     },
-     "5": {
-      "reflect": 13,
-      "ji": 14,
-      "gun": 15
-     },
-     "6": {
-      "snipe": 10,
-      "sword": 3
-     },
-     "8": {
-      "ji": 11,
-      "guard": 1
-     },
-     "9": {
-      "ji": 5,
-      "gun": 5,
-      "reflect": 2,
-      "bagua": 2
-     },
-     "10": {
-      "sword": 2,
-      "snipe": 1
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 3,
-    "mode": "long",
-    "games": 10,
-    "win": 2,
-    "keys": {
-     "ji": 114,
-     "reflect": 32,
-     "snipe": 16,
-     "sword": 18,
-     "gun": 29,
-     "drain": 4,
-     "guard": 9
-    },
-    "buckets": {
-     "0": {
-      "ji": 18
-     },
-     "1": {
-      "reflect": 10,
-      "ji": 17,
-      "gun": 1
-     },
-     "2": {
-      "snipe": 11
-     },
-     "4": {
-      "ji": 42,
-      "reflect": 6
-     },
-     "5": {
-      "gun": 23,
-      "reflect": 14,
-      "ji": 17
-     },
-     "6": {
-      "sword": 11,
-      "snipe": 1
-     },
-     "8": {
-      "guard": 9,
-      "ji": 12
-     },
-     "9": {
-      "ji": 4,
-      "gun": 5,
-      "reflect": 2
-     },
-     "10": {
-      "ji": 4,
-      "sword": 7,
-      "snipe": 4
-     },
-     "11": {
-      "drain": 4
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 5,
-    "mode": "multi",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 45,
-     "reflect": 17,
-     "snipe": 10,
-     "gun": 19,
-     "guard": 1,
-     "bagua": 1,
-     "sword": 1
-    },
-    "buckets": {
-     "4": {
-      "ji": 31,
-      "guard": 1,
-      "reflect": 2,
-      "bagua": 1
-     },
-     "5": {
-      "reflect": 15,
-      "ji": 11,
-      "gun": 15
-     },
-     "6": {
-      "snipe": 10,
-      "sword": 1
-     },
-     "8": {
-      "ji": 3
-     },
-     "9": {
-      "gun": 4
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 5,
-    "mode": "long",
-    "games": 10,
-    "win": 0,
-    "keys": {
-     "ji": 84,
-     "reflect": 20,
-     "snipe": 16,
-     "sword": 10,
-     "gun": 26,
-     "guard": 6,
-     "bagua": 6
-    },
-    "buckets": {
-     "0": {
-      "ji": 24
-     },
-     "1": {
-      "reflect": 10,
-      "ji": 17,
-      "gun": 5
-     },
-     "2": {
-      "snipe": 13,
-      "sword": 1
-     },
-     "4": {
-      "ji": 12,
-      "bagua": 3,
-      "reflect": 3,
-      "guard": 1
-     },
-     "5": {
-      "gun": 10,
-      "reflect": 3,
-      "ji": 3
-     },
-     "6": {
-      "snipe": 2
-     },
-     "8": {
-      "ji": 20,
-      "guard": 5,
-      "bagua": 3,
-      "reflect": 1
-     },
-     "9": {
-      "gun": 11,
-      "reflect": 3,
-      "ji": 8
-     },
-     "10": {
-      "sword": 9,
-      "snipe": 1
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 8,
-    "mode": "multi",
-    "games": 10,
-    "win": 1,
-    "keys": {
-     "ji": 76,
-     "reflect": 18,
-     "snipe": 14,
-     "gun": 22,
-     "guard": 1,
-     "sword": 10
-    },
-    "buckets": {
-     "4": {
-      "ji": 44,
-      "reflect": 3
-     },
-     "5": {
-      "reflect": 13,
-      "ji": 22,
-      "gun": 16
-     },
-     "6": {
-      "snipe": 13,
-      "sword": 9
-     },
-     "8": {
-      "ji": 6,
-      "reflect": 1,
-      "guard": 1
-     },
-     "9": {
-      "gun": 6,
-      "ji": 4,
-      "reflect": 1
-     },
-     "10": {
-      "snipe": 1,
-      "sword": 1
-     }
-    }
-   },
-   {
-    "opp": "DG-PG2-SOFT-A3",
-    "real": true,
-    "n": 8,
-    "mode": "long",
-    "games": 10,
-    "win": 2,
-    "keys": {
-     "ji": 181,
-     "gun": 43,
-     "reflect": 15,
-     "snipe": 9,
-     "sword": 52,
-     "bagua": 7,
-     "ring": 10,
-     "bigT": 1,
-     "drain": 3
-    },
-    "buckets": {
-     "0": {
-      "ji": 63,
-      "reflect": 6,
-      "bagua": 1
-     },
-     "1": {
-      "gun": 29,
-      "ji": 30,
-      "bagua": 1,
-      "reflect": 2,
-      "ring": 1
-     },
-     "2": {
-      "sword": 25,
-      "ji": 2,
-      "snipe": 4
-     },
-     "3": {
-      "ring": 3,
-      "bigT": 1,
-      "snipe": 1
-     },
-     "4": {
-      "ji": 47,
-      "reflect": 3,
-      "bagua": 4
-     },
-     "5": {
-      "gun": 12,
-      "ji": 34,
-      "reflect": 4,
-      "ring": 2
-     },
-     "6": {
-      "snipe": 4,
-      "sword": 27,
-      "ji": 2
-     },
-     "7": {
-      "ring": 2,
-      "drain": 1
-     },
-     "8": {
-      "ji": 2
-     },
-     "9": {
-      "bagua": 1,
-      "gun": 2
-     },
-     "10": {
-      "ji": 1
-     },
-     "11": {
-      "ring": 2,
-      "drain": 2
-     }
-    }
    }
   ]
  },
  "id": "PUR-DR",
  "wid": "7fd8b3c1d487dcdd",
- "tier": "hard",
+ "tier": "soft",
  "rulesFingerprint": "d6f9e421",
- "fixtureKey": "fx-pool1202b",
- "measuredAt": "2026-12-02T11:51:10.483Z",
- "stageSec": 19,
+ "fixtureKey": "fx-pool1203",
+ "measuredAt": "2026-12-03T08:29:02.849Z",
+ "stageSec": 19.4,
  "stage2": {
   "shortlist": [
    "tank",

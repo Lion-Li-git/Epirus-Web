@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.2.3** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`，含 `hid2=24/64` 两档），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.2.4** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`，含 `hid2=24/64` 两档），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -28,7 +28,7 @@
   ② **桌上是谁**：2–8 人统一从冠军池清单 `js/pool-manifest.js` 逐席抽取对应带位成员（允许同席型重复、不许整桌全同；装配与降级规则见 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md)）。HTTP 下只懒加载本局抽到的 N−1 枚分片（`js/pool-packs/<id>.js`，Pages 构建时生成）；本地双击 `file://` 回退整表 `js/bundled-champion-pool.js`。
 - **脚本掺席与风格**：简单档按桌概率掺脚本席（`p=0.35`、逐席最多 1 席：`st:mix` / `st:toolkit`）；普通档 `p=0.1`、逐席最多 1 席（`st:toolkit`），推导仅在 `js/pool-draw.js` 的 `scriptSeats` 一处。脚本风格共 6 种（`EpirusBots.STYLES`），其中「杂货铺」带显式计划层。
 - **对局信息与辅助**：HP（含 0.5 血）、ジ、电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见；支持首局新手引导、Web Audio 合成音效与回合复盘回放；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
-- **当前边界**：6–8 人已有建局与实战回归；冠军池 34 枚（`hard 17 / soft 17`，含 10 枚 `fam 28` Clipped PPO 强将）全员 `obs6` 线覆盖 30 张卡完备，`selftest3` **33/34 绿**（`TK-FIELD-H2` 因单载荷重构后第一载荷在数值梯度 leg C 不匹配，已定只作对手使用、不再用作 `--up=` 训练底座；详见 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §154）。`hard` 与 `soft` 主力已完成去废蓄与跨环境 Eco/Unlock PPO 多技能分散覆盖（`DGW64-PPO`、`DG-PG2-ECO-A6`、`PROTW64-ECO`、`TAR9W64-FIX`、`PGW64-ECO3`、`FS-PPO-6K`、`LES2-PPO-6K`、`TN-PPO-P2`、`RING-PPO-P2`、`DG-PG2-SOFT-A3` 等），难度阶梯实测单调（`multi` 0.07% / 5.07% / 11.47%，`long` 3.9% / 7.7% / 20.1%，`long` 相邻差 `+3.80±0.86pt 4.4σ` / `+12.40±1.22pt 10.1σ`）。
+- **当前边界**：6–8 人已有建局与实战回归；冠军池 36 枚（`hard 16 / soft 20`，均已通过 `90210/90211` 标准人席 `seatKill=0` 与全表覆盖核验），已加入 6 枚多技能 `hid2=64` PPO 新将（`LES2W64-BEAM-C4-PPO`、`TFW64-CTRL-B1-PPO`、`TMW64-CHAIN-B2-PPO`、`PGCNW64-FIRE-C1-PPO`、`LEW64-BEAM-C2-PPO`、`PGW64-FIRE-C3-PPO`），`TK-FIELD-H2` 按 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §154 定为仅作对手使用。`hard`（Stage 1 均胜率 `51.98%`）与 `soft`（`44.27%`）完成分级与稀有技能覆盖增强，难度阶梯实测单调（`multi` `0.5% / 4.1% / 12.4%`，相邻差 `+3.53±0.55pt 6.5σ` / `+8.33±0.98pt 8.5σ`；`long` `3.1% / 7.3% / 19.5%`，相邻差 `+4.20±0.79pt 5.3σ` / `+12.20±1.23pt 9.9σ`）。
 
 ### 训练场
 

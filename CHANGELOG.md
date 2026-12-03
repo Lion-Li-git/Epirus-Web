@@ -2,7 +2,20 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+> 产物点名（D82）：LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.2.4 — 12-03（6 枚 hid2=64 多技能 PPO 入池 + 36 枚冠军池覆盖与难度分层重构）
+
+**这一版是什么**：绕开窄底座直接从不同扩容 `hid2=64`（`19,681` 参数）母本训练 6 枚多技能 PPO 新包入池，按实测强度重整 `champion-map/data/page/pool-members.tsv` 至 **36 枚（`hard 16 / soft 20`）**，同步提升池内稀有技能覆盖并重新拉开 `困难 / 普通 / 简单` 三档梯度（`multi` `+3.53±0.55pt 6.5σ` / `+8.33±0.98pt 8.5σ`、`long` `+4.20±0.79pt 5.3σ` / `+12.20±1.23pt 9.9σ`），同步版本与缓存戳至 `v2.2.4` / `?v=epirus224`。
+
+- **6 枚 `hid2=64` 多技能 PPO 产物入册与入池**（[`docs/artifacts/`](docs/artifacts/)、[`champion-map/data/page/pool-members.tsv`](champion-map/data/page/pool-members.tsv)）：
+  - `hard` 新入 4 枚：`LES2W64-BEAM-C4-PPO.bak`（Arena B `+63.07pt`，`S1 win=53.00%`）、`TFW64-CTRL-B1-PPO.bak`（`+27.65pt`，`win=52.25%`）、`TMW64-CHAIN-B2-PPO.bak`（`+27.57pt`，`win=50.25%`）、`PGCNW64-FIRE-C1-PPO.bak`（`+24.70pt`，`win=49.33%`）；`soft` 新入 2 枚：`LEW64-BEAM-C2-PPO.bak`（`+9.80pt`，`win=34.92%`）、`PGW64-FIRE-C3-PPO.bak`（`-1.83pt`，`win=46.75%`）。均完成 `90210/90211` 人席复测（`seatKill=0`）、`promote`、`measure-point` 入图及 `arena-noise-floor`、`exam4n-arena-1118` 补齐。
+  - 池成员重整至 36 枚：淘汰 4 枚低贡献 `soft` 包（`R-GD12`、`L1B-S600`、`L1B-S1200`、`TF2-DR`），`PG-CN-S1200` 升入 `hard`，将 6 枚 `S1 <= 47.6%` 原 `hard` 包（含 `D234` 夹具锚 `DR-R3E`）下调至 `soft`。36 枚池稀有覆盖提升：`mine 2→3`、`cannon 3→5`、`miniT 3→5`、`laserEye 3→5`、`proto 4→5`、`taunt 4→5`、`transfer 4→5`、`armor 5→6`、`rod 5→6`、`firestorm 8→10`（`tank 7`、`mirror 1`、`purify 2`、`dualGun 2` 保持）；`hard` Stage 1 均胜率 `51.98%` vs `soft` `44.27%`。
+- **训练脚本、自检与交接文档更新**（[`training/proto2/`](training/proto2/)、[`docs/research/`](docs/research/)）：
+  - `net-banner.mjs` / `pg-train.mjs`：新增 `hid2 < 64` 起点未扩容警告（提示先跑 `widen-pack.mjs`），同步更新 [`training/proto2/selftest3.mjs`](training/proto2/selftest3.mjs) 的 `logPiOf` 对数域计算修复 `hid2=64` 大 logit 下溢假红。
+  - [`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs)、[`ppo-train.mjs`](training/proto2/ppo-train.mjs) 与 [`supfit-gd.mjs`](training/proto2/supfit-gd.mjs)：补全 `miniT`/`laserEye` 解锁与收益口径，新增挑衅连招教师与交接备忘 [`HANDOFF-2026-12-03-skill-coverage.md`](docs/research/HANDOFF-2026-12-03-skill-coverage.md)、[`HANDOFF-2026-12-03-taunt-strategy.md`](docs/research/HANDOFF-2026-12-03-taunt-strategy.md)。
+- **产品清单、演化图与难度阶梯重烘**（[`js/bundled-champion-pool.js`](js/bundled-champion-pool.js)、[`js/pool-manifest.js`](js/pool-manifest.js)、[`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs)、[`champion-map/`](champion-map/)）：
+  - 重建整表与 36 枚分片包、更新 `fx-pool1203` 技能报告基准（[`champion-map/skill-report.html`](champion-map/skill-report.html)，`36 枚 missing=0`）、重跑 `pool-sync` 与演化图烘培，并在 `diff-ladder-claims.mjs` 登记 `1500` 局实测新梯度。
 
 ## v2.2.3 — 12-03（立体视图连续微元切向力矩旋转修复）
 
