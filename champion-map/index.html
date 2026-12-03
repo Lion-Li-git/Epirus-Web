@@ -3622,8 +3622,17 @@ function camPivotClient() {
   return [cx, cy];
 }
 function makeRotState(x0, y0) {
+  return { px: x0, py: y0 };
+}
+function rotStep3D(rotSt, x, y, sign) {
   var piv = camPivotClient();
-  return { yawDir: y0 < piv[1] ? 1 : -1, px: x0, py: y0 };
+  var sx = x - rotSt.px, sy = y - rotSt.py;
+  var mx = (x + rotSt.px) * 0.5 - piv[0], my = (y + rotSt.py) * 0.5 - piv[1];
+  var denom = Math.max(80, Math.hypot(mx, my)) * 160;
+  /* 连续微元切向力矩：按当前指针相对枢纽 (mx,my) 的切向分量求 dYaw，跨上下半区连续划动/画圈时方向恒连贯不反向 */
+  var dYaw = sign * (mx * Math.sin(st.pit) * sy - my * sx) / denom;
+  rotSt.px = x; rotSt.py = y;
+  return [dYaw, sy / 200];
 }
 function dragKind(btn, altKey, shiftKey) {
   if (btn === 2) return 'rot';
@@ -3632,10 +3641,9 @@ function dragKind(btn, altKey, shiftKey) {
   return base;
 }
 function applyRotateStep(rotSt, snap, x, y, cdx, cdy) {
-  var yawDir = rotSt ? rotSt.yawDir : -1;
+  if (!rotSt) rotSt = { px: x - cdx, py: y - cdy };
   if (st.mode === 'map') {
-    /* 平面态（elev<=0.05）绕视图中心做 2D 极角旋转，确保上下左右四象限拖动一律跟手；立体态上下半区各自跟手且两轴自由。 */
-    if (st.elev <= 0.05 && rotSt) {
+    if (st.elev <= 0.05) {
       var piv = camPivotClient();
       var u0 = rotSt.px - piv[0], v0 = rotSt.py - piv[1], u1 = x - piv[0], v1 = y - piv[1];
       if (Math.hypot(u0, v0) > 12 && Math.hypot(u1, v1) > 12) {
@@ -3647,15 +3655,17 @@ function applyRotateStep(rotSt, snap, x, y, cdx, cdy) {
       }
       rotSt.px = x; rotSt.py = y;
     } else {
-      st.yaw = snap.yaw + yawDir * cdx / 160;
-      if (st.elev > 0.05) st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200));
+      var s3 = rotStep3D(rotSt, x, y, 1);
+      st.yaw += s3[0]; st.pit = Math.max(0.06, Math.min(1.62, st.pit + s3[1]));
     }
   } else if (st.mode === '3db') {
-    st.yaw = snap.yaw + yawDir * cdx / 160;
-    st.pit = Math.max(0.06, Math.min(1.5, snap.pit + cdy / 200));
+    var s3b = rotStep3D(rotSt, x, y, 1);
+    st.yaw += s3b[0]; st.pit = Math.max(0.06, Math.min(1.5, st.pit + s3b[1]));
   } else if (st.mode === 'tree') {
-    /* §E352：谱系图纵向符号与地图相反（手性镜像），故随 yawDir 取反。 */
-    if (st.elev > 0.05) { st.yaw = snap.yaw - yawDir * cdx / 160; st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200)); }
+    if (st.elev > 0.05) {
+      var s3t = rotStep3D(rotSt, x, y, -1);
+      st.yaw += s3t[0]; st.pit = Math.max(0.06, Math.min(1.62, st.pit + s3t[1]));
+    }
   }
 }
 function applyPanDelta(snap, cdx, cdy) {
@@ -4514,10 +4524,10 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
   var piv3 = camPivotClient();
   mdown(0, piv3[0], piv3[1] + 90); mmove(piv3[0] + 80, piv3[1] + 130); mup();
-  var rotLowOk = st.dragAct === 'rot' && Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9 && st.ox3 === 0;
+  var rotLowOk = st.dragAct === 'rot' && st.yaw < 0.62 - 0.20 && st.ox3 === 0;
   st.yaw = 0.62; st.pit = 0.40;
   mdown(0, piv3[0], piv3[1] - 90); mmove(piv3[0] + 80, piv3[1] - 50); mup();
-  var rotTopOk = Math.abs(st.yaw - (0.62 + 80 / 160)) < 1e-9;
+  var rotTopOk = st.yaw > 0.62 + 0.20;
   mdown(0, 300, 300, { altKey: true }); mmove(330, 320); mup();
   var altPanOk = Math.abs(st.ox3 - 30 * devicePixelRatio) < 1e-6 && Math.abs(st.oy3 - 20 * devicePixelRatio) < 1e-6;
   var _bdEl = document.getElementById('bdrag'); if (_bdEl) _bdEl.click();
@@ -4525,7 +4535,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   T('三维态左键默认旋转（上下半区均跟手）、Alt+左键平移与 #bdrag 按钮切换必须生效',
     rotLowOk && rotTopOk && altPanOk && pinPanOk,
     'rotLow=' + rotLowOk + ' rotTop=' + rotTopOk + ' altPanOk=' + altPanOk + ' pinPanOk=' + pinPanOk);
-  /* ②c 触屏单指拖（含上下半区旋转跟手）+ 双指捏合缩放 */
+  /* ②c 触屏单指拖（含连续划过上下半区不反向）+ 双指捏合缩放 */
   if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
     var mkT = function (id, x, y) { return new Touch({ identifier: id, target: cv, clientX: x, clientY: y }); };
@@ -4537,17 +4547,32 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     var touch1Ok = Math.abs(st.ox - 50 * devicePixelRatio) < 1e-6 && Math.abs(st.oy - 30 * devicePixelRatio) < 1e-6;
     st.mode = '3db'; st.dragAct = 'rot'; st.ox3 = 0; st.oy3 = 0; st.yaw = 0.62; st.pit = 0.40;
     var tpiv = camPivotClient();
+    /* 连续逆时针画圆一次（不抬指划过下半区→右侧→上半区→左侧）：每一段都必须同向减小 yaw，不能出现后半圈反转 */
+    var arcPts = [[0, 110], [80, 75], [110, 0], [80, -75], [0, -110], [-80, -75], [-110, 0]];
+    var tS0 = mkT(5, tpiv[0] + arcPts[0][0], tpiv[1] + arcPts[0][1]);
+    cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tS0], targetTouches: [tS0], changedTouches: [tS0], cancelable: true }));
+    var prevY = st.yaw, arcMonoOk = true, arcSteps = [];
+    for (var ai = 1; ai < arcPts.length; ai++) {
+      var tM = mkT(5, tpiv[0] + arcPts[ai][0], tpiv[1] + arcPts[ai][1]);
+      cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tM], targetTouches: [tM], changedTouches: [tM], cancelable: true }));
+      var dYawStep = st.yaw - prevY; arcSteps.push(dYawStep.toFixed(3));
+      if (!(dYawStep < -0.02)) arcMonoOk = false;
+      prevY = st.yaw;
+    }
+    var tEnd = mkT(5, tpiv[0] + arcPts[arcPts.length - 1][0], tpiv[1] + arcPts[arcPts.length - 1][1]);
+    cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tEnd], cancelable: true }));
+    st.yaw = 0.62; st.pit = 0.40;
     var tU1 = mkT(3, tpiv[0], tpiv[1] - 100), tU2 = mkT(3, tpiv[0] + 80, tpiv[1] - 100);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tU1], targetTouches: [tU1], changedTouches: [tU1], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tU2], targetTouches: [tU2], changedTouches: [tU2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tU2], cancelable: true }));
-    var touchTopOk = Math.abs(st.yaw - (0.62 + 80 / 160)) < 1e-9;
-    st.yaw = 0.62;
+    var touchTopOk = st.yaw > 0.62 + 0.20;
+    st.yaw = 0.62; st.pit = 0.40;
     var tD1 = mkT(4, tpiv[0], tpiv[1] + 100), tD2 = mkT(4, tpiv[0] + 80, tpiv[1] + 100);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tD1], targetTouches: [tD1], changedTouches: [tD1], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tD2], targetTouches: [tD2], changedTouches: [tD2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tD2], cancelable: true }));
-    var touchBotOk = Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9;
+    var touchBotOk = st.yaw < 0.62 - 0.20;
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
     var tP1 = mkT(1, 200, 200), tP2 = mkT(2, 300, 200);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tP1, tP2], targetTouches: [tP1, tP2], changedTouches: [tP1, tP2], cancelable: true }));
@@ -4555,9 +4580,9 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tQ1, tQ2], targetTouches: [tQ1, tQ2], changedTouches: [tQ1, tQ2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tQ1, tQ2], cancelable: true }));
     var touch2Ok = st.k > 1.25 && st.k < 1.65;
-    T('移动端触屏：单指拖动平移/上下半区同向旋转与双指捏合缩放必须生效',
-      touch1Ok && touchTopOk && touchBotOk && touch2Ok,
-      '单指平移=' + touch1Ok + ' 上半区旋转=' + touchTopOk + ' 下半区旋转=' + touchBotOk + ' 捏合 k=' + st.k.toFixed(3));
+    T('移动端触屏：单指平移/上下半区旋转（含连续画圆不反转）与双指捏合缩放必须生效',
+      touch1Ok && arcMonoOk && touchTopOk && touchBotOk && touch2Ok,
+      '单指平移=' + touch1Ok + ' 连续圆周=' + arcMonoOk + '[' + arcSteps.join(',') + '] 上半区=' + touchTopOk + ' 下半区=' + touchBotOk + ' 捏合 k=' + st.k.toFixed(3));
   }
   /* ③ 谱系图"立体 → 平面"那一步：缓动的**目标**必须是 FLAT 相机（旧写法的目标是"自己"，所以永远回不去）*/
   st.mode = 'tree'; st.elev = 1; st.yaw = -2.0; st.pit = 0.7;

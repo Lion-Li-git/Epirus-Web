@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.3 — 12-03（立体视图连续微元切向力矩旋转修复）
+
+**这一版是什么**：修复 `v2.2.2` 在立体模式下（`3db`、立体 `map`、立体 `tree`）单指或鼠标**连续划过上下半区**（例如从下半区划圈或跨过中心线连续扫到上半区）时由于起手方向锁存导致后半程反向的问题，并同步版本号至 `v2.2.3` / `?v=epirus223`。
+
+- **立体连续微元切向力矩旋转**（[`champion-map/viewer.mjs`](champion-map/viewer.mjs)、[`champion-map/index.html`](champion-map/index.html)）：
+  - 移除 `makeRotState` 在按下时锁存 `yawDir` 的离散符号分支，改为每帧增量调用 `rotStep3D` 计算微元切向力矩：`dYaw = sign * (mx * sin(pit) * sy - my * sx) / (max(80, hypot(mx, my)) * 160)`、`dPit = sy / 200`（并就地增量夹在允许俯仰范围内，顶到底端立即回拉无死区）；其中沿圆周路径 `cos²θ·sin(pit) + sin²θ > 0` 恒定同号，彻底消除跨上下半区连续划动时的方向反转。
+  - 在 `viewer.mjs` 触屏自检中新增 3D 连续逆时针划圆跨下半区→右→上半区→左的不抬指多步断言，验证每步 `dYaw < -0.02` 单调一致且四视图 `map-selfcheck` 全绿（`104 PASS / 0 FAIL`）。
+
 ## v2.2.2 — 12-03（移动端对局 6–8 人排版 + 演化图移动端上下栏收纳 + 上下半区跟手旋转修复）
 
 **这一版是什么**：纯前端交互与响应式样式修复（规则、权重与冠军池不变，`34 枚：hard 17 / soft 17`）。修复手机竖屏下 6–8 人局页面被双栏对手撑宽横向溢出的问题、收敛冠军演化图手机端顶部/底部栏与浮层遮挡，并修复平面/立体单指及鼠标旋转在上半区拖动方向相反的 bug；页面缓存戳升级至 `?v=epirus222`。
