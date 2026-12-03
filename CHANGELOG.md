@@ -2,7 +2,19 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+> 产物点名（D82）：TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.2.5 — 12-03（条件挑衅连招修复 + 人多下雷规则 + 软带稀有技能扩容）
+
+**这一版是什么**：修复 `ppo-worker.mjs` 挑衅连招激励错位（`ai++` 之前落账且未门控 `tauntedOppEp >= 2` 导致 `proto` 空刷），并依据「杂货铺仅少量显式规划且缺地雷判断、地雷应前期人多才埋且剩 ≤3 人完全不用」将 `alive >= 4` / `<= 3` 规则接进 `ppo-worker.mjs` 与 `supfit-gd.mjs`；训练并验证 4 枚 `hid2=64`（`19,681` 参数）PPO 新包替换 4 枚旧冗余包，保持 **36 枚（`hard 16 / soft 20`）** 池规模、继续软化 `soft` 带的同时提升池内稀有技能覆盖，同步版本与缓存戳至 `v2.2.5` / `?v=epirus225`。
+
+- **训练管线规则修复**（[`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs)、[`training/proto2/supfit-gd.mjs`](training/proto2/supfit-gd.mjs)）：
+  - `taunt` 条件连招：决策点记录 `tauntedOppEp`，将 `combo` 奖励移至 `ai++` 之后，严格仅在 `tauntedOppEp >= 2 && selfEp >= 2` 奖励 `transfer`/`miniT`、`tauntedOppEp == 1` 奖励 `reflect`、`tauntedOppEp >= 2 && selfEp < 2` 轻奖 `proto`，消灭 `0 EP` 刷 `proto` 退化。
+  - `mine` 人数门控：解锁栏与 `ration6Pick` 限定 `alive >= 4` 才可下雷，PPO 按踩雷局存活人数加权（`>=5P +0.9`、`4P +0.6`、`<=3P` 无奖并给 `-0.8*payoffW` 惩罚）。
+- **4 枚 `hid2=64` PPO 入池替换 4 枚旧冗余包**（[`docs/artifacts/`](docs/artifacts/)、[`champion-map/data/page/pool-members.tsv`](champion-map/data/page/pool-members.tsv)）：
+  - `hard` 新入 2 枚：`TFW64-COMBO-PPO.bak`（替 `TFW64-CTRL-B1-PPO`，`Arena B +30.46pt`，`S1 win=55.75%`，`taunt:72 / transfer:52 / proto:81` 且 `G4/G5=0%/0%`）、`RGMNW64-MINE3-PPO.bak`（替 `PG-CN-S1200`，`Arena B +69.64pt`，`S1 win=53.67%`，`mine:14(279)` 呈 `2P/3P: 10/17 << 5P/8P: 78/174` 单调递增）。
+  - `soft` 新入 2 枚（无 `dmgW`/`clearW`/`defTax` 战功膨胀，专补稀技且不抬软带难度）：`RGMNW64-SOFT-KIT.bak`（替 `PH-PG3-S600`，`Arena B +35.09pt`，`S1 win=45.83%`，`mine:22(467)` / 珠闭环 `66.7%`）、`LEW64-SOFT-KIT.bak`（替 `PH-S2`，`Arena B +16.59pt`，`S1 win=39.83%`，`laserEye:59 / firestorm:28 / curse:54 / railgun:4`，珠闭环 `94.4%` / 天火 `67%`）。
+  - 稀有技能覆盖与梯度核验：`mine 3→5`、`laserEye 5→6`、`rod 6→7`（退池 2 枚纯 `proto` 冗余包后 `proto 5→3`）；`hard` Stage 1 均胜率 `51.98% → 52.19%`，`soft` 降至 `44.27% → 44.03%`。实测 `1500g` 阶梯保持显著单调：`multi` `0.7% / 4.3% / 11.9%`（`+3.67±0.57pt 6.4σ` / `+7.53±0.99pt 7.6σ`），`long` `3.2% / 8.2% / 20.2%`（`+5.00±0.84pt 6.0σ` / `+12.00±1.26pt 9.5σ`）。
 
 ## v2.2.4 — 12-03（6 枚 hid2=64 多技能 PPO 入池 + 36 枚冠军池覆盖与难度分层重构）
 

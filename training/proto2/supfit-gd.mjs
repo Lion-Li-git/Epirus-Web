@@ -754,7 +754,8 @@ const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
     const tn = ringT ? cs.find((c) => c.key === R.SK.TAUNT && c.target === ringT.id) : highestHpEnemy(state, pid, cs, R.SK.TAUNT);  /* 连招前半：优先聚能环目标 */
     const tnEp = tn ? (state.p[tn.target].ep || 0) : 0;
     if (tn && (me.ep || 0) >= (tnEp >= 2 ? 4 : 2) && castCount(state, pid, R.SK.TAUNT) < DOSE.taunt) return tn;
-    const mn = pickKey(cs, R.SK.MINE);
+    const aliveN = (state.p || []).filter((q) => q && q.hp > 0).length;
+    const mn = aliveN >= 4 ? pickKey(cs, R.SK.MINE) : null;
     if (mn && castCount(state, pid, R.SK.MINE) < DOSE.mine) return mn;
     const rodThreat = state.p.some((q) => q && q.hp > 0 && (q.ep || 0) >= 5);  /* 桌上有买得起大雷的敌人 */
     const rd = pickKey(cs, R.SK.ROD);
