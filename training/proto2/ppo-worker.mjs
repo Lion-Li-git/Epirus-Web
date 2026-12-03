@@ -383,6 +383,7 @@ export function createRolloutEnv(opts) {
         bead: cands[idx].bead || null,
         target: cands[idx].target == null ? null : cands[idx].target,
         targetEp,
+        oppBead: (state.p || []).some((q) => q && q.id !== pid && q.hp > 0 && ((q.elec || 0) > 0 || (q.boom || 0) > 0)),
         tauntedOppEp,
         alive: aliveLen,
         oppMaxEp,
@@ -511,7 +512,7 @@ export function createRolloutEnv(opts) {
               if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
             }
           } else if (allowPosShape && payoffW > 0 && e.type === 'reflect' && e.to === seat && e.by === 'proto' && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PROTO) {
-            const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 1.2);
+            const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * Math.min(2, e.amt || 1));
             if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
           } else if (allowPosShape && payoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
             shape[ai] += payoffW * (0.8 + 0.25 * Math.min(4, Math.abs(e.delta)));
@@ -530,6 +531,9 @@ export function createRolloutEnv(opts) {
             ai++;
             protoPaid = 0; armorPaid = 0; transferPaid = 0;
             if (ai < ds.length && !ds[ai].push) {
+              if (allowPosShape && payoffW > 0 && ds[ai].key === R.SK.PROTO && ds[ai].oppBead) {
+                shape[ai] += payoffW * 0.5; batchStat.payoffHits.proto++;
+              }
               if (ds[ai].key === R.SK.MINE && e.outcome === 'ok') {
                 activeMineAi = ai; minePaid = 0;
                 if (payoffW > 0 && (ds[ai].alive || 0) <= 3) shape[ai] -= payoffW * 0.8;

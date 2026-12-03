@@ -676,6 +676,33 @@ const tauntComboPick = (state, pid, cs, DOSE = DOSE6) => {
   if (mt && castCount(state, pid, R.SK.MINI_T) < (DOSE.miniT || 0)) return mt;
   return pickKey(cs, R.SK.PROTO) || null;
 };
+/* ===== 12-03 脚本教师：电磁炮/过载炮前摇 + 高 HP/EP 集火下先手原型制御 =====
+ * 观测只用公开可见量：对方是否有任意珠（电/爆不区分）、cannonCount 循环、自己 HP/EP 是否最高。
+ * 不依赖任何私有珠类型；对方有珠时按“大多数是电磁炮”处理。 */
+const protoThreatPick = (state, pid, cs) => {
+  const me = state.p[pid] || {};
+  if ((me.ep || 0) < 1) return null;
+  const proto = pickKey(cs, R.SK.PROTO);
+  if (!proto) return null;
+  const opps = (state.p || []).filter((q) => q && q.id !== pid && q.hp > 0);
+  if (!opps.length) return null;
+  const beadThreat = opps.some((q) => ((q.elec || 0) > 0 || (q.boom || 0) > 0));
+  const cannonThreat = opps.some((q) => ((q.cannonCount || 0) % 3) === 2);
+  const maxHp = Math.max(...opps.map((q) => q.hp || 0), me.hp || 0);
+  const maxEp = Math.max(...opps.map((q) => q.ep || 0), me.ep || 0);
+  const focusThreat = opps.length >= 2 && ((me.hp || 0) >= maxHp || (me.ep || 0) >= maxEp);
+  if (!(beadThreat || cannonThreat || focusThreat)) return null;
+  return proto;
+};
+const tauntprotoPick = (state, pid, cs) => {
+  const proto = protoThreatPick(state, pid, cs);
+  if (proto) return proto;
+  const taunt = tauntPick(state, pid, cs);
+  if (taunt) return taunt;
+  const combo = tauntComboPick(state, pid, cs);
+  if (combo) return combo;
+  return pickKey(cs, R.SK.JI) || cs[0] || null;
+};
 const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
   const me = state.p[pid] || {};
   /* —— 长程骨架（ration5 原样：激光眼防席门 → 大雷配给 → 电磁炮 → 攥着等 → 蓄能）—— */
@@ -1033,6 +1060,8 @@ function buildTeacherPick(name) {
     ? (state, pid, cs) => chargeElecPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'purify'
     ? (state, pid, cs) => purifyPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'tauntproto'
+    ? (state, pid, cs) => tauntprotoPick(state, pid, cs)
   : name === 'taunt'
     ? (state, pid, cs) => tauntPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'rod'
@@ -1182,7 +1211,7 @@ const teacherPick = (state, pid, cs, legal) => {
 const PACK_TEACHER_RE = /^(pack|packNoCurse|packBeadSpend|packGrabFs):/;
 const PACK_TEACHER_HINT = 'pack:/packNoCurse:/packBeadSpend:/packGrabFs:<路径>';
 const isPackTeacher = (name) => PACK_TEACHER_RE.test(name);
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'tauntproto', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）

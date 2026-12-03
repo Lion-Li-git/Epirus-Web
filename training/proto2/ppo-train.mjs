@@ -33,7 +33,7 @@ rejectUnknownFlags(argv, [
   'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
-  'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'workers', 'segEvery', 'snapEvery',
+  'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'ruleVariant',
 ], 'ppo-train');
 
@@ -91,6 +91,7 @@ const PAYOFF_W = Math.max(0, Number(arg('payoffW', 0)) || 0);
 const SELF_PLAY_FRAC = Math.max(0, Math.min(1, Number(arg('selfPlayFrac', 0.25))));
 const SELF_PLAY_EVERY = Math.max(96, Math.floor(Number(arg('selfPlayEvery', 600)) || 600));
 const POOL_OPP_FRAC = Math.max(0, Math.min(1, Number(arg('poolOppFrac', 0.25))));
+const POOL_OPP_PATHS = String(arg('poolOppPaths', '')).split(',').map((s) => s.trim()).filter(Boolean);
 if (SELF_PLAY_FRAC + POOL_OPP_FRAC > 1.0001) {
   console.error('⛔ --selfPlayFrac + --poolOppFrac 之和不能超过 1');
   process.exit(2);
@@ -269,7 +270,7 @@ const envOpts = {
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET || undefined, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
-  poolOppFrac: POOL_OPP_FRAC,
+  poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS,
   pv0: Array.from(pv0),
   klCand: KL_CAND,
 };
