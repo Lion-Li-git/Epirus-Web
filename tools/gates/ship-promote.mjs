@@ -519,19 +519,31 @@ t('D153 产品的探索口径必须钉住（temp0.15 + 档位表给的 ε/epsK/e
    * ⚠ 这里改钉"两行不许并存 + 贪心档在表里"，因为那才是"口径只有一个真源"的可执行内容；旧文案留在 METHODOLOGY §54（同一处同步改）。 */
   ok(!/pickChampion\(\s*state,\s*1\s*,/.test(ui),
     '页面不许再有**第二条**冠军调用（写死 `state, 1,` 的那种 2 人专属路径）⇒ 两条路 = 两份口径，历史读数就得先问"哪条"');
-  /* ⚠ 这条的历史：原钉"表里还有一档 eps:0"（正则太松假绿）→ 10-12 改钉"2 人桌必须有一档 eps2:0 贪心"。
-   *   **v1.8.45（11-06 夜 · 用户授权）第二次改钉**：`eps2:0`（2P 全贪心）已撤——池形态（`--pool=1`）统一随机度下
-   *   三档仍分得开（1500 局/格 同 seed 配对：multi 困难↔普通 4.13pt ‖ long 4.87pt，均 ≥ 3pt 地板；读数在
-   *   `RESULTS-2026-11-06-night-zcode.md` §七）。现在钉的是**新口径**：表里**不许再有 eps2**（谁要悄悄把全贪心
-   *   加回来 = 改产品难度 = 必须撞这条门重走裁定），且 2P 的实际剂量走 `tierEpsAt` 的 ramp 分支。 */
+  /* 这条的历史：原钉"表里还有一档 eps:0"（正则太松假绿）→ 10-12 改钉"2 人桌必须有一档 eps2:0 贪心"。
+   *   v1.8.45（11-06 夜）曾撤掉 2P 全贪心、并改钉"表里不许再有 eps2"；那条钉法在 2026-12-03 被用户裁定
+   *   「先改 eps2」重新打开：standard 删除后 2P 走 multi+统一池，池形态下 hard/regular 在 8 seed×1000
+   *   逐局配对里分不开（44.53 vs 45.31，−0.79pt，95%CI [−2.37,+0.79]）⇒ **只给 lv:hard** 加回 eps2=0。
+   *   现在的判据不是"不许有"，而是"只许这一处、且只对 2P 生效"：
+   *     · lv:hard 恰好 eps2:0；lv:regular / lv:sparring 不许有 eps2；
+   *     · 档表里 eps2 字段总数 = 1；
+   *     · tierEpsAt(hard, 2, r) = 0，而 tierEpsAt(hard, 5, r) 必须逐字等于 tierEps(hard, r)（5P 不受影响）。 */
   const botsSrc153 = readFileSync('js/train/bots.js', 'utf8');
   const dtBlock = (botsSrc153.match(/const DIFF_TIERS = \[[\s\S]*?\n  \];/) || [''])[0];
-  /* 判**字段模式**（`eps2:`）而不是裸词：note 字符串里的历史提及（"eps2 已删/恒 0"）不该让门假红。 */
-  ok(dtBlock.length > 100 && !/\beps2\s*:/.test(dtBlock),
-    'DIFF_TIERS 档表里不许再有 `eps2` 字段（v1.8.45 起全贪心已撤：统一随机度下池形态三档分得开，读数见 RESULTS-2026-11-06 §七；'
-    + '要加回来 = 产品难度裁定级变更，先点名再动这条门。`tierEpsAt` 的读取分支保留着 ⇒ 加了字段会立即生效，所以这里必须红）');
+  const tierHeads = [...dtBlock.matchAll(/\{ id: '(lv:[a-z]+)'[^\n]*/g)].map(function (m) { return m[0]; });
+  const headOf = function (id) { return tierHeads.filter(function (h) { return h.indexOf("id: '" + id + "'") >= 0; })[0] || ''; };
+  const hardHead = headOf('lv:hard'), regHead = headOf('lv:regular'), spyHead = headOf('lv:sparring');
+  ok(/\beps2\s*:\s*0\b/.test(hardHead), '2026-12-03 用户裁定：lv:hard 必须显式写 eps2:0（2P 困难全贪心）');
+  ok(regHead && spyHead && !/\beps2\s*:/.test(regHead) && !/\beps2\s*:/.test(spyHead),
+    'eps2 只许出现在 lv:hard；lv:regular / lv:sparring 不许有（2P 普通仍走 0.1 斜坡、简单仍走 0.2 常数）');
+  const eps2Fields = [...tierHeads.join('\n').matchAll(/\beps2\s*:\s*([^,\n}]+)/g)].map(function (m) { return m[1].trim(); });
+  eq(eps2Fields.length, 1, '档表里 eps2 字段总数必须 = 1（只给 lv:hard；实测 ' + JSON.stringify(eps2Fields) + '）');
+  eq(eps2Fields[0], '0', 'lv:hard 的 eps2 必须 = 0（全贪心）');
+  const hardTier = (Bots.DIFF_TIERS || []).filter(function (t) { return t.id === 'lv:hard'; })[0];
+  eq(hardTier && hardTier.eps2, 0, '运行时 lv:hard.eps2 必须 = 0');
+  eq(Bots.tierEpsAt(hardTier, 2, 3), 0, '2P 困难第 3 回合必须吃 eps2=0');
+  eq(Bots.tierEpsAt(hardTier, 5, 3), Bots.tierEps(hardTier, 3), '5P 困难必须仍走 tierEps（eps2 只对 n<=2 生效）');
   ok(/function tierEpsAt\(tier, nPlayers, round\) \{\s*\n?\s*if \(nPlayers <= 2 && tier && typeof tier\.eps2 === 'number'\) return tier\.eps2;/.test(botsSrc153),
-    '`tierEpsAt` 的 eps2 分支必须保留（eps2 字段已从档表撤除 ⇒ 该分支天然不触发；留它是"有人把字段加回来也不静默生效"的守卫形状——加了字段就撞上一条的点名）');
+    '`tierEpsAt` 的 eps2 分支必须保留，且只在 nPlayers <= 2 时读它（5P 的 dose/池/覆盖率不动）');
   /* ⚠ **故意剥块注释后再判**：修复说明里必须写出那个坏名字（`DN.hard.pick`），不剥注释就是"因为解释了 bug 而红"。
    *   同一族第三次踩（D226⑤c / ③b / 这一条）⇒ 记进门禁编辑坑：静态钉判"取用"，注释豁免。 */
   const uiCode = ui.replace(/\/\*[\s\S]*?\*\//g, ' ');
