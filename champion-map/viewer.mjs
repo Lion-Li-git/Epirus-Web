@@ -4212,9 +4212,9 @@ document.getElementById('bside').onclick = function () { st.side = !st.side; thi
 document.getElementById('edges').addEventListener('change', function () { st.edges = this.value; req(); });
 /* ===== §E763 追溯链开关（只有那三张图吃它，见 chainOf 上面那段主语声明）===== */
 function paintChainBtn() { var b = document.getElementById('chainb'); if (!b) return;
-  var cls = st.chain ? 'on' : '', s = chainNote();
+  var s = chainNote();
   /* 只在真的变了才写 DOM：这句挂在 drawBody 末尾，每帧都会经过（拖一次平移 = 几十帧）。 */
-  if (b.className !== cls) b.className = cls;
+  if (b.classList.contains('on') !== !!st.chain) b.classList.toggle('on', !!st.chain);
   if (b.textContent !== s) b.textContent = s; }
 document.getElementById('chainb').addEventListener('click', function () {
   st.chain = st.chain ? 0 : 1; LCHKEY = '#reset';   /* 拓扑缓存随开关作废，否则翻回来还是上一份 */
@@ -4260,22 +4260,54 @@ var drag = null, dragMoved = 0, touchSt = null;
 function makeCamSnap() {
   return { ox: st.ox, oy: st.oy, yaw: st.yaw, pit: st.pit, ox3: st.ox3, oy3: st.oy3, tX: st.tX, tY: st.tY };
 }
+function camPivotClient() {
+  var r = cv.getBoundingClientRect();
+  var cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+  var sx = cv.width > 0 ? r.width / cv.width : 1, sy = cv.height > 0 ? r.height / cv.height : 1;
+  if (st.mode === 'map') {
+    cx += st.ox * sx;
+    cy += (0.06 * cv.height * st.elev + st.oy) * sy;
+  } else if (st.mode === '3db') {
+    cx += st.ox3 * sx;
+    cy += (0.06 * cv.height + st.oy3) * sy;
+  }
+  return [cx, cy];
+}
+function makeRotState(x0, y0) {
+  var piv = camPivotClient();
+  return { yawDir: y0 < piv[1] ? 1 : -1, px: x0, py: y0 };
+}
 function dragKind(btn, altKey, shiftKey) {
   if (btn === 2) return 'rot';
   var base = curDragAct();
   if (btn === 1 || altKey || shiftKey) return base === 'rot' ? 'pan' : 'rot';
   return base;
 }
-function applyRotateDelta(snap, cdx, cdy) {
+function applyRotateStep(rotSt, snap, x, y, cdx, cdy) {
+  var yawDir = rotSt ? rotSt.yawDir : -1;
   if (st.mode === 'map') {
-    /* §E349/§E362：平面态（elev<=0.05）锁定 pitch 在 FLAT.pit，允许 yaw 旋转；立体态两轴自由。 */
-    st.yaw = snap.yaw - cdx / 160;
-    if (st.elev > 0.05) st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200));
+    /* 平面态（elev<=0.05）绕视图中心做 2D 极角旋转，确保上下左右四象限拖动一律跟手；立体态上下半区各自跟手且两轴自由。 */
+    if (st.elev <= 0.05 && rotSt) {
+      var piv = camPivotClient();
+      var u0 = rotSt.px - piv[0], v0 = rotSt.py - piv[1], u1 = x - piv[0], v1 = y - piv[1];
+      if (Math.hypot(u0, v0) > 12 && Math.hypot(u1, v1) > 12) {
+        var dAng = Math.atan2(v1, u1) - Math.atan2(v0, u0);
+        if (dAng > Math.PI) dAng -= 2 * Math.PI; else if (dAng < -Math.PI) dAng += 2 * Math.PI;
+        st.yaw += dAng;
+      } else {
+        st.yaw += (rotSt.py < piv[1] ? 1 : -1) * (x - rotSt.px) / 160;
+      }
+      rotSt.px = x; rotSt.py = y;
+    } else {
+      st.yaw = snap.yaw + yawDir * cdx / 160;
+      if (st.elev > 0.05) st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200));
+    }
   } else if (st.mode === '3db') {
-    st.yaw = snap.yaw - cdx / 160; st.pit = Math.max(0.06, Math.min(1.5, snap.pit + cdy / 200));
+    st.yaw = snap.yaw + yawDir * cdx / 160;
+    st.pit = Math.max(0.06, Math.min(1.5, snap.pit + cdy / 200));
   } else if (st.mode === 'tree') {
-    /* §E352：谱系图纵向符号与地图相反（手性镜像），故 yaw 用 +。 */
-    if (st.elev > 0.05) { st.yaw = snap.yaw + cdx / 160; st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200)); }
+    /* §E352：谱系图纵向符号与地图相反（手性镜像），故随 yawDir 取反。 */
+    if (st.elev > 0.05) { st.yaw = snap.yaw - yawDir * cdx / 160; st.pit = Math.max(0.06, Math.min(1.62, snap.pit + cdy / 200)); }
   }
 }
 function applyPanDelta(snap, cdx, cdy) {
@@ -4321,14 +4353,14 @@ cv.addEventListener('mousedown', function (e) {
   if (e.button === 1) e.preventDefault();
   dragMoved = 0;
   cv.style.cursor = 'grabbing';
-  drag = { x0: e.clientX, y0: e.clientY, kind: dragKind(e.button, e.altKey, e.shiftKey), snap: makeCamSnap() };
+  drag = { x0: e.clientX, y0: e.clientY, kind: dragKind(e.button, e.altKey, e.shiftKey), snap: makeCamSnap(), rot: makeRotState(e.clientX, e.clientY) };
 });
 window.addEventListener('mouseup', function () { drag = null; cv.style.cursor = 'grab'; });
 window.addEventListener('mousemove', function (e) {
   if (drag) {
     var cdx = e.clientX - drag.x0, cdy = e.clientY - drag.y0;
     if (Math.abs(cdx) + Math.abs(cdy) > dragMoved) dragMoved = Math.abs(cdx) + Math.abs(cdy);
-    if (drag.kind === 'rot') applyRotateDelta(drag.snap, cdx, cdy);
+    if (drag.kind === 'rot') applyRotateStep(drag.rot, drag.snap, e.clientX, e.clientY, cdx, cdy);
     else applyPanDelta(drag.snap, cdx, cdy);
     req(); return;
   }
@@ -4348,7 +4380,7 @@ window.addEventListener('mousemove', function (e) {
 function tDist(t0, t1) { var dx = t1.clientX - t0.clientX, dy = t1.clientY - t0.clientY; return Math.sqrt(dx * dx + dy * dy); }
 function tMid(t0, t1) { return [(t0.clientX + t1.clientX) * 0.5, (t0.clientY + t1.clientY) * 0.5]; }
 function startTouch1(t, wasMulti) {
-  touchSt = { n: 1, x0: t.clientX, y0: t.clientY, t0: Date.now(), moved: 0, multi: wasMulti ? 1 : 0, kind: curDragAct(), snap: makeCamSnap() };
+  touchSt = { n: 1, x0: t.clientX, y0: t.clientY, t0: Date.now(), moved: 0, multi: wasMulti ? 1 : 0, kind: curDragAct(), snap: makeCamSnap(), rot: makeRotState(t.clientX, t.clientY) };
 }
 function startTouch2(t0, t1) {
   var mid = tMid(t0, t1);
@@ -4377,7 +4409,7 @@ cv.addEventListener('touchmove', function (e) {
     var cdx = e.touches[0].clientX - touchSt.x0, cdy = e.touches[0].clientY - touchSt.y0;
     var mv = Math.abs(cdx) + Math.abs(cdy);
     if (mv > touchSt.moved) touchSt.moved = mv;
-    if (touchSt.kind === 'rot') applyRotateDelta(touchSt.snap, cdx, cdy);
+    if (touchSt.kind === 'rot') applyRotateStep(touchSt.rot, touchSt.snap, e.touches[0].clientX, e.touches[0].clientY, cdx, cdy);
     else applyPanDelta(touchSt.snap, cdx, cdy);
     req();
   }
@@ -4466,7 +4498,7 @@ function barGroup() { var bar = document.getElementById('bar'); if (!bar) return
   bar.insertBefore(g3, anchor);
   BAR_G3.forEach(function (k) { var el = document.getElementById(k); if (el) bar.insertBefore(el, anchor); }); }
 barGroup();
-var MORE_OPEN = 0, ISO_OPEN = 0;
+var MORE_OPEN = 0, ISO_OPEN = 0, MOB_BAR_OPEN = 0, MOB_LEG_OPEN = 0;
 function syncBarMore() {
   var btn = document.getElementById('barMoreBtn'), box = document.getElementById('barMore');
   if (box) box.classList.toggle('open', !!MORE_OPEN);
@@ -4474,6 +4506,20 @@ function syncBarMore() {
 }
 var _bmb = document.getElementById('barMoreBtn');
 if (_bmb) { _bmb.onclick = function () { MORE_OPEN = MORE_OPEN ? 0 : 1; syncBarMore(); }; syncBarMore(); }
+function syncMobBar() {
+  var bar = document.getElementById('bar'), mb = document.getElementById('mobBarBtn');
+  if (bar) bar.classList.toggle('mob-open', !!MOB_BAR_OPEN);
+  if (mb) { mb.classList.toggle('on', !!MOB_BAR_OPEN); mb.textContent = MOB_BAR_OPEN ? '收起 ▴' : '更多 ▾'; }
+}
+var _mbb = document.getElementById('mobBarBtn');
+if (_mbb) { _mbb.onclick = function () { MOB_BAR_OPEN = MOB_BAR_OPEN ? 0 : 1; syncMobBar(); }; syncMobBar(); }
+function syncMobLeg() {
+  var lg = document.getElementById('legend'), mlb = document.getElementById('mobLegBtn');
+  if (lg) lg.classList.toggle('mob-open', !!MOB_LEG_OPEN);
+  if (mlb) { mlb.classList.toggle('on', !!MOB_LEG_OPEN); mlb.textContent = MOB_LEG_OPEN ? '收起图例 ▴' : '图例 ▾'; }
+}
+var _mlb = document.getElementById('mobLegBtn');
+if (_mlb) { _mlb.onclick = function () { MOB_LEG_OPEN = MOB_LEG_OPEN ? 0 : 1; syncMobLeg(); }; syncMobLeg(); }
 function curDragAct() { return st.dragAct === 'rot' ? 'rot' : 'pan'; }
 function syncDragBtn() {
   var b = document.getElementById('bdrag'); if (!b) return;
@@ -5099,31 +5145,39 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   function mdown(b, x, y, mod) { cv.dispatchEvent(new MouseEvent('mousedown', Object.assign({ button: b, clientX: x, clientY: y }, mod || {}))); }
   function mmove(x, y) { window.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y })); }
   function mup() { window.dispatchEvent(new MouseEvent('mouseup', {})); }
-  /* ① 平面态右键上下拖：pitch 必须一动不动（这就是"拉成立体"的那一条），而 yaw 照转（§E349 不许回归）*/
-  tw = null; st.mode = 'map'; st.elev = 0; st.yaw = FLAT.yaw; st.pit = FLAT.pit;
-  mdown(2, 300, 300); mmove(340, 360); mup();
-  T('平面态右键拖拽：pitch 不许离开正俯视（而 yaw 必须仍然跟手）',
-    st.pit === FLAT.pit && Math.abs(st.yaw - (FLAT.yaw - 40 / 160)) < 1e-9,
-    '实测 pit=' + st.pit.toFixed(4) + '（FLAT=' + FLAT.pit.toFixed(4) + '）‖ yaw 动了 '
-      + (st.yaw - FLAT.yaw).toFixed(4) + '（应为 -0.2500）');
+  /* ① 平面态右键上下左右拖：pitch 必须一动不动，下半区与上半区右拖均按手指方向转动（2D 极角跟手，不反相）*/
+  tw = null; st.mode = 'map'; st.elev = 0; st.ox = 0; st.oy = 0; st.yaw = FLAT.yaw; st.pit = FLAT.pit;
+  var pivMap = camPivotClient();
+  mdown(2, pivMap[0], pivMap[1] + 150); mmove(pivMap[0] + 60, pivMap[1] + 150); mup();
+  var dyLow = st.yaw - FLAT.yaw, pitFlatLow = st.pit;
+  st.yaw = FLAT.yaw;
+  mdown(2, pivMap[0], pivMap[1] - 150); mmove(pivMap[0] + 60, pivMap[1] - 150); mup();
+  var dyTop = st.yaw - FLAT.yaw;
+  T('平面态右键拖拽：pitch 不许离开正俯视（且上下半区右拖均跟手）',
+    pitFlatLow === FLAT.pit && st.pit === FLAT.pit && dyLow < -0.25 && dyTop > 0.25,
+    '实测 pit=' + st.pit.toFixed(4) + ' ‖ dyLow=' + dyLow.toFixed(4) + ' (<0) · dyTop=' + dyTop.toFixed(4) + ' (>0)');
   /* ② 立体态右键上下拖：pitch 必须仍然跟手 —— 这一条是 §E349 的原判据，本次修复不许把它退回去 */
   st.elev = 1; st.yaw = FLAT.yaw; st.pit = FLAT.pit;
   mdown(2, 300, 300); mmove(340, 360); mup();
   T('立体态右键拖拽：pitch 必须仍然跟手（夹在 0.06~1.62 内）',
     Math.abs(st.pit - Math.min(1.62, FLAT.pit + 60 / 200)) < 1e-9, '实测 pit=' + st.pit.toFixed(4));
-  /* ②b 立体态左键免右键手势 + #bdrag 切换 + Alt 反相平移 */
+  /* ②b 立体态左键免右键手势 + #bdrag 切换 + Alt 反相平移 + 上下半区右拖同向跟手 */
   st.dragPin = 0; setMode('3db');
   st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
-  mdown(0, 300, 300); mmove(380, 340); mup();
-  var rotOk = st.dragAct === 'rot' && Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9 && st.ox3 === 0;
+  var piv3 = camPivotClient();
+  mdown(0, piv3[0], piv3[1] + 90); mmove(piv3[0] + 80, piv3[1] + 130); mup();
+  var rotLowOk = st.dragAct === 'rot' && Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9 && st.ox3 === 0;
+  st.yaw = 0.62; st.pit = 0.40;
+  mdown(0, piv3[0], piv3[1] - 90); mmove(piv3[0] + 80, piv3[1] - 50); mup();
+  var rotTopOk = Math.abs(st.yaw - (0.62 + 80 / 160)) < 1e-9;
   mdown(0, 300, 300, { altKey: true }); mmove(330, 320); mup();
   var altPanOk = Math.abs(st.ox3 - 30 * devicePixelRatio) < 1e-6 && Math.abs(st.oy3 - 20 * devicePixelRatio) < 1e-6;
   var _bdEl = document.getElementById('bdrag'); if (_bdEl) _bdEl.click();
   var pinPanOk = st.dragAct === 'pan' && st.dragPin === 1;
-  T('三维态左键默认旋转（防在线右键手势）、Alt+左键平移与 #bdrag 按钮切换必须生效',
-    rotOk && altPanOk && pinPanOk,
-    'rotOk=' + rotOk + ' altPanOk=' + altPanOk + ' pinPanOk=' + pinPanOk);
-  /* ②c 触屏单指拖 + 双指捏合缩放 */
+  T('三维态左键默认旋转（上下半区均跟手）、Alt+左键平移与 #bdrag 按钮切换必须生效',
+    rotLowOk && rotTopOk && altPanOk && pinPanOk,
+    'rotLow=' + rotLowOk + ' rotTop=' + rotTopOk + ' altPanOk=' + altPanOk + ' pinPanOk=' + pinPanOk);
+  /* ②c 触屏单指拖（含上下半区旋转跟手）+ 双指捏合缩放 */
   if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
     var mkT = function (id, x, y) { return new Touch({ identifier: id, target: cv, clientX: x, clientY: y }); };
@@ -5133,14 +5187,29 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tA2], targetTouches: [tA2], changedTouches: [tA2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tA2], cancelable: true }));
     var touch1Ok = Math.abs(st.ox - 50 * devicePixelRatio) < 1e-6 && Math.abs(st.oy - 30 * devicePixelRatio) < 1e-6;
+    st.mode = '3db'; st.dragAct = 'rot'; st.ox3 = 0; st.oy3 = 0; st.yaw = 0.62; st.pit = 0.40;
+    var tpiv = camPivotClient();
+    var tU1 = mkT(3, tpiv[0], tpiv[1] - 100), tU2 = mkT(3, tpiv[0] + 80, tpiv[1] - 100);
+    cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tU1], targetTouches: [tU1], changedTouches: [tU1], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tU2], targetTouches: [tU2], changedTouches: [tU2], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tU2], cancelable: true }));
+    var touchTopOk = Math.abs(st.yaw - (0.62 + 80 / 160)) < 1e-9;
+    st.yaw = 0.62;
+    var tD1 = mkT(4, tpiv[0], tpiv[1] + 100), tD2 = mkT(4, tpiv[0] + 80, tpiv[1] + 100);
+    cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tD1], targetTouches: [tD1], changedTouches: [tD1], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tD2], targetTouches: [tD2], changedTouches: [tD2], cancelable: true }));
+    cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tD2], cancelable: true }));
+    var touchBotOk = Math.abs(st.yaw - (0.62 - 80 / 160)) < 1e-9;
+    st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
     var tP1 = mkT(1, 200, 200), tP2 = mkT(2, 300, 200);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tP1, tP2], targetTouches: [tP1, tP2], changedTouches: [tP1, tP2], cancelable: true }));
     var tQ1 = mkT(1, 175, 200), tQ2 = mkT(2, 325, 200);
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tQ1, tQ2], targetTouches: [tQ1, tQ2], changedTouches: [tQ1, tQ2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tQ1, tQ2], cancelable: true }));
     var touch2Ok = st.k > 1.25 && st.k < 1.65;
-    T('移动端触屏：单指拖动平移/旋转与双指捏合缩放必须生效',
-      touch1Ok && touch2Ok, '单指平移=' + touch1Ok + ' 捏合缩放 k=' + st.k.toFixed(3));
+    T('移动端触屏：单指拖动平移/上下半区同向旋转与双指捏合缩放必须生效',
+      touch1Ok && touchTopOk && touchBotOk && touch2Ok,
+      '单指平移=' + touch1Ok + ' 上半区旋转=' + touchTopOk + ' 下半区旋转=' + touchBotOk + ' 捏合 k=' + st.k.toFixed(3));
   }
   /* ③ 谱系图"立体 → 平面"那一步：缓动的**目标**必须是 FLAT 相机（旧写法的目标是"自己"，所以永远回不去）*/
   st.mode = 'tree'; st.elev = 1; st.yaw = -2.0; st.pit = 0.7;
@@ -7370,25 +7439,33 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '#side td,#side th{border-bottom:1px solid var(--line);padding:2px 3px;text-align:right;white-space:nowrap}\n' +
 '#side th{color:var(--dim);font-weight:400;text-align:left}\n' +
 '#selftest{display:none;position:fixed;left:14px;top:40%;background:#101a2c;border:1px solid #6f83a8;color:#dce6f5;padding:8px 10px;border-radius:6px;font-size:11px;white-space:pre;z-index:30}\n' +
+'#mobBarBtn,#mobLegBtn{display:none}\n' +
 '@media(max-width:760px){\n' +
 'body{font-size:12px}\n' +
-'#bar{padding:6px 8px;gap:6px;max-height:34vh;overflow-y:auto}\n' +
-'button,select,input{padding:6px 8px;min-height:30px}\n' +
-'#fam{padding:5px 8px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}\n' +
-'#stat{left:8px;top:6px;font-size:11px;max-width:calc(100% - 130px)}\n' +
-'#legend{right:4px;top:6px;padding:5px 6px;font-size:10px;max-width:44vw}\n' +
+'#bar{padding:4px 7px;gap:4px 6px;max-height:52vh;overflow-y:auto}\n' +
+'#bar:not(.mob-open) .mob-opt,#bar:not(.mob-open) span.tbgrp,#bar:not(.mob-open) #barMore{display:none!important}\n' +
+'#mobBarBtn{display:inline-flex;align-items:center}\n' +
+'#bar select{max-width:132px}\n' +
+'button,select,input{padding:3px 7px;min-height:26px;font-size:11.5px}\n' +
+'#fam{padding:4px 8px;gap:5px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}\n' +
+'#fam .famtip{flex:0 0 auto;white-space:nowrap;font-size:11px;padding-right:2px}\n' +
+'#fam button.fam,#fam button#clearhi{flex:0 0 auto;white-space:nowrap;padding:2px 7px;min-height:24px;font-size:11px}\n' +
+'#stat{left:8px;top:6px;right:64px;font-size:10.5px;max-width:none;line-height:1.35;max-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:rgba(15,21,34,.55);padding:1px 6px 0;border-radius:4px}\n' +
+'#mobLegBtn{display:inline-flex;align-items:center;position:absolute;right:6px;top:6px;z-index:9;padding:2px 8px;min-height:24px;font-size:11px}\n' +
+'#legend{display:none!important;right:6px;top:34px;padding:6px 7px;font-size:10.5px;max-width:calc(100% - 12px);max-height:58vh;overflow:auto}\n' +
+'#legend.mob-open{display:block!important}\n' +
 '#card{left:6px;right:6px;bottom:6px;max-width:none;max-height:36vh}\n' +
 '#side{right:6px;top:auto;bottom:6px;width:min(240px,80vw);max-height:46vh}\n' +
 '}\n' +
 '</style></head><body>\n' +
 '<div id="bar">' +
-'<span style="display:inline-flex;gap:4px;align-items:center">' +
+'<span class="mob-opt" style="display:inline-flex;gap:4px;align-items:center">' +
 '<a href="trends.html" style="color:#9fc3ff;text-decoration:none;padding:0 4px" title="A/B/C 考卷趋势（30 枚滑动，按 ts）">A/B 趋势 ↗</a>' +
 '<a href="skill-report.html" style="color:#9fc3ff;text-decoration:none;padding:0 4px" title="池成员两级技能覆盖普查（Stage 1 观察层 ‖ Stage 2 强度消融层）">技能普查 ↗</a>' +
 '</span>' +
 '<label class="tbgrp" data-m="map" title="第一段：换的是「看哪张图」">视图 <select id="modeSel"><option value="1d">一维（F 排序带）</option><option value="map" selected>地图（缩放/平移）</option><option value="tree">谱系（时间 × 家族）</option><option value="3db">三维行为轴</option></select></label>' +
 '<button id="b3dt" title="同一张底，平面/立体无缝切换">立体</button>' +
-'<button id="bh" title="翻的只有高度方向；颜色恒为 红=F高">好在上 ⇅</button>' +
+'<button id="bh" class="mob-opt" title="翻的只有高度方向；颜色恒为 红=F高">好在上 ⇅</button>' +
 '<button id="bdrag" title="切换左键/单指默认拖动动作（解决在线浏览器右键拖动手势冲突）；旋转态下 Alt+左键 / Shift+左键 / 中键 / 双指可平移，平移态下 Alt+左键 / 中键亦可旋转">左键/单指：平移 ✥</button>' +
 '<button id="bisos" title="在三维行为轴里用闭合曲面圈出过线那一坨。三态：关 → 半透壳 → 只描边（壳永远画在点后面，点不会被挡）">过线曲面：关</button>' +
 '<button id="bisodet" style="display:none" title="展开/收起三维过线曲面的阈值、带宽、网格精度与场参数">壳参数 ▸</button>' +
@@ -7397,12 +7474,13 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<label id="isognrow" style="display:none" title="壳的网格分辨率：格数越多壳越圆，但重建时间按立方涨（72 格实测约 0.2~0.3 秒，96 约 0.6 秒，128 约 1.5 秒；建一次就缓存，转视角/缩放每帧只重投影 ⇒ 嫌慢可以停在中档）">网格 <select id="isogn"><option value="52">52（旧默认）</option><option value="72">72</option><option value="96">96</option><option value="128">128（最圆）</option></select> 场 <select id="isof" title="同一个壳引擎、两种场，默认阈值不同（都是从 iso-sweep.mjs 那张表定的，不是看着顺眼挑的）：&#10;· 过线概率（默认 30%）⇒ 壳 = 局部过线富集区。收缩后场峰值只有 42%，所以 50% 以上正确地什么都不画。&#10;· 势 F（默认 67%）⇒ 壳 = 预测势最高的一片。这条线只能落在均值 63% 与峰值 70% 之间，用 30% 会把整片云圈进去。&#10;两列读数（含自己 / 留一）就是判这层壳能不能当证据的地方：留一塌到 16% 上下 = 每枚点把自己照亮。"><option value="ok">过线概率</option><option value="pot">势（F）</option></select></label>' +
 '<span id="g2h" class="tbgrp" title="第二段：所有图通用的口径与筛选">通用</span>' +
 '<button id="reset">复位视图</button>' +
-'<label id="ftabrow" title="§E617 头号尺 F 用哪张桌的读数（全局口径，不是颜色的一档）。&#10;四格卷：短程 = X2..X8 列（3血）‖ 长程 = X2L..X8L 列（5血），同一批 seed=77000 · R=100；旧 H5 参照系已撤场（历史读数在表与 git 史里）；新四格卷(X2/X3/X5/X8)上线后旧 H5 系列整列退出。&#10;长程（5血）= 同 seed、同档 exam=120、同剂量 lv:regular，只换 --mode=long 重测的那一版（Flong5 = Hplong5/100 + T·S）。&#10;换的是**整张图**：谱系点色、三维高度与颜色、一维位置与名次、立体、冠军序列都跟着 Fv 走。&#10;实测两桌 Spearman(F, Flong)=0.910 但 |Δrank| 中位 51/798 ⇒ 全局像同一把尺，逐枚不是。&#10;⚠ 绿环（过线）不随这一档变 —— 那是另一道闸的判据，见日志 #47。"><span id="ftabl">桌形</span> <select id="ftab"><option value="multi">短程（3血）</option><option value="long">长程（5血）</option></select></label>' +
-'<label id="colorrow"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F" title="F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）">F（标尺势）</option><option value="arena" title="Arena 多人超额胜率（24锚 · 随桌形分短/长）">Arena 超额胜率</option><option value="de" title="部署脆弱性 Δε（随桌形分短/长）">部署脆弱性 Δε</option><option value="G" title="自对局广度 G（镜像熵 · 随桌形分短/长）">自对局广度 G</option><option value="ske" title="有效技能数（实战混桌 · 随桌形分短/长）">有效技能数</option><option value="sc" title="当选键（mixed 复合 C · 随桌形分短/长）">当选键（mixed C）</option></select></label>' +
-'<label>标签 <select id="labels"><option value="champ">上槽 + 池（避让）</option><option value="pool">只标池冠军（避让）</option><option value="all">尽量全标（避让）</option><option value="off">不标（选中仍标）</option></select></label>' +
-'<label id="batchrow" title="§G3（11-05 用户令，退役 §E338 的训出日期批次）：版本三模式——1.8 及以前 = 旧池全部；2.0 系 = 只画 2.0 精选点（严格模式，v7 冠军行不钉住）；全部 = 两代并绘。强度列 Hp 的口径两代不同（2.0 = 5P long 200 局 ε=0；1.8 = 35 组合 120 局带剂量）⇒ 跨版本比强度只看方向不看小数">版本 <select id="batch"></select></label>' +
-'<label>找 <input type="search" id="q" size="10" placeholder="包名片段"></label>' +
-'<button id="barMoreBtn" title="展开/收起：T 广度、四格权重细调、F窗口与档位、点大小、底色">参数/外观 ▸</button>' +
+'<button id="mobBarBtn" title="展开/收起全部筛选、着色、搜索与外链选项">更多 ▾</button>' +
+'<label id="ftabrow" class="mob-opt" title="§E617 头号尺 F 用哪张桌的读数（全局口径，不是颜色的一档）。&#10;四格卷：短程 = X2..X8 列（3血）‖ 长程 = X2L..X8L 列（5血），同一批 seed=77000 · R=100；旧 H5 参照系已撤场（历史读数在表与 git 史里）；新四格卷(X2/X3/X5/X8)上线后旧 H5 系列整列退出。&#10;长程（5血）= 同 seed、同档 exam=120、同剂量 lv:regular，只换 --mode=long 重测的那一版（Flong5 = Hplong5/100 + T·S）。&#10;换的是**整张图**：谱系点色、三维高度与颜色、一维位置与名次、立体、冠军序列都跟着 Fv 走。&#10;实测两桌 Spearman(F, Flong)=0.910 但 |Δrank| 中位 51/798 ⇒ 全局像同一把尺，逐枚不是。&#10;⚠ 绿环（过线）不随这一档变 —— 那是另一道闸的判据，见日志 #47。"><span id="ftabl">桌形</span> <select id="ftab"><option value="multi">短程（3血）</option><option value="long">长程（5血）</option></select></label>' +
+'<label id="colorrow" class="mob-opt"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F" title="F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）">F（标尺势）</option><option value="arena" title="Arena 多人超额胜率（24锚 · 随桌形分短/长）">Arena 超额胜率</option><option value="de" title="部署脆弱性 Δε（随桌形分短/长）">部署脆弱性 Δε</option><option value="G" title="自对局广度 G（镜像熵 · 随桌形分短/长）">自对局广度 G</option><option value="ske" title="有效技能数（实战混桌 · 随桌形分短/长）">有效技能数</option><option value="sc" title="当选键（mixed 复合 C · 随桌形分短/长）">当选键（mixed C）</option></select></label>' +
+'<label class="mob-opt">标签 <select id="labels"><option value="champ">上槽 + 池（避让）</option><option value="pool">只标池冠军（避让）</option><option value="all">尽量全标（避让）</option><option value="off">不标（选中仍标）</option></select></label>' +
+'<label id="batchrow" class="mob-opt" title="§G3（11-05 用户令，退役 §E338 的训出日期批次）：版本三模式——1.8 及以前 = 旧池全部；2.0 系 = 只画 2.0 精选点（严格模式，v7 冠军行不钉住）；全部 = 两代并绘。强度列 Hp 的口径两代不同（2.0 = 5P long 200 局 ε=0；1.8 = 35 组合 120 局带剂量）⇒ 跨版本比强度只看方向不看小数">版本 <select id="batch"></select></label>' +
+'<label class="mob-opt">找 <input type="search" id="q" size="10" placeholder="包名片段"></label>' +
+'<button id="barMoreBtn" class="mob-opt" title="展开/收起：T 广度、四格权重细调、F窗口与档位、点大小、底色">参数/外观 ▸</button>' +
 '<span id="barMore">' +
 '<label title="标尺广度系数 T（F = X̄₄ + T·S）">T <input type="range" id="T" min="0" max="0.3" step="0.01" value="0.10"><span id="Tv">0.10</span></label>' +
 '<label id="tunetoggle" style="cursor:pointer" title="展开/收起四格权重滑杆（2P/3P ←→ 5P/8P）">细调 <span id="wstr">2P:15 3P:25 5P:45 8P:15</span> ▸</label>' +
@@ -7415,14 +7493,14 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<label title="切换背景预设与自动深浅字色">底色 <select id="bgSel"><option value="#0f1522">深蓝</option><option value="#05070d">纯黑</option><option value="#212a3b">石板</option><option value="#e6ebf5">浅底</option><option value="custom">自定义…</option></select></label>' +
 '<input type="color" id="bgc" value="#0f1522" title="自定义底色">' +
 '</span>' +
-'<label id="edgerow" title="§E373（用户 10-07：「给一个连线开关不然可能会太多挡住了」）&#10;谱系图的热启动父边：全开 = 四种来路都画（hash/seedpack/arm/slot-at-time）；&#10;只实录 = 只画包自己记下的权重哈希那一级（§E367 之后最硬的一级）；&#10;关掉 = 一条都不画，点云本身不受影响。&#10;默认仍是全开：这一版的图就是按全开验收过的，改默认等于偷偷换读法。">连线 <select id="edges"><option value="all">全开</option><option value="hash">只实录</option><option value="off">关掉</option></select></label>' +
-'<button id="bside" title="历代冠军按**上线时刻**排的一列（上线时刻由 ship-scan.mjs 逐提交算槽文件权重指纹抽出，不是按提交标题点名）。点一枚加入对比">冠军序列 ⇄</button>' +
-'<button id="chainb" class="on" title="§E763（用户 10-26 00:3x 提、00:5x 收窄）：选中一枚 ⇒ 沿父边一路追溯到根，画成**有向**的一条链（箭头指向子代那一端），链上每一枚都强制上名。&#10;主语只有这三张图：一维带 / 地图 / 三维行为轴。&#10;**谱系图没有这个开关**——它本来就把全部父边画出来（顶上那个「连线」管那一层），再叠一条就是同一件事画两遍。&#10;边与谱系图同源（lineage.tsv 的 parentOf / 融合的第二父），所以这里不会长出第二种血缘。&#10;父子叠在同一个像素上时那一跳不画（画不出方向，不硬涂一团）；父边指向图上没有的那一枚时会数进按钮那句"另有 N 处"。">追溯链：开</button>' +
+'<label id="edgerow" class="mob-opt" title="§E373（用户 10-07：「给一个连线开关不然可能会太多挡住了」）&#10;谱系图的热启动父边：全开 = 四种来路都画（hash/seedpack/arm/slot-at-time）；&#10;只实录 = 只画包自己记下的权重哈希那一级（§E367 之后最硬的一级）；&#10;关掉 = 一条都不画，点云本身不受影响。&#10;默认仍是全开：这一版的图就是按全开验收过的，改默认等于偷偷换读法。">连线 <select id="edges"><option value="all">全开</option><option value="hash">只实录</option><option value="off">关掉</option></select></label>' +
+'<button id="bside" class="mob-opt" title="历代冠军按**上线时刻**排的一列（上线时刻由 ship-scan.mjs 逐提交算槽文件权重指纹抽出，不是按提交标题点名）。点一枚加入对比">冠军序列 ⇄</button>' +
+'<button id="chainb" class="on mob-opt" title="§E763（用户 10-26 00:3x 提、00:5x 收窄）：选中一枚 ⇒ 沿父边一路追溯到根，画成**有向**的一条链（箭头指向子代那一端），链上每一枚都强制上名。&#10;主语只有这三张图：一维带 / 地图 / 三维行为轴。&#10;**谱系图没有这个开关**——它本来就把全部父边画出来（顶上那个「连线」管那一层），再叠一条就是同一件事画两遍。&#10;边与谱系图同源（lineage.tsv 的 parentOf / 融合的第二父），所以这里不会长出第二种血缘。&#10;父子叠在同一个像素上时那一跳不画（画不出方向，不硬涂一团）；父边指向图上没有的那一枚时会数进按钮那句"另有 N 处"。">追溯链：开</button>' +
 '<span id="g3h" class="tbgrp" title="第三段：只有当前这张图用得上的（换图就收起来，不占地方）">本图</span>' +
-'<button id="sortb">排序：F 名次</button>' +
-'<button id="fitt">投影判据 ⓘ</button>' +
+'<button id="sortb" class="mob-opt">排序：F 名次</button>' +
+'<button id="fitt" class="mob-opt">投影判据 ⓘ</button>' +
 '</div>\n' +
-'<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><div id="legend"></div>' +
+'<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +

@@ -4,6 +4,19 @@
 
 > 产物点名（D82）：DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.2 — 12-03（移动端对局 6–8 人排版 + 演化图移动端上下栏收纳 + 上下半区跟手旋转修复）
+
+**这一版是什么**：纯前端交互与响应式样式修复（规则、权重与冠军池不变，`34 枚：hard 17 / soft 17`）。修复手机竖屏下 6–8 人局页面被双栏对手撑宽横向溢出的问题、收敛冠军演化图手机端顶部/底部栏与浮层遮挡，并修复平面/立体单指及鼠标旋转在上半区拖动方向相反的 bug；页面缓存戳升级至 `?v=epirus222`。
+
+- **移动端对局 6–8 人防撑宽**（[`css/style.css`](css/style.css)）：
+  - `@media(max-width:960px)` 将 `.battle` 与 `#app.app-wide .battle` 改为 `minmax(0, 1fr)` 并为 `.battle > *`、`.mid > *`、`.side.opp2col .mpanel` 补齐 `min-width: 0`（防止 CSS Grid `auto` 最小宽撑破单栏布局）；`.side.opp2col` 在窄屏平板转为 `repeat(2, minmax(0, 1fr))`。
+  - 新增 `@media(max-width:640px)`：手机竖屏下 `.side.opp2col` 切回单栏（避免与 6–8 人双列互相挤压），`.skillgrid` 收束为 `repeat(3, minmax(0, 1fr))`，并设 `html, body { overflow-x: clip }`（保留粘性对手速览条的同时消除横向溢出）。
+- **演化图手机端栏高与图例收敛**（[`champion-map/viewer.mjs`](champion-map/viewer.mjs)）：
+  - **底栏 `#fam` 防竖排撑高**：`@media(max-width:760px)` 为 `#fam .famtip` 加上 `flex: 0 0 auto; white-space: nowrap` 并收紧按钮高度，消除左侧提示文字被压缩折成十余行导致底部工具条占据约 180px 的问题，压缩为单行横向滚动条。
+  - **顶栏 `#bar` 与浮层 `#legend` / `#stat` 手机端精简**：`<=760px` 下默认仅保留核心视图/立体/拖动交互/复位按钮及新增 `#mobBarBtn`（`更多 ▾`）折叠抽屉（desktop `>760px` 布局保持不变）；新增 `#mobLegBtn`（`图例 ▾`）默认收纳大块图例并将 `#stat` 限制为 2 行紧凑摘要，释放手机端中间画布可视区。
+- **上半区旋转方向与平面 2D 极角旋转修复**（[`champion-map/viewer.mjs`](champion-map/viewer.mjs)）：
+  - `applyRotateStep` / `camPivotClient` 在平面地图态（`map` `elev <= 0.05`）改为绕视图中心 `(cx, cy)` 做 2D `atan2` 极角跟手旋转（上下左右四象限均按手指方向转动）；在 `3db`、立体 `map` 与立体 `tree` 中于按下/触碰时锁存 `yawDir = y0 < pivotY ? 1 : -1`，使下半区与上半区横向拖动旋转均跟手而不反向；补充平面与 `3db` 上下半区鼠标及单指触屏旋转自检用例并重建 [`champion-map/index.html`](champion-map/index.html)。
+
 ## v2.2.1 — 12-02（PCA 软拐点平滑展开演化图投影 + A6/A3 跨环境替补收口 + 长程阶梯与全量门禁认证）
 
 **这一版是什么**：在 `v2.2.0` 基础上收口了两项工作：将演化图 `t-SNE` 投影由随机初始化与硬边框钳位升级为确定性 PCA 初始化＋主轴旋转对齐＋C¹ 软拐点平滑展开（不依赖缺失权重、保留局域邻近结构同时消除四角挤成直线贴边），并将跨环境新替补 `DG-PG2-ECO-A6`（`hard`）/ `DG-PG2-SOFT-A3`（`soft`）补齐 `90210/90211` 标准人席测数、清除 `invited=1`、补齐 `--mode=long` 1500 局阶梯实测，同步版本与缓存戳至 `v2.2.1`（`?v=epirus221`）。池保持 **34 枚（`hard 17 / soft 17`，`fam 28` 10 枚）**。
