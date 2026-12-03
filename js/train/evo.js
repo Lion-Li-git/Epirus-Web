@@ -343,7 +343,7 @@
   const GATE_ALL = true;
 
   function oneGame(aSel, bSel, seed, mode) {
-    const st = S.createState(mode || 'standard', { next: mulberry32(seed) });
+    const st = S.createState(mode || 'multi', { next: mulberry32(seed) });
     st.slotSalt = slotSaltFor(seed);
     Play.autoGame(st, aSel, bSel);
     const dmg = [0, 0];
@@ -372,7 +372,7 @@
       playoffGames: opts.playoffGames || 30,
       elite: opts.elite || 4,
       sigma: opts.sigma || 0.18,
-      mode: opts.mode || 'standard',
+      mode: opts.mode || 'multi',
       gen: 0,
       champion: opts.champion || P.makePolicy(0.2),
       championAge: 0,

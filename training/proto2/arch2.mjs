@@ -771,7 +771,7 @@ export function install(W, opts) {
     return [tc.threatHigh, tc.threatQuiet, tgtShield, tgtReflect, tgtFireWeak, tc.ownStickers];
   }
   /* 11-16：modeBias 行选择。新包可有 '2:long' 独立行；老包只有 'long' 时逐字回落。
- *   2P 标准局 modeKey='standard'，2P 长局 modeKey='long' 且 state.p.length=2 ⇒ 优先 '2:long'。 */
+ *   2P 三血局 modeKey='multi'（2026-12-03 起；旧 standard 已删），2P 长局 modeKey='long' 且 state.p.length=2 ⇒ 优先 '2:long'。 */
 function mbRowOf(L, state) {
   if (!L || !L.modeBiasOn) return 0;
   const mk = state && state.modeKey;

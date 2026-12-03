@@ -51,7 +51,7 @@ if (!XP || typeof XP.extract !== 'function') { console.error('⛔ 拿不到 Epir
  *   规则上 multi4 = multi + 一格血（`rules.js:139`，门 `D226`①c~①f 逐字段钉着）⇒ 这一格读数的正确用途是
  *   **"如果读数和 3 血那格不一样，就说明等价性在某条路径上没成立"**，不是"多一档难度"。 */
 const ALL_CELLS = [
-  { id: '2P', mode: 'standard', n: 2 },
+  { id: '2P', mode: 'multi', n: 2 },
   { id: '3P', mode: 'multi', n: 3 },
   { id: '4P', mode: 'multi', n: 4 },
   { id: '5P', mode: 'multi', n: 5 },

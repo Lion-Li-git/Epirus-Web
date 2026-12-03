@@ -133,7 +133,7 @@
         coachIntent: '教练本回合出：【枪 → 你】（消耗 1 ジ，造成 1 点普通伤害）',
         choices: [SK.JI, SK.GUN, SK.GUARD, SK.REFLECT],
         setup: function () {
-          var st = S.createState('standard', { next: function () { return 0.9; } }, 2);
+          var st = S.createState('multi', { next: function () { return 0.9; } }, 2);
           st.p[0].name = '你'; st.p[1].name = '教练';
           st.p[0].ep = 0; st.p[1].ep = 1;
           return st;
@@ -156,7 +156,7 @@
         coachIntent: '教练本回合出：【防御】（格挡枪与激光剑，但怕火焰穿透）',
         choices: [SK.GUN, SK.SWORD, SK.TANK, SK.GUARD],
         setup: function () {
-          var st = S.createState('standard', { next: function () { return 0.9; } }, 2);
+          var st = S.createState('multi', { next: function () { return 0.9; } }, 2);
           st.p[0].name = '你'; st.p[1].name = '教练';
           st.p[0].ep = 2; st.p[1].ep = 0;
           return st;
@@ -176,7 +176,7 @@
         coachIntent: '教练本回合出：【防御】（普通防御挡不住电磁炮）',
         choices: [SK.JI, SK.CHARGE, SK.RAILGUN, SK.PROTO],
         setup: function () {
-          var st = S.createState('standard', { next: function () { return 0.9; } }, 2);
+          var st = S.createState('multi', { next: function () { return 0.9; } }, 2);
           st.p[0].name = '你'; st.p[1].name = '教练';
           st.p[0].ep = 2; st.p[0].elec = 1;
           return st;
@@ -196,7 +196,7 @@
         coachIntent: '教练本回合出：【蓄能】（没有原型制御，无法挡下天火）',
         choices: [SK.CURSE, SK.FIRESTORM, SK.PURIFY, SK.GUN],
         setup: function () {
-          var st = S.createState('standard', { next: function () { return 0.9; } }, 2);
+          var st = S.createState('multi', { next: function () { return 0.9; } }, 2);
           st.p[0].name = '你'; st.p[1].name = '教练';
           st.p[0].ep = 1;
           st.p[1].stickers = [{ owner: 0, age: 1 }, { owner: 0, age: 2 }];

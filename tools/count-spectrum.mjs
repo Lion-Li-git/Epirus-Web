@@ -48,7 +48,7 @@ function paramsOf(file) {
 
 /* 一席冠军 vs 其余脚本；同时记"掉到 2 人残局后是否夺冠" */
 function run(params, N, G, seed0) {
-  const mode = N === 2 ? 'standard' : 'multi';
+  const mode = 'multi';
   const ch = T.policyChooserN(params, TEMP, 0);
   let win = 0, endgameSeen = 0, endgameWon = 0;
   for (let g = 0; g < G; g++) {
@@ -93,7 +93,7 @@ if (DUEL) {
   const ca = T.policyChooserN(A, TEMP, 0), cb = T.policyChooserN(Bp, TEMP, 0);
   let wa = 0, wb = 0, dr = 0;
   for (let g = 0; g < GAMES; g++) {
-    const st = S.createState('standard', { next: mulberry32(880 + g * 77) }, 2);
+    const st = S.createState('multi', { next: mulberry32(880 + g * 77) }, 2);
     st.slotSalt = (880 + g * 2246822519) >>> 0;
     const first = g % 2;                                   // 先手轮转（否则座位漏进胜负）
     Play.autoGameN(st, first === 0 ? [ca, cb] : [cb, ca]);

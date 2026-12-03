@@ -1499,7 +1499,7 @@
      * · noMine ⇒ 不触发地雷；source=null ⇒ 不计入任何人的"造成伤害"（但计入各自承伤）。
      * 这样终局由"谁活到最后"决定，而不是"哨声时谁血多"（第十轮复核 §5.1）。 */
     /* v1.5.10（用户裁定）：阈值走**全局规则** `R.SUDDEN_DEATH`，模式可用自己的 `suddenDeath` 覆盖
-     * （写 0 = 该模式关掉）。此前只有 long 模式带这个字段 ⇒ standard/multi 完全没有终局收缩。 */
+     * （写 0 = 该模式关掉）。此前只有 long 模式带这个字段 ⇒ 3/4 血桌完全没有终局收缩。 */
     const sdOn = (state.mode && state.mode.suddenDeath != null) ? state.mode.suddenDeath : (R.SUDDEN_DEATH || 0);
     /* v1.5.11：每回合扣多少血也可调（模式 `suddenDeathDmg` → 全局 `SUDDEN_DEATH_DMG`） */
     const sdDmg = (state.mode && state.mode.suddenDeathDmg != null) ? state.mode.suddenDeathDmg : (R.SUDDEN_DEATH_DMG || 1);
@@ -1593,7 +1593,12 @@
     }
     // 回魂复活回合：回合结束立即死亡 R48
     for (let i = 0; i < playerCount(state); i++) {
-      if (state.p[i].infiniteEnergy) { state.p[i].infiniteEnergy = false; state.p[i].hp = 0; ev(state, { type: 'death', pid: i, reason: '回魂回合结束' }); }
+      if (state.p[i].infiniteEnergy) {
+        state.p[i].infiniteEnergy = false; state.p[i].hp = 0;
+        /* N12：死亡事件只报一次 —— 先记 deadLogged，否则下面的统一登记会再报一条「HP 归零」 */
+        state.p[i].deadLogged = true;
+        ev(state, { type: 'death', pid: i, reason: '回魂回合结束' });
+      }
     }
     // N12：死亡事件（只报一次；复活后重置）
     for (let i = 0; i < playerCount(state); i++) {

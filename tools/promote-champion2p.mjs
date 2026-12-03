@@ -110,7 +110,7 @@ const fp = rulesFingerprint();
 const meta = {
   source: 'js/bundled-champion.js（原注释：' + (src.split('\n')[0] || '').replace(/^\/\*\s*|\s*\*\/$/g, '').trim().slice(0, 90) + '）',
   shippedAs: NOTE || '2P 默认冠军（tools/promote-champion2p.mjs 仅补记 meta，未改动权重）',
-  examMode: '2p-standard', examBaselines: P2_NAMES.length, examGames: GAMES, examSeedBase: 20260207,
+  examMode: '2p-multi', examBaselines: P2_NAMES.length, examGames: GAMES, examSeedBase: 20260207,
   examScoreAtBuild: Number(avg.toFixed(4)), examMinBaseline: Number(mn.toFixed(4)), examGateOk: gateOk,
   examAt: new Date().toISOString().slice(0, 10), rulesFingerprint: fp,
   selfPlayNote: '2P 自对局是镜像局（项目实测几乎全平），故不作为活跃度指标；打架活跃度看基准表胜率（v1.5.129 起 20 个）'

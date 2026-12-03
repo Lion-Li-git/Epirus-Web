@@ -367,7 +367,7 @@
     if (RING_SELF_IDX !== -2) return RING_SELF_IDX;
     RING_SELF_IDX = -1;
     const mk = function (rs) {
-      const st = S.createState('standard', { next: function () { return 0.5; } }, 2);
+      const st = S.createState('multi', { next: function () { return 0.5; } }, 2);
       st.p[0].ep = 3; st.p[0].ringStreak = rs;
       return featuresV7(st, 0);
     };
@@ -401,7 +401,7 @@
     return v;
   }
 
-  const FEAT_S = featuresV7(S.createState('standard', { next: Math.random }), 0).length;
+  const FEAT_S = featuresV7(S.createState('multi', { next: Math.random }), 0).length;
 
   /* ---- 动作特征（**候选**视角）：该候选在"当前局面"下的属性/代价/克制/目标关系 ----
    * `cand` = {key, target, target2, bead}（v7）。只传 key 时两个新块恒 0 ⇒ 旧口径（2P/工具）逐位不变。 */
@@ -467,7 +467,7 @@
     );
     return base;
   }
-  const FEAT_A = actionFeatures(S.createState('standard', { next: Math.random }), 0, SK.GUN, null).length;
+  const FEAT_A = actionFeatures(S.createState('multi', { next: Math.random }), 0, SK.GUN, null).length;
   const FEAT_N = FEAT_S + FEAT_A;
 
   /* ---- 参数（Flat64）与遗传算子 ---- */

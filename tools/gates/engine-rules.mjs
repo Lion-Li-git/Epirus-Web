@@ -34,7 +34,7 @@ export const ords = [88, 206, 216, 225, 234, 246, 258, 265, 285, 314, 327, 341, 
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function () {
-  eq(S.createState('standard').p.length, 2, '默认 2 人');
+  eq(S.createState('multi').p.length, 2, '默认 2 人');
   for (const n of [3, 4, 5]) {
     const st = S.createState('multi', { next: mulberry32(n) }, n);
     eq(st.p.length, n, n + ' 人');
@@ -47,7 +47,7 @@ t('N2 多人模式含全部多人专用技能（双枪 + 镜面）', function ()
   const st = S.createState('multi', { next: mulberry32(1) }, 3);
   ok(S.canUseSkillInMode(st, R.SK.DUAL_GUN), '双枪可用');
   ok(S.canUseSkillInMode(st, R.SK.MIRROR), '镜面可用');
-  const st2 = S.createState('standard', { next: mulberry32(1) }, 2);
+  const st2 = S.createState('multi', { next: mulberry32(1) }, 2);
   ok(!S.canUseSkillInMode(st2, R.SK.DUAL_GUN), '标准模式双枪不可用');
   ok(!S.canUseSkillInMode(st2, R.SK.MIRROR), '标准模式镜面不可用');
 });
@@ -282,7 +282,7 @@ t('N4 相抵必须“互为目标”：两家同打第三人 → 各中一枪', 
 });
 
 t('N4b 互为目标仍相抵（2 人回归）', function () {
-  const st = S.createState('standard', { next: mulberry32(42) }, 2);
+  const st = S.createState('multi', { next: mulberry32(42) }, 2);
   st.p[0].ep = st.p[1].ep = 5;
   X.startTurn(st);
   S.attemptAction(st, 0, R.SK.GUN, { target: 1 });
@@ -787,7 +787,7 @@ t('D20 狙击"被干扰"只认"狙击手本人被攻击"（多人局；v1.5.13 �
     '目标自己打狙击手 ⇒ 狙击必须被废（by=' + JSON.stringify(st.events.filter(function (e) { return e.type === 'voided'; }).map(function (e) { return e.by; })) + '）');
   eq(st.p[1].hp, 3, '被干扰时目标不掉血');
   /* ④ 2 人局口径不许变（spec R13/57 的等价场景） */
-  st = S.createState('standard', { next: T.mulberry32(3) }, 2);
+  st = S.createState('multi', { next: T.mulberry32(3) }, 2);
   st.p[0].ep = st.p[1].ep = 9;
   S.attemptAction(st, 0, R.SK.SNIPE, { target: 1 });
   S.attemptAction(st, 1, R.SK.GUN, { target: 0 });
@@ -861,8 +861,10 @@ t('D14 全息屏障必须给**目标**套盾（原始规则），不是给施放
   ok(st.actions[0].target !== 0 && st.actions[0].target != null, '套不到自己（实测 target=' + st.actions[0].target + '）');
   /* ④b v1.5.7（用户裁定）：全息屏障是**多人专用卡** ⇒ 2P 模式不再提供它
    *     （2P 里唯一能套的就是对手 ⇒ 纯陷阱；而自保已有原型制御、效果相同 ⇒ 灰掉零损失） */
-  const k2p = R.MODES.standard.skills.map(function (x) { return (typeof x === 'string' ? x : x.key); });
-  ok(k2p.indexOf(R.SK.HOLO) < 0, '2P 技能表不得含全息屏障（实测 ' + k2p.length + ' 个技能）');
+  /* standard 已删（2026-12-03）：2P 走 multi，牌表含多人卡但存活 ≤2 时由 canUseSkillInMode 禁用 ⇒ 判**合法动作表**而不是 MODES.skills */
+  const stK2p = S.createState('multi', { next: mulberry32(1) }, 2);
+  const k2p = Play.legalActions(stK2p, 0).map(function (x) { return x.key; });
+  ok(k2p.indexOf(R.SK.HOLO) < 0, '2P 合法表不得含全息屏障（实测 ' + k2p.length + ' 个技能）');
   ok(k2p.indexOf(R.SK.PROTO) >= 0, '2P 必须保留原型制御（自保的正规手段）');
   const kMulti = R.MODES.multi.skills.map(function (x) { return (typeof x === 'string' ? x : x.key); });
   ok(kMulti.indexOf(R.SK.HOLO) >= 0, '多人模式必须保留全息屏障');
@@ -1207,7 +1209,7 @@ t('D29 "只有指纹在响"的规则数据必须有**行为**断言（判定 p /
    * 「三判定全胜=爆头」的测试，把 `judge3` 改成 `judge`（只判一次）**照样绿**。
    * 下面每条都对应那 7 条注入之一，且都必须能反证（改坏 → 红）。 */
   const seqRngN = function (vals) { let i = 0; return { next: function () { return i < vals.length ? vals[i++] : 0.9; } }; };
-  const mkst = function (rng) { return S.createState('standard', rng, 2); };
+  const mkst = function (rng) { return S.createState('multi', rng, 2); };
 
   /* ① 判定 = 公平随机、阈值严格 0.5（原文"判定：双方进行猜拳"）。
    * 反证：把 `resolve.js:63` 的 0.5 改成 0.65 ⇒ 第一、三条立刻红。 */
@@ -1467,7 +1469,7 @@ t('D91 被无效化的聚能环不得续计（v1.5.105：出招即计次 + 复�
    *   ③ 没有对应的行为用例 ⇒ **不删，换成跑对局**：环与炮这两条明文方向相反（废一手必须断环的续计，
    *   但炮的"出招即计次"照旧），所以一次跑局就能同时判两边 —— 谁把炮也顺手"修"成按可决性计次，这条立刻红。 */
   const mk = function (key, voided, seed) {
-    const st = S.createState('standard', { next: mulberry32(seed) }, 2);
+    const st = S.createState('multi', { next: mulberry32(seed) }, 2);
     st.p[0].ep = 9; st.p[0].boom = 1; st.p[0].cannonCount = 0; st.p[0].ringStreak = 2;
     X.startTurn(st);
     const opt = key === R.SK.CANNON ? { target: 1, bead: 'boom' } : {};
@@ -1497,7 +1499,7 @@ t('D102 R61 被无效化的一手不写 lastSkill（第三方复核 §2-1：与 
    * 本条按 v1.5.128 的规矩写成**运行时行为门**（不是源码文本钉），并且**带对照组**：
    * 只有"被无效化 ⇒ null"与"没被无效化 ⇒ 照旧"**两个方向都能失败**，才排除"恒 null"这种假修法。 */
   const mkEye = function (seed) {
-    const st = S.createState('standard', { next: mulberry32(seed) }, 2);
+    const st = S.createState('multi', { next: mulberry32(seed) }, 2);
     st.p[0].ep = 5; st.p[0].boom = 1;
     eq(S.computeCost(st, 0, R.SK.LASER_EYE).ep, 1, '前提：**首次**激光眼收 1 ジ（R32 的另一半是连用收 2 ジ）');
     S.attemptAction(st, 0, R.SK.LASER_EYE, { bead: 'boom' }, null);
@@ -1525,7 +1527,7 @@ t('D102 R61 被无效化的一手不写 lastSkill（第三方复核 §2-1：与 
    *    （`state.js:190` 出招即计次）⇒ 被无效化之后，下一发必须还是"第 **2** 次"（花光现有多数ジ、且需 ≥1 ジ），
    *    而**不是**退回第 1 次的固定 2 ジ。若有人把 R61 的 `!voided` 顺手套到计次上（"被废就当没出"），
    *    这里会读回 `ep=2 / phase=1` ⇒ 红。（它与环/`lastSkill` 是两条不同的明文，D91 也守着同一件事。） */
-  const st3 = S.createState('standard', { next: mulberry32(9103) }, 2);
+  const st3 = S.createState('multi', { next: mulberry32(9103) }, 2);
   st3.p[0].ep = 9;
   eq(S.computeCost(st3, 0, R.SK.CANNON).ep, 2, '前提：过载炮第 1 次固定 2 ジ（`state.js:111`）');
   S.attemptAction(st3, 0, R.SK.CANNON, { target: 1 }, null);
@@ -1652,7 +1654,7 @@ t('D94 R58 藤甲火弱覆盖当回合（用户裁定：贴上即生效、到下
    *   ⇒ 任何人**合法地**在那一行旁边加一句快照就红，而它声称要判的是「贴上即生效」这个**行为**。
    *   与本文件 :1301-1303 那两处 §删 同族（METHODOLOGY 第 89 条：门只许测行为）⇒ 改成真跑一局判状态。
    * ⚠ 藤甲是 `target` 为 enemy（rules.js:59「贴在对手身上」）⇒ 火弱落在**被贴的那个人**身上，判据也判他。 */
-  const st = S.createState('standard', { next: function () { return 0.9; } });
+  const st = S.createState('multi', { next: function () { return 0.9; } });
   st.p[0].ep = 9; st.p[1].ep = 9;
   st.events = []; X.startTurn(st);
   S.attemptAction(st, 0, R.SK.ARMOR, null);      // 贴对手

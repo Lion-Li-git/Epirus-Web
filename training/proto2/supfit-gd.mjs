@@ -1237,10 +1237,10 @@ function parseSkList(flagName) {
 const T2KEYS = new Set(parseSkList('teacher2keys'));
 /* `--teacher2Shapes=2[,3,…]`（11-15 · 用户令"按桌形分教师"）：teacher2 只在指定**人数**的桌形出标签，
  *   缺省空 = 不设形门（组级轮替逐字不变）。用于"n=2 用 v7 2P 教师、n≥3 用多人教师"的同包多环境蒸馏：
- *   `--arenaShapes=2:standard,3:multi,5:multi,8:multi --shapeBal=1 --teacher2Shapes=2`。 */
-/* 形门值 = `n` 或 `n:mode`（mode 取 R.MODES 的 key，如 2:standard / 5:long）：
- *   `2` 匹配所有 2 人桌；`2:standard` 只匹配产品默认 2P；`5:long` 只匹配 5 人长桌。
- *   这样同一扇门可同时区分人数与桌形——长程教师（5:long）和 2P 短程教师（2:standard）能各就各位。 */
+ *   `--arenaShapes=2:multi,3:multi,5:multi,8:multi --shapeBal=1 --teacher2Shapes=2`。 */
+/* 形门值 = `n` 或 `n:mode`（mode 取 R.MODES 的 key，如 2:multi / 5:long）：
+ *   `2` 匹配所有 2 人桌；`2:multi` 只匹配产品默认 2P；`5:long` 只匹配 5 人长桌。
+ *   这样同一扇门可同时区分人数与桌形——长程教师（5:long）和 2P 短程教师（2:multi）能各就各位。 */
 function parseShapeGate(flagName, camelName) {
   const raw = String(arg(camelName || flagName, arg(flagName, '')));
   const set = new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
@@ -1306,7 +1306,7 @@ if (TEACHER4) {
 const _pickRaw2 = TEACHER2 ? buildTeacherPick(TEACHER2) : null;
 const _pickRaw3 = TEACHER3 ? buildTeacherPick(TEACHER3) : null;
 const _pickRaw4 = TEACHER4 ? buildTeacherPick(TEACHER4) : null;
-/* `--shapeTeachers=2:standard=pack:A@0.75+pack:B@0.25;5:long=...`（11-16：按 (n,mode) 直派专科教师名单，
+/* `--shapeTeachers=2:multi=pack:A@0.75+pack:B@0.25;5:long=...`（11-16：按 (n,mode) 直派专科教师名单，
  *   支持每位教师 @权重、game/step 双游标、未列入桌形平滑回落全局 --teacher）。 */
 const _teacherCache = new Map([[TEACHER, _pickRaw]]);
 if (TEACHER2 && _pickRaw2) _teacherCache.set(TEACHER2, _pickRaw2);
@@ -1575,7 +1575,7 @@ function collectInto(dst, srcParams, idBase) {
       curShp = s;
       shapeStart = dst.length;
       shapeQuota = q;
-      forceNormalForShape = !!(RARE.length && A2.shapes[s].mode === 'standard');
+      forceNormalForShape = !!(RARE.length && A2.shapes[s].n === 2);
       let rareStall = 0;
       for (let g = 0; g < GCAP && dst.length - shapeStart < q; g++) {
         if (dst.length >= NGRP) break;

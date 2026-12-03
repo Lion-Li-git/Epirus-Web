@@ -394,7 +394,7 @@ t('D103 「珠爆发」线必须同时在册（2P 考卷 + G4 克制表），且
    * ① **行为**部分（运行时，不是文本钉）：这个脚本必须真的是"为放电而蓄电珠 → 有珠就放电 → 残血摄魂"。 */
   ok(typeof Bots.pickBeadBurst === 'function', 'pickBeadBurst 必须在 EpirusBots 里（并被 p2-baselines 指向）');
   const mk = function (ep, elec, hp0) {
-    const st = S.createState('standard', { next: mulberry32(9501) }, 2);
+    const st = S.createState('multi', { next: mulberry32(9501) }, 2);
     st.p[0].ep = ep; st.p[0].elec = elec; st.p[0].boom = 0;
     if (hp0 != null) st.p[0].hp = hp0;
     return st;
@@ -421,7 +421,7 @@ t('D103 「珠爆发」线必须同时在册（2P 考卷 + G4 克制表），且
   /* ①b **端到端**（这条才是抓第一版那个 bug 的那条）：单点行为全对而整条链死循环，
    *    正是第一版的形态 ⇒ 必须有一条"**链条真的转起来**"的断言。
    *    对手只出ジ（零伤害）⇒ 只要脚本放得出炮，`railgun` 次数必 > 0；第一版在这里读到 **0**。 */
-  const stG = S.createState('standard', { next: mulberry32(9502) }, 2);
+  const stG = S.createState('multi', { next: mulberry32(9502) }, 2);
   Play.autoGame(stG, [function (st2, pid, legal) { return Bots.pickBeadBurst(st2, pid, legal); },
     function () { return { key: R.SK.JI, target: null }; }]);
   const rg = stG.events.filter(function (e) { return e.type === 'action' && e.pid === 0 && e.key === R.SK.RAILGUN; }).length;

@@ -25,7 +25,7 @@
    * 需要判定胜的用例本来就显式喂 seqRng([...])；Fuzz 自带 mulberry32(42) 不受影响 ⇒ 全套确定可复现。 */
   function noJudge() { return { next: function () { return 0.9; } }; }
   function game(mode, rng, hp0, hp1) {
-    const st = S.createState(mode || 'standard', rng || noJudge());
+    const st = S.createState(mode || 'multi', rng || noJudge());
     if (hp0 !== undefined) st.p[0].hp = hp0;
     if (hp1 !== undefined) st.p[1].hp = hp1;
     return st;
@@ -130,10 +130,10 @@
   });
 
   t('R15 八卦阵判定胜挡伤/败受伤', function () {
-    const win = game('standard', seqRng([0.1])); setEp(win, 5, 0);
+    const win = game('multi', seqRng([0.1])); setEp(win, 5, 0);
     play(win, SK.GUN, SK.BAGUA);
     eq(win.p[1].hp, 3, '判定胜挡');
-    const lose = game('standard', seqRng([0.9])); setEp(lose, 5, 0);
+    const lose = game('multi', seqRng([0.9])); setEp(lose, 5, 0);
     play(lose, SK.GUN, SK.BAGUA);
     eq(lose.p[1].hp, 2, '判定败受伤');
   });
@@ -195,17 +195,17 @@
     play(st, SK.SNIPE, SK.GUN);
     eq(st.p[0].hp, 2, '枪反打狙手');
     eq(st.p[1].hp, 3, '狙击被干扰无效');
-    const st2 = game('standard', seqRng([0.9, 0.9, 0.9])); setEp(st2, 5, 0);
+    const st2 = game('multi', seqRng([0.9, 0.9, 0.9])); setEp(st2, 5, 0);
     play(st2, SK.SNIPE, SK.JI);
     eq(st2.p[1].hp, 2, '狙中无爆头');
-    const st3 = game('standard', seqRng([0.1, 0.1, 0.1])); setEp(st3, 5, 0);
+    const st3 = game('multi', seqRng([0.1, 0.1, 0.1])); setEp(st3, 5, 0);
     play(st3, SK.SNIPE, SK.JI);
     eq(st3.p[1].hp, 1, '三判定全胜=爆头');
     /* v1.5.18（第三方复核 §2-3 实测）：**上面那一条其实什么都没守住**。
      * 它的构造是三次都拿 0.1 去比 0.5 ⇒ 把 `judge3` 改成 `judge`（只判一次）**照样绿**：
      * 测试锁住了一个输出，没锁住规则里的那个"3"。下面这组才是真正的判据 ——
      * "胜、胜、负"：judge3 ⇒ 不爆头；judge（只判一次）⇒ 会爆头 ⇒ 改坏了必红。 */
-    const st4 = game('standard', seqRng([0.1, 0.1, 0.6])); setEp(st4, 5, 0);
+    const st4 = game('multi', seqRng([0.1, 0.1, 0.6])); setEp(st4, 5, 0);
     play(st4, SK.SNIPE, SK.JI);
     eq(st4.p[1].hp, 2, '三轮必须**全胜**才爆头（2 胜 1 负 ⇒ 只有普通 1 点伤害）');
   });
@@ -1041,6 +1041,8 @@
     eq(st.p[0].hp, 0, '复活回合结束即死');
     eq(st.p[1].hp, 1, '电脑存活');
     eq(st.winner, 1, '电脑胜');
+    /* N12：回魂死亡与普通死亡同一登记口径，只报一次（修前同一回合会再报一条「HP 归零」） */
+    eq(st.events.filter(function (e) { return e.type === 'death' && e.pid === 0; }).length, 1, '回魂死亡只报一次');
   });
 
   t('R49 回魂唯一性（2026-11-12 用户裁定）：复活回合内再次挑衅并死亡 ⇒ 不再复活', function () {
@@ -1068,7 +1070,7 @@
   });
 
   t('R1 回合上限死局判定', function () {
-    const st = game('standard', { next: function () { return 0.9; } });
+    const st = game('multi', { next: function () { return 0.9; } });
     setEp(st, 99, 99);
     for (let i = 0; i < 200 && !st.over; i++) {
       X.startTurn(st);
@@ -1084,7 +1086,7 @@
   t('Fuzz 500 随机对局无异常', function () {
     const rnd = mulberry32(42);
     for (let g = 0; g < 500; g++) {
-      const st = game('standard', { next: rnd });
+      const st = game('multi', { next: rnd });
       setEp(st, 0, 0);
       let guard = 0;
       for (let i = 0; i < 60 && !st.over; i++) {
@@ -1092,7 +1094,7 @@
         if (st.over) break;
         const pick = function (pid) {
           const p = st.p[pid];
-          const avail = R.AVAILABLE_2P.filter(function (s) {
+          const avail = R.AVAILABLE_MULTI.filter(function (s) {
             if (!S.canUseSkillInMode(st, s.key)) return false;
             if (s.key === SK.DRAIN && p.hp > 1) return false;
             if (s.key === SK.RAILGUN && p.elec < 1) return false;
@@ -1203,22 +1205,22 @@
     play(st, R.SK.CANNON, R.SK.JINSHIELD);
     eq(st.p[1].hp, 2, '过载炮应穿过金刚盾格挡造成 1 伤');
     eq(st.p[0].hp, 3, '判定负时金刚盾无伤害');
-    st = game('standard', seqRng([0.1])); setEp(st, 5, 5); st.p[0].hp = 3; st.p[1].hp = 3;
+    st = game('multi', seqRng([0.1])); setEp(st, 5, 5); st.p[0].hp = 3; st.p[1].hp = 3;
     play(st, R.SK.CANNON, R.SK.JINSHIELD);
     eq(st.p[1].hp, 2, '过载炮仍穿过金刚盾格挡造成 1 伤');
     eq(st.p[0].hp, 2, '金刚盾独立判定胜对炮手造成 1 伤');
     // ⑦ 八卦阵照判 50%（pierce 不绕判定，双向钉死）
-    const bagWin = game('standard', seqRng([0.1])); setEp(bagWin, 5, 0);
+    const bagWin = game('multi', seqRng([0.1])); setEp(bagWin, 5, 0);
     play(bagWin, R.SK.CANNON, R.SK.BAGUA);
     eq(bagWin.p[1].hp, 3, '八卦阵判定胜应挡下过载炮（pierce 不绕判定）');
-    const bagLose = game('standard', seqRng([0.9])); setEp(bagLose, 5, 0);
+    const bagLose = game('multi', seqRng([0.9])); setEp(bagLose, 5, 0);
     play(bagLose, R.SK.CANNON, R.SK.BAGUA);
     eq(bagLose.p[1].hp, 2, '八卦阵判定败过载炮照常落伤');
   });
 
   t('R67 地雷声明 pri3 / 结算 pri0：当回合被攻击触发不可逆，净化只能清未触发的地雷', function () {
     // ① 无论谁先结算，同回合埋雷且被激光剑命中 → 必触发地雷并反伤剑手（pri0 结算）
-    let st = game('standard'); setEp(st, 5, 5);
+    let st = game('multi'); setEp(st, 5, 5);
     st.p[0].hp = 3; st.p[1].hp = 3;
     X.startTurn(st);
     S.attemptAction(st, 0, R.SK.MINE, {});
@@ -1229,7 +1231,7 @@
     eq(st.p[0].mineArmed, false, '触发后地雷卸载');
 
     // ② 枪 pri2 击中上一回合武装的持雷者，即便后者本回合用了净化 pri1，地雷已被踩中仍于 pri0 引爆
-    st = game('standard'); setEp(st, 9, 9);
+    st = game('multi'); setEp(st, 9, 9);
     st.p[0].hp = 3; st.p[1].hp = 3;
     play(st, SK.MINE, SK.JI);
     ok(st.p[0].mineArmed, '上回合地雷武装中');
@@ -1242,7 +1244,7 @@
     eq(st.p[1].hp, 2, '已踩中锁存的地雷不被后续 pri1 净化撤回，pri0 仍引爆');
 
     // ③ 狙击枪豁免地雷，因此同回合净化 pri1 可正常清掉未被触发的地雷
-    st = game('standard'); setEp(st, 9, 9);
+    st = game('multi'); setEp(st, 9, 9);
     st.p[0].hp = 3; st.p[1].hp = 3;
     play(st, SK.MINE, SK.JI);
     X.startTurn(st);
@@ -1268,7 +1270,7 @@
     eq(st.p[2].hp, 2, 'P1 虽然在 pri3 被打成 0HP，未作废的枪仍在 pri2 命中 P2 并于 pri0 触发地雷');
 
     // ② 天火 pri3 先伤，净化 pri1 清除 2+ 枚符咒仍能回血救回 1HP 受害者
-    st = game('standard'); setEp(st, 5, 5);
+    st = game('multi'); setEp(st, 5, 5);
     st.p[0].hp = 3;
     st.p[1].hp = 1;
     st.p[1].stickers = [{ owner: 0, age: 1 }, { owner: 2, age: 1 }]; // P0 只引爆 1 枚(-1→0HP)，P1 共有2枚净化+1→1HP！
@@ -1316,18 +1318,18 @@
   });
 
   t('R71 2 人标准桌的终局收缩与多人桌同起点 45（v2.1.1 用户裁定 2026-11-18）', function () {
-    /* 修前：standard 吃全局 SUDDEN_DEATH=100，而回合上限 60 ⇒ 一局里永不触发，
-     * 2 人桌可以拖到上限比血、同血平局（随机对局实测 25.5% 平局）。现在 standard 自带 45。 */
-    eq(R.MODES.standard.suddenDeath, 45, 'standard 必须声明自己的收缩起点（= multi）');
-    const st = game('standard', noJudge());
+    /* 修前：2P 吃全局 SUDDEN_DEATH=100，而回合上限 60 ⇒ 一局里永不触发，
+     * 2 人桌可以拖到上限比血、同血平局（随机对局实测 25.5% 平局）。现在 2P 走 multi，自带 45。 */
+    eq(R.MODES.multi.suddenDeath, 45, 'multi 必须声明自己的收缩起点（2P 也走它）');
+    const st = game('multi', noJudge());
     st.round = 44; st.p[0].hp = 3; st.p[1].hp = 3;
     X.startTurn(st);
-    eq(st.round, 45, '已到 standard 的收缩起点');
+    eq(st.round, 45, '已到 multi 的收缩起点');
     X.endTurn(st);
     eq(st.p[0].hp, 2, '第 45 回合末收缩扣 1');
     eq(st.p[1].hp, 2, '双方同扣（场地效果不看防御）');
     /* 反证：第 44 回合末不扣 —— 否则就是"起点前移"，会把 2P 的节奏改坏 */
-    const st2 = game('standard', noJudge());
+    const st2 = game('multi', noJudge());
     st2.round = 43; st2.p[0].hp = 3; st2.p[1].hp = 3;
     X.startTurn(st2);
     eq(st2.round, 44, '第 44 回合还没到起点');
@@ -1379,7 +1381,7 @@
   });
 
   t('R21b 被激光眼作废的无极变速不得在下一回合留下八卦阵（作废无副作用）', function () {
-    const st = game('standard', noJudge());
+    const st = game('multi', noJudge());
     st.p[0].ep = 9; st.p[0].boom = 1; st.p[1].ep = 5;
     play(st, R.SK.LASER_EYE, R.SK.SHIFT, { target: 1 }, null);
     eq(st.actions[1].voided, true, '无极变速被激光眼作废');
@@ -1774,11 +1776,11 @@
 
   t('R15c 金刚盾独立主动判定：空场可触发、受目标防御阻挡、多人打只判一次', function () {
     // ① 对ジ主动判定胜 → 目标 -1
-    let st = game('standard', seqRng([0.1])); setEp(st, 5, 0);
+    let st = game('multi', seqRng([0.1])); setEp(st, 5, 0);
     play(st, SK.JINSHIELD, SK.JI);
     eq(st.p[1].hp, 2, '无人攻击时金刚盾主动判定胜仍造成 1 伤');
     // ② 目标开原型制御时可挡下金刚盾判定伤
-    st = game('standard', seqRng([0.1])); setEp(st, 5, 5);
+    st = game('multi', seqRng([0.1])); setEp(st, 5, 5);
     play(st, SK.JINSHIELD, SK.PROTO);
     eq(st.p[1].hp, 3, '目标开原型制御应挡下金刚盾判定伤害');
     // ③ 多人同时打金刚盾：仅判定一次（第一个 0.1 胜，后续若有第2次也仍是 0.9 败，这里构造第1次 0.9 败后全给 0.1）
@@ -1795,7 +1797,7 @@
   });
 
   t('R13d 金刚盾主动判定干扰指向狙击手的狙击', function () {
-    const st = game('standard', seqRng([0.1])); setEp(st, 5, 5);
+    const st = game('multi', seqRng([0.1])); setEp(st, 5, 5);
     play(st, SK.SNIPE, SK.JINSHIELD, { target: 1 }, { target: 0 });
     ok(st.actions[0].voided, '狙击手被金刚盾指向时应失效');
     eq(st.p[0].hp, 2, '狙击手仍吃金刚盾判定伤');
@@ -1803,7 +1805,7 @@
   });
 
   t('R59b 金刚盾判定伤实际落地时触发地雷', function () {
-    const st = game('standard', seqRng([0.1])); setEp(st, 5, 0);
+    const st = game('multi', seqRng([0.1])); setEp(st, 5, 0);
     st.p[1].mineArmed = true; st.p[1].mineRound = st.round - 1;
     play(st, SK.JINSHIELD, SK.JI, { target: 1 }, null);
     eq(st.p[1].hp, 2, '金刚盾判定伤命中带雷者');
@@ -1814,7 +1816,7 @@
 
   t('R32b 激光眼破除无极变速次轮八卦与双层叠盾（自盾+全息）', function () {
     // ① 破无极变速次轮八卦
-    let st = game('standard', seqRng([0.1])); setEp(st, 5, 5);
+    let st = game('multi', seqRng([0.1])); setEp(st, 5, 5);
     st.p[0].boom = 1; st.p[1].guardNext = true;
     play(st, SK.LASER_EYE, SK.JI);
     eq(st.p[1].baguaExtra, false, '次轮八卦应被激光眼破除');

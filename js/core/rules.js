@@ -100,7 +100,6 @@
    * 而 2P 的自保**本来就有原型制御**、效果完全相同（用户原话："自保有原型制御可以实现完全相同的效果"）
    * ⇒ 灰掉它零损失。（另一个选项"让 2P 继承新语义、留着这张死卡"被用户否掉。） */
   const MULTI_ONLY = [SK.DUAL_GUN, SK.MIRROR, SK.HOLO];
-  const AVAILABLE_2P = skills.filter(function (s) { return MULTI_ONLY.indexOf(s.key) < 0; });
 
   // “带攻击效果”技能（狙击易受影响 / 可抵消攻击同层相抵也用它判定）
   /* 双枪射手按"两个枪"计入（用户 11-05 裁定）：它此前只在自己那两份伤害里借 `via=SK.GUN` 查表
@@ -145,11 +144,8 @@
      *   先证明既有三个模式的读数**逐位不变**（同种子配对复跑、落盘字节比对，见 CHANGELOG v1.6.5），
      *   再把新指纹 + 这段证据写进两个 bundle 的 `meta.rulesFingerprint`/`fingerprintRefresh`
      *   —— **权重字节不动、不 promote、不换包**，所以老用户拿到的还是同一颗冠军。 */
-    /* v2.1.1（用户裁定 2026-11-18「2P 的终局收缩也和标准（多人）一样开」）：standard 补 suddenDeath: 45。
-     * 此前它走全局 SUDDEN_DEATH = 100，而回合上限 60 ⇒ **永不触发** ⇒ 2 人 3 血桌可以拖到上限比血，
-     * 同血即平局（随机对局实测 25.5% 平局）。现在 2P 与 multi 同起点：第 45 回合起每回合末全员 −1，
-     * 落在 60 上限之内。⚠ 这是规则换代：指纹会变，2P 考卷成绩须重测（promote-champion2p）。 */
-    standard: { name: '标准模式', hp: 3, skills: AVAILABLE_2P, rule: '', suddenDeath: 45 },
+    /* 2026-12-03（用户裁定）：删除独立的 standard —— 2P 三血并入 multi（同一套 30 张牌表，
+     * 存活 ≤2 时多人专用卡由 canUseSkillInMode 禁用）；2P 4/5 血仍走 multi4/long。 */
     multi: { name: '多人模式(2-8人)', hp: 3, skills: AVAILABLE_MULTI, rule: '', drainHpMax: 1, suddenDeath: 45 },   // v1.5.65：见下
     multi4: { name: '多人模式(4血·2-8人)', hp: 4, skills: AVAILABLE_MULTI, rule: '', drainHpMax: 1, suddenDeath: 45 },   // v1.6.5：= multi 那一套 + 一格血
     /* v1.4.0 长程模式（5 血）—— 用户 2026-09-12 提出：线下靠多人混乱达成平衡，
@@ -199,13 +195,11 @@
      * 守卫：`np-test D28`（MODES 的每个 key 都必须能在页面选到）。 */
   };
 
-  const MODE_DEFAULT = 'standard';
+  const MODE_DEFAULT = 'multi';   /* 2026-12-03 用户裁定：2P 三血并入 multi，standard 删除 */
   const MAX_ROUNDS = 60; // R1 防死锁
   /* v1.5.10（用户裁定）：**终局收缩（每回合末全员 −1 血）是全局规则**，不再是 long 专属。
    * 用户原话："可以把 100 回合之后扣血的机制直接做到正常对战规则里面，反正一般也打不了那么久"。
-   * v2.1.1（用户裁定 2026-11-18）：standard 也补了自己的 `suddenDeath = 45`（与 multi 同起点）——
-   * 此前它吃这个全局值 100，而回合上限 60 ⇒ 永不触发；现在 standard/multi/multi4 都同 45、
-   * long 100（上限 140）。这个全局值保留给"没写 suddenDeath 的新模式"当缺省。
+   * 2P/multi/multi4 都同 45、long 100（上限 140）。这个全局值保留给"没写 suddenDeath 的新模式"当缺省。
    * 模式仍可用自己的 `suddenDeath` 覆盖（写 0 = 该模式关掉）。 */
   const SUDDEN_DEATH = 100;
   /* v1.5.11（用户裁定"按你的意思做"）：**每回合扣多少血**也做成可调（原写死 1）。
@@ -214,7 +208,7 @@
   const SUDDEN_DEATH_DMG = 1;
 
   global.EpirusRules = {
-    SK, CAT, DMG, skills, byKey, MULTI_ONLY, AVAILABLE_2P, AVAILABLE_MULTI,
+    SK, CAT, DMG, skills, byKey, MULTI_ONLY, AVAILABLE_MULTI,
     ATK_EFFECT, TAUNT_SATISFY, LIGHTNING, GUARD_FAMILY, MINI_T_IMMUNE, MIRROR_SELF,
     REFLECTABLE, MODES, MODE_DEFAULT, MAX_ROUNDS, SUDDEN_DEATH, SUDDEN_DEATH_DMG
   };

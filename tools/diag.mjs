@@ -80,7 +80,7 @@ function analyze(opp, label, games, dumpFile) {
   let dumped = false;
 
   for (let g = 0; g < games; g++) {
-    const st = S.createState('standard', { next: T.mulberry32(100000 + g) });
+    const st = S.createState('multi', { next: T.mulberry32(100000 + g) });
     const gameLines = [];
     let run = 0, prev = null;
     Play.autoGame(st, (state, pid, legal) => {

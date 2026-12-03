@@ -30,7 +30,7 @@ if (!(N >= 3 && N <= 5)) {
     + 'n=2 时它们是同一个人 ⇒ 标签会撞、`flipOf` 按标签建键会互相覆盖（那种"看起来跑了"的退化比报错更贵）。要量 2 人桌请另立一具尺。');
   process.exit(2);
 }
-if (['standard', 'multi', 'multi4', 'long'].indexOf(MODE) < 0) { console.error('⛔ --mode 只认 standard/multi/multi4/long（实测 ' + MODE + '）'); process.exit(2); }
+if (['multi', 'multi4', 'long'].indexOf(MODE) < 0) { console.error('⛔ --mode 只认 multi/multi4/long（实测 ' + MODE + '）'); process.exit(2); }
 
 const W = sandbox();
 const T = W.EpirusTrainer, P = W.EpirusPolicy, S = W.EpirusState, Play = W.EpirusPlay, R = W.EpirusRules;

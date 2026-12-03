@@ -211,7 +211,7 @@ export function fieldProfile(params, eps, mode, G, seed0, field, gamemode, oppFa
 function mirrorProfile(params, eps, mode, G, seed0) {
   let dec = 0, rounds = 0;
   for (let g = 0; g < G; g++) {
-    const st = S.createState('standard', { next: mulberry32(seed0 + g * 77) }, 2);
+    const st = S.createState('multi', { next: mulberry32(seed0 + g * 77) }, 2);
     st.slotSalt = (seed0 + g * 2246822519) >>> 0;
     const chooser = T.policyChooserN(params, TEMP, eps, EPSK, mode);
     Play.autoGameN(st, [chooser, chooser]);

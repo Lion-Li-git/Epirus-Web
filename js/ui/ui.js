@@ -31,15 +31,13 @@
   const NAME = ['你', '电脑'];
   const CAT_NM = { energy: '能量', attack: '攻击', defense: '防御', special: '特殊' };
   /* v1.5.18：删掉 `fast` / `lucky` 两个标签 —— 它们对应的模式已从 `MODES` 里删除（用户裁定）。 */
-  const MODE_NM = { standard: '标准(2人·3血)', multi: '多人(3血)', multi4: '4 血', long: '长程(5血)' };
+  const MODE_NM = { multi: '多人(3血)', multi4: '4 血', long: '长程(5血)' };
   /* 人数与血量是两根独立轴，模式键由 #sel-players / #sel-hp 查表得到。
-   * 2 人 · 3 血命中 standard；其余组合按血量命中 multi / multi4 / long。
+   * 2~8 人 · 3 血命中 multi；4 血 multi4、5 血 long。2P 不再有独立的 standard 模式。
    * D28 验证这张表与 2 人 3 血的像恰好覆盖 R.MODES 的全部键。 */
   const HP_MODE = { 3: 'multi', 4: 'multi4', 5: 'long' };
-  const HP_MODE_2P = 'standard';
-  function modeFor(hp, players) {
+  function modeFor(hp) {
     const h = parseInt(hp, 10) || 3;
-    if ((parseInt(players, 10) || 2) === 2 && h === 3) return HP_MODE_2P;
     return HP_MODE[h] || HP_MODE[3];
   }
 
@@ -50,7 +48,7 @@
 
   /* ---------- 对局状态 ---------- */
   const B = {
-    state: null, modeKey: 'standard', diff: 'lv:regular', players: 2, hp: 3, multi: false,
+    state: null, modeKey: 'multi', diff: 'lv:regular', players: 2, hp: 3, multi: false,
     roundStarted: false, locked: false, snap: null, aiKey: null,
     evCursor: 0, transcript: [], replayFrames: [], aiHistory: [],
     roundStartSnapshot: null, roundStartRngState: null, roundStartOppMid: null, roundEvStart: null,
@@ -68,7 +66,7 @@
    *   而考卷与训练走模式自己的 45 ⇒ "玩家打的桌"与"全部实测数字量的桌"是两个环境。
    *   D57 只量引擎（`createState` 不带 opts），量不到这一层 —— 实测同一批拖延局：
    *   模式 45 ⇒ 47 回合清场，页面 100 ⇒ 60 回合撞上限、收缩触发 0/120。
-   * 现在：**留空 = 跟随模式**（multi/multi4 = 45 ‖ long = 全局 100 ‖ standard = 45，v2.1.1 起与 multi 同起点），
+   * 现在：**留空 = 跟随模式**（multi/multi4 = 45 ‖ long = 全局 100），
    *   填数字 = 覆盖（含 0 = 关闭），玩家仍然能调。
    * ⚠ 不能"把缺省值改成 45"了事：那会把 long 也钉在 45（它的口径是全局 100）。
    * ⚠ 存量用户：`saveSd` 只在 change 时写盘 ⇒ 没动过这一格的人本来没有键，天然落到新模式；
@@ -1510,7 +1508,8 @@
     else if (w === 'draw') { title = '🤝 平局'; cls = 'gold'; }
     else { title = '💀 ' + (B.state.p[w] ? B.state.p[w].name : '电脑') + ' 获胜'; cls = 'red'; }
     const lines = ['共进行 ' + B.state.round + ' 回合'];
-    for (const pp of B.state.p) lines.push(pp.name + ' HP ' + Math.max(0, pp.hp));
+    /* 负 HP 如实导出（击杀溢出不是 0 血；心形血条受图标限制仍按 0 显示） */
+    for (const pp of B.state.p) lines.push(pp.name + ' HP ' + pp.hp);
     openOverlay('<h2 style="color:var(--' + cls + ')">' + title + '</h2>' +
       '<p>' + lines.join(' · ') + '</p>' +
       (careerLine ? '<p style="color:var(--dim);font-size:12px">' + esc(careerLine) + '</p>' : ''),

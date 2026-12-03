@@ -326,11 +326,11 @@ t('D131 卡面提示必须说真话（v1.5.173 · 用户实测"摄魂 bug 没解
   /* 成因（`results/摄魂.txt`）：引擎按 `state.mode.drainHpMax` 放行（长程 3），而 `rules.js` 的 `desc` 写死"仅限 HP≤1"
    * ⇒ 长程 HP 2 时格子**该亮**也确实亮，提示却说"≤1" ⇒ 玩家读成"血回上去了还能用 = 没修"。**引擎没错，文案过期。**
    * 所以这条门两半：① 判**引擎**逐档（防真闩锁回来）；② 判**提示跟着模式变数字**（防这次这种"说的≠做的"）。 */
-  const caps = { long: 2, multi: 1, multi4: 1, standard: 1 };   // v1.5.174：长程窗口 3 → 2（用户裁定）‖ v1.6.5：4 血那一格照 multi 的 ≤1（D226①c 钉"4 血 = 多一格血，不是第四套规则"）
+  const caps = { long: 2, multi: 1, multi4: 1 };   // v1.5.174：长程窗口 3 → 2（用户裁定）‖ v1.6.5：4 血那一格照 multi 的 ≤1（D226①c 钉"4 血 = 多一格血，不是第四套规则"）
   for (const mode in caps) {
     const cap = (R.MODES[mode].hp) || 3, lim = caps[mode];
     for (let hp = cap; hp >= 1; hp--) {
-      const st = S.createState(mode, { next: mulberry32(4242) }, mode === 'standard' ? 2 : 5);
+      const st = S.createState(mode, { next: mulberry32(4242) }, 5);
       st.p[0].hp = hp; st.p[0].ep = 9;
       const okCost = S.computeCost(st, 0, R.SK.DRAIN).ok;
       const inLegal = Play.legalActions(st, 0).some(function (x) { return x.key === R.SK.DRAIN && x.affordable; });

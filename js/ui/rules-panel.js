@@ -13,7 +13,7 @@
     /* 三列全部从 `R.MODES` 现读（此前这行把 3/4 血的收缩读成全局 `SUDDEN_DEATH`，
      * 而引擎那侧 `multi`/`multi4` 各自带 `suddenDeath: 45` ⇒ 页面写"不触发"、第 45 回合照收缩。
      * 回合上限同理：`maxRounds` 是模式自带的，不许在这里抄字面量。 */
-    var ORDER = ['standard', 'multi', 'multi4', 'long'];
+    var ORDER = ['multi', 'multi4', 'long'];
     ORDER.forEach(function (k) {
       var m = R.MODES && R.MODES[k]; if (!m) return;
       var maxR = m.maxRounds || R.MAX_ROUNDS;
@@ -35,7 +35,7 @@
       var desc = String(s.desc || '');
       if (R.SK && s.key === R.SK.DRAIN && R.MODES) {
         var caps = [];
-        [['standard', '2 人桌'], ['multi', '3 血'], ['multi4', '4 血'], ['long', '长程']].forEach(function (p) {
+        [['multi', '3 血'], ['multi4', '4 血'], ['long', '长程']].forEach(function (p) {
           var m = R.MODES[p[0]]; if (!m) return;
           var c = (m.drainHpMax != null) ? m.drainHpMax : 1;
           var cell = p[1] + ' ≤' + c; if (caps.indexOf(cell) < 0) caps.push(cell);

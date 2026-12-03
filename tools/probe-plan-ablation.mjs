@@ -35,8 +35,8 @@ const GAMES = Number(arg('games', 120)), N = Number(arg('n', 5)), KIT = Number(a
 const MODE = arg('mode', 'multi');
 const OPP = String(arg('opp', '')).split(/[^A-Za-z0-9]+/).filter(Boolean);
 const QUIET = argv.includes('--quiet');
-if (['standard', 'multi', 'multi4', 'long'].indexOf(MODE) < 0) {
-  console.error('⛔ --mode 只认 standard/multi/multi4/long（实测 ' + MODE + '）'); process.exit(2);
+if (['multi', 'multi4', 'long'].indexOf(MODE) < 0) {
+  console.error('⛔ --mode 只认 multi/multi4/long（实测 ' + MODE + '）'); process.exit(2);
 }
 if (!(GAMES >= 20 && GAMES <= 5000)) { console.error('⛔ --games 要在 20~5000（实测 ' + arg('games', 120) + '）'); process.exit(2); }
 if (!(N >= 2 && N <= 5) || !(KIT >= 1 && KIT < N)) { console.error('⛔ 桌形要 2≤n≤5 且 1≤kit<n（实测 n=' + N + ' kit=' + KIT + '）'); process.exit(2); }

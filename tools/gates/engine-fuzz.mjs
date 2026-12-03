@@ -62,10 +62,10 @@ t('fuzz：3/4/5 人随机对局无异常，且必然收敛', function () {
 });
 
 t('autoGame 2 人入口仍可用（数组/位置参数两种）', function () {
-  const st = S.createState('standard', { next: mulberry32(21) }, 2);
+  const st = S.createState('multi', { next: mulberry32(21) }, 2);
   const w1 = Play.autoGame(st, randChooser, randChooser);
   ok(st.over, '位置参数入口收敛');
-  const st2 = S.createState('standard', { next: mulberry32(22) }, 2);
+  const st2 = S.createState('multi', { next: mulberry32(22) }, 2);
   const w2 = Play.autoGame(st2, [randChooser, randChooser]);
   ok(st2.over, '数组入口收敛');
 });

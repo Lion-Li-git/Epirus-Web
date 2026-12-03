@@ -17,7 +17,7 @@ const PACKS = String(arg('packs', [
 ].join(','))).split(',').map((s) => s.trim()).filter(Boolean);
 const GAMES = Math.max(10, Number(arg('games', 40)) || 40);
 const SEEDS = String(arg('seeds', '4100,21000')).split(',').map(Number).filter(Number.isFinite);
-const CONTEXTS = String(arg('contexts', '2:standard,3:multi,4:multi4,5:multi,5:long,8:multi')).split(',').map((s) => {
+const CONTEXTS = String(arg('contexts', '2:multi,3:multi,4:multi4,5:multi,5:long,8:multi')).split(',').map((s) => {
   const m = /^(\d+):([a-z0-9]+)$/i.exec(s.trim());
   if (!m) throw new Error('context 要 n:mode：' + s);
   return { n: Number(m[1]), mode: m[2], key: m[1] + ':' + m[2] };
@@ -148,7 +148,7 @@ function runPack(pack) {
   }
   const comparisons = {};
   for (const regime of REGIMES) {
-    const duel = agg[regime]['2:standard'];
+    const duel = agg[regime]['2:multi'];
     comparisons[regime] = { twoPvsEndgame: {}, midVsEndgame: {} };
     for (const ctx of CONTEXTS) {
       if (ctx.n <= 2) continue;
@@ -201,10 +201,10 @@ Promise.all(Array.from({ length: Math.min(JOBS, PACKS.length) }, worker)).then((
   const rows = [];
   for (const r of results) {
     rows.push({ pack: r.name, path: r.pack,
-      duelActs: r.phases['script|2:standard'].duel.acts,
-      duelEntropy: r.phases['script|2:standard'].duel.entropy,
-      duelSwitch: r.phases['script|2:standard'].duel.switchRate,
-      duelNonJiSwitch: r.phases['script|2:standard'].duel.nonJiSwitchRate,
+      duelActs: r.phases['script|2:multi'].duel.acts,
+      duelEntropy: r.phases['script|2:multi'].duel.entropy,
+      duelSwitch: r.phases['script|2:multi'].duel.switchRate,
+      duelNonJiSwitch: r.phases['script|2:multi'].duel.nonJiSwitchRate,
       end5Acts: r.phases['script|5:multi'].endgame.acts,
       end5Entropy: r.phases['script|5:multi'].endgame.entropy,
       end5Switch: r.phases['script|5:multi'].endgame.switchRate,
