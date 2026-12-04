@@ -84,6 +84,34 @@
 本批实测（定向组，**不是整轮**）：`spec 103/103` · `smoke OK` · `battle OK` · `map OK` · `np-test --part=engine-rules 63/63` ·
 `--part=engine-fuzz 13/13` · `--part=ship-promote 19/19`（含 D16）· `--part=meta-lint 3/3`。规则指纹 `6330a28a → c2643d38`。
 
+### 同日审计修复 · 第三批（12-04 午后 · 仓库卫生 / 缓存戳三处漂移 / 兜底包说真话）
+
+- **清单缓存戳三处漂移**（`js/pool-manifest.js` 记 `p1122c` ‖ `index.html` 的 `?v=p1128a` ‖ `pages.yml` 的 `--ver=p1127a`）：
+  `?v=` 是清单的缓存戳 —— 清单内容变了而它不变，浏览器就拿旧清单（id/wid 与新分片对不上 ⇒ loader 响亮回退整表）。
+  `pages.yml` 改为 `--ver=p1128a`（与 `index.html` 一致），并在 `tools/build-pool-bundle.mjs` 加**响亮检查**：
+  显式传 `--ver` 时必须等于 `index.html` 的 `?v=`，不等就 exit 2（实测错值 exit 2、对值 exit 0）。未传 `--ver` 不判，本地随手重烘不受绑。
+- **兜底单包说真话**：两个内置兜底包（`js/bundled-champion.js` / `-3p.js`）都是 `v:7 / f:213 / 5689` 参数，
+  而现役池 36 枚全是 `v:92 / S1o / obs6`（19681 参数）—— **落后一代**；且它们的生成器 `tools/train-best.mjs` / `train-3p.mjs`
+  **已不在仓里 ⇒ 无法重烘**。文件头补记这两条；页面在用到内置兜底时把"内置 v7 兜底包：落后现役池一代"印进对手标签（降级不许静默）。
+- **`seatKill` / `invited` / `promoteVerdict` 的消费者写清楚**（`docs/POOL-CONTRACT.md`）：这三列是**进池体检与溯源列**，
+  消费者是 `pool-add` / `pool-screen` / `D234` 的 ③⑧ 腿，**页面装配一行都不读**。这不是漏接：产品里"包"只可能出现在电脑席
+  （人类席是人出招），所以"某枚只许当对手、不许当玩家席"在产品面没有对应物 —— README 里 `TK-FIELD-H2` 的"仅作对手使用"
+  指的是**训练侧**的用途划分（只进对手名册、不作待提升候选）。
+- **仓库卫生（按 AGENTS §24 先对账 `champion-map/data/registry.tsv` 再动）**：
+  ① `js/pool-packs/` 磁盘 40 枚 vs 清单 36 枚 —— 4 枚退役分片（`PROTO-X1-S600` / `PROTW64-ECO` / `PUR-H1-S600` / `TA-S1`）
+     在 registry 里登记的是 `docs/artifacts/<id>.bak`（在册有主，**不是**这些分片）⇒ 按 §24 **挪到仓外隔离目录**
+     `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-04\js\pool-packs\`（不 `rmSync`）。现 `pool-packs` 36 枚 = 清单 36 枚。
+  ② `scratch/` 在 `.gitignore:170` 里却仍有 **29 个文件被跟踪** —— 对账后分成两类：
+     **3 个是在册产物**（`scratch/arms/GD16m-D1.bak` / `KD-V7.bak` / `KDFULL2.bak`，registry 里有主）⇒ **保持跟踪**；
+     其余 **26 个无主**（含 `dump-dsh-all.py` / `pull-qmsg.py` / `pids.ps1` 等 DSH/Qoder 工具脚本，与本项目无关）⇒ `git rm --cached`
+     取消跟踪（**文件全部留在磁盘上**，20 个 .py/.mjs 仍在）。
+  ⚠ 留下一条**已知矛盾**（没动，因为动它要么删在册产物、要么改 `.gitignore` 语义）：`.gitignore` 的 `scratch/` 是目录级忽略，
+  而 3 个在册产物住在 `scratch/arms/` —— git 无法在忽略目录里再纳入文件，它们只是"在规则生效前被加进来所以仍被跟踪"。
+  谁跑 `git rm -r --cached scratch` 或 `git clean -x` 都会把这 3 枚在册产物从 git 里摘掉。
+
+本批实测（定向组，**不是整轮**）：`np-test --part=ship-pool 1/1` · `--part=ui-contract 8/8` · `--part=ship-promote 19/19` ·
+`build-pool-bundle --split --ver=错值` exit 2 / `--ver=对值` exit 0。规则指纹未变（`c2643d38`）。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

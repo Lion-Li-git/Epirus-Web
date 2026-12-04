@@ -1069,8 +1069,12 @@
       ? (cf.from && String(cf.from).indexOf('local') === 0
         ? '（池未生效：本机导入优先 ⇒ ' + ((B.players || 2) > 2 ? aiSeatWord() + '用你这枚' : '对手用你这枚') + '）'
         : '（' + poolOffReason(tier, !((B.players || 2) > 2)) + '）') : '';
+    /* 兜底单包是 **v7**（`v:7 / f:213 / 5689` 参数），现役池全是 `v:92 / S1o / obs6`（19681 参数）——
+     * 落后一代，且它们的生成器 `tools/train-best.mjs` / `train-3p.mjs` 已退役、无法重烘。降级不许静默，这里说出来。 */
+    const v7Note = (cf.from && String(cf.from).indexOf('builtin') === 0)
+      ? '（内置 v7 兜底包：落后现役池一代，仅池失效时使用）' : '';
     return {
-      source: packLabel + ' 冠军（' + from + '）· ' + tier.name + tierEpsLabel(tier) + poolOff,
+      source: packLabel + ' 冠军（' + from + '）· ' + tier.name + tierEpsLabel(tier) + poolOff + v7Note,
       champ: true, from: cf.from, tier: tier.id, eps: effEps, epsK: tier.epsK, epsMode: tier.epsMode, ramp: !!tier.ramp
     };
   }

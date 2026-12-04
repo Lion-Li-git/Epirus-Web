@@ -60,6 +60,21 @@ const MANIFEST = arg('manifest', 'js/pool-manifest.js');
 const PACKDIR = arg('packdir', 'js/pool-packs');
 const VER = arg('ver', 'p1122c');
 
+/* `--ver` 必须等于 `index.html` 里 `pool-manifest.js?v=` 的缓存戳（2026-12-04 审计补）。
+ * 这三处（工具缺省 / index.html / pages.yml 的 --ver=）曾各写一个值：p1122c / p1128a / p1127a。
+ * `?v=` 是清单的缓存戳：清单内容变了而它不变 ⇒ 浏览器拿旧清单（id/wid 与新分片对不上 ⇒ loader 响亮回退整表）。
+ * 显式传了 `--ver` 才判（本地随手重烘用缺省值，不该被 index.html 绑住）。 */
+if (SPLIT && process.argv.some((x) => x.indexOf('--ver=') === 0) && existsSync('index.html')) {
+  const mVer = /pool-manifest\.js\?v=([0-9A-Za-z]+)/.exec(readFileSync('index.html', 'utf8'));
+  if (!mVer) { console.error('⛔ index.html 里找不到 `pool-manifest.js?v=<戳>`（清单的缓存戳被删了？）'); process.exit(2); }
+  if (mVer[1] !== VER) {
+    console.error('⛔ 清单缓存戳必须一致：--ver=' + VER + ' ≠ index.html 的 ?v=' + mVer[1] +
+      '\n   清单内容变了而 ?v= 不变 ⇒ 浏览器会拿旧清单（wid 与新分片对不上 ⇒ loader 回退整表）。' +
+      '\n   把 index.html 的 ?v= 与 .github/workflows/pages.yml 的 --ver= 改成同一个值。');
+    process.exit(2);
+  }
+}
+
 if (!existsSync(MAP)) { console.error('⛔ 真源表不在：' + MAP + '（先用 tools/pool-add.mjs 加成员）'); process.exit(2); }
 const L = readFileSync(MAP, 'utf8').replace(/\r/g, '').replace(/\n+$/, '').split('\n');
 const h = Object.fromEntries(L[0].split('\t').map((x, i) => [x, i]));
