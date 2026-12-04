@@ -35,12 +35,14 @@
 - **结果（2026-12-04）**：5P 52.8%、promote dry 过，但 Stage1 union 16、armor 90/tank 36、proto/cannon **0**；armor 第二载体成立，
   proto/cannon 没补上，且无干净 1 换 1 ⇒ 不进池。见 `FINDING-2026-12-04-armor-e3.md`。
 
-### E4 · proto/cannon 载体（优先于 soft 藤甲/坦克）
+### E4 · proto/cannon 载体（已跑，E4/E4b 均拒绝）
 
 - 母本：`TFW64-COMBO-PPO`（proto 81）、`PROTW64-ECO3-PPO`（proto 12/tank 11）或 `PGCNW64-FIRE-C1-PPO`（cannon 16）；widen 到 64。
 - 先补 proto/cannon；soft 参数（无 `dmgW/clearW/defTax`，保留 `anchorBuf/anchorKlW`）用于 soft 载体，
   hard 载体才允许 hard 塑形。
 - 目的：把 proto 5/36、cannon 4/36 往上推；E3 已证明“从无 proto 的底座解锁”不能转化为 Stage1 覆盖。
+- **结果（2026-12-04）**：E4 从 TFW 起，5P 50.4% 但场B 0.09 地板不过；Stage1 union 18、proto 81→65、cannon/tank 0。
+  E4b 加强攻击塑形后 5P 45.4%，2P 95.38/min72.5 全过（但 2P 不立项）。TFW 线停止，见 `FINDING-2026-12-04-proto-e4.md`。
 
 ### E5 · cannon / miniT / taunt / transfer 收口
 
@@ -71,7 +73,7 @@
 ## 6. 成本与顺序
 
 1. E3（hard armor/tank/proto）：**已跑并拒绝**（5P 52.8%、armor 90，但 proto/cannon 覆盖 0，无干净 1 换 1；见 finding）。
-2. E4（proto/cannon 载体）：从 `TFW64-COMBO-PPO` / `PROTW64-ECO3-PPO` / `PGCNW64-FIRE-C1-PPO` 起，约 1 臂 + 池链。
+2. E4（proto/cannon 载体）：**已跑并拒绝**（TFW 线；E4 场B/覆盖双败，E4b 5P 不改善）。若继续，换 `PGCNW64-FIRE-C1-PPO` / `PROTW64-ECO3-PPO` 先做小探针，不重复 TFW。
 3. E5（cannon/miniT/taunt/transfer）：按 E4 后的剩余缺口决定，最多再 1–2 臂。
 
 2P 不再单独开臂；默认 2P@3 已并入所有多人训练。
