@@ -475,7 +475,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
-const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0 } };
+const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, shapeHits: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0 } };
 let lastR2 = 0, lastCriticLoss = 0, lastKl = 0, lastClipFrac = 0;
 
 while (games < GAMES) {
@@ -493,6 +493,9 @@ while (games < GAMES) {
     totStat.ent += bs.ent; totStat.decs += bs.decs; totStat.zipGames += bs.zipGames; totStat.zipBad += bs.zipBad;
     for (const k in bs.keyCounts) totStat.keyCounts[k] = (totStat.keyCounts[k] || 0) + bs.keyCounts[k];
     if (bs.payoffHits) for (const k in bs.payoffHits) totStat.payoffHits[k] = (totStat.payoffHits[k] || 0) + bs.payoffHits[k];
+    /* 负向/正向 shapeKey 的**实际命中数**必须落盘：瘦身臂的整条判据都挂在"这个负压到底咬没咬到"上，
+     * 而 `batchStat.shapeHits` 此前只在 worker 里累加、从不外露（与 G0-1 同一族：记的正好是复盘要的） */
+    if (bs.shapeHits) for (const k in bs.shapeHits) totStat.shapeHits[k] = (totStat.shapeHits[k] || 0) + bs.shapeHits[k];
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
 
@@ -663,6 +666,10 @@ while (games < GAMES) {
       ' ‖ proto=' + cProto + ' laser=' + cLas + ' miniT=' + cMini +
       (UNLOCK || PAYOFF_W > 0 ? ' tk/am/cn/mn/tn/tr=' + cTank + '/' + cArm + '/' + cCan + '/' + cMin + '/' + cTnt + '/' + cTrn +
         ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + '/' + totStat.payoffHits.taunt + '/' + totStat.payoffHits.transfer + '/m' + totStat.payoffHits.miniT + '/l' + totStat.payoffHits.laserEye + ')' : '') +
+      ' ‖ 牌面出手 ' + Object.keys(totStat.keyCounts).sort((a, b) => totStat.keyCounts[b] - totStat.keyCounts[a]).slice(0, 8)
+        .map((k) => k + '=' + totStat.keyCounts[k]).join(' ') +
+      (Object.keys(totStat.shapeHits).length ? ' ‖ shapeHits(' + Object.keys(totStat.shapeHits)
+        .map((k) => k + '=' + totStat.shapeHits[k]).join(' ') + ')' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
     );
@@ -692,6 +699,6 @@ writeFileSync(OUT + '.meta.json', JSON.stringify(Object.assign({
 }, TRAIN_CONFIG, {
   updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
   container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
-  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
+  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, keyCounts: totStat.keyCounts, shapeHits: totStat.shapeHits, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
 }), null, 1), 'utf8');
 console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);

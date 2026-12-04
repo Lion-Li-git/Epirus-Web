@@ -167,6 +167,15 @@
 
 ---
 
+### 2.4 起点宽度（开臂前必查，本池有一半不合格）
+
+现池 **36 枚里只有 17 枚是 `hid2=64 / 19681`**，**19 枚仍是 `hid2=24`**（18 枚 16561 + `MT-TAC-B2K` 16741 带 tacBias）：
+`FS-PPO-6K` `JN-DR` `LES2-PPO-6K` `PG-CN` `RING-PPO-P2` `TN-PPO-P2` `DG-PG2-SOFT-A3` `DR-R3E` `FS2-LE26` `MT-TAC-B2K`
+`PUR-DR` `RD-PG` `RGMN-SOFT-A1` `TA-H1-S600` `TF-DEWASTE-A1` `TF2-RD` `TK-FIELD-H2` `TK-TAC-C16` `TM-S5-a40`。
+⇒ `requireWidened`（`c18912ce`）会**直接拒**拿这些当母本，所以 A1/A3/B3 三臂必须先 `widen-pack.mjs --hid2=64`（无损）。
+⇒ 顺带纠正一个常见误述：**"36 枚池包全是 19681 参数"是错的**（README 的表本来就写 16561/19681 两档，在册账也对）；
+验血统那条 `params=19681` 只对**扩容后的新臂**成立，别拿它去判在位的老包。
+
 ## 三、训练队列（每条臂预注册；一次一变量；成功即走完整入池链，不等全部训完）
 
 **通用约束（全部臂）**
@@ -176,6 +185,10 @@
 - `soft` 候选零战功膨胀（不传 `--dmgW/--clearW/--defTax`），Stage 1 胜率锚 **40–47%**；`hard` 候选才允许 `dmgW 0.02–0.04 / clearW 0.03–0.05`，**别再开高 `defTax`**（E4b 实证会练成 2P 专精并洗掉 5P）。
 - 第一枚产物落盘立即验血统 `v=92 / arch=S1o / params=19681`（AGENTS §16）。
 - `--out` 有默认落点（`scratch/arms/<臂>.bak`），`.bak` 与 `.bak.meta.json` **两半都要断言**。
+- **凡"某个键训没掉/长出来"这类归因臂，必须同 seed 同配置再跑一枚裸对照**（12-04 A1 实测：`curse` 从 213 掉到 40
+  发生在**没有负压**的裸训里，负压只贡献 40→25；不带对照就会把续训效果记成塑形项的功劳）。
+- **`curse` 省下的出手不会自己变成稀有键**：要么接受"只瘦身"，要么同臂显式 `--unlock` + `--payoffW`（那就不是单变量臂）
+  ⇒ 队列 A 的"资源让给别的稀有技能"必须拆成两步臂，不许一句话混着报。
 
 ### 队列 A · 贴贴瘦身（**用户 12-04 夜裁定：天火够、贴贴过量；不能闭环就把贴贴训没，资源让给别的稀有技能**）
 
@@ -310,7 +323,20 @@ DONE  · 23:5x **G0-1…G0-4 完成**（CHANGELOG 第六批）：`ppo-train` 新
         §17 手术中性：HEAD 基线 vs 改后同 seed 双跑 **wid 逐位相同**。`train.mjs --selftest` 全绿 ‖ `knobs --check` 暗键 0。
         ⚠ 订正 G0-3 的处方写法：`--unlock` **不支持** `key@0.18` 行内概率（`resolveSk` 只认技能键会当场抛），
         剂量一律走 `--unlockProb`；HANDOFF 里 `--unlock=proto,cannon,tank@0.18` 是散文简写，照抄会崩。
-DOING ·
+DOING · **A 队列开臂中**：A1 段（`TM-S5-a40` soft）已跑三档 + 同 seed 裸训对照 ⇒ **见
+        [`FINDING-2026-12-04-curse-ablation-a1.md`](FINDING-2026-12-04-curse-ablation-a1.md)**。
+        **三条改到计划里的结论**：
+        ① **裸 PPO 续训就够瘦身**：无负压时贴手 213 → **40**、`curse` 26 格 → 4 格；负压净贡献只有 40 → 23~25，
+        且 `-0.05` 与 `-0.10` 的差落在噪声里 ⇒ **`--shapeKey=curse:-w` 不是瘦身开关，"再训一轮"才是**。
+        ② **拦路石是强度带不是覆盖率**：44.33% → **50.42%** 这一跳在没有负压时就发生（越 soft 锚 40–47%）
+        ⇒ soft 位 A 类**不能裸续训瘦身**，必须同时锁强度（短训 2000 局 或 抬 `anchorKlW` 到 0.06 + `anchorBuf` 600，各自预注册）。
+        ③ **省下的出手不会自己流向稀有键**：A1 的余量被 `gun/reflect/ji` 接走，`miniT` 3→2、`holo` 21→6、珠 63%→33%
+        ⇒ 印证 §2.3 新加的"`curse` 是共现枢纽，省的是出手数"；**瘦身臂要拿到稀有键，必须同臂显式 `--unlock`+`--payoffW`**，
+        但那就不再是单变量臂 ⇒ A 队列拆成"瘦身腿（锁带）"与"接预算腿（显式 unlock）"两步，别指望一笔两用。
+        另：`shapeHits` 已落进 `.meta.json`（本夜补），所以"负压到底咬没咬到"从今可只读产物证明
+        （A1 实测 `shapeHits={curse:631}`、A1b `{curse:469}`、裸训 `{}`）。
+        ⚠ 顺手记下：现役池 **19/36 枚仍是 `hid2=24`**（见 §2.4），A1/A3/B3 都得先 `widen-pack`（无损，实测 `max|Δlogit|=0.00e+0`）。
+        在跑：A3 = `TN-PPO-P2` 扩容 + `curse:-0.05` + 同 seed 裸训对照（hard 位，+5~6pt 可接受）。
 DONE  · 23:4x **G0-5 完成，但比计划少挪一枚**（先对账 `champion-map/data/registry.tsv` 才动，AGENTS §24）：
         `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json` ⇒ 挪 `docs/research/evidence-2026-12-04-arms/`（registry 0 命中，是被拒废臂）。
         ⚠ **`2PQUOTA-E2-JN-w64.json` 留档不动**：registry 第 1113 行 `status=active`、`scratch/arms/2PQUOTA-E2-JN-w64.bak`，
