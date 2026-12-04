@@ -13,21 +13,22 @@
  * `tools/p2-baselines.mjs`。两个工具用同一份 evScore 门（任一基准 ≤50% 即不合格）。
  *
  * 用法：node tools/promote-champion2p.mjs [--note="..."] [--dry] [--games=40] [--skip-stamp]
+ *       node tools/promote-champion2p.mjs --pack=<包路径> [--games=40] [--json]   # 只测外部包，绝不写盘/改戳
  *   产物：js/bundled-champion.js（只多一行 meta）+ index.html 的 ?v= 缓存戳
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { rulesFingerprint, fingerprintOfBundle } from './rules-fingerprint.mjs';
 import { P2_FNAME, P2_NAMES } from './p2-baselines.mjs';
-import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rejectUnknownFlags, loadChamp } from './audit-lib.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
  *   （正是「静默忽略 = 假读数」那条规矩要防的事；`gate-sentinel` 一族一直在报告这个缺口）。 */
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("promote-champion2p.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['dry', 'games', 'note', 'skip-stamp'], "promote-champion2p");
+  rejectUnknownFlags(process.argv.slice(2), ['dry', 'games', 'note', 'skip-stamp', 'pack', 'json'], "promote-champion2p");
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +37,10 @@ const NOTE = flag('note', '');
 const GAMES = Number(flag('games', 40));
 const DRY = process.argv.includes('--dry');
 const SKIP_STAMP = process.argv.includes('--skip-stamp');
-const BUNDLE = join(ROOT, 'js/bundled-champion.js');
+const PACK_ARG = flag('pack', '');
+const EXTERNAL = !!PACK_ARG;
+const JSON_OUT = process.argv.includes('--json');
+const BUNDLE = PACK_ARG ? (isAbsolute(PACK_ARG) ? PACK_ARG : join(ROOT, PACK_ARG)) : join(ROOT, 'js/bundled-champion.js');
 const INDEX = join(ROOT, 'index.html');
 
 if (existsSync(join(ROOT, 'docs/artifacts/.training.lock'))) {
@@ -48,7 +52,7 @@ if (existsSync(join(ROOT, 'docs/artifacts/.training.lock'))) {
 const sb = { console, Math, JSON, Object, Array, Number, String, Error, Infinity, isNaN, parseInt, parseFloat, Date, window: {} };
 sb.globalThis = sb;
 for (const f of ['js/core/rules.js', 'js/core/state.js', 'js/core/resolve.js', 'js/core/play.js',
-  'js/train/bots.js', 'js/train/policy.js', 'js/train/evo.js', 'js/train/trainer.js']) {
+  'js/train/bots.js', 'js/train/policy.js', 'js/train/policy2.js', 'js/train/evo.js', 'js/train/trainer.js']) {
   vm.runInNewContext(readFileSync(join(ROOT, f), 'utf8'), sb, { filename: f });
 }
 const W = sb.window;
@@ -70,15 +74,32 @@ const SEED = Number(process.env.EPIRUS_SEED || 1);
 })(sb, SEED);
 if (P.setRng && T.mulberry32) P.setRng(T.mulberry32(SEED * 7919 + 13));
 
-/* ---------- 1) 读现有包（权重原样） ---------- */
-const src = readFileSync(BUNDLE, 'utf8');
-const champM = /window\.EPIRUS_CHAMPION\s*=\s*(\{[\s\S]*?\})\s*;/.exec(src);
-if (!champM) { console.error('⛔ js/bundled-champion.js 里找不到 window.EPIRUS_CHAMPION'); process.exit(4); }
-const packJson = champM[1];
-const params = P.unpack(JSON.parse(packJson));
-if (!params || !params.length) { console.error('⛔ 现有包解不出参数（先别急着写 meta）'); process.exit(4); }
-console.log('现有 2P 包：参数量 ' + params.length + '，特征维度 shapeOf = ' + JSON.stringify(P.shapeOf(params)));
-console.log('文件头注释：' + (src.split('\n')[0] || '').trim().slice(0, 120));
+/* ---------- 1) 读包（默认槽原样；--pack 只读外部包） ---------- */
+if (!existsSync(BUNDLE)) { console.error('⛔ 包不在盘上：' + BUNDLE); process.exit(4); }
+let src = '', packJson = null, params = null;
+if (EXTERNAL) {
+  src = readFileSync(BUNDLE, 'utf8');
+  params = loadChamp(W, BUNDLE);
+  if (!params || !params.length) {
+    /* 池分片是 build-pool-bundle --split 的另一种壳：global.EpirusPoolPacks[id] = {v:92,...} */
+    const box = { EpirusPoolPacks: {}, console: console, Math: Math, JSON: JSON, Object: Object, Array: Array, Number: Number, String: String, Error: Error };
+    box.globalThis = box;
+    try { vm.runInNewContext(src, box, { filename: BUNDLE }); } catch (e) { /* 交回下面的失败 */ }
+    const keys = Object.keys(box.EpirusPoolPacks || {});
+    if (keys.length) params = P.unpack(box.EpirusPoolPacks[keys[0]], true);
+  }
+  if (!params || !params.length) { console.error('⛔ 外部包解不出参数（3P/2P 外壳与池分片都试过）：' + BUNDLE); process.exit(4); }
+  console.log('外部包：' + PACK_ARG + ' 参数量 ' + params.length + '，特征维度 shapeOf = ' + JSON.stringify(P.shapeOf(params)));
+} else {
+  src = readFileSync(BUNDLE, 'utf8');
+  const champM = /window\.EPIRUS_CHAMPION\s*=\s*(\{[\s\S]*?\})\s*;/.exec(src);
+  if (!champM) { console.error('⛔ js/bundled-champion.js 里找不到 window.EPIRUS_CHAMPION'); process.exit(4); }
+  packJson = champM[1];
+  params = P.unpack(JSON.parse(packJson));
+  if (!params || !params.length) { console.error('⛔ 现有包解不出参数（先别急着写 meta）'); process.exit(4); }
+  console.log('现有 2P 包：参数量 ' + params.length + '，特征维度 shapeOf = ' + JSON.stringify(P.shapeOf(params)));
+  console.log('文件头注释：' + (src.split('\n')[0] || '').trim().slice(0, 120));
+}
 
 /* ---------- 2) 实测当前规则下的 2P 考卷 ---------- */
 const champSel = function (state, pid, legal) {
@@ -104,6 +125,12 @@ for (const k of P2_NAMES) {
 }
 console.log('   平均 = ' + (avg * 100).toFixed(2) + '%   最差基准 = ' + (mn * 100).toFixed(2) + '%   过门 = ' + (gateOk ? '是' : '否'));
 if (!gateOk) console.warn('   ⚠️ 有基准 ≤50% ⇒ 按项目的冠军门（严格 >50%）这个包不合格。本次只做**如实记录**，不换包；要换请重训后再 promote。');
+
+/* --pack 是只读矩阵模式：绝不写 meta、绝不改缓存戳，避免把池包当线上槽标 */
+if (EXTERNAL) {
+  if (JSON_OUT) console.log('@@JSON@@' + JSON.stringify({ pack: PACK_ARG.replace(/\\/g, '/'), games: GAMES, baselines: P2_NAMES.length, per: per, avg: Number(avg.toFixed(6)), min: Number(mn.toFixed(6)), gateOk: gateOk }));
+  process.exit(0);
+}
 
 /* ---------- 3) 写 meta（权重逐字节不变） ---------- */
 const fp = rulesFingerprint();
