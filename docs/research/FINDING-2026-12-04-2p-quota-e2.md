@@ -44,6 +44,16 @@
 3. 下一步按 `AGENTS §20`：`promote --dry` → `measure-point --bake` → `pool-add` → `gate-all --auto`，
    同时看 5P skill coverage 是否补位；入池前不写产品。
 
+
+## promote --dry（2026-12-04，已跑）
+
+- `node tools/promote-champion.mjs scratch/arms/2PQUOTA-E2-JN-w64.bak --dry --exam-games=40`：**exit 0**，未写任何文件。
+- 5P 3血考卷 1st=59.8%；五道地板全过（座位 8.1pt、G(multi) 3.76、G(long) 6.32、墙 14.65/局、场A 28.5%、场B 清场 0.99/局）。
+- G4/G5 候选自己全过；G5 带档 long 防席夺冠 1%、multi 0%；反制者期望损失 long mean 0.6%、multi 0.0%。
+- 记录项：珠经济未闭环（花珠率 0%）、天火引爆 0、白防 84.7%；这些只记录不阻断。
+
+E2 现在是**通过 promote dry 的 5P/3P 候选**，同时 2P 考卷 20/20 过；下一步才是 1 换 1 入池决策。
+
 ## 与 E1 的对照
 
 - E1 起点 EQ-S4-E9：2P 考卷 90.13/min2.5，reflectmix 仅 2.5%；配额训练后 reflectmix 修好但 guardgun/beadburst 坏，
