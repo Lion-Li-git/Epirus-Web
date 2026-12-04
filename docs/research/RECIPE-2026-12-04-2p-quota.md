@@ -46,4 +46,4 @@ node training/proto2/ppo-train.mjs \
 - 2P 考卷：40 局 96.63/min55 过；100 局 96.95/min57 过；20/20 基准全过。
 - 2P 阶梯 8 seed：hard 1.1–1.5 / regular 19.8–22.8 / simple 37.8–42.8；正常序。
 - 5P：40 局 59.8%、100 局 59.5%（JN-DR 56.7%）。
-- 判定：接受为 2P 候选；`promote --dry` 已 exit 0（5P 59.8%，五道地板/G4/G5 全过，未写盘），详见 `FINDING-2026-12-04-2p-quota-e2.md`。
+- 判定：接受为 2P 候选；`promote --dry` 已 exit 0（5P 59.8%，五道地板/G4/G5 全过，未写盘）。Stage 1 union 17/self 13，失 taunt/guard、增 ring/reflect；不建议替 JN-DR 或硬塞 5P 池，详见 `FINDING-2026-12-04-2p-quota-e2.md`。

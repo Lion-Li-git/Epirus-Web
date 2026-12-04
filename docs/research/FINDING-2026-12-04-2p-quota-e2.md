@@ -54,6 +54,22 @@
 
 E2 现在是**通过 promote dry 的 5P/3P 候选**，同时 2P 考卷 20/20 过；下一步才是 1 换 1 入池决策。
 
+
+## Stage 1 技能覆盖与 1 换 1
+
+- E2 Stage 1：union **17/30**，自对局 13；JN-DR：union 17，自对局 16。
+- E2 相对 JN-DR：`reflect` 88→95、`ring` 28→39、`drain` 13→17、`bigT` 21→27、`sword` 81→87；
+  但 `guard` 49→36、`taunt` **没有**（JN-DR 自对局有）、`miniT` 2→1、`shift` 2→1。
+- 因此 **E2 不是 JN-DR 的严格升级**：直接替 JN-DR 会丢掉 taunt/guard 覆盖；E2 也没有补上池子的稀有技能缺口。
+- 1 换 1 结论：不建议替 JN-DR；替其他 hard 位同样要先核该位独占技能（TMW 的 taunt/chain、TAR9 的 armor/tank 等），
+  目前没有“E2 明显更优且不丢覆盖”的干净位。
+
+## 建议
+
+- E2 定位为 **2P 专科候选**，不进 5P 池；2P 侧可用 4 枚全过者做专用带/过滤器：
+  `JN-DR`、`PROTW64-H2-SOFT`、`LEW64-SOFT-KIT`、`2PQUOTA-E2-JN-w64`。
+- 5P 池保持现 36 枚不动；若一定要把 E2 塞进 5P，需要先给它补回 `taunt`（或替换一个非 taunt 位并做覆盖审计）。
+
 ## 与 E1 的对照
 
 - E1 起点 EQ-S4-E9：2P 考卷 90.13/min2.5，reflectmix 仅 2.5%；配额训练后 reflectmix 修好但 guardgun/beadburst 坏，
