@@ -97,6 +97,27 @@ export function requirePayoff(o, argv) {
   return 2;
 }
 
+/* 扩容工具的破对称闸（12-05 夜班加，与 `requireWidened` 同型）：`--noise=0` 扩出来的容量是**死的**，必须拦。
+ *   依据（实测，见 `docs/research/FINDING-2026-12-05-game-breadth-and-coverage.md` §七之九）：
+ *   `widen-pack` 把新增行的 cand 入边写成 `gauss()*noise/√candIn`、policyHead 出边**恒写 0**（原设计是为了"初始 logits 逐位不变"）。
+ *   noise=0 ⇒ 两头都是 0 ⇒ ∂L/∂head = hc = f(0) = 0 且 ∂L/∂cand ∝ head = 0 ⇒ 梯度恒 0。
+ *   实锤：`RING-PPO-P2` 的 `--noise=0` 副本训满 6000 局，3132/3132 个新增参数仍精确为 0，
+ *   且与同 seed 的 hid2=24 臂在 660 局 × 11 桌的**每一列读数逐字相同**。
+ *   而 `--noise=0.05`（工具默认）同样过"函数保持"自检（`max|Δlogit|=0.00e+0` 实测）⇒ 破对称**零代价**。 */
+export function requireLiveWidth(o, argv) {
+  const noise = Number(o && o.noise);
+  if (Number.isFinite(noise) && noise > 0) return 0;
+  if (Array.isArray(argv) && argv.indexOf('--allowDeadWidth=1') >= 0) {
+    console.log('  ⚠ 显式 --allowDeadWidth=1：本次副本的新增行为死容量（入边 0 ⇒ 梯度恒 0），只可当测量副本，不许当扩容产物。');
+    return 0;
+  }
+  console.error('⛔ --noise=' + (o && o.noise != null ? o.noise : '未传') + ' ⇒ 新增 cand 行入边为 0，而 policyHead 出边本来就写 0' +
+    ' ⇒ 两头全零，梯度恒 0：这些参数**训练永远碰不到**（"扩容"只是把段表变大）。');
+  console.error('   去掉 --noise=0 用默认 0.05 即可：实测 `max|Δlogit|` 照样是 0.00e+0（行为照样不破），但新行收得到梯度。');
+  console.error('   确要行为等价的死容量副本（只做对照测量）：显式加 --allowDeadWidth=1。');
+  return 2;
+}
+
 export function printNetworkBanner(o) {
   const input = o.input || '?';
   const params = o.params;

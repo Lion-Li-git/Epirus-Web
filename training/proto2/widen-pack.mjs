@@ -13,10 +13,11 @@ import { sandbox, rejectUnknownFlags, mulberry32 } from '../../tools/audit-lib.m
 import { widOf } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { layoutOf, assertObsArch } from './pg-lib.mjs';
+import { requireLiveWidth } from './net-banner.mjs';
 import { collectFixtures } from './head-health.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['in', 'out', 'hid2', 'noise', 'seed', 'obs'], 'widen-pack');
+rejectUnknownFlags(argv, ['in', 'out', 'hid2', 'noise', 'seed', 'obs', 'allowDeadWidth'], 'widen-pack');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 
 const IN = String(arg('in', '')).trim();
@@ -38,6 +39,9 @@ if (!Number.isFinite(NOISE) || NOISE < 0) {
   console.error('⛔ --noise 需 ≥ 0');
   process.exit(2);
 }
+/* `--noise=0` 造出来的是**死容量**，不是"保守扩容"——闸的机制与实测依据都写在
+ *   `net-banner.mjs:requireLiveWidth`（AGENTS §4：同一规则只许一份实现，这里只调用）。 */
+{ const rvw = requireLiveWidth({ noise: NOISE }, argv); if (rvw) process.exit(rvw); }
 
 const raw = readPack2(IN);
 const got = packCfgExit(raw, IN);
@@ -115,6 +119,20 @@ if (!(maxDiff < 1e-12) || badArgmax > 0) {
 }
 
 mkdirSync(dirname(OUT), { recursive: true });
+/* 活容量自检（12-05 加）：数"新增行里有多少行至少有一个非零入边"——只有这种行才收得到梯度。
+ * `--noise>0` 时应当等于新增行数；不等就是初始化没破对称（静默死容量），响亮失败。 */
+const candSeg2 = ly2.L.seg.find((s) => s.name === 'cand');
+const ci2 = ly2.candIn;
+let liveRows = 0;
+for (let j = oldHid2; j < NEW_HID2; j++) {
+  for (let c = 0; c < ci2; c++) { if (pv2[candSeg2.off + j * ci2 + c] !== 0) { liveRows++; break; } }
+}
+const newRows = NEW_HID2 - oldHid2;
+if (NOISE > 0 && liveRows !== newRows) {
+  console.error('⛔ 破对称初始化没做成：noise=' + NOISE + ' 但新增 ' + newRows + ' 行里只有 ' + liveRows + ' 行非零 ⇒ 这是死容量，不落盘。');
+  process.exit(8);
+}
+
 let HF = '';
 try { HF = widOf(readFileSync(IN, 'utf8')) || ''; } catch (e) { HF = ''; }
 const meta = {
@@ -129,8 +147,11 @@ const meta = {
   oldParams: pv1.length,
   newParams: pv2.length,
   maxLogitDiff: maxDiff,
+  liveNewRows: liveRows,
+  deadWidth: NOISE === 0,
 };
 writeFileSync(OUT, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
   'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(P2.pack(pv2)) + ';\n', 'utf8');
 console.log('✔ widen-pack OK: ' + IN + ' (hid2=' + oldHid2 + ', ' + pv1.length + 'p) -> ' + OUT +
-  ' (hid2=' + NEW_HID2 + ', ' + pv2.length + 'p) | fx=' + fx.length + ' max|Δlogit|=' + maxDiff.toExponential(2));
+  ' (hid2=' + NEW_HID2 + ', ' + pv2.length + 'p) | fx=' + fx.length + ' max|Δlogit|=' + maxDiff.toExponential(2) +
+  ' | 活的新增行 ' + liveRows + '/' + newRows + (NOISE === 0 ? ' ‖ ⚠ --noise=0 ⇒ 死容量（只可测量，训不动）' : ''));

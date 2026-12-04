@@ -286,6 +286,8 @@ R4（名单外）应不涨 ⇒ 5% ✔；R1（名单内但母本薄）应边缘 �
 
 ## 七之五、家的总账（全部臂，含它们**弄丢**的家）
 
+> ⚠ **本节是 20 局档的过程账，池级结论请用 §七之十**（同量程重算：基线 42、净 +9）。下面这张表保留是为了记"哪枚臂动过哪个键"，**「17→22、净 +4」那句已作废**。
+
 > 只算"新增"是自欺——所以这张表把**丢掉的家**一起数。口径：某键的 `home_*` 从 <50% 越过 ≥50% 记"新增"，反向记"丢掉"。
 
 | 臂 | 母本 | 新增的家 | **丢掉的家** | `nHome` 母 → 臂 |
@@ -398,6 +400,55 @@ T1 只有一枚 = 一个起点，按"普适性要 ≥2 个独立起点"的在册
 ⇒ 所以"环境针对性"缺的是**条件化能力本身**（输入面 + 容量），不是奖励写法。为此同一夜补两条臂（§七之九）：
 X1 隔离"剂量"贡献，V1 做 hid2=24 vs 64 的宽度 A/B。
 
+## 七之九、W/X/V 队列：那条"扩容"其实是**死容量**——`--noise=0` 扩出来的 3,120 个参数训练永远碰不到
+
+三条臂都从 `RING-PPO-P2` 出发、同 seed 1205、同配方（`shapeKey=ring:0.14 --shapeModes=multi`、`8:multi@4`、6000 局、`payoffW=0.42`），只差"宽度"这一维：
+
+| 臂 | 起点 | 起点宽度 | 60 局/格读数 | 受奖格 `8:multi` | 非受奖格最大涨幅 | 非受奖格平均 |
+|---|---|---|---|---|---|---|
+| `V1-RINGPPO24-COND` | `RING-PPO-P2` 原件 | hid2=**24**（16561p） | 全局 av 13→**49%** ‖ 新家 `5:long` 75% | 25→62（+37） | `5:long` +55 | +35.8 |
+| `U2-RINGPPO-RING-COND` | `R-RING-PPO-P2-w64`（12-04 的 `--noise=0` 副本） | 声明 hid2=64 | **与 `V1` 每一列逐字相同**（11 桌 × `ring` ‖ `gkMed` ‖ `top4` ‖ 夺1 ‖ `unionArena`） | 同上 | 同上 | 同上 |
+| `W1-RINGPPO-w64LIVE-COND` | `W-RINGPPO-w64n`（本夜 `--noise=0.05` 新扩） | hid2=64（**活的**） | 全局 av 13→**47%** ‖ 新家 `5:multi4` 77% | 25→68（+43） | `5:multi4` +60 | +32.8 |
+| `X1-RINGPPO-w64-DOSEONLY` | 同 `U2` 起点 | 死 64 | **ring 一格没动**（受奖格 25→25，家仍是 25%） | 25→25（+0） | `10:multi` +7 | −0.7 |
+
+**三条判决：**
+
+1. **`--noise=0` 扩的容量是死的，且死得彻底**（这是本夜最该先读的一条）。查权重直接实锤：
+   `widen-pack.mjs:88` 把新增 cand 行写成 `gauss() × noise/√candIn`、`:92` 把对应 `policyHead` 出边**恒写 0** ⇒
+   `noise=0` 时**两头都是 0** ⇒ `∂L/∂head = hc = f(0) = 0` 且 `∂L/∂cand ∝ head = 0` ⇒ 梯度恒 0。
+   实测：`R-RING-PPO-P2-w64` 训满 6000 局后 **3132/3132 个新增参数仍然精确为 0**（`X1` 也一样）；
+   而 `V1`（真 24 宽）与 `U2`（声明 64 宽）在 660 局 × 11 桌的**每一格、每一列逐字相同**——不是相关，是同一个策略。
+   ⇒ **"函数保持自检 `max|Δlogit|=0` 通过"根本区分不了"行为不变"与"容量是死的"**：自检只保证初始前向不变，而那正是双零的必然结果。
+2. **默认 `--noise=0.05` 没有任何代价**：`W1` 的起点同样打印 `max|Δlogit|=0.00e+0`（`head` 出边仍是 0 ⇒ 行为不破），
+   但 cand 行非零 ⇒ `∂L/∂head = hc ≠ 0` ⇒ 训完之后**新增 40 行里 0 行全零、`head` 里 0 个仍为 0**——容量真的活了。
+   ⇒ 本夜之前我在 `arms3/4/5.sh` 头部写的"扩容一律 `--noise=0`"（为的是别覆盖上一班的中间产物）**只有代价、没有收益**：
+   它换来的"行为不变"默认噪声本来就给得起，代价是那 3,120 个参数白占位。已改：`requireLiveWidth` 拦住 `--noise=0`，
+   需要"纯测量用的行为等价副本"要显式 `--allowDeadWidth=1`；`selftest2` T20 加了 4 个已知答案输入 + 3 条接线钉（38 条自证全绿，摘掉接线立刻红）。
+   ⇒ **连带动作**：本夜之前所有从 `-w64` 死容量副本开臂的读数（`M2` 那条链、`S` 队列、`U2`、`X1`）**行为面仍然有效**，
+   但**不许**再把它们解释成"64 宽的结果"——它们功能上就是 24 宽。
+3. **剂量不是答案，条件化也不是答案**：`X1`（只加 `8:multi@4` 剂量、不给 `shapeKey`）ring **一格没动**（+0pt）
+   ⇒ `U2`/`W1` 的 +37/+43 确实来自**条件化奖励**，不是采样密度——这条隔离做完了，§七之八 那句"起作用的是加密度"要收窄：
+   **加密度单独不成立，它是"让那一格的条件化奖励真的收到梯度"的前提**（`X1` 里被加权的那几格本来就在打 ring，只是没有奖励把它固化）。
+4. **活了容量也没换来"只在受奖那格"**：`W1` 的漏检比死容量版还略小（非受奖格平均 +32.8 vs +35.8），
+   但受奖格 `8:multi` +43 仍然不是最大涨幅——最大的是 `5:multi4` +60 与 `5:long` +53。
+   ⇒ **漏的轴向是席位数（n=5 那两格涨得最狠），不是模式**（同为 `multi` 的 `3:multi`/`5:multi` 只 +40）。
+   ⇒ 所以"只在某环境变招"这一维，两条通道 + 活容量**四种组合都没做出来**；下一步要动的是**输入面**
+   （`docs/METHODOLOGY.md` §151 那条"缺对手意图特征"），而不是奖励措辞或 `hid2`。
+
+## 七之十、把"家账"搬到**同一量程**重算：池基线 42 个家，本夜臂净 **+9**（旧写的「17→22、净 +4」作废）
+
+§七之五 那张表是 20 局档 + 只列了 12 个键的产物，**两个口径都不干净**。这一节改成：**全池 36 枚 × 60 局/格 × 全部非核心键**
+（`pool60.tsv`，`home-delta.mjs` 现算，同量程只对同量程）：
+
+- **池基线：42 个"有家的桌"**（非核心键在某格 ≥50%），按键分布：`holo` 9 ‖ `curse` 7 ‖ `firestorm` 6 ‖ `armor` 3 ‖ `taunt` 3 ‖ `transfer` 3 ‖ `charge` 3 ‖ `jinshield` 2 ‖ `laserEye` 2 ‖ `mine` 1 ‖ `proto` 1 ‖ `cannon` 1 ‖ `ring` 1；**14 枚包一个家都没有**。
+- **每局宽度 4 vs 并集 16 ⇒ 4.0×**（20 局档算出的 3.5× 是低估），hard/soft 两带在这一维上**没有差别**（各 4）。
+- **18 对臂-母本同量程对账：新增 20 ‖ 丢掉 11 ‖ 净 +9**，其中"同键换桌"的转移占 7 对（`armor`/`holo`/`proto`/`curse` 只是挪了格子，不是新能力）。
+- **按母本各挑一枚的可采纳组合**（`P7` +1 ‖ `P8` +1 ‖ `D6` +1 ‖ `T1` +2 ‖ `U2`/`V1` +2 ‖ `U3` +2 ‖ `S1` 0 ‖ `P6` 0 ‖ `N1`/`S2` 0 ‖ `P1` 0 ‖ `N4` 0 ‖ `U1`/`T2` 0 ‖ `T3` −1）
+  ⇒ **池级 42 → 50 个家（净 +8）**，且**加得最干净的四枚全是 shapeKey 通道**（`T1`/`U2`/`U3` 各 +2，**零回吐**），
+  而 `payoffW` 名单内的转化几乎都在**挪桌**（`P7`/`P8`/`S1`/`S2`/`N1`/`P1`）或**倒贴**（`P6` 丢 `mine`、`M2` 丢 `holo`）。
+- ⚠ 这条与 §七之九.2 有耦合：`U2`/`M2`/`S` 队列的起点是**死容量**副本，所以这些"家"是 24 宽练出来的——
+  **不影响读数有效性**，但意味着**不必先扩容也能拿到这些家**；反过来 `W1` 说明扩容也不会额外给你条件化。
+
 ## 八、快筛过了 ≠ 换得进池：`promote --dry` 的实测
 
 | 臂 | 六阶段快筛（`pool-skill-report --stage=1`） | `promote --dry`（完整链第一步） |
@@ -485,13 +536,21 @@ D6 在 arena2 冻结桌（夺1 +4.5pt）、Stage-1（winRate +4.5pt、目标键�
 2. ~~把 40–45% 那 9 对做完~~ **本批已做完（P 队列 8 枚 + R 队列 6 枚 + S 队列 2 枚）**：60 局重量后站得住的是
    **`tank`@`TAR9W64-FIX`/`TA-H1-S600`/`TK-TAC-C16`(S1) ‖ `cannon`@`PG-CN`/`PGCNW64-FIRE-C1-PPO`**；掉回噪声的是 `transfer`@`TF2-RD` 与 `ring`@`TFW64-COMBO-PPO`。
    ⇒ **别再拿 PPO 加剂量试第四遍（S 队列证明它不单调），也别走蒸馏**（Q 队列三枚全负、两枚把强度打崩）。
-   ⚠ **§七之七 把"名单外推不动"证否了一半**：现成的 `--shapeKey + --shapeModes`（不用改一行产品代码）
-   把名单外的 `ring` 从家 40% 练到 **78%** ‖ 全局 av 18→44%（2σ=4.9），且没洗掉别的键。
-   ⇒ **下一批开臂顺序由此改写**：**① 对名单外的键逐个试 `shapeKey` 通道**（已有一枚正例、零代码风险）
-   → **② 要"只在某桌变招"就先解决条件化容量**（`widen-pack --hid2=64` 补齐 19/36 的旧宽度 + 看 §151 的输入面）
-   ——T1 证明**发奖限定长局、行为仍会抹平到所有桌**，所以第 ② 步不做，第 ① 步练出来的仍是"到处都用"；
-   → **③ 前两条都试过仍不动，才轮到**给 `ppo-worker.mjs:411/469-545` 补"环境成立才付"的归因分支
+   ⚠ **§七之七/之八 把"名单外推不动"证否了一半**：现成的 `--shapeKey + --shapeModes`（不用改一行产品代码）
+   把名单外的 `ring` 在**三枚独立母本**上都练出了 ≥50% 的家（`T1` 78% ‖ `U2` 75% ‖ `U3` 67%），
+   而且**这三枚是全夜唯一"零回吐"的增益**（§七之十：各 +2 个家、丢 0 个）。
+   ⇒ **下一批开臂顺序（12-05 05:5x 按 W/X/V 队列改写）**：
+   **① 名单外的键一律先走 `shapeKey` 通道**（三枚正例、零代码风险；但注意 §七之八.3 的失败模式：
+   母本雏形 <35% 时可能**倒退**，`U1` 的 `2:long` 32→15）
+   → **② 先给起点做"活容量"体检再谈扩容**：本夜实锤 `widen-pack --noise=0` 扩出来的是死容量（§七之九），
+   现役池 17 枚 w64 成员的 cand 新增行**全部非零**（活的），但 `scratch/arms/*-w64.bak` 里 12-04 那批 `--noise=0` 副本是死的
+   ⇒ 从它们开的臂**功能宽度是 24**；要研究容量必须 `--noise=0.05`（默认）且核 `活的新增行 40/40` 那一行。
+   → **③ "只在某桌变招"这一维四条路都没做出来**（名单内 `payoffW` / 名单外 `shapeKey` / 死容量 / 活容量），
+   漏的轴向是**席位数**而不是受奖模式（§七之九.4）⇒ 该动的是**输入面能否承载"这一桌是什么局"**
+   （`docs/METHODOLOGY.md` §151 的缺对手意图特征），不是奖励措辞，也不是 `hid2`；
+   → **④ 最后才轮到**给 `ppo-worker.mjs:411/469-545` 补"环境成立才付"的归因分支
    （照 `tank` 那行 `:491` 的 `TANK_SHIELD.has(targetLastSkill)` 形状写）——那才是产品侧训练实现改动 + 新门，要用户点名。
+   ⚠ `T1`/`U2`/`U3` 只跑过 `T1` 的 `promote --dry`（✅ 通过，见 §八）⇒ **`U2`/`U3` 换槽前要先补完整链第一步**，别按 §七之十 的家账直接换。
 3. **`POOL_QUOTAS` 换口径要用户裁**：见 [`PROPOSAL-2026-12-05-coverage-caliber.md`](PROPOSAL-2026-12-05-coverage-caliber.md)
    （选项 C「新臂用 `av` 口径筛、现役池只记录」与本仓 D-31 同型，是我推荐的那一个）。
 4. **`miniT`/`railgun`/`rod` 的 ≥25% 线现在没有可行路**（家高 ≥40% 的对数为 **0**）
@@ -529,4 +588,18 @@ bash docs/research/evidence-2026-12-05-env-coverage/arms2.sh A         # N 队�
 bash docs/research/evidence-2026-12-05-env-coverage/arms3.sh A         # M 队列（规则的可预测性对账，预测写在脚本头部）
 bash docs/research/evidence-2026-12-05-env-coverage/measure.sh         # 双档量 D/N 两波臂
 node docs/research/evidence-2026-12-05-env-coverage/compare.mjs        # 判定表（⑤ 覆盖枚数在最后）
+
+# 12-05 05:4x 之后的三波（P/R/Q/S 见 arms4~8.sh，同型）
+bash docs/research/evidence-2026-12-05-env-coverage/arms9.sh A         # U 队列：shapeKey 通道投三枚 ring 载体
+bash docs/research/evidence-2026-12-05-env-coverage/arms10.sh A        # X1 剂量对照（不给 shapeKey）
+bash docs/research/evidence-2026-12-05-env-coverage/arms10.sh B       # V1 真 24 宽（--allowLegacyWidth=1）
+bash docs/research/evidence-2026-12-05-env-coverage/arms11.sh         # W1 活容量（--noise=0.05）+ 同配方
+node docs/research/evidence-2026-12-05-env-coverage/queue-read.mjs --key=ring \
+  --shapes=uqueue-shapes.tsv,vqueue-shapes.tsv,mother60b-shapes.tsv --packs=uqueue.tsv,vqueue.tsv,mother60b.tsv \
+  --pairs=U2-RINGPPO-RING-COND:RING-PPO-P2 --reward=U2-RINGPPO-RING-COND=8:multi      # 预注册 ①②③④ 逐条打勾
+node docs/research/evidence-2026-12-05-env-coverage/home-delta.mjs --pool=pool60.tsv \
+  --more=uqueue.tsv,vqueue.tsv,tqueue.tsv,final60.tsv,squeue.tsv,mother60.tsv,mother60b.tsv \
+  --pairs=T1-DRR3E-RING-COND:DR-R3E,U2-RINGPPO-RING-COND:RING-PPO-P2,U3-JNDR-RING-COND:JN-DR   # §七之十 同量程家账
+node training/proto2/widen-pack.mjs --in=<包> --out=scratch/arms/x.bak --hid2=64        # 尾部会印「活的新增行 40/40」
+node training/proto2/widen-pack.mjs --in=<包> --out=scratch/arms/x.bak --hid2=64 --noise=0   # 现在直接 exit 2
 ```

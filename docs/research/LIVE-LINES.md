@@ -17,13 +17,18 @@
 | 队列 A（贴贴瘦身） | 12-04 裁定 | **已收口/未入池** | A1/A1b/A3/A3b + 裸对照已跑 ⇒ **不重开同族剂量**（`FINDING-2026-12-04-curse-ablation-a1`）：瘦身主要来自"再训一轮"，soft 位会越 40–47% 带 |
 | 队列 B（珠闭环） | 12-04 裁定 | **前提判死/未入池** | 只有 `railgun`/`laserEye` 会花珠；`beadSpendW` 发奖 4 次 / 6000 局，属"机会≈0 ⇒ 要改配方不是改口径"（`FINDING-2026-12-05-bead-loop-b1`）。要再推只能动 `--ecoMix/--ecoPreset/--penDeadElec` |
 | 队列 C（多稀有键覆盖） | 12-04 裁定 | **C1 已拒/未入池；C2–C4 不开** | `armor` 49 次归因 → 0 格 ⇒ `--unlock` 只改探索期；**零先验键教不进**是三批共同结论（`FINDING-2026-12-05-arm-breadth-c1`） |
-| **覆盖队列 D/N/M/P/R/Q/S/T** | 12-05 续班 | **已收口/未入池**（5 枚过 `--dry`，等白班裁带位与换槽） | 目标从"每键深度"改回**跨包覆盖率**，尺换成**逐局可得性**（`game-availability.mjs`，新列族 `gk*`/`av_*`/`home_*`/`nHome`）；账见 `FINDING-2026-12-05-game-breadth-and-coverage` ‖ **别再开 PPO 加剂量臂（S 证明不单调）与蒸馏臂（Q 三枚全负）** ‖ 名单外键走 `--shapeKey + --shapeModes`（T1 正例：`ring` 家 40→78%） |
+| **覆盖队列 D/N/M/P/R/Q/S/T/U/V/W/X** | 12-05 续班 | **已收口/未入池**（6 枚过 `--dry`，等白班裁带位与换槽） | 目标从"每键深度"改回**跨包覆盖率**，尺换成**逐局可得性**（`game-availability.mjs`，新列族 `gk*`/`av_*`/`home_*`/`nHome`）；账见 `FINDING-2026-12-05-game-breadth-and-coverage`（池级家账用 §七之十：**基线 42 个家、本夜臂净 +9**）‖ **别再开 PPO 加剂量臂（S 证明不单调）与蒸馏臂（Q 三枚全负）** ‖ 名单外键走 `--shapeKey + --shapeModes`（T/U 三枚独立母本正例：`ring` 家 75–78%，**且是全夜唯一零回吐的增益**）‖ ⚠ **这条通道不做条件化**：受奖格外照样普涨（0/4 局部化）‖ ⚠ **`widen-pack --noise=0` = 死容量**（已在入口拦，见 §二"起点宽度"） |
 | **白班两裁**（12-05 留） | 用户 | **② 已落地 · ① 已撤回并换案** | ① 「每键深度」被用户 12-05 否掉（刷深度 = 造没用的专才包），目标仍是**跨包覆盖率**，但改吃**逐局可得性**新尺 ⇒ 案见 `PROPOSAL-2026-12-05-coverage-caliber`（`POOL_QUOTAS` 现在吃 120 局累加 + 自对局，属在册锚，待裁）；② 在册成员裸续训入口闸**已上**（`requirePayoff` 第 ③ 条，T20 钉住） |
 | **对局内可得性线（新尺 + 队列 D/N/M）** | 12-05 03:5x–04:3x | **活**（臂已判，池未动） | 尺 `training/proto2/game-availability.mjs`（新列族 `gk*`/`av_*`/`home_*`/`nHome`）；基线与判定见 `FINDING-2026-12-05-game-breadth-and-coverage` ‖ 可推的是**已有 ≥15% 雏形的 (包,键) 对**，零/薄先验别再开臂（C1 + D5 + N3 三次独立失败） |
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
 
+- **12-05 05:1x–06:1x（续班第二段 · T/U/V/W/X 五波）**：**"扩容是死的"这一条改了开臂规矩**——`--noise=0` 的 `-w64` 副本功能上仍是 24 宽（3132/3132 个新增参数训 6000 局不动 ‖ 与同 seed 真 24 宽臂逐字同分）⇒ 新增 `requireLiveWidth` 入口闸 + `widen-pack` 尾部印「活的新增行 40/40」，`selftest2` T20 输入 13→**17**（摘掉接线当场红，已实测）。
+  ‖ **shapeKey 通道推广成功但不条件化**：`U2`/`U3` 在另外两枚独立母本上各造出 `ring` 家 75%/67%（5~8σ），但受奖格**都不是最大涨幅**（含 T1 共 0/4 局部化），漏的轴向是**席位数**不是模式；`U1` 反而把母本雏形 32%→15% ⇒ 记失败模式。
+  ‖ **剂量对照 `X1` 归零**：只加 `8:multi@4` 不给 `shapeKey` ⇒ ring 一格没动 ⇒ T/U 的增益来自条件化奖励本身。
+  ‖ **同量程家账重算**：全池 36 枚 × 60 局/格 ⇒ 基线 **42 个家**（14 枚包 0 家）、每局 4 vs 并集 16 = **4.0×**；18 对臂-母本 **新增 20 / 丢掉 11 / 净 +9**，可采纳组合 **42→50**（§七之十）——旧写的「17→22、净 +4」作废。
+  ‖ `T1-DRR3E-RING-COND.bak` 过 `promote --dry`（第 6 枚）‖ **池未动、未发布**。
 - **12-05 03:5x–05:1x（续班 · 用户方向修正）**：新造**逐局可得性**尺（`game-availability.mjs`，三条自证 ‖ `--prod=1` 吃玩家档 ε）‖ 量出**池的覆盖率有 3.5× 是纸面的**（每局非ジ种类中位 4 vs 并集 14；产品 ε 档并集 18 ⇒ 差距 4.5×，**且与评估温度无关**）‖ `requirePayoff` 加第 ③ 条（在册成员裸续训 = 响亮拒绝）‖ **D/N/M/P/R/Q/S 七波 40+ 枚臂**：
   ① 归因找到正确的因——**`payoffW` 只给硬编码名单发奖**（`ppo-worker.mjs:411`），名单外（ring/bigT/holo/curse/jinshield/firestorm）改不动 ⇒ 按名单重下 R 队列的样本外预测，命中 **6/6**（按"即时/铺垫"只有 1/6）；
   ② 量程这一课——60 局/格重量后**"成家"从 8 枚压到 4 枚**（1σ≈6.5pt，20 局档的跨线不算）；
@@ -35,10 +40,23 @@
 - **训练侧**：PPO 跨环境多技能（`--ecoMix`/`--unlock`/`--unlockProb`/`--payoffW`/`--shapeKey`）；
   ⚠ **12-05 实测**：拿在册成员当 `--up` 做**无 `payoffW` 的裸续训**会把它自己的稀有键洗掉（`PROTW64-ECO3-PPO` 的 `proto` 12 格 → **0 格**）
   ⇒ 续训默认带 `--payoffW≥0.4` 是本批唯一净正向操作结论；`train.mjs --selftest`（38 条 + 六腿 + 浏览器↔训练逐位同分）与 `knobs --check`（暗键 0）本地通过；CI 不跑训练。
-- **起点宽度（开臂前必查）**：现役池 **19/36 枚仍是 `hid2=24`** ⇒ 一律先 `widen-pack --hid2=64`（实测 `max|Δlogit|=0.00e+0`、扩容后 Stage 1 与在册读数逐格相同）。**"36 枚全是 19681 参数"是误述。**
-- **文档**：`docs/research/` 新增 `PLAN-2026-12-04-overnight.md`、`FINDING-2026-12-04-curse-ablation-a1.md`、`FINDING-2026-12-05-bead-loop-b1.md`、`FINDING-2026-12-05-arm-breadth-c1.md`、`evidence-2026-12-04-closure-recalc/`、`evidence-2026-12-04-arms/`。
+- **起点宽度（开臂前必查）**：现役池 **19/36 枚仍是 `hid2=24`** ⇒ 需要扩容就 `widen-pack --hid2=64`，**但一律用默认 `--noise=0.05`**：
+  12-05 实锤 `--noise=0` 扩出来的是**死容量**（新增行入边 `widen-pack.mjs:88` 与出边 `:92` 两头全 0 ⇒ 梯度恒 0；
+  该副本训满 6000 局后 **3132/3132 个新增参数仍为 0**，与同 seed 的 24 宽臂在 660 局 × 11 桌**每一列逐字相同**）。
+  **默认噪声同样 `max|Δlogit|=0.00e+0`（行为不破）却收得到梯度**（活容量臂 `W1` 训后新增 40 行全非零）
+  ⇒ 入口已拦：`requireLiveWidth`（`--noise=0` exit 2，纯测量副本要显式 `--allowDeadWidth=1`），`selftest2` T20 钉住。
+  ⚠ 12-04 那批 `scratch/arms/*-w64.bak`（`--noise=0`）**功能宽度仍是 24**：从它们开的臂读数有效，但不许写成"64 宽的结果"。
+  **"36 枚全是 19681 参数"是误述。**
+- **产品侧行为实现（`js/`）改法**：本段**没动 `js/`**（新尺与闸都在 `training/` + `tools/audit-lib.mjs`，`js/train/evo.js` 不在 `FINGERPRINT_FILES` 里，只读加函数不触发重烘）。
+  唯一还没落地的产品侧候选是给 `training/proto2/ppo-worker.mjs:411/469-545` 的 `payoffW` 归因补"环境成立才付"分支——
+  **那是训练实现（不在 `js/`）+ 新判据**，按 AGENTS §15/§10 要用户点名才动；`js/train/policy2.js` 与 `training/proto2/arch2.mjs` 是孪生账，改一边必改两边。
+- **文档**：`docs/research/` 新增 `PLAN-2026-12-04-overnight.md`、`FINDING-2026-12-04-curse-ablation-a1.md`、`FINDING-2026-12-05-bead-loop-b1.md`、`FINDING-2026-12-05-arm-breadth-c1.md`、`evidence-2026-12-04-closure-recalc/`、`evidence-2026-12-04-arms/`；
+  12-05 续班再加 `FINDING-2026-12-05-game-breadth-and-coverage.md`（主账）、`PROPOSAL-2026-12-05-coverage-caliber.md`、`PREREG-2026-12-05-env-coverage-dqueue.md`、`HANDOFF-2026-12-05-late-night.md`、`evidence-2026-12-05-env-coverage/`（含 `queue-read.mjs` / `home-delta.mjs` / `pool60.tsv` 与 `arms*.sh`）。
 - **artifacts 审计（12-02 18:xx）**：`docs/artifacts` **919 个跟踪件/179.6 MB**；`dedupe-artifacts --audit` 为 **965 包 / 947 权重 / 10 重复组 / 11 份 tracked 冗余 / unregistered=0**；池 34/34 覆盖全绿。11 份冗余实测**不能按 dedupe 清**（`kept/MANIFEST` 双登记 + 既有 211 条断链）⇒ 已回滚，仓库无 artifacts 删除。
 - **仓外（两批合账，按 §24 只挪不删）**：12-02 的 52 个未跟踪 v2.2.0 中间件（9.8 MB）在 `cleanup-2026-12-02-v220`；29 个 git 跟踪脚本/证据（0.8 MB）仍留 `scratch/`；`_pruned-20261202`（173.6 MB）在回收站，唯一副本 3451 件/743.2 MB 留 quarantine。12-04 批：G0 测试件在 `cleanup-2026-12-04\scratch-g0\`，4 枚未入池分片在同目录 `js\pool-packs\`；本夜新臂（`A1*` `A3*` `B1*` `C1*`、`TMS5W64`、`TNW64`）留在 `scratch/arms/` 待收工同批出库（`registry.tsv` 无名）。
+  12-05 续班批：`D/N/M/P/Q/R/S/T/U/V/W/X` 十二波臂**全部**在 `scratch/arms/`（**未入池、`registry.tsv` 无名**，wid 逐枚见 `HANDOFF-2026-12-05-late-night.md` §5.1）；
+  过链的 6 枚（`M2-TKTAC-TANK` `P7-TAR9-TANK` `P8-TAH1-TANK` `P6-PGCNCANNON` `S1-TKTAC-12K` `T1-DRR3E-RING-COND`）**故意留盘等白班裁**，不许当废品挪；
+  扩容中间副本里 `--noise=0` 的那几枚（`R-RING-PPO-P2-w64` `U-JNDR-w64` `M2-TKTAC-w64` …）是**死容量**，出库前先按 §二"起点宽度"改名/标注，别被下一班当 64 宽起点复用。
 
 ## 三、历史
 

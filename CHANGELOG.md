@@ -473,6 +473,42 @@
 本批实测（定向，**不是整轮**）：`--part=meta-repo 13/13` ‖ `--part=meta-lint 3/3` ‖ `selftest2 38/38`（本批未改代码，复跑确认）。
 规则指纹未变（`2c3a6ca8`）、**池未动**、**未发布**。
 
+### 第十四批（12-05 05:1x–06:1x · shapeKey 通道推广 + 揪出"`--noise=0` 扩的是死容量"）
+
+- **产物点名（D82）**：`T1-DRR3E-RING-COND.bak`（`65edf0abc316ca74`）‖ `U1-PROTOH2-RING-COND.bak`（`f9442fb8b4444520`）‖
+  `U2-RINGPPO-RING-COND.bak`（`f5497794d4b37a62`）‖ `U3-JNDR-RING-COND.bak`（`101fcf7b307f6dd6`）‖
+  `V1-RINGPPO24-COND.bak`（`294063393d907a6e`）‖ `X1-RINGPPO-w64-DOSEONLY.bak`（`5f327aa921c9b098`）‖
+  `W1-RINGPPO-w64LIVE-COND.bak`（`2310fca7925a1791`）‖ 起点副本 `W-RINGPPO-w64n.bak`（`7792120be3f36391`）——
+  全部在 `scratch/arms/`，**未入池、`registry.tsv` 无名**。
+- **shapeKey 通道能推广（三枚独立母本）**：`T1-DRR3E-RING-COND.bak` ‖ `U2-RINGPPO-RING-COND.bak` ‖ `U3-JNDR-RING-COND.bak`
+  各自把名单外的 `ring` 练出 ≥50% 的家（78% / 75% / 67%，比同量程母本 +35~+55pt = 5~8σ），且**三枚都是零回吐**（新增 2 个家、丢 0 个）
+  ⇒ 与 `payoffW` 名单内的转化不同：那些多数只是"同键换桌"或倒贴别的键。
+  ⚠ 但**局部化 0/4 全灭**：受奖格都不是最大涨幅（`U2` 受奖 `8:multi` +37 vs 没受奖的 `5:long` +55），漏的轴向是**席位数**不是模式。
+- **剂量对照归零**：`X1-RINGPPO-w64-DOSEONLY.bak` 只把 `8:multi` 加权 4 倍、**不给** `--shapeKey` ⇒ `ring` 受奖格 25→25（+0pt）、非受奖格平均 −0.7pt
+  ⇒ 前面那批"给某一格加密度"的增益**不来自采样密度**，来自条件化奖励本身；加密度只是让那一格真的有机会打出手。
+- **⚠ 本批最硬的一条：`widen-pack --noise=0` 扩出来的是死容量**（[`training/proto2/widen-pack.mjs`](training/proto2/widen-pack.mjs) 的 `:88` 写行入边、`:92` 恒写出边 0）：
+  `R-RING-PPO-P2-w64.bak`（12-04 的 `--noise=0` 副本）训满 6000 局后 **3132/3132 个新增参数仍精确为 0**，
+  且同 seed 同配方的真 24 宽臂 `V1-RINGPPO24-COND.bak` 与 64 宽臂 `U2-RINGPPO-RING-COND.bak` 在 660 局 × 11 桌**每一列读数逐字相同**（wid 不同、策略相同）。
+  ⇒ **"函数保持自检 `max|Δlogit|=0` 通过"区分不了"行为不变"与"容量是死的"**——它只保证初始前向不变，而那正是双零的必然结果。
+  ⇒ 而默认 `--noise=0.05` 同样印 `max|Δlogit|=0.00e+0`（行为照样不破）却训得动：`W1-RINGPPO-w64LIVE-COND.bak` 新增 40 行训后**全非零**。
+  ⇒ **纠正本仓 12-04 起的做法**：`--noise=0` 换不来任何额外安全（默认噪声本来就保行为），代价是 3,120 个参数白占位。
+  活容量也没让条件化出现（`W1` 受奖格 +43 vs 非受奖格最大 +60）⇒ **"只在某桌变招"的卡点收窄到输入面**（`METHODOLOGY §151`），不是 `hid2`。
+- **新增入口闸 `requireLiveWidth`**（[`training/proto2/net-banner.mjs`](training/proto2/net-banner.mjs)，与 `requireWidened` 同型）：
+  `--noise=0` 直接 exit 2，纯测量用的行为等价副本要显式 `--allowDeadWidth=1`；`widen-pack` 尾部与产物 META 新增「活的新增行 / `liveNewRows` / `deadWidth`」三行读数。
+  **门数不变（168）**：牙钉在 `selftest2` T20，已知答案输入 **13→17**（`noise=0`→2 / `allowDeadWidth`→0 / `noise=0.05`→0 / 没传→2）
+  ‖ 另加 3 条接线钉（`widen-pack` 必须真调用闸、必须认 `--allowDeadWidth`、必须印 `liveNewRows`）——**把接线摘掉 T20 当场红，已实测并复原**。
+- **家账搬到同一量程重算**（新量具 `queue-read.mjs` / `home-delta.mjs`，全池 `pool60.tsv` = 36 枚 × 60 局/格）：
+  池基线 **42 个"有家的桌"**（`holo` 9 ‖ `curse` 7 ‖ `firestorm` 6 ‖ `armor`/`taunt`/`transfer`/`charge` 各 3 ‖ `jinshield`/`laserEye` 各 2 ‖ `mine`/`proto`/`cannon`/`ring` 各 1），**14 枚包一个家都没有**；
+  每局非ジ种类中位 **4** vs 并集 **16** ⇒ **4.0×**（20 局档的 3.5× 是低估）；18 对臂-母本 **新增 20 / 丢掉 11 / 净 +9**，可采纳组合 **42→50**。
+  ⇒ ⚠ **第十三批写的「反事实池账 17→21、净 +3」与第十二批的「17→24」都是 20 局档 + 只列 12 键的产物，已作废**，以 `FINDING-2026-12-05-game-breadth-and-coverage.md` §七之十 为准。
+- **`T1-DRR3E-RING-COND.bak` 过 `promote --dry`**（第 6 枚）：五道地板全过 ‖ G4/G5 判到 8 行全过（G5 逐格余量 15.0/25.0pt）‖ 珠闭环 ✓（花珠率 66.7%）
+  ‖ 在册尺的 `[long·仅记录] 环@有ep·安全 = 54.5%`（n=77）**独立复现了"只在长程安全窗口开环"**；但 `switchJs` 0.0706→0.0542（−23%）⇒ 随场度那条建议判据仍没有一枚臂同时全过。
+- **账本刷新**：`docs/research/LIVE-LINES.md` 的覆盖队列行改名 `D/N/M/P/R/Q/S/T/U/V/W/X`，§二 新增「产品侧行为实现（`js/`）改法」与「起点宽度」两条 seam
+  （本段**没动 `js/`**，规则指纹仍 `2c3a6ca8`）。
+
+本批实测（定向，**不是整轮**）：`selftest2 38/38`（含新 4 输入 + 3 接线钉，摘线变异当场红后复原）‖ `--part=meta-repo 13/13` ‖ `widen-pack` 三面口述实测（拦 `--noise=0` / 逃生口 / 默认噪声印 40/40）。
+**池未动**、**未发布**、规则指纹未变。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。
