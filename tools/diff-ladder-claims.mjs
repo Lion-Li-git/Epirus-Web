@@ -73,7 +73,10 @@ export function sigOf(tiers, poolRows = null) {
     return 'roster=' + members.length + '#' + h;
   };
   return (tiers || []).map(function (t) {
-    return [t.id, t.kind, t.eps, t.epsK, t.epsMode, t.ramp ? 1 : 0, t.pool || '-', t.style || '-', mixOf(t), seatOf(t), rosterOf(t)].join(':');
+    /* 2026-12-04：把 **`eps2`（2 人桌剂量）** 加进签名 —— 此前它被排除（理由是"这张账量的是 5 人桌"），
+     *   于是 2026-12-03 给 `lv:hard` 加 `eps2: 0`（2P 困难全贪心）时**在册账一个都没过期**，
+     *   而 README 引用的 2P 阶梯读数（38.71/45.31/52.80）正是那一笔量的。2P 读数自此与 5P 同受签名保护。 */
+    return [t.id, t.kind, t.eps, (t.eps2 == null ? '-' : t.eps2), t.epsK, t.epsMode, t.ramp ? 1 : 0, t.pool || '-', t.style || '-', mixOf(t), seatOf(t), rosterOf(t)].join(':');
   }).join(';');
 }
 
@@ -85,8 +88,14 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#f8e491a3e942;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=36#74d8b3dd2446;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=16#e6ef345a81a3',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#f8e491a3e942;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=36#74d8b3dd2446;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=16#e6ef345a81a3',
   source: '2026-12-04 v2.2.7 池（36 枚：hard 16 ‖ soft 20；新增 PROTW64-ECO3-PPO/PROTW64-X1-SOFT2/PROTW64-H2-SOFT/LES2-PROTO-SOFT 替换 4 枚旧冗余包）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 0.7% / 普通 4.5% / 简单 11.5%，相邻差 +3.80±0.58pt 6.6σ / +7.00±0.98pt 7.1σ；long 困难 3.2% / 普通 7.2% / 简单 19.8%，相邻差 +4.00±0.79pt 5.0σ / +12.60±1.18pt 10.7σ）' +
+    ' ‖ 2026-12-04 新增 `pool:2p` 列族（8 seed × 1000 局/档 · 逐局配对 · rule 替身 · 当前 36 枚池）：' +
+    'node tools/probe-diff-ladder.mjs --tiers=lv:hard,lv:regular,lv:sparring --n=2 --mode=multi --pool=1 --surrogate=rule --pairs=1 --games=1000 --seed=77000..77007（逐个 seed 跑，SE 取跨 seed 的 SD/√8）' +
+    ' ⇒ 困难 38.14% / 普通 42.08% / 简单 48.59%；相邻差 困难→普通 +3.94±1.07pt（3.67σ）‖ 普通→简单 +6.51±1.04pt（6.27σ），**两步都分得开**。' +
+    ' ⚠ 与 FINDING-2026-12-03 那组（38.71/45.31/52.80）**不可直接比**：那组在换池（4 枚新包入池）之前量的。' +
+    ' 变化：困难↔普通的台阶由 6.60pt 缩到 3.94pt（仍 ≥2σ）；普通↔简单 7.49 → 6.51pt。' +
+    ' ⚠ 签名同时补上 `eps2`（此前排除，理由是"这张账量的是 5 人桌"）—— 2026-12-03 给 lv:hard 加 eps2:0 时在册账一个都没过期，而 README 引用的 2P 读数正是那一笔量的。' +
     ' ‖ 已知人数边界（见 docs/research/archive/2026-12-02-doc-sweep/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身困难↔普通仍在噪声带内（1000g：44.6/43.4/52.1%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-04',
@@ -177,6 +186,16 @@ export const LADDER_CLAIM = {
    *      给简单档单留大 ε，或往软带补**真弱**的成员（库里 Hp<47 的过线包恰恰是龟缩型、被 G4/G5 挡，是改判据级裁定）。
    */
   modes: {
+    /* 2026-12-04 新增列族 `pool:2p`（AGENTS §8「新尺 = 新列族」）：2 人桌 · multi · 池形态 ·
+     * 8 seed × 1000 局/档 · 逐局配对 · rule 替身。**这不是 5P 那把尺的另一个模式**（人数不同 ⇒ 分母不同），
+     * 所以另起一族，不并进 `pool:multi`。读数：困难 38.14% ‖ 普通 42.08% ‖ 简单 48.59%。
+     * ⚠ 与 `docs/research/FINDING-2026-12-03-2p-ladder-post-standard.md` 那组（38.71 / 45.31 / 52.80）**不可直接比**：
+     *   那组是在**换池之前**（4 枚新包入池前）量的，本组是当前 36 枚池。变化：困难↔普通的台阶由 6.60pt **缩到 3.94pt**
+     *   （仍 ≥2σ，分得开），普通↔简单 7.49pt → 6.51pt。 */
+    'pool:2p': [
+      { from: "lv:regular", to: "lv:sparring", d: 6.51, se: 1.04, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.94, se: 1.07, sep: true }
+    ],
     'pool:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 7.00, se: 0.98, sep: true },
       { from: "lv:hard", to: "lv:regular", d: 3.80, se: 0.58, sep: true }
