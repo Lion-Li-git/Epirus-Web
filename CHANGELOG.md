@@ -269,6 +269,46 @@
 本批实测（定向组，**不是整轮**）：`map-table-selftest 15/15` · `tools/map-selfcheck.mjs` 四视图 0 FAIL ·
 `--part=meta-repo 13/13` · `--part=meta-lint 3/3`。规则指纹未变（`2c3a6ca8`）—— 本批不动权重、不动池、不动规则。
 
+本批实测（定向组，**不是整轮**）：`map-table-selftest 15/15` · `tools/map-selfcheck.mjs` 四视图 0 FAIL ·
+`--part=meta-repo 13/13` · `--part=meta-lint 3/3`。规则指纹未变（`2c3a6ca8`）—— 本批不动权重、不动池、不动规则。
+
+### 同日开臂 · 第九批（12-05 00:2x · A 队列收口 + B 队列前提判死 + 珠账假读数修掉）
+
+**这一批是什么**：通宵计划 §三 的头两批臂真跑了（A1/A1b/A3/A3b + B1/B1b，全部带**同 seed 裸对照**）。
+两个队列的处方都被读数否掉，顺带修掉一个会被下游读成"行为没长出来"的假 0。
+
+- **A 队列（贴贴瘦身）** → 详见 [`FINDING-2026-12-04-curse-ablation-a1.md`](docs/research/FINDING-2026-12-04-curse-ablation-a1.md)：
+  `TM-S5-a40` 三档（`-0.05/-0.10` + 裸）贴手 213 → 裸 **40** / 负压 23~25；`TN-PPO-P2` 四档 138 → 裸 **76** / `-0.05` **97** / `-0.20` **49**。
+  ⇒ ①**瘦身主要来自"再训一轮"，不是负压项**；②预注册的 `-0.10` 是低估剂量（`-0.05` 在 hard 位甚至比对照还高）；
+  ③大剂量也**降不到 0/NA**（仍 49 贴 / 6 格）且**并集 17→15**；④ `44.33%→50.42%` 这一跳在**裸对照**里就发生
+  ⇒ **soft 位 A 类不能裸续训瘦身**（越 40–47% 锚）；⑤省下的出手流向 `ji/gun/防御`，**没有一格流向稀有键**。
+  ⇒ "资源让给别的稀有技能"必须拆两步（瘦身腿锁强度带 + 接预算腿显式 `--unlock`），**A 队列到此收口**。
+- **B 队列（珠闭环）** → 详见 [`FINDING-2026-12-05-bead-loop-b1.md`](docs/research/FINDING-2026-12-05-bead-loop-b1.md)：
+  先纠正一个混尺读法——`pool-skill-report` 的 `closure.charge` 单位是**事件**（`:293`），其余键是**局-格**（`:277`），
+  "得珠 177 vs 电磁炮 1"不是同一分母。按珠种重算全池：**只有电磁炮花 1 电珠、激光眼首放花 1 爆珠**（`state.js:161-169`）
+  ⇒ 未过线的 19 枚**全在电珠侧**，而**爆珠侧那 7 枚（= 7 枚激光眼载体）花/得已 98–99%**——那条线本来就是好的。
+  实测三档（同 seed 1204 / 6000 局）：裸对照 花 0 ‖ `--beadSpendW=0.04` **发奖 4 次**、花 1 ‖ `--shapeKey=railgun:+0.10`
+  **发奖 3 次**、花 1、`railgun` 仍 0 格 ‖ `probe-seq-opportunity`：**机会 0.01/局、出不起 14/15**
+  ⇒ 失败类型是"**充了但下一回合买不起**"（电磁炮要 2ジ+1 珠，ジ被 `cannon`/`mine` 吃光），不是"不肯花"。
+  ⇒ **`beadSpendW` 这一路判死**（11-30 在册 `packBeadSpend` 降废全败是同一课，AGENTS §15 不许重证）；
+  再推珠闭环只能动**经济面**（`--ecoMix / --ecoPreset / --penDeadElec`）。`JN-DR`（废 339）另案：它 `railgun` 12 格、兑现率 91%，
+  病是"得珠 445 相对出手 75 太多"= **蓄得太勤**，与"不肯花"两种病。
+- **修掉一个假 0**（[`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs) + [`training/proto2/ppo-train.mjs`](training/proto2/ppo-train.mjs)）：
+  `beadSpent/beadExp` 原先只在 `lamExp > 0` 的分支里累加 ⇒ 默认配置（`lamExp=0`）跑完 meta 恒写"**花珠 0**"，
+  而同一枚产物的真实花珠事件是 **4**（`pg-train.mjs:894` 这种情况写 `null`，`ppo-train` 直接落 `0`）。
+  按 AGENTS §8「新尺 = 新列族」**不动老键语义**，新增 `beadSpendEvents / beadExpireEvents / beadSpendBonus`
+  （最后一列直接回答"这个旋钮到底发过几次奖"）并写进 `.meta.json` 的 `loop` 段与横幅。
+  ⚠ 这类假 0 的危险方向是单向的：它会被下游读成"这包完全不做这件事 ⇒ 旋钮没牙/行为没长出来"，从而**错杀整条处方**——
+  本批就是靠新列才把"没行为"和"没数"分开的。
+- **顺带记下**：现役池 **19/36 枚仍是 `hid2=24`**（`FS-PPO-6K` `JN-DR` `LES2-PPO-6K` `PG-CN` `RING-PPO-P2` `TN-PPO-P2`
+  `DG-PG2-SOFT-A3` `DR-R3E` `FS2-LE26` `MT-TAC-B2K` `PUR-DR` `RD-PG` `RGMN-SOFT-A1` `TA-H1-S600` `TF-DEWASTE-A1` `TF2-RD`
+  `TK-FIELD-H2` `TK-TAC-C16` `TM-S5-a40`）⇒ 拿它们当母本一律先 `widen-pack`（实测 `max|Δlogit|=0.00e+0`，
+  且扩容后重跑 Stage 1 与在册读数**逐格相同**）；"36 枚全是 19681 参数"是误述。
+
+本批实测（定向组，**不是整轮**）：`selftest2` **38/38**（含 T20 两道入口闸）· `--part=meta-repo 13/13` · `--part=meta-lint 3/3` ·
+计数器改动的训练中性：同命令复跑 **wid 逐位相同 `fa41a6d8afd7e142`**。规则指纹未变（`2c3a6ca8`）。
+**池没动**（36 枚 `hard 16 / soft 20` 不变）——两队列的臂全部停在快筛，按预注册判据拒绝入池。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

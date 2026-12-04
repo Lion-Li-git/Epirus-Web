@@ -407,6 +407,7 @@ export function createRolloutEnv(opts) {
     const batchStat = {
       score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
       clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
+      beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0,
       payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, combo: 0 },
     };
 
@@ -552,16 +553,24 @@ export function createRolloutEnv(opts) {
           }
           if (e.type === 'bead') {
             if (beadSpendW > 0 && allowPosShape && e.delta < 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
-              shape[ai] += beadSpendW;
+              shape[ai] += beadSpendW; batchStat.beadSpendBonus++;
             }
+            /* 花珠/废珠的**事件计数与奖励开关解绑**（12-05 现查）：原先 `beadSpent/beadExp` 只在
+             * `lamExp > 0` 的分支里累加 ⇒ 默认（`lamExp=0`）跑完，meta 的"花/废"恒 0，
+             * 读起来像"这包一颗都没花"，其实是仪器没数（`pg-train.mjs:894` 至少还写 null，ppo-train 直接落 0）。
+             * 老键语义不动（它是"归因到某次蓄能的花珠"），**新尺 = 新列族**：下面两列才是事件总数。 */
+            if (e.delta < 0) batchStat.beadSpendEvents++;
             if (lamExp > 0) {
               if (e.delta > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CHARGE) lastChg[e.kind] = ai;
               else if (e.delta < 0 && lastChg[e.kind] >= 0) { lastChg[e.kind] = -1; batchStat.beadSpent++; }
             }
-          } else if (lamExp > 0 && e.type === 'beadExpire' && lastChg[e.kind] >= 0) {
-            shape[lastChg[e.kind]] -= lamExp;
-            batchStat.beadExp++;
-            lastChg[e.kind] = -1;
+          } else if (e.type === 'beadExpire') {
+            batchStat.beadExpireEvents += (e.n || 1);
+            if (lamExp > 0 && lastChg[e.kind] >= 0) {
+              shape[lastChg[e.kind]] -= lamExp;
+              batchStat.beadExp++;
+              lastChg[e.kind] = -1;
+            }
           }
         }
         if (clearW > 0 && allowPosShape) {
