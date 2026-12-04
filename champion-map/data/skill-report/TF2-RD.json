@@ -7151,10 +7151,10 @@
  "id": "TF2-RD",
  "wid": "ccc8268b8e386077",
  "tier": "soft",
- "rulesFingerprint": "d6f9e421",
+ "rulesFingerprint": "6330a28a",
  "fixtureKey": "fx-pool1203b",
- "measuredAt": "2026-12-03T11:45:32.684Z",
- "stageSec": 18.7,
+ "measuredAt": "2026-12-04T04:22:25.376Z",
+ "stageSec": 11,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7198,7 +7198,8 @@
    "snipe",
    "guard",
    "reflect",
-   "bagua"
+   "bagua",
+   "rod"
   ],
   "results": [
    {
@@ -7269,7 +7270,7 @@
       "games": 48,
       "delta": -0.041666666666666664,
       "se": 0.06629996666059658,
-      "forceHit": 0.003228410008071025
+      "forceHit": 0.0040453074433656954
      },
      {
       "kind": "forced",
@@ -7277,7 +7278,7 @@
       "games": 48,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.003228410008071025
+      "forceHit": 0.0040453074433656954
      }
     ]
    },
@@ -7333,23 +7334,15 @@
     "key": "rod",
     "name": "避雷针",
     "stratum": "counter",
-    "inUse": false,
+    "inUse": true,
     "arms": [
      {
-      "kind": "forced",
-      "econ": "rich",
-      "games": 12,
-      "delta": -0.75,
-      "se": 0.17943514064131835,
-      "forceHit": 0.9666666666666667
-     },
-     {
-      "kind": "forced",
+      "kind": "ban",
       "econ": "native",
       "games": 12,
-      "delta": 0.08333333333333333,
+      "deltaLost": -0.08333333333333333,
       "se": 0.1486470975026408,
-      "forceHit": 0.9666666666666667
+      "forceHit": null
      }
     ]
    },

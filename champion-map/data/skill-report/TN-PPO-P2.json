@@ -7706,10 +7706,10 @@
  "id": "TN-PPO-P2",
  "wid": "6f801bb7eda003a9",
  "tier": "hard",
- "rulesFingerprint": "d6f9e421",
+ "rulesFingerprint": "6330a28a",
  "fixtureKey": "fx-pool1203b",
- "measuredAt": "2026-12-03T11:44:34.168Z",
- "stageSec": 18.4,
+ "measuredAt": "2026-12-04T04:21:57.958Z",
+ "stageSec": 6.7,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7736,7 +7736,6 @@
    "armor",
    "holo",
    "drain",
-   "railgun",
    "miniT",
    "bigT",
    "rod",
@@ -7813,30 +7812,6 @@
     ]
    },
    {
-    "key": "railgun",
-    "name": "电磁炮",
-    "stratum": "counter",
-    "inUse": false,
-    "arms": [
-     {
-      "kind": "forced",
-      "econ": "rich",
-      "games": 48,
-      "delta": -0.0625,
-      "se": 0.04618658197582853,
-      "forceHit": 0
-     },
-     {
-      "kind": "forced",
-      "econ": "native",
-      "games": 48,
-      "delta": 0,
-      "se": 0,
-      "forceHit": 0
-     }
-    ]
-   },
-   {
     "key": "miniT",
     "name": "雷击之枪",
     "stratum": "counter",
@@ -7846,16 +7821,16 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.9166666666666666,
-      "se": 0.08333333333333338,
+      "delta": -1,
+      "se": 0,
       "forceHit": 0.9475982532751092
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": 0.08333333333333333,
-      "se": 0.1486470975026408,
+      "delta": 0,
+      "se": 0,
       "forceHit": 0.9475982532751092
      }
     ]
@@ -7869,18 +7844,18 @@
      {
       "kind": "forced",
       "econ": "rich",
-      "games": 48,
+      "games": 12,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.9482999534233815
+      "forceHit": 0.9486081370449678
      },
      {
       "kind": "forced",
       "econ": "native",
-      "games": 48,
+      "games": 12,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.9482999534233815
+      "forceHit": 0.9486081370449678
      }
     ]
    },
@@ -7894,16 +7869,16 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.8333333333333334,
-      "se": 0.11236664374387366,
+      "delta": -0.9166666666666666,
+      "se": 0.08333333333333338,
       "forceHit": 0.9666666666666667
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": 0.08333333333333333,
-      "se": 0.1486470975026408,
+      "delta": 0,
+      "se": 0,
       "forceHit": 0.9666666666666667
      }
     ]

@@ -7010,10 +7010,10 @@
  "id": "PUR-DR",
  "wid": "7fd8b3c1d487dcdd",
  "tier": "soft",
- "rulesFingerprint": "d6f9e421",
+ "rulesFingerprint": "6330a28a",
  "fixtureKey": "fx-pool1203b",
- "measuredAt": "2026-12-03T11:45:13.855Z",
- "stageSec": 22.3,
+ "measuredAt": "2026-12-04T04:22:14.255Z",
+ "stageSec": 9.5,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7038,6 +7038,7 @@
    "shift",
    "jinshield",
    "armor",
+   "holo",
    "drain",
    "railgun",
    "miniT",
@@ -7123,9 +7124,9 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": 0.041666666666666664,
-      "se": 0.08399559540405273,
-      "forceHit": 0.020061728395061727
+      "delta": 0,
+      "se": 0.07877609890611015,
+      "forceHit": 0.022745735174654752
      },
      {
       "kind": "forced",
@@ -7133,7 +7134,7 @@
       "games": 48,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.020061728395061727
+      "forceHit": 0.022745735174654752
      }
     ]
    },
@@ -7147,8 +7148,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.9166666666666666,
-      "se": 0.08333333333333338,
+      "delta": -1,
+      "se": 0,
       "forceHit": 0.9516129032258065
      },
      {
@@ -7171,8 +7172,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": 0.14583333333333334,
-      "se": 0.06650856696625959,
+      "delta": 0.10416666666666667,
+      "se": 0.06130657275434797,
       "forceHit": 0.9663394109396914
      },
      {
@@ -7195,8 +7196,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.8333333333333334,
-      "se": 0.11236664374387366,
+      "delta": -0.9166666666666666,
+      "se": 0.08333333333333338,
       "forceHit": 0.9666666666666667
      },
      {
@@ -7402,6 +7403,30 @@
     ]
    },
    {
+    "key": "holo",
+    "name": "全息屏障",
+    "stratum": "util",
+    "inUse": false,
+    "arms": [
+     {
+      "kind": "forced",
+      "econ": "rich",
+      "games": 12,
+      "delta": -0.6666666666666666,
+      "se": 0.1421338109037403,
+      "forceHit": 0.8292682926829268
+     },
+     {
+      "kind": "forced",
+      "econ": "native",
+      "games": 12,
+      "delta": -0.16666666666666666,
+      "se": 0.11236664374387367,
+      "forceHit": 0.8292682926829268
+     }
+    ]
+   },
+   {
     "key": "charge",
     "name": "蓄能",
     "stratum": "econ",
@@ -7451,8 +7476,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.75,
-      "se": 0.13055824196677338,
+      "delta": -0.6666666666666666,
+      "se": 0.1421338109037403,
       "forceHit": 0.9291044776119403
      },
      {

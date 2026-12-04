@@ -7101,10 +7101,10 @@
  "id": "TA-H1-S600",
  "wid": "f633fffbd6642f26",
  "tier": "soft",
- "rulesFingerprint": "d6f9e421",
+ "rulesFingerprint": "6330a28a",
  "fixtureKey": "fx-pool1203b",
- "measuredAt": "2026-12-03T11:45:17.094Z",
- "stageSec": 20.8,
+ "measuredAt": "2026-12-04T04:22:15.960Z",
+ "stageSec": 6.1,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7135,7 +7135,6 @@
    "miniT",
    "bigT",
    "rod",
-   "curse",
    "firestorm",
    "taunt",
    "cannon",
@@ -7219,7 +7218,7 @@
       "games": 48,
       "delta": 0.041666666666666664,
       "se": 0.051211677709348154,
-      "forceHit": 0.0015810276679841897
+      "forceHit": 0
      },
      {
       "kind": "forced",
@@ -7227,7 +7226,7 @@
       "games": 48,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.0015810276679841897
+      "forceHit": 0
      }
     ]
    },
@@ -7620,30 +7619,6 @@
       "deltaLost": 0.08333333333333333,
       "se": 0.1486470975026408,
       "forceHit": null
-     }
-    ]
-   },
-   {
-    "key": "curse",
-    "name": "贴贴",
-    "stratum": "mixed",
-    "inUse": false,
-    "arms": [
-     {
-      "kind": "forced",
-      "econ": "rich",
-      "games": 12,
-      "delta": -0.8333333333333334,
-      "se": 0.11236664374387366,
-      "forceHit": 0.9024390243902439
-     },
-     {
-      "kind": "forced",
-      "econ": "native",
-      "games": 12,
-      "delta": -0.25,
-      "se": 0.13055824196677338,
-      "forceHit": 0.9024390243902439
      }
     ]
    },
