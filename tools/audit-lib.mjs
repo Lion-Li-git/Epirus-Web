@@ -183,6 +183,23 @@ export function buildPoolSeeded(T, refParams, seedVal, aggr = 0.05) {
   const real = Math.random;
   try { Math.random = poolMulberry(seedVal); return T.buildOpps(refParams, aggr); } finally { Math.random = real; }
 }
+/** 冠军池名册（**单一来源**）：`champion-map/data/page/pool-members.tsv` 的 id/wid/path/tier 四列。
+ *  训练侧入口闸（"拿在册成员当 `--up` 必须带 payoffW"）与逐局可得性量具都吃它 ⇒ 别再复抄列序。
+ *  读不到就抛（不许静默当成"池是空的"：那会让入口闸形同虚设）。 */
+export function readChampPool(root) {
+  const f = join(root || ROOT, 'champion-map/data/page/pool-members.tsv');
+  let txt;
+  try { txt = readFileSync(f, 'utf8'); } catch (e) { throw new Error('读不到冠军池名册：' + f + '（' + String(e && e.message).slice(0, 60) + '）'); }
+  const lines = txt.split('\n').map((s) => s.replace(/\r/g, '')).filter(Boolean);
+  const head = lines[0] ? lines[0].split('\t') : [];
+  const at = (c) => head.indexOf(c);
+  for (const c of ['id', 'path', 'tier']) if (at(c) < 0) throw new Error('pool-members.tsv 缺列 ' + c + '：' + head.join(','));
+  const wIx = at('wid');
+  return lines.slice(1).map((l) => {
+    const c = l.split('\t');
+    return { id: c[at('id')], path: c[at('path')], tier: c[at('tier')], wid: wIx >= 0 ? (c[wIx] || '') : '' };
+  });
+}
 /** 覆盖每个对手的**全部数值字段 + 键名**（只数前 6 条会在"脚本型对手没有 params"时退化成名字列表）。 */
 export function poolFingerprint(PL) {
   let h = 2166136261, nums = 0;

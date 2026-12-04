@@ -556,7 +556,7 @@ const O3 = await import('./obs3.mjs');
 }
 
 {
-  /* T20（12-04 夜 · G0-1/G0-3 的牙）：**训练入口的两道先制闸必须真挡得住，臂的落盘记录必须带归因字段。**
+  /* T20（12-04 夜 · G0-1/G0-3 的牙 ‖ 12-05 夜班加"在册池成员裸续训"那一条）：**训练入口的先制闸必须真挡得住，臂的落盘记录必须带归因字段。**
    * 为什么这条腿该存在（不是"为门而门"）：
    *   · E3/E4/E4b 三条臂的复盘需要 `arenaShapes / shapeKey / dmgW / clearW / defTax / ecoPreset`，
    *     而两处落盘记录是手抄的第二遍 ⇒ 一个都没记；`payoffW: PAYOFF_W || undefined` 又让"传了 0""没传""老版本不记"
@@ -581,6 +581,11 @@ const O3 = await import('./obs3.mjs');
       shapeOnly: requirePayoff({ unlock: 'proto', unlockProb: 0.15, payoffW: 0, shapeKey: 'proto#threat:0.14' }, []),
       nocommit: requirePayoff({ unlock: '', unlockProb: 0, payoffW: 0 }, []),
       allow: requirePayoff({ unlock: 'proto', unlockProb: 0, payoffW: 0 }, ['--allowNoPayoff=1']),
+      /* 第 ③ 条（12-05）：在册池成员当起点，裸续训必须挡（依据 = C1 同 seed 裸对照洗掉母本自己的 proto） */
+      poolBare: requirePayoff({ upInPool: true, up: 'docs/artifacts/POOLMEMBER.bak', unlock: '', unlockProb: 0, payoffW: 0 }, []),
+      poolPayoff: requirePayoff({ upInPool: true, up: 'docs/artifacts/POOLMEMBER.bak', payoffW: 0.42 }, []),
+      poolAllow: requirePayoff({ upInPool: true, up: 'POOLMEMBER.bak', payoffW: 0 }, ['--allowNoPayoff=1']),
+      poolOutsider: requirePayoff({ upInPool: false, up: 'docs/artifacts/MX8-R6C-KL.bak', payoffW: 0 }, []),
     };
   } finally { console.error = ce; console.log = cl; }
   const psrcRaw = readFileSync(join(HERE2, 'ppo-train.mjs'), 'utf8');
@@ -599,11 +604,16 @@ const O3 = await import('./obs3.mjs');
   const swallow = (psrc.match(/\|\|\s*undefined/g) || []).length;
   ok(g.wide24 === 2 && g.wide64 === 0 && g.wideAllow === 0 &&
     g.nodose === 2 && g.nopayoff === 2 && g.ok === 0 && g.shapeOnly === 0 && g.nocommit === 0 && g.allow === 0 &&
+    g.poolBare === 2 && g.poolPayoff === 0 && g.poolAllow === 0 && g.poolOutsider === 0 &&
+    /* 闸不能只是"存在"，必须真被入口接上（否则 = 空转的纯函数） */
+    psrc.indexOf('readChampPool()') >= 0 && psrc.indexOf('upInPool: UP_IN_POOL') >= 0 &&
+    psrc.indexOf('hotstartFrom') >= 0 &&
     missing.length === 0 && (psrc.match(/TRAIN_CONFIG/g) || []).length >= 4 &&
     psrc.indexOf('arenaShapesResolved') >= 0 && swallow === 0,
     'T20 入口闸与记录层 ‖ 宽度闸：hid2=24→exit ' + g.wide24 + ' / 64→' + g.wide64 + ' / allow→' + g.wideAllow +
     ' ‖ 解锁闸：无剂量→' + g.nodose + ' / 无归因→' + g.nopayoff + ' / 齐→' + g.ok + ' / 只给 shapeKey→' + g.shapeOnly +
     ' / 没解锁→' + g.nocommit + ' / allowNoPayoff→' + g.allow +
+    ' ‖ 在册成员闸：裸→' + g.poolBare + ' / 带 payoff→' + g.poolPayoff + ' / allow→' + g.poolAllow + ' / 池外→' + g.poolOutsider +
     ' ‖ SNAP_KEYS 覆盖归因字段 ' + snapKeys.length + ' 根（缺 ' + (missing.length ? missing.join(',') : '无') + '）' +
     ' ‖ 两处落盘共用 TRAIN_CONFIG ' + (psrc.match(/TRAIN_CONFIG/g) || []).length + ' 处 ‖ 解析后桌形入册 ' +
     (psrc.indexOf('arenaShapesResolved') >= 0 ? '✔' : '✘') + ' ‖ 记录层 `|| undefined` 吞值 ' + swallow + ' 处（必须 0）');

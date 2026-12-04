@@ -14,8 +14,8 @@ import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
-import { rejectUnknownFlags, mulberry32 } from '../../tools/audit-lib.mjs';
-import { widOf } from '../../champion-map/pack-id.mjs';
+import { rejectUnknownFlags, mulberry32, readChampPool } from '../../tools/audit-lib.mjs';
+import { widOf, widOfArr } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
@@ -42,6 +42,8 @@ rejectUnknownFlags(argv, [
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 
 const UP = String(arg('up', arg('upstream', 'docs/artifacts/PG-DR.bak')));
+/* 起点包名（去路径去 .bak）——payoffW 入口闸用它与在册名册对，也打进 banner */
+const UP_BASE = UP.replace(/^.*[\\/]/, '').replace(/\.bak$/, '');
 const OBS_SPEC = String(arg('obs', '')).trim();
 const GAMES = Math.max(48, Number(arg('games', 6000)) || 6000);
 const BATCH = Math.max(8, Number(arg('batch', 96)) || 96);
@@ -128,8 +130,25 @@ const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
 printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 { const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
+/* 12-05 第 ③ 条闸的输入：起点是否**就是在册池成员**。按 wid 认（改名、换路径也认得），按 id 兜底；
+ * 另外追一跳 `hotstartFrom`——`widen-pack` 会把源包 wid 写进产物 META，所以"在册成员的扩容副本"也算在册（同一策略，只是加宽）。
+ * 名册读不到就响亮退出——静默当成"不在册"等于把闸拆了。 */
+let UP_IN_POOL = false;
+{
+  const pool = readChampPool();
+  const upWid = widOfArr(raw.a);
+  let srcId = '';
+  try {
+    const mm = /EPIRUS_CHAMPION_3P_META = (\{[^\n]*\});/.exec(readFileSync(UP, 'utf8'));
+    if (mm) srcId = String(JSON.parse(mm[1]).hotstartFrom || '');
+  } catch (e) { srcId = ''; }
+  const srcBase = srcId.replace(/^.*[\\/]/, '').replace(/\.bak$/, '');
+  const hit = pool.find((m) => (m.wid && (m.wid === upWid || m.wid === srcId)) || m.id === UP_BASE || (srcBase && m.id === srcBase));
+  UP_IN_POOL = !!hit;
+  if (hit) console.log('  · 起点 ' + UP_BASE + '（wid ' + upWid + (srcId && hit.wid === srcId ? ' ‖ 扩容自 ' + hit.id : '') + '）= 在册池成员（' + hit.tier + '）⇒ payoffW 入口闸生效，依据见 net-banner 第 ③ 条。');
+}
 /* G0-3（12-04）：解锁了键却不给回合内归因 = 结构性空转，入口响亮拒绝（依据见 net-banner 的注释） */
-{ const pe = requirePayoff({ unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W, shapeKey: SHAPE_KEY }, argv); if (pe) process.exit(pe); }
+{ const pe = requirePayoff({ up: UP, upInPool: UP_IN_POOL, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W, shapeKey: SHAPE_KEY }, argv); if (pe) process.exit(pe); }
 
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);
@@ -464,7 +483,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   ' ‖ γ=' + GAMMA + ' λ=' + GAE_LAMBDA + ' ‖ anchor=' + anchorBuf.length + '@' + ANCHOR_KL_W +
   ' ‖ sp=' + SELF_PLAY_FRAC + ' pool=' + POOL_OPP_FRAC +
   (ECO_MIX > 0 ? ' eco=' + ECO_MIX : '') +
-  (UNLOCK ? ' unlock=' + UNLOCK + '@' + UNLOCK_PROB : '') +
+  (UNLOCK ? ' unlock=' + UNLOCK + '@' + UNLOCK_PROB + '（语义 = 只在探索期强制留这一手的概率，**不改变收敛后的策略**：C1 实证 armor 归因 49 次 → 评估 0 格）' : '') +
   (PAYOFF_W > 0 ? ' payoff=' + PAYOFF_W : ' payoff=0') +
   (SHAPE_KEY ? ' shapeKey=' + SHAPE_KEY : '') +
   ' ‖ 桌形=' + (ARENA_SHAPES || '默认(arena2.SHAPES)') + ' ⇒ ' +

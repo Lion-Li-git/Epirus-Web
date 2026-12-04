@@ -47,19 +47,37 @@ export function requireWidened(o, argv) {
 }
 
 /* 解锁与回报的配套闸（2026-12-04 · G0-3）：`--unlock=<键>` 必须同时给**剂量**与**归因**，否则是结构性空转。
- * 两条各有一处实测依据（与 `requireWidened` 同型：警告不够，入口要有牙）：
+ * 三条各有一处实测依据（与 `requireWidened` 同型：警告不够，入口要有牙）：
  *   ① **剂量**：`ppo-worker.mjs:287` 的 `unlockMark` 与整段解锁重归一（`:294-323`）都在
  *      `unlockProb > 0 && UNLOCK_KEYS.size > 0` 的守卫里，而 `--unlockProb` **默认 0**（`ppo-train.mjs:90`）
  *      ⇒ 光给 `--unlock=cannon` 是一个**逐位无效的旗标**。12-04 实证（同 seed 7 / 96 局 / batch24 / w2 / `--payoffW=0.4`，
  *      起点 `PGCNW64-FIRE-C1-PPO`）：带 `--unlock=cannon --unlockProb=0` 与完全不带 `--unlock` 两次跑出的产物
  *      **wid 逐位相同**（均 `0beb7e660b9796c8`，而起点是 `6d1546e4e9e9e7e0`）⇒ 这个旗标什么都没改。
  *   ② **归因**：E3/E4/E4b 三臂 `payoffHits` 十项全 0，同时开着 `--unlockProb=0.3` ——
- *      rollout 里 `proto` 打出 **2,751** 次、`cannon` **915** 次，到 `temp=0.15` 评估全部压回 0，静默烧完 6000 局。 */
+ *      rollout 里 `proto` 打出 **2,751** 次、`cannon` **915** 次，到 `temp=0.15` 评估全部压回 0，静默烧完 6000 局。
+ *   ③ **在册池成员当起点必须带 payoffW**（12-05 夜班加，用户令「既然前面找到了问题就接着想办法」）：
+ *      `FINDING-2026-12-05-arm-breadth-c1` §一.2/一.3 —— 同一母本同一 seed，**不带 unlock 的裸续训**把母本自己的
+ *      `proto` 从 12 格 / 81 次洗到 **0 格 / 11 次**，带 payoff 那枚反而 12 → **14 格 / 125 次**。
+ *      ⇒ 裸续训不是"少练一点"，是**练掉已有风格**，属于现役池的自伤路径，所以归入口闸管、不归文案管。
+ *      起点是否在册由调用方读 `audit-lib.readChampPool()` 判好传进来（本文件保持无 import，闸是纯函数）。 */
 export function requirePayoff(o, argv) {
+  const payoff = Number(o && o.payoffW) || 0;
+  /* 第 ③ 条（在册成员当起点）：先于 unlock 规则判 —— 它连"不带 unlock 的裸训"也管。 */
+  if (o && o.upInPool && !(payoff > 0)) {
+    const nm = String((o && o.up) || '').replace(/^.*[\\/]/, '').replace(/\.bak$/, '') || '?';
+    if (Array.isArray(argv) && argv.indexOf('--allowNoPayoff=1') >= 0) {
+      console.log('  ⚠ 显式 --allowNoPayoff=1：起点 ' + nm + ' 是在册池成员但不带 payoffW ⇒ 已知会洗掉母本自己的稀有键，产物只作研究，禁止入池。');
+      return 0;
+    }
+    console.error('⛔ 起点 ' + nm + ' 在 `champion-map/data/page/pool-members.tsv` 里是在册池成员，但本次 payoffW=' + (o.payoffW != null ? o.payoffW : '未传（默认 0）') + '。');
+    console.error('   12-05 实证（C1 同 seed 裸对照）：裸续训把母本自己的 proto 从 12 格 / 81 次洗到 0 格 / 11 次 ⇒ 这是在洗池子。');
+    console.error('   补上：--payoffW=0.4..0.5（同 seed 带 0.42 那枚 proto 12→14 格 ‖ tank 11→18 格）。');
+    console.error('   确要裸续训（只作研究、禁止入池）：显式加 --allowNoPayoff=1。');
+    return 2;
+  }
   const unlock = String((o && o.unlock) || '').trim();
   if (!unlock) return 0;
   const prob = Number(o && o.unlockProb) || 0;
-  const payoff = Number(o && o.payoffW) || 0;
   const shape = String((o && o.shapeKey) || '').trim();
   if (prob > 0 && (payoff > 0 || shape)) return 0;
   if (Array.isArray(argv) && argv.indexOf('--allowNoPayoff=1') >= 0) {

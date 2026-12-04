@@ -346,6 +346,43 @@
 本批实测（定向组，**不是整轮**）：C1 两臂的 Stage 1 报告（`--stage=1`，`scratch/arms/sr-check`，未污染在册目录）·
 `selftest2 38/38` · `--part=meta-repo 13/13` · `--part=meta-lint 3/3`。规则指纹未变（`2c3a6ca8`）。
 
+### 第十一批（12-05 03:5x–04:0x · 用户方向修正：不刷深度，改量「对局内可得性」+ 堵在册池自伤路）
+
+- **撤回上一批我自己提的口径**：`PLAN-2026-12-04-overnight.md` §六 待裁① 的"覆盖目标改口径（枚数 → 每键深度）"被用户否掉——
+  「刷每键深度恰恰是错的，会搞出来一个只知道刷稀有技能的包一点用都没有，稀有技能本来就应该作为跨环境变招以及包风格的一部分
+  而不是什么时候都用，所以重点是提高跨包覆盖率」。**目标不变（跨包覆盖率），变的是量它的尺。**
+- **新尺 `training/proto2/game-availability.mjs`（新列族 `gk*` / `av_*`，只读、不加门）**：整池 × 单包 × **逐局**数被测席自己的非ジ出手。
+  在册那两把都量不到这一维：`pool-skill-report.coverage[k]` 的分母是 **120 格**（`COVERTH=3`），而 `G_eff`（`js/train/evo.js:4132`）
+  的 `keyCount` 是**跨局累加**之后再取熵（`evo.js:4147` 建表、`evo.js:4171` 累加）⇒ "20 局露一次脸"与"每桌都靠它"在并集里同分。
+  三条自证：同批对账（逐局聚合 vs `evalParams(phase:'frozen')` 差 <1e-12）‖ 逐枚 `verifyWired` ‖ 重跑逐字相同。
+- **池基线（36 枚 × 220 局 ‖ temp 0.15 ‖ `evidence-2026-12-05-game-breadth/`）**：
+  | 读数 | 值 |
+  |---|---|
+  | 每局非ジ种类（中位） | **4**（P10 2 ‖ P90 7 ‖ 最大 5） |
+  | 跨局并集（与在册 `kindN` 同定义） | 中位 **14**（最大 21） ⇒ **3.5× 虚高** |
+  | 池均可得性 ≥50% 的键 | **只剩 gun 84.7% ‖ snipe 62.5% ‖ reflect 59.9% ‖ bagua 58.3%**（+ guard 47.5%） |
+  | 纸面覆盖（stage1 枚数 → `av≥20%` 枚数） | `bigT` 32→**0** ‖ `railgun` 28→**0** ‖ `charge` 32→3 ‖ `ring` 29→2 ‖ `shift` 28→0 ‖ `drain` 19→0 ‖ `miniT` 5→0 ‖ `transfer` 5→0 |
+  ⇒ 用户转述的"中位对局只剩 ジ/枪/反弹/狙击"**成立**（第四名实测是八卦而非防御，其余一致）。
+  ⇒ 但**少数键确实有"家"**：`armor@8:multi` 100%（`TAR9W64-FIX`）‖ `proto@5:multi4` 95%（`TFW64-COMBO-PPO`）‖
+  `laserEye@5:long` 90%（`LEW64-BEAM-C2-PPO`）‖ `taunt@5:long` 100%（`TMW64-CHAIN-B2-PPO`）‖ `cannon@5:long` 100%（`PGW64-FIRE-C3-PPO`）。
+- **这把尺顺手量出了真正的可训区间**：C1 证"零先验教不进"、A 批证"厚先验改得动"，而**先验非零却桌上见不到**那批以前没有数
+  （`LES2-PPO-6K` 的 `laserEye` 2% ‖ `PROTW64-ECO3-PPO` 的 `proto` 2% ‖ `TK-FIELD-H2` 的 `armor` 5%）。
+  队列 D 打这一格：**不用 `--unlock`**（C1 已证它只改探索期分布）、**不用 `--shapeKey` 给该键发形状奖**（那正是用户否掉的"什么时候都用"式刷分），
+  单变量 = 训练桌形把该键的**池内已证 home 格**加权 `@4`，每臂配同 seed 的均衡 11 格对照。
+  判线跑前写死在 [`PREREG-2026-12-05-env-coverage-dqueue.md`](PREREG-2026-12-05-env-coverage-dqueue.md)
+  （① home ≥50% 且比对照 +20pt ‖ ② off-home 升幅 ≤ home 的一半 ‖ ③ `gkMed` 降 ≤1 且 `top4Share` 升 ≤5pt ‖ ④ 夺1 倒退 ≤8pt ‖ ⑤ 该键 `av≥20%` 的**枚数**净增 ≥1）。
+- **堵住在册池自伤路**（待裁② 按用户「既然前面找到了问题就接着想办法」直接落地）：`requirePayoff` 加**第 ③ 条**——
+  **起点是在册池成员就必须带 `--payoffW>0`**，否则 exit 2（`--allowNoPayoff=1` 只放行"研究、禁入池"）。
+  认人按 **wid**，并追一跳产物 META 的 `hotstartFrom` ⇒ `widen-pack` 的扩容副本也算在册
+  （实测 `--up=scratch/arms/LES2-PPO-6K-w64.bak` 不带 payoff ⇒ `blocked-exit=2`，带 `--payoffW=0.42` 正常出产物）。
+  名册读取收成单一来源 `tools/audit-lib.mjs:readChampPool()`（读不到即抛，不许静默当"池是空的"）。
+  **牙是量出来的**：把第 ③ 条判据改成恒假 ⇒ `selftest2` T20 当场红（`在册成员闸：裸→0`），改回即绿；**门数不变**（168 条，T20 的已知答案输入 9→13）。
+- **`--unlock` 文案按 C1 §四.3 改掉**：banner 现在明写"只改探索期分布、不改变收敛后策略（C1 实证 `armor` 归因 49 次 → 评估 0 格）"；
+  `training/README.md` 产线行同步成"两道闸的三条规则"并登记新尺与其基线。
+
+本批实测（定向，**不是整轮**）：`selftest2 38/38`（含 T20 变异测试）‖ `--part=meta-repo 13/13` ‖ `--part=meta-lint 3/3` ‖
+`--group=ship 47/47` ‖ `node training/knobs.mjs --check` 暗键 0（全集 35，未增旋钮）。规则指纹未变（`2c3a6ca8`）、**池未动**。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。
