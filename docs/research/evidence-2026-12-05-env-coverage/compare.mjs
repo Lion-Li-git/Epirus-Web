@@ -27,6 +27,10 @@ const pack = {
   mProd: T(join(HERE, 'mqueue-prod.tsv')),
   p: T(join(HERE, 'pqueue.tsv')),
   pProd: T(join(HERE, 'pqueue-prod.tsv')),
+  q: T(join(HERE, 'qqueue.tsv')),
+  qProd: T(join(HERE, 'qqueue-prod.tsv')),
+  r: T(join(HERE, 'rqueue.tsv')),
+  rProd: T(join(HERE, 'rqueue-prod.tsv')),
 };
 const shapes = {
   base: T(join(EV, 'game-availability-shapes.tsv')),
@@ -39,6 +43,10 @@ const shapes = {
   mProd: T(join(HERE, 'mqueue-prod-shapes.tsv')),
   p: T(join(HERE, 'pqueue-shapes.tsv')),
   pProd: T(join(HERE, 'pqueue-prod-shapes.tsv')),
+  q: T(join(HERE, 'qqueue-shapes.tsv')),
+  qProd: T(join(HERE, 'qqueue-prod-shapes.tsv')),
+  r: T(join(HERE, 'rqueue-shapes.tsv')),
+  rProd: T(join(HERE, 'rqueue-prod-shapes.tsv')),
 };
 
 const IDX = {};
@@ -56,7 +64,7 @@ for (const k of Object.keys(shapes)) {
 }
 /* 一张表一张表地找：臂在 d/n 表里，母本在 base 表里；prod 侧同理 */
 function rowOf(cal, id) {
-  const tables = cal === 'prod' ? ['dProd', 'nProd', 'mProd', 'pProd', 'baseProd'] : ['d', 'n', 'm', 'p', 'base'];
+  const tables = cal === 'prod' ? ['dProd', 'nProd', 'mProd', 'pProd', 'qProd', 'rProd', 'baseProd'] : ['d', 'n', 'm', 'p', 'q', 'r', 'base'];
   for (const t of tables) { const r = IDX[t] && IDX[t][id]; if (r) return r; }
   return null;
 }
@@ -202,4 +210,48 @@ for (const t of P) {
     ' ‖ 夺1 ' + (Number(g('exam', t.arm, 'firstWin')) * 100).toFixed(0) + '%（母本 ' + (Number(g('exam', t.mother, 'firstWin')) * 100).toFixed(0) + '%） ‖ ' + (ok ? '✔' : '✖'));
 }
 console.log('\n   P 队列成家 ' + pHomes + '/' + pDone + '（预测 9/9；少一枚就要把规则的门槛往下写清，不许只引成功的那几枚）');
+
+/* ===== Q 队列：换通路（蒸馏 + 靶向采集）——专治 §七 那类"先攒后用"键 ===== */
+const Q = [
+  { arm: 'Q1-TF2RD-BIGT', mother: 'TF2-RD', key: 'bigT', teacher: 'toolkit' },
+  { arm: 'Q2-PROTOH2-RING', mother: 'PROTW64-H2-SOFT', key: 'ring', teacher: 'toolkit' },
+  { arm: 'Q3-LES2PPO-LE', mother: 'LES2-PPO-6K', key: 'laserEye', teacher: 'pack:LEW64-BEAM-C2-PPO' },
+];
+console.log('\n# Q 队列（蒸馏通路 vs PPO 通路：同一对 (包,键) 两种配方并排）');
+for (const t of Q) {
+  console.log('\n## ' + t.key + ' ‖ 母本 ' + t.mother + ' ‖ 教师 ' + t.teacher);
+  const ppoRow = { 'Q1-TF2RD-BIGT': 'P5-TF2RD-BIGT', 'Q2-PROTOH2-RING': 'P2-PROTOH2-RING', 'Q3-LES2PPO-LE': 'N2-LES2PPO-NICHE' }[t.arm];
+  for (const [lab, id] of [['母本', t.mother], ['PPO 那臂', ppoRow], ['蒸馏本臂', t.arm]]) {
+    console.log('  ' + lab.padEnd(12) + ' [' + id + ']');
+    console.log(line(id, t.key, t.shp || '2:long'));
+  }
+  const hp = homeVal('exam', ppoRow, t.key), hq = homeVal('exam', t.arm, t.key);
+  if (Number.isFinite(hq)) {
+    const verdict = hq >= 50 ? '✔ 蒸馏把这类键接住了' : (hq > hp ? '◐ 比 PPO 高但没到 50%' : '✖ 蒸馏也没接住（这一格的账要另找）');
+    console.log('  通路对比 ‖ PPO 臂家 ' + hp + '% ‖ 蒸馏臂家 ' + hq + '% ⇒ ' + verdict);
+  }
+}
+
+/* ===== R 队列：赢家配方的样本外检验（预测写在 arms6.sh 头部） ===== */
+const RQ = [
+  { arm: 'R1-PROTOX1-PROTO', mother: 'PROTW64-X1-SOFT2', key: 'proto', pred: true },
+  { arm: 'R2-DGW64-HOLO', mother: 'DGW64-PPO', key: 'holo', pred: true },
+  { arm: 'R3-RINGPPO-CURSE', mother: 'RING-PPO-P2', key: 'curse', pred: true },
+  { arm: 'R4-LEW64C2-FIRE', mother: 'LEW64-BEAM-C2-PPO', key: 'firestorm', pred: false },
+  { arm: 'R5-TFDEW-HOLO', mother: 'TF-DEWASTE-A1', key: 'holo', pred: true },
+  { arm: 'R6-TAH1-JINSH', mother: 'TA-H1-S600', key: 'jinshield', pred: true },
+];
+console.log('\n# R 队列（**样本外**：赢家配方 + 没开过臂的新鲜对；预测 5 成 1 不成）');
+let rHit = 0, rDone = 0;
+for (const t of RQ) {
+  const hm = homeVal('exam', t.mother, t.key), ha = homeVal('exam', t.arm, t.key);
+  if (!Number.isFinite(ha)) { console.log('   ' + t.arm.padEnd(20) + '⇒ 无读数'); continue; }
+  rDone++;
+  const became = ha >= 50;
+  const agree = became === t.pred; if (agree) rHit++;
+  console.log('   ' + t.arm.padEnd(20) + t.key.padEnd(10) + '家 ' + hm + '% → ' + ha + '% ‖ av 全局 ' +
+    g('exam', t.mother, 'av_' + t.key) + '% → ' + g('exam', t.arm, 'av_' + t.key) + '% ‖ nHome ' +
+    (rowOf('exam', t.mother) || {}).nHome + ' → ' + (rowOf('exam', t.arm) || {}).nHome + ' ‖ 预测' + (t.pred ? '成家' : '不成家') + ' ⇒ ' + (agree ? '✔' : '✖'));
+}
+console.log('\n   R 队列预测命中 ' + rHit + '/' + rDone + '（6 枚里 R4 是唯一预测"不成家"的：天火要先场上有符）');
 function homeValShape(cal, id, key) { const s = homeOf(cal, id, key); return s ? String(s).split(':').slice(0, -1).join(':') : '—'; }
