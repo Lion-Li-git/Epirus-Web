@@ -112,7 +112,7 @@
 > | `S1-TKTAC-12K.bak` | `03f158f7f7193b8b` | ✅ 过链 ‖ `tank` 家 **62%**（本批最高）‖ ⚠ **winRate 50.17 越带**（> 现 soft 最高 49.33） |
 > | `M2-TKTAC-TANK.bak` | `3b72a8cfdfede38c` | ✅ 过链 ‖ 同母本较逊的一枚（家 48%、switchJs −41%）‖ ⚠ **51.33 同样越带** |
 > | `T1-DRR3E-RING-COND.bak` | `65edf0abc316ca74` | ✅ **过 `promote --dry`（第 6 枚）**：五道地板全过 ‖ G4/G5 判到 8 行全过 ‖ 珠闭环 ✓（花珠率 66.7%）‖ `ring` 家 **78%**（`5:long`）+ 白捡 `bigT` 家 62%、**零回吐** ‖ Stage-1 并集 20/30 ‖ `switchJs` 0.0706→**0.0542（−23%）** |
-> | `U2-RINGPPO-RING-COND.bak` | `f5497794d4b37a62` | ⛔ **`promote --dry` 被双门拦下**：广度 G=2.66<3 ‖ 反退化 multi 非ジ单卡占比 **75.2%（ring）**>60% ⇒ 判 `degenerate`；另回吐母本珠闭环（67.4%→37.5%）‖ **不换**——但它是本仓第一枚"被在册尺抓住的专才包"，**值得留给判据做正例** |
+> | `U2-RINGPPO-RING-COND.bak` | `f5497794d4b37a62` | ⛔ **`promote --dry` 被双门拦下**：广度 G=2.66<3 ‖ 反退化 multi 非ジ单卡占比 **75.2%（ring）**>60% ⇒ 判 `degenerate` ‖ **G5[long] 防席夺冠 72%>25%**（与 `D6` 同病：打不开铁桶阵）⇒ `promote` **rc=6**；另回吐母本珠闭环（67.4%→37.5%）‖ **不换**——但它是本仓第一枚"被在册尺抓住的专才包"，**值得留给判据做正例** |
 > | `U3-JNDR-RING-COND.bak` | `101fcf7b307f6dd6` | 未跑链 ‖ `ring` 家 67%（`5:multi4`）‖ 同上（起点 `U-JNDR-w64` 死容量） |
 > | `W1-RINGPPO-w64LIVE-COND.bak` | `2310fca7925a1791` | **活容量对照臂**（起点 `W-RINGPPO-w64n.bak` = `7792120be3f36391`，`--noise=0.05`，新增 40 行训后全非零）‖ `ring` 家 77%（`5:multi4`）‖ 只作机制证据，未过链 |
 > | `V1-RINGPPO24-COND.bak` ‖ `X1-RINGPPO-w64-DOSEONLY.bak` ‖ `U1-PROTOH2-RING-COND.bak` | `294063393d907a6e` ‖ `5f327aa921c9b098` ‖ `f9442fb8b4444520` | 判据臂：V1 = 真 24 宽（`--allowLegacyWidth=1`，**禁止入池**；与 `U2` **wid 不同但每一列读数相同**）‖ X1 = 剂量对照（ring 一格没动）‖ U1 = 失败模式（母本 `ring` 雏形 32→15） |
