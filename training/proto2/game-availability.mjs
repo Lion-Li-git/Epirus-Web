@@ -38,7 +38,7 @@ import { createArena2 } from './arena2.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['packs', 'games', 'temp', 'line', 'out', 'shapes-out', 'win-out', 'keys', 'twice', 'quiet', 'strat'], 'game-availability');
+rejectUnknownFlags(argv, ['packs', 'games', 'temp', 'line', 'out', 'shapes-out', 'win-out', 'keys', 'twice', 'quiet', 'strat', 'prod'], 'game-availability');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const GPS = Math.max(2, Number(arg('games', 20)) || 20);
 const TEMP = Number(arg('temp', 0.15)) || 0.15;
@@ -53,6 +53,12 @@ if (['0', 'full', 'mild'].indexOf(STRAT) < 0) { console.error('⛔ --strat 只�
 const STRAT_ON = STRAT !== '0';
 const STRAT_CAP = STRAT === 'mild' ? 2 : undefined;
 const STRAT_MIX = STRAT === 'mild' ? 0.5 : undefined;
+/* `--prod=1` 切到**玩家实际看到的那一档口径**：困难档顶点 ε/epsK/epsMode 全部从 `bots.js DIFF_TIERS` 读（单一来源，D153 的条款），
+ *   不在这里抄字面值。默认关 = 在册考卷口径（ε=0，与 `arena2`/臂 meta 同批可比）。
+ *   ⚠ 为什么必须能切：用户抱怨的是"对局里"的广度，而 `evo.js:1094` 写明训练/考卷一律 ε=0 ⇒
+ *     ε=0 那把量的是考卷上的策略，不是桌上的策略（在册旧账同型：cannon「ε=0 全池 0% ‖ 产品档 63%」）。
+ *   ⚠ 不含前 3 回合的 0→0.05→0.1 斜坡（`bots.js:tierEps`），所以这是**探索上界**那一档。 */
+const PROD = String(arg('prod', '')) === '1';
 /* 与 arena2 内部 `SALT.frozen` / `evalChooser('frozen')` 的 base 对齐（那两个常量没导出 ⇒ 这里复制一份，靠 ① 同批对账当场验） */
 const FROZEN_BASE = 200000, FROZEN_SALT = 5077;
 
@@ -95,6 +101,22 @@ function measure(A2, W2, sel) {
   const tot = Object.keys(cat).reduce((a, k) => a + cat[k], 0);
   const rank = Object.keys(cat).sort((a, b) => cat[b] - cat[a]);
   const share = (n) => rank.slice(0, n).reduce((a, k) => a + cat[k], 0) / Math.max(1, tot);
+  /* `home_<key>` = 这一手**在哪张桌上最常见、常见到什么程度**（新列族：`avBest` 与它的桌名）。
+   * 为什么要它：D 队列实测（12-05 04:0x）——我按"池内已证的家的桌"给 `proto` 加权 `5:multi4@4`，
+   * 结果这一手在该格**一次没出**，却在没加权的 `2:long` 从 15% 涨到 **50%**；同 seed 的均衡对照 `proto` 全 0
+   * ⇒ "家"是 **(包, 键)** 的性质，不是键的性质。只看全局 `av` 会把这种"有家的变招"读成"没有"。 */
+  const home = {};
+  for (const k of rank) {
+    let bv = -1, bs = '—';
+    for (const sh of Object.keys(shapeGames)) {
+      const v = ((shapeWith[sh] || {})[k] || 0) / Math.max(1, shapeGames[sh].g);
+      if (v > bv) { bv = v; bs = sh; }
+    }
+    home[k] = { shape: bs, v: bv };
+  }
+  /* 风格读数：有几门**非核心**键在自己的桌上 ≥50%（核心七张几乎人人都有家，不算风格） */
+  const CORE = ['ji', 'gun', 'snipe', 'reflect', 'bagua', 'guard', 'sword'];
+  const nHome = rank.filter((k) => CORE.indexOf(k) < 0 && home[k].v >= 0.5).length;
   return {
     games: G, firstScore: firstSum / G, firstWin: perGame.filter((p) => p.win).length / G, clean: clean / G,
     actsPerGame: acts / G, roundsPerGame: rounds / G,
@@ -103,9 +125,21 @@ function measure(A2, W2, sel) {
     unionArena: rank.length, top1Share: share(1), top4Share: share(4),
     top1Key: rank[0] || '—', top4Keys: rank.slice(0, 4).join('/'),
     av: Object.keys(gamesWith).reduce((o, k) => (o[k] = gamesWith[k] / G, o), {}),
+    home, nHome,
     cat, byShape: shapeGames, shapeWith,
   };
 }
+
+/* 选 chooser：默认考卷档（ε=0，与 arena2/臂 meta 同批）；`--prod=1` = 困难档顶点 ε（字面值一律从 `bots.js DIFF_TIERS` 读） */
+function selOf(A2, W2, pp) {
+  if (!PROD) return A2.chooserOf(pp, TEMP);
+  const B = W2.EpirusBots, tiers = (B && B.DIFF_TIERS) || [];
+  const t = tiers.find((x) => x && x.id === 'lv:hard');
+  if (!t || !(Number(t.eps) > 0)) { console.error('⛔ --prod=1 但 `bots.js DIFF_TIERS` 里读不到 lv:hard 的 ε>0 ⇒ 不许静默退回考卷档'); process.exit(2); }
+  return W2.EpirusTrainer.policyChooserN(pp, TEMP, Number(t.eps), Number(t.epsK) || 5, t.epsMode || 'soft');
+}
+const CALIBER_NOTE = PROD ? '产品困难档（ε 从 bots.js DIFF_TIERS 读，不含前 3 回合斜坡）' : '考卷档 ε=0';
+console.log('# game-availability ‖ 桌 = arena2 冻结桌 ' + STRAT + ' ‖ temp=' + TEMP + ' ‖ 口径 = ' + CALIBER_NOTE + ' ‖ 每格 ' + GPS + ' 局');
 
 const pool = String(arg('packs', 'all')) === 'all' ? loadPool()
   : String(arg('packs')).split(',').filter(Boolean).map((p) => ({ id: p.replace(/^.*[\\/]/, '').replace(/\.bak$/, ''), path: p, tier: '?' }));
@@ -126,9 +160,10 @@ for (const m of pool) {
   const A2 = createArena2(W2, { refParams, temp: TEMP, highN: 1, stratified: STRAT_ON, stratCap: STRAT_CAP, stratMix: STRAT_MIX });
   const w = A2.verifyWired(pp, { temp: TEMP });
   if (!w.ok) { console.error('⛔ ' + m.id + ' 接线没生效（forwardCands +' + w.forwards + ' ‖ chooseCandidates ' + w.chooseCandidatesCalls + '）⇒ 这一行不能印'); process.exit(7); }
-  const r = measure(A2, W2, A2.chooserOf(pp, TEMP));
-  /* ① 同批对账 */
-  const chk = A2.evalParams(pp, { phase: 'frozen', gamesPerShape: GPS, temp: TEMP, cur: 'first' });
+  const sel = selOf(A2, W2, pp);
+  const r = measure(A2, W2, sel);
+  /* ① 同批对账（走 `evalChooser(sel)` 而不是 `evalParams`，否则 `--prod=1` 时两端 chooser 不同形，对账会假红） */
+  const chk = A2.evalChooser(sel, { phase: 'frozen', gamesPerShape: GPS, temp: TEMP, cur: 'first' });
   r.chkDiff = Math.abs(chk.firstScore - r.firstScore);
   r.chkGames = chk.games;
   if (!(r.chkDiff < 1e-12) || chk.games !== r.games) {
@@ -154,9 +189,10 @@ function writeTsv(file, head, lines) {
   writeFileSync(file, [head.join('\t')].concat(lines).join('\n') + '\n', 'utf8');
 }
 const shapeNames = Object.keys(rows[0].byShape).sort();
-writeTsv(join(ROOT, OUT), ['pack', 'tier', 'games', 'gkMed', 'gkP10', 'gkP90', 'gkMean', 'gkZeroRate', 'unionArena', 'top1Key', 'top1Share', 'top4Share', 'top4Keys', 'firstWin', 'clean', 'actsPerGame', 'roundsPerGame'].concat(keys.map((k) => 'av_' + k)),
-  rows.map((r) => [r.id, r.tier, r.games, r.gkMed, r.gkP10, r.gkP90, r.gkMean.toFixed(2), r.gkZeroRate.toFixed(3), r.unionArena, r.top1Key, r.top1Share.toFixed(3), r.top4Share.toFixed(3), r.top4Keys, r.firstWin.toFixed(3), r.clean.toFixed(3), r.actsPerGame.toFixed(2), r.roundsPerGame.toFixed(1)]
-    .concat(keys.map((k) => ((r.av[k] || 0) * 100).toFixed(0))).join('\t')));
+writeTsv(join(ROOT, OUT), ['pack', 'tier', 'games', 'gkMed', 'gkP10', 'gkP90', 'gkMean', 'gkZeroRate', 'unionArena', 'top1Key', 'top1Share', 'top4Share', 'top4Keys', 'firstWin', 'clean', 'actsPerGame', 'roundsPerGame', 'nHome'].concat(keys.map((k) => 'av_' + k)).concat(keys.map((k) => 'home_' + k)),
+  rows.map((r) => [r.id, r.tier, r.games, r.gkMed, r.gkP10, r.gkP90, r.gkMean.toFixed(2), r.gkZeroRate.toFixed(3), r.unionArena, r.top1Key, r.top1Share.toFixed(3), r.top4Share.toFixed(3), r.top4Keys, r.firstWin.toFixed(3), r.clean.toFixed(3), r.actsPerGame.toFixed(2), r.roundsPerGame.toFixed(1), r.nHome]
+    .concat(keys.map((k) => ((r.av[k] || 0) * 100).toFixed(0)))
+    .concat(keys.map((k) => (r.home[k] ? r.home[k].shape + ':' + (100 * r.home[k].v).toFixed(0) : ''))).join('\t')));
 const sl = [];
 const wl = [];
 for (const r of rows) for (const sh of shapeNames) {
@@ -187,6 +223,7 @@ console.log('   每局非ジ种类（中位）：池内中位 ' + med(gkAll) + '
 console.log('   跨局并集（同定义 kindN）：池内中位 ' + med(unAll) + '（最大 ' + Math.max.apply(null, unAll) + '）');
 console.log('   ⇒ 比值 ' + (med(unAll) / Math.max(1, med(gkAll))).toFixed(2) + '×：并集把"偶尔露一手"和"每桌都靠它"记成同一个"会"');
 console.log('   每局 0 种非ジ的局占比：池内中位 ' + (100 * med(rows.map((r) => r.gkZeroRate))).toFixed(1) + '% ‖ top4 键占比中位 ' + (100 * med(rows.map((r) => r.top4Share))).toFixed(1) + '%');
+console.log('   「有家的变招」数（非核心键在某格 ≥50%）：池内中位 ' + med(rows.map((r) => r.nHome)) + '（最大 ' + Math.max.apply(null, rows.map((r) => r.nHome)) + ' ‖ 为 0 的有 ' + rows.filter((r) => r.nHome === 0).length + ' 枚）');
 console.log('   中位对局里真正常见的键（池均可得性 ≥50%）：' + keys.filter((k) => poolAv[k] >= 0.5).map((k) => k + ' ' + (100 * poolAv[k]).toFixed(0) + '%').join(' ‖ '));
 
 console.log('\n## 键级三列同看（在册 stage1 格覆盖 ‖ 我的逐局并集 ‖ 对局内可得性）');
@@ -209,7 +246,7 @@ if (TWICE) {
   const inst2 = install(W2, Object.assign({ mutMode: 'seg' }, packCfgExit(raw2, path2).cfg));
   const pp2 = W2.EpirusPolicy.unpack(raw2, true);
   const A3 = createArena2(W2, { refParams, temp: TEMP, highN: 1, stratified: STRAT_ON, stratCap: STRAT_CAP, stratMix: STRAT_MIX });
-  const r2 = measure(A3, W2, A3.chooserOf(pp2, TEMP));
+  const r2 = measure(A3, W2, selOf(A3, W2, pp2));
   inst2.restore();
   const s1 = JSON.stringify([rows[0].gkMed, rows[0].unionArena, rows[0].top4Share, rows[0].av]);
   const s2 = JSON.stringify([r2.gkMed, r2.unionArena, r2.top4Share, r2.av]);

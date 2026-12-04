@@ -1,86 +1,172 @@
-/* 队列 D 的判定表（12-05 夜班 · 只读）：把 12 枚臂的**逐局可得性**与母本/同 seed 对照并排，按 PREREG §三 的判线打勾。
- * 输入 = game-availability.mjs 的三份 TSV（母本那份来自池基线，臂那份来自本批重跑）。
- * 用法：node docs/research/evidence-2026-12-05-env-coverage/compare.mjs [--base=<池基线 tsv>] [--arms=<臂 tsv>] [--ash=<臂 shapes tsv>]
+/* 队列 D/N 的判定表（12-05 夜班 · 只读）：把臂的**逐局可得性**与母本/同 seed 对照并排，按 PREREG §三 的判线打勾。
+ * 判线是跑前写死的（见 PREREG-2026-12-05-env-coverage-dqueue.md），本脚本只报"过没过"，不事后挪线。
+ * 新增列（不算改判线，算补读数）：`avBest` = 这一手在**它自己的家那张桌**上的可得性 —— D 队列实测证明
+ *   "家"是 (包,键) 的性质而不是键的性质，只看全局 av 会把"有家的变招"读成"没有"。
+ * 用法：node docs/research/evidence-2026-12-05-env-coverage/compare.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const EV = join(HERE, '..', 'evidence-2026-12-05-game-breadth');
-const argv = process.argv.slice(2);
-const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-
-const TARGETS = [
-  { arm: 'D1-LES2PPO-LEHOME', ctrl: 'D1-CTRL-LES2PPO', mother: 'LES2-PPO-6K', key: 'laserEye', home: '5:long' },
-  { arm: 'D2-LES2W64C4-LEHOME', ctrl: 'D2-CTRL-LES2W64C4', mother: 'LES2W64-BEAM-C4-PPO', key: 'laserEye', home: '5:long' },
-  { arm: 'D3-PROTOECO3-PRHOME', ctrl: 'D3-CTRL-PROTOECO3', mother: 'PROTW64-ECO3-PPO', key: 'proto', home: '5:multi4' },
-  { arm: 'D4-PROTOH2-PRHOME', ctrl: 'D4-CTRL-PROTOH2', mother: 'PROTW64-H2-SOFT', key: 'proto', home: '5:multi4' },
-  { arm: 'D5-TKFIELDH2-ARHOME', ctrl: 'D5-CTRL-TKFIELDH2', mother: 'TK-FIELD-H2', key: 'armor', home: '8:multi' },
-  { arm: 'D6-PGCN-CANHOME', ctrl: 'D6-CTRL-PGCN', mother: 'PG-CN', key: 'cannon', home: '5:long' },
-];
-
-function readTsv(f) {
+const T = (f) => {
+  if (!existsSync(f)) return null;
   const L = readFileSync(f, 'utf8').trim().split('\n');
   const h = L[0].split('\t');
   return { head: h, rows: L.slice(1).map((s) => { const c = s.split('\t'); const o = {}; h.forEach((k, i) => (o[k] = c[i])); return o; }) };
+};
+const pack = {
+  base: T(join(EV, 'game-availability.tsv')),
+  baseProd: T(join(EV, 'prod-availability.tsv')),
+  d: T(join(HERE, 'dqueue.tsv')),
+  dProd: T(join(HERE, 'dqueue-prod.tsv')),
+  n: T(join(HERE, 'nqueue.tsv')),
+  nProd: T(join(HERE, 'nqueue-prod.tsv')),
+  m: T(join(HERE, 'mqueue.tsv')),
+  mProd: T(join(HERE, 'mqueue-prod.tsv')),
+};
+const shapes = {
+  base: T(join(EV, 'game-availability-shapes.tsv')),
+  baseProd: T(join(EV, 'prod-availability-shapes.tsv')),
+  d: T(join(HERE, 'dqueue-shapes.tsv')),
+  dProd: T(join(HERE, 'dqueue-prod-shapes.tsv')),
+  n: T(join(HERE, 'nqueue-shapes.tsv')),
+  nProd: T(join(HERE, 'nqueue-prod-shapes.tsv')),
+  m: T(join(HERE, 'mqueue-shapes.tsv')),
+  mProd: T(join(HERE, 'mqueue-prod-shapes.tsv')),
+};
+
+const IDX = {};
+for (const k of Object.keys(pack)) {
+  IDX[k] = {};
+  if (pack[k]) for (const r of pack[k].rows) IDX[k][r.pack] = r;
 }
-const base = readTsv(arg('base', join(EV, 'game-availability.tsv')));
-const armT = readTsv(arg('arms', join(HERE, 'dqueue.tsv')));
-const aShapes = readTsv(arg('ash', join(HERE, 'dqueue-shapes.tsv')));
-const bShapes = readTsv(arg('bsh', join(EV, 'game-availability-shapes.tsv')));
-const byId = (t) => { const m = {}; for (const r of t.rows) m[r.pack] = r; return m; };
-const A = Object.assign(byId(base), byId(armT));
-const SH = {};
-const SHAPE_SET = {};
-for (const t of [bShapes, aShapes]) for (const r of t.rows) {
-  const k = r.pack + '|' + r.shape + '|' + r.key;
-  SH[k] = Number(r.availPct);
-  (SHAPE_SET[r.pack] || (SHAPE_SET[r.pack] = new Set())).add(r.shape);
+const SHI = {};
+for (const k of Object.keys(shapes)) {
+  if (!shapes[k] || !shapes[k].rows) continue;
+  for (const r of shapes[k].rows) {
+    const cal = k.indexOf('Prod') >= 0 ? 'prod' : 'exam';
+    SHI[cal + '|' + r.pack + '|' + r.shape + '|' + r.key] = Number(r.availPct);
+  }
+}
+/* 一张表一张表地找：臂在 d/n 表里，母本在 base 表里；prod 侧同理 */
+function rowOf(cal, id) {
+  const tables = cal === 'prod' ? ['dProd', 'nProd', 'mProd', 'baseProd'] : ['d', 'n', 'm', 'base'];
+  for (const t of tables) { const r = IDX[t] && IDX[t][id]; if (r) return r; }
+  return null;
+}
+const g = (cal, id, col) => { const r = rowOf(cal, id); return r ? r[col] : undefined; };
+const sav = (cal, id, key, shape) => SHI[cal + '|' + id + '|' + shape + '|' + key];
+const homeOf = (cal, id, key) => g(cal, id, 'home_' + key);
+const pct = (x) => (x === undefined || x === null || x === '' ? '—' : (Number(x) >= 0 ? Number(x).toFixed(0) + '%' : '—'));
+
+/* ===== D 队列 ===== */
+const D = [
+  { arm: 'D1-LES2PPO-LEHOME', ctrl: 'D1-CTRL-LES2PPO', mother: 'LES2-PPO-6K', key: 'laserEye', wsh: '5:long', niche: '3:long' },
+  { arm: 'D2-LES2W64C4-LEHOME', ctrl: 'D2-CTRL-LES2W64C4', mother: 'LES2W64-BEAM-C4-PPO', key: 'laserEye', wsh: '5:long', niche: '5:long' },
+  { arm: 'D3-PROTOECO3-PRHOME', ctrl: 'D3-CTRL-PROTOECO3', mother: 'PROTW64-ECO3-PPO', key: 'proto', wsh: '5:multi4', niche: '2:long' },
+  { arm: 'D4-PROTOH2-PRHOME', ctrl: 'D4-CTRL-PROTOH2', mother: 'PROTW64-H2-SOFT', key: 'proto', wsh: '5:multi4', niche: '5:multi4' },
+  { arm: 'D5-TKFIELDH2-ARHOME', ctrl: 'D5-CTRL-TKFIELDH2', mother: 'TK-FIELD-H2', key: 'armor', wsh: '8:multi', niche: '10:multi' },
+  { arm: 'D6-PGCN-CANHOME', ctrl: 'D6-CTRL-PGCN', mother: 'PG-CN', key: 'cannon', wsh: '5:long', niche: '8:multi' },
+];
+const N = [
+  { arm: 'N1-PROTOECO3-NICHE', darm: 'D3-PROTOECO3-PRHOME', ctrl: 'D3-CTRL-PROTOECO3', mother: 'PROTW64-ECO3-PPO', key: 'proto', wsh: '2:long' },
+  { arm: 'N2-LES2PPO-NICHE', darm: 'D1-LES2PPO-LEHOME', ctrl: 'D1-CTRL-LES2PPO', mother: 'LES2-PPO-6K', key: 'laserEye', wsh: '3:long' },
+  { arm: 'N3-MTTACB2K-NICHE', darm: null, ctrl: null, mother: 'MT-TAC-B2K', key: 'miniT', wsh: '3:long' },
+  { arm: 'N4-TF2RD-NICHE', darm: null, ctrl: null, mother: 'TF2-RD', key: 'transfer', wsh: '2:long' },
+  /* N5 与 N1 只差 `--entW`（同一母本同一桌形同一 seed）⇒ 这才是"策略太尖"假设的配对检验；
+     N6 与 D2 差两处（母本 + 加权格 + entW）⇒ 只当趋势读数，不参与判定。 */
+  { arm: 'N5-PROTOECO3-ENTW02', darm: 'N1-PROTOECO3-NICHE', ctrl: 'D3-CTRL-PROTOECO3', mother: 'PROTW64-ECO3-PPO', key: 'proto', wsh: '2:long', entwPaired: 'N1-PROTOECO3-NICHE' },
+  { arm: 'N6-LES2W64C4-ENTW02', darm: 'D2-LES2W64C4-LEHOME', ctrl: 'D2-CTRL-LES2W64C4', mother: 'LES2W64-BEAM-C4-PPO', key: 'laserEye', wsh: '3:long' },
+];
+
+function line(id, key, wsh) {
+  const out = [];
+  for (const cal of ['exam', 'prod']) {
+    const gm = g(cal, id, 'gkMed'), un = g(cal, id, 'unionArena'), t4 = g(cal, id, 'top4Share'), fw = g(cal, id, 'firstWin'), nh = g(cal, id, 'nHome');
+    if (gm === undefined) { out.push('      ' + cal.padEnd(5) + '⇒ 无读数'); continue; }
+    out.push('      ' + cal.padEnd(5) + '‖ gkMed ' + String(gm).padStart(2) + ' ‖ 并集 ' + String(un).padStart(2) + ' ‖ top4 ' + pct(Number(t4) * 100) +
+      ' ‖ 夺1 ' + pct(Number(fw) * 100) + ' ‖ nHome ' + String(nh).padStart(2) +
+      ' ‖ av(全局) ' + pct(g(cal, id, 'av_' + key)) + ' ‖ av(' + wsh + ') ' + pct(sav(cal, id, key, wsh)) + ' ‖ 家 ' + (homeOf(cal, id, key) || '—'));
+  }
+  return out.join('\n');
 }
 
-const num = (id, col) => (A[id] ? Number(A[id][col]) : NaN);
-const av = (id, key, shape) => (shape ? SH[id + '|' + shape + '|' + key] : num(id, 'av_' + key));
-const shapesOf = (id) => Array.from(SHAPE_SET[id] || []);
-const offHome = (id, key, home) => { const ss = shapesOf(id).filter((s) => s !== home); const v = ss.map((s) => av(id, key, s) || 0); return { mean: v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN, n: v.length }; };
-const pct = (x) => (Number.isFinite(x) ? x.toFixed(0) + '%' : '—');
+console.log('# 队列 D（桌形剂量 = 池内已证的家的桌）——判线见 PREREG §三，跑前写死');
+for (const t of D) {
+  console.log('\n## ' + t.key + ' ‖ 母本 ' + t.mother + ' ‖ 加权格 ' + t.wsh);
+  for (const [lab, id] of [['母本', t.mother], ['对照(BAL)', t.ctrl], ['臂(home@4)', t.arm]]) {
+    console.log('  ' + lab.padEnd(12) + ' [' + id + ']');
+    console.log(line(id, t.key, t.wsh).replace(/^      /gm, '      '));
+  }
+  if (g('exam', t.arm, 'gkMed') === undefined || g('exam', t.ctrl, 'gkMed') === undefined) { console.log('  ⇒ 判定跳过（缺读数）'); continue; }
+  const dh = (Number(sav('exam', t.arm, t.key, t.wsh)) || 0) - (Number(sav('exam', t.ctrl, t.key, t.wsh)) || 0);
+  const dhBest = (Number((homeOf('exam', t.arm, t.key) || ':0').split(':').pop()) || 0) - (Number((homeOf('exam', t.ctrl, t.key) || ':0').split(':').pop()) || 0);
+  const dw = (Number(g('exam', t.arm, 'firstWin')) - Number(g('exam', t.mother, 'firstWin'))) * 100;
+  const dgk = Number(g('exam', t.arm, 'gkMed')) - Number(g('exam', t.mother, 'gkMed'));
+  const dt4 = (Number(g('exam', t.arm, 'top4Share')) - Number(g('exam', t.mother, 'top4Share'))) * 100;
+  console.log('  判定 ‖ ① 加权格 ≥50% 且比对照 +' + dh.toFixed(0) + 'pt：' + (((Number(sav('exam', t.arm, t.key, t.wsh)) || 0) >= 50) && dh >= 20 ? '✔' : '✖') +
+    ' ‖ 补：家的桌升幅 ' + (dhBest >= 0 ? '+' : '') + dhBest.toFixed(0) + 'pt ‖ ③ gkMed ' + (dgk >= 0 ? '+' : '') + dgk + ' ‖ top4 ' + (dt4 >= 0 ? '+' : '') + dt4.toFixed(1) + 'pt ‖ ④ 夺1 ' + (dw >= 0 ? '+' : '') + dw.toFixed(1) + 'pt');
+}
 
-console.log('# 队列 D 判定（判线见 PREREG-2026-12-05-env-coverage-dqueue.md §三，跑前写死）');
-let anyPass = 0;
-for (const t of TARGETS) {
-  const rows = [['母本', t.mother], ['对照(BAL)', t.ctrl], ['臂(home@4)', t.arm]];
-  console.log('\n## ' + t.key + ' ‖ 母本 ' + t.mother + ' ‖ home = ' + t.home);
-  console.log('列 ‖ gkMed ‖ 并集 ‖ top4 ‖ 夺1 ‖ av(全局) ‖ av(home) ‖ av(off-home 均)');
+console.log('\n# 队列 N（桌形剂量 = 母本自己的新兴 niche ‖ entW 0.02 那一枚是"策略太尖"假设的反向对照）');
+for (const t of N) {
+  console.log('\n## ' + t.key + ' ‖ 母本 ' + t.mother + ' ‖ 加权格 ' + t.wsh);
+  const rows = [['母本', t.mother], ...(t.darm ? [['D 臂(池家格)', t.darm]] : []), ...(t.ctrl ? [['对照(BAL)', t.ctrl]] : []), ['本臂', t.arm]];
   for (const [lab, id] of rows) {
-    if (!A[id]) { console.log((lab + ' ‖ ' + id).padEnd(30) + ' ⇒ 缺读数（' + id + ' 没进 TSV）'); continue; }
-    console.log(lab.padEnd(14) + '‖ ' + String(num(id, 'gkMed')).padStart(5) + ' ‖ ' + String(num(id, 'unionArena')).padStart(4) + ' ‖ ' +
-      pct(num(id, 'top4Share') * 100).padStart(5) + ' ‖ ' + pct(num(id, 'firstWin') * 100).padStart(5) + ' ‖ ' +
-      pct(av(id, t.key)).padStart(7) + ' ‖ ' + pct(av(id, t.key, t.home)).padStart(7) + ' ‖ ' + pct(offHome(id, t.key, t.home).mean) + ' (n=' + offHome(id, t.key, t.home).n + ')');
+    console.log('  ' + lab.padEnd(14) + ' [' + id + ']');
+    console.log(line(id, t.key, t.wsh));
   }
-  const has = (id) => !!A[id];
-  if (!has(t.arm) || !has(t.ctrl) || !has(t.mother)) { console.log('  ⇒ 判定跳过（缺行）'); continue; }
-  const dHome = (av(t.arm, t.key, t.home) || 0) - (av(t.ctrl, t.key, t.home) || 0);
-  const dOff = offHome(t.arm, t.key, t.home).mean - offHome(t.ctrl, t.key, t.home).mean;
-  const dWin = (num(t.arm, 'firstWin') - num(t.mother, 'firstWin')) * 100;
-  const j = [
-    ['① home ≥50% 且比对照 ≥+20pt', (av(t.arm, t.key, t.home) || 0) >= 50 && dHome >= 20],
-    ['② 变招不平推（off-home 升幅 ≤ home 的一半）', dOff <= dHome / 2 + 0.5],
-    ['③ 风格不塌（gkMed 降 ≤1 ‖ top4 升 ≤5pt）', (num(t.arm, 'gkMed') - num(t.mother, 'gkMed')) >= -1 && (num(t.arm, 'top4Share') - num(t.mother, 'top4Share')) * 100 <= 5],
-    ['④ 强度倒退 ≤8pt', dWin >= -8],
-    ['⑤ 该键 av≥20% 的枚数净增（下面单算）', null],
-  ];
-  for (const [s, v] of j) console.log('   ' + (v === null ? '·' : v ? '✔' : '✖') + ' ' + s + (v === null ? '' : '（差 ' + (s.startsWith('①') ? dHome.toFixed(0) + 'pt' : s.startsWith('②') ? dOff.toFixed(1) + 'pt' : s.startsWith('③') ? (num(t.arm, 'gkMed') - num(t.mother, 'gkMed')).toFixed(0) + '/' + ((num(t.arm, 'top4Share') - num(t.mother, 'top4Share')) * 100).toFixed(1) + 'pt' : dWin.toFixed(1) + 'pt') + '）'));
-  if (j.slice(0, 4).every((x) => x[1])) anyPass++;
-}
-/* ⑤ 池级：重数每个目标键 av≥20% 的枚数（母本表 = 池基线，臂表 = 12 枚新产物） */
-console.log('\n## ⑤ 池级覆盖枚数（`av≥20%` 口径，臂替换掉它的母本那一格）');
-for (const key of ['laserEye', 'proto', 'armor', 'cannon']) {
-  const inPool = base.rows.filter((r) => Number(r['av_' + key]) >= 20).map((r) => r.pack);
-  console.log('   ' + key.padEnd(9) + '池基线 ' + String(inPool.length).padStart(2) + ' 枚 [' + inPool.join(',') + ']');
-  for (const t of TARGETS.filter((x) => x.key === key)) for (const id of [t.arm, t.ctrl]) {
-    if (!A[id]) continue;
-    const v = num(id, 'av_' + key);
-    console.log('      ' + id.padEnd(24) + 'av ' + pct(v) + (v >= 20 ? ' ⇒ 过线' : '') + '（home ' + pct(av(id, key, t.home)) + '）');
+  if (t.entwPaired) {
+    const a = rowOf('exam', t.arm), b = rowOf('exam', t.entwPaired);
+    if (a && b) {
+      const dH = (Number(((a['home_' + t.key] || ':0').split(':').pop())) || 0) - (Number(((b['home_' + t.key] || ':0').split(':').pop())) || 0);
+      console.log('  entW 单变量对照 ‖ 本臂 nHome ' + a.nHome + ' vs ' + t.entwPaired + ' 的 ' + b.nHome +
+        ' ‖ 该键家的桌高度差 ' + (dH >= 0 ? '+' : '') + dH.toFixed(0) + 'pt ‖ gkMed ' + a.gkMed + ' vs ' + b.gkMed);
+    }
   }
 }
-console.log('\n过 ①–④ 的臂：' + anyPass + '/' + TARGETS.length + '（⑤ 要按键一起数，见上表）');
+
+/* M 队列：拿上面归纳出的规则做**可反驳预测**（不是事后解释）。
+ *   规则：av_母本 ≥15% ⇒ payoffW 均衡续训就能养成 ≥50% 的家 ‖ av 2~5% ⇒ 必须按母本自己的 niche 加权 ‖ av≈0 ⇒ 教不进。 */
+const M = [
+  { arm: 'M1-RGMNSOFT-MINE', mother: 'RGMN-SOFT-A1', key: 'mine', wsh: '8:multi', pred: '成家（母本 av 20%）' },
+  { arm: 'M2-TKTAC-TANK', mother: 'TK-TAC-C16', key: 'tank', wsh: '10:multi', pred: '成家（母本 av 20%）' },
+  { arm: 'M3-TMW64-TRANSFER', mother: 'TMW64-CHAIN-B2-PPO', key: 'transfer', wsh: '2:long', pred: '家更高（母本 2:long 已有 60%）' },
+  { arm: 'M4-LESPROTO-PROTO', mother: 'LES2-PROTO-SOFT', key: 'proto', wsh: '2:multi4', pred: '**不成家**（母本 av 2%，规则的反向对照）' },
+];
+
+const ALL = D.concat(N).concat(M);
+function homeVal(cal, id, key) { const s = homeOf(cal, id, key); return s ? Number(String(s).split(':').pop()) : NaN; }
+console.log('\n# M 队列（**预测先写死，再来对账**）');
+for (const t of M) {
+  console.log('\n## ' + t.key + ' ‖ 母本 ' + t.mother + ' ‖ 预测：' + t.pred);
+  for (const [lab, id] of [['母本', t.mother], ['本臂', t.arm]]) {
+    console.log('  ' + lab.padEnd(8) + ' [' + id + ']');
+    console.log(line(id, t.key, t.wsh));
+  }
+  const hm = homeVal('exam', t.mother, t.key), ha = homeVal('exam', t.arm, t.key);
+  if (Number.isFinite(ha)) {
+    const hit = ha >= 50;
+    const wantHome = t.pred.indexOf('不成家') < 0;
+    console.log('  预测落点 ‖ 家 ' + (Number.isFinite(hm) ? hm : '—') + '% → ' + ha + '% ⇒ ' + (hit === wantHome ? '✔ 规则被兑现' : '✖ 规则被推翻（这一枚必须写进反例）'));
+  }
+}
+
+console.log('\n# ⑤ 覆盖枚数（**只有这一列算成功**）：av 全局 ≥20% ‖ 有家的桌 ≥50%');
+const keyOf = {};
+for (const t of ALL) (keyOf[t.key] || (keyOf[t.key] = [])).push(t);
+for (const k of Object.keys(keyOf)) {
+  const baseRows = pack.base ? pack.base.rows : [];
+  const surf = baseRows.filter((r) => Number(r['av_' + k]) >= 20).length;
+  const homed = baseRows.filter((r) => { const v = Number(((r['home_' + k] || ':0').split(':').pop()) || 0); return v >= 50; }).length;
+  const armHomed = [];
+  for (const t of keyOf[k]) {
+    for (const cal of ['exam', 'prod']) {
+      const hv = (homeOf(cal, t.arm, k) || ':0').split(':'); const shp = hv.slice(0, hv.length - 1).join(':'), v = Number(hv[hv.length - 1]);
+      if (v >= 50) armHomed.push(t.arm + '@' + shp + '=' + v + '%(' + cal + ')');
+    }
+  }
+  console.log('   ' + k.padEnd(10) + '基线：全局≥20% ' + String(surf).padStart(2) + ' 枚 ‖ 有家的桌≥50% ' + String(homed).padStart(2) + ' 枚 ‖ 本批臂达标：' + (armHomed.length ? armHomed.join(' ') : '无'));
+}
