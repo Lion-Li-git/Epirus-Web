@@ -29,6 +29,23 @@ function fmt(n) {
  * @param {boolean} [o.willAddTacBias] 本次训练是否会零扩充 tacBias
  * @param {boolean} [o.canAddTacBias] 本工具是否支持新增 tacBias
  */
+/* 训练入口的统一宽度闸：hid2 < 64 时**默认拒绝**，必须显式 --allowLegacyWidth=1。
+ * 动机：2026-12-04 两次从 hid2=24 的 JN-DR/EQ-S4-E9 直接开训，banner 只打印“建议扩容”而未阻断；
+ * 产物 16,561 维，不能当现役池 19,681 候选。警告不够，入口要有牙。 */
+export function requireWidened(o, argv) {
+  const hid2 = Number(o && o.hid2);
+  if (!Number.isFinite(hid2) || hid2 >= LATEST_HID2) return 0;
+  const allow = Array.isArray(argv) && argv.indexOf('--allowLegacyWidth=1') >= 0;
+  if (allow) {
+    console.log('  ⚠ 显式 --allowLegacyWidth=1：本次允许 hid2=' + hid2 + ' 旧宽度训练；产物只作研究，禁止入池。');
+    return 0;
+  }
+  console.error('⛔ 起点 hid2=' + hid2 + ' < ' + LATEST_HID2 + '（当前规范扩容线 ' + fmt(LATEST_WIDENED_PARAMS) + ' 参数）⇒ 训练不启动。');
+  console.error('   先跑：node training/proto2/widen-pack.mjs --in=' + String((o && o.source) || '<起点>') + ' --out=scratch/arms/<name>-w64.bak --hid2=' + LATEST_HID2);
+  console.error('   确要旧宽度训练：显式加 --allowLegacyWidth=1（只作研究，不许入池）。');
+  return 2;
+}
+
 export function printNetworkBanner(o) {
   const input = o.input || '?';
   const params = o.params;
@@ -44,10 +61,13 @@ export function printNetworkBanner(o) {
   console.log('  输入：' + input + '（' + String(input === 'obs6' ? 287 : '?') + ' 维）' +
     ' ‖ hid2：' + (hid2 != null ? hid2 : '?') +
     ' ‖ modeBias：有 ‖ tacBias（可选尾段）：无'.replace('modeBias：有', 'modeBias：' + (o.modeBias ? '有' : '无')).replace('tacBias（可选尾段）：无', 'tacBias（可选尾段）：' + (tac ? '有' : (willAdd ? '起点无（本次新增）' : '无'))));
+  const widthOK = hid2 == null || hid2 >= LATEST_HID2;
   console.log('  参数：' + fmt(params) + ' ‖ 规范训练网络：' + LATEST_INPUT + '（' + fmt(LATEST_PARAMS) + ' @ hid2=24 ‖ 扩容线 ' + fmt(LATEST_WIDENED_PARAMS) + ' @ hid2=64）');
-  console.log('  规范架构：' + (latest
-    ? ('是（' + LATEST_INPUT + (hid2 != null ? '/hid2=' + hid2 : '') + (effectiveTac ? ' + 可选 tacBias 尾段' : '') + '）')
-    : ('否（输入 ' + input + '，规范主线为 ' + LATEST_INPUT + '）')));
+  console.log('  规范架构：' + (!latest
+    ? ('否（输入 ' + input + '，规范主线为 ' + LATEST_INPUT + '）')
+    : (!widthOK
+      ? ('否（输入 ' + LATEST_INPUT + '，但 hid2=' + hid2 + ' 未扩容；先 widen-pack）')
+      : ('是（' + LATEST_INPUT + (hid2 != null ? '/hid2=' + hid2 : '') + (effectiveTac ? ' + 可选 tacBias 尾段' : '') + '）'))));
 
   if (!latest) {
     console.log('  ⚠ 当前是旧输入 ' + input + '；规范训练网络是 ' + LATEST_INPUT + '（' + fmt(LATEST_WIDENED_PARAMS) + ' @ hid2=64）。');

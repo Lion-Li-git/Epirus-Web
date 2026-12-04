@@ -19,7 +19,7 @@ import { widOf } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
-import { printNetworkBanner } from './net-banner.mjs';
+import { printNetworkBanner, requireWidened } from './net-banner.mjs';
 import { RULE_VARIANTS, variantSandbox } from './rule-variants.mjs';
 import { createRolloutEnv } from './ppo-worker.mjs';
 
@@ -34,7 +34,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'ruleVariant',
+  'tacBias', 'ruleVariant', 'allowLegacyWidth',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -125,6 +125,7 @@ if (needTacUpgrade) delete unpackSrc.layout;
 const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
 printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
+{ const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
 
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);

@@ -17,13 +17,13 @@ import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { createArena2 } from './arena2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogKeyP, dLogPi, dropObs6Tape, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
-import { printNetworkBanner } from './net-banner.mjs';
+import { printNetworkBanner, requireWidened } from './net-banner.mjs';
 import { pickChain, pickKey } from './chain-lib.mjs';
 import { scanChargeRounds, GUARD_FAMILY } from './skill-mastery.mjs';   // 预示式代理 + 防席名单的单一来源（千问 §二十三/11-01）
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   // 对手表/桌形的单一来源（见该文件头注）
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher'], 'supfit-gd');
+rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher', 'allowLegacyWidth'], 'supfit-gd');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('upstream', arg('up', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -96,6 +96,7 @@ const up = (() => {
 })();
 if (!up || up.length !== P.paramCount()) { console.error('⛔ 上游读不出/参数数不符：' + UP + '（' + (up ? up.length : 'null') + ' vs ' + P.paramCount() + '）'); process.exit(2); }
 printNetworkBanner({ tool: 'supfit-gd', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: up.length, modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: false, canAddTacBias: false });
+{ const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
 const ly = layoutOf(P);
 if (ly.L.tinterK > 0 || ly.L.interK > 0) { console.error('⛔ interK/tinterK>0 ⇒ pg-lib 拒跑'); process.exit(2); }
 const preflight = runSelftest3(W, P, up, UP);
