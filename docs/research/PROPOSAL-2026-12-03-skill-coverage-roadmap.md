@@ -93,3 +93,17 @@ Stage 1 全池平均胜率：`hard(16) = 52.19%`（v2.2.4 `51.98%`）‖ `soft(2
 2. **地雷专项抽检**：新带 `mine` 的候选需核对 Stage 1 按人数分组计数，确认 `2P/3P` 明显低于 `5P/8P`（`alive >= 4` 规则生效）。
 3. **软带难度守门**：`soft` 候选不加战功膨胀项，全批入池后必须重跑 `probe-diff-ladder.mjs`（`1500g` `multi|long`）与 `diff-ladder-claims.mjs`，保证 `困难 > 普通 > 简单` 四条相邻对全保持 `≥ 2σ` 正序，且 `简单` 胜率不明显倒退。
 4. **完整入池链**（`AGENTS §20`）：`promote --dry` → `probe-human-seat`（`90210/90211` `seatKill=0`）→ `measure-point --bake` → `pool-add` → `build-pool-bundle (--split)` → `pool-skill-report` → `probe-diff-ladder` → `gate-all --auto`。
+
+---
+
+## 六、2026-12-04 Batch 1 落地进展（`v2.2.7`）
+
+- **已落地入池（4 换 4，维持 `36` 枚 `hard 16 / soft 20`）**：
+  - `PROTW64-ECO` → **`PROTW64-ECO3-PPO`**（`hard`，`S1 60.33%`，`Arena B +57.90pt`，`proto:12(81)` / `tank:11(78)`，`seatKill=0`）
+  - `PROTO-X1-S600` → **`PROTW64-X1-SOFT2`**（`soft`，`S1 44.42%`，`Arena B +28.08pt`，`proto:16(235)` / `railgun:7(46)`，`seatKill=0`）
+  - `TA-S1` → **`PROTW64-H2-SOFT`**（`soft`，`S1 48.67%`，`Arena B +37.38pt`，`proto:13(293)` / `holo:20`，`seatKill=0`）
+  - `PUR-H1-S600` → **`LES2-PROTO-SOFT`**（`soft`，`S1 45.08%`，`Arena B +38.09pt`，`laserEye:18(636)` / `firestorm:6` / `proto:2(24)`，珠 `70.8%` / 天火 `62%` 双闭环，`seatKill=0`）
+- **淘汰未用候选与原因**：`TKW64-TAC-HARD`（`90210/90211` `long` 反弹线 `29–33%` 踩线）；`CNDRW64-SOFT-KIT`（虽 `cannon:16(121)` 但 `场B 清场 0.00` 暂留候选备用）。
+- **关键实测经验**：
+  1. 在 `anchorKlW`/`klCand` 存在时，从零 `skillHead` 先验的母本（`TM-S5-a40` / `PUR-H1-S600`）硬拉 `proto`/`cannon` 极易回弹；优先挑 **已自带稀疏先验的母本**（如 `PROTO-H2`、`LE-S2`、`CN-DR`、`PROTW64-ECO`）扩容后再跑 `PPO + --shapeKey=proto#threat,proto#quiet`（注意 `cannon3` 在 `cannonCount===0` 母本上会永不命中，零起训需用裸 `cannon` 引导）。
+- **`v2.2.7` 当前实测水位**：`laserEye = 7/36`（**已达标**）、`firestorm = 10/36`、`proto = 5/36`（`totalUses=3675`，余缺 `-2`）、`mine = 5/36`、`miniT = 5/36`、`taunt = 5/36`、`transfer = 5/36`、`armor = 5/36`（退 `TA-S1` 后 `h:1/s:4`）、`cannon = 4/36`、`tank = 6/36`、`rod = 6/36`、`purify = 1/36`。`hard` Stage 1 均胜率 `52.53%`，`soft` `44.07%`。

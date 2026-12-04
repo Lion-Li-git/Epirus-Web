@@ -2,7 +2,19 @@
 > **历史账**：v1.x–v2.0.4 的版本节（约 7400 行）于 11-08 白班被裁出本文件且当时未留档；
 > 11-08 午后补档 ⇒ 全文见 [docs/CHANGELOG-archive-2026-11-08.md](docs/CHANGELOG-archive-2026-11-08.md)（自 e6d926ce^ 逐字导出）。
 
-> 产物点名（D82）：TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+> 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
+
+## v2.2.7 — 12-04（proto 覆盖回补 Batch 1 + 训练先制奖清理）
+
+**这一版是什么**：结合昨晚 `7d9f2fa8` 失败复盘清理 `ppo-worker.mjs` 已证否的「`oppBead` 常驻 `proto` 先制奖」并为过载炮第 3 轮前摇（`cannonCount % 3 === 2`）补入 `PROTO` 解锁门控；从自带对应先验的 `hid2=64` 扩容母本训练并验证 4 枚 PPO 新包入池，在保持 **36 枚（`hard 16 / soft 20`）** 且 `soft` 均值不变硬的前提下把 `proto` 覆盖恢复到 **`5/36`**（总出手 `3675`）并让 `laserEye` 达到 **`7/36`（≥1/5 目标）**，同步版本与缓存戳至 `v2.2.7` / `?v=epirus227`。
+
+- **训练管线清理**（[`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs)）：
+  - 移除 `7d9f2fa8` 遗留的无条件 `ds[ai].oppBead && PROTO -> +0.5*payoffW` 常驻奖，保留真实 `blocked / reflect / curseBlock` 事后收益与 `proto#threat` / `proto#quiet` 上下文塑形。
+  - `--unlock=proto` 新增 `cannonCount % 3 === 2`（过载炮第 3 轮穿透前摇）探索触发。
+- **4 枚 `hid2=64` PPO 入池替换 4 枚旧包**（[`docs/artifacts/`](docs/artifacts/)、[`champion-map/data/page/pool-members.tsv`](champion-map/data/page/pool-members.tsv)）：
+  - `hard` 新入 1 枚：`PROTW64-ECO3-PPO.bak`（替 `PROTW64-ECO`，`Arena B +57.90pt`，`S1 win=60.33%`，`proto:12(81) / tank:11(78) / holo:16 / jinshield:8 / railgun:2`，`G4=2.3%/2.7%`，`G5=0%/0%`，`seatKill=0`）。
+  - `soft` 新入 3 枚（均无战功膨胀）：`PROTW64-X1-SOFT2.bak`（替 `PROTO-X1-S600`，`Arena B +28.08pt`，`S1 win=44.42%`，`proto:16(235) / railgun:7(46)`，花珠 `46/54`）、`PROTW64-H2-SOFT.bak`（替冗余 `TA-S1`，`Arena B +37.38pt`，`S1 win=48.67%`，`proto:13(293) / holo:20 / drain:17`）、`LES2-PROTO-SOFT.bak`（替冗余 `PUR-H1-S600`，`Arena B +38.09pt`，`S1 win=45.08%`，`laserEye:18(636) / firestorm:6 / proto:2(24)`，珠 `70.8%` / 天火 `62%` 双闭环）。
+  - 覆盖率与阶梯核验：`proto 3→5`、`laserEye 6→7`（达 `1/5` 线）、`firestorm 9→10`；`hard` Stage 1 均胜率 `52.19% → 52.53%`，`soft` `44.03% → 44.07%`。`1500g` 阶梯：`multi` `0.7% / 4.5% / 11.5%`（`+3.80±0.58pt 6.6σ` / `+7.00±0.98pt 7.1σ`），`long` `3.2% / 7.2% / 19.8%`（`+4.00±0.79pt 5.0σ` / `+12.60±1.18pt 10.7σ`）。
 
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 

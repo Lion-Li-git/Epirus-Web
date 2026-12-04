@@ -85,11 +85,11 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#92304719aa7b;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=36#cce7caa73d3b;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=16#bef4c0c24816',
-  source: '2026-12-03 v2.2.5 池（36 枚：hard 16 ‖ soft 20；新增 TFW64-COMBO-PPO/RGMNW64-MINE3-PPO/RGMNW64-SOFT-KIT/LEW64-SOFT-KIT 替换 4 枚冗余旧包）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 0.7% / 普通 4.3% / 简单 11.9%，相邻差 +3.67±0.57pt 6.4σ / +7.53±0.99pt 7.6σ；long 困难 3.2% / 普通 8.2% / 简单 20.2%，相邻差 +5.00±0.84pt 6.0σ / +12.00±1.26pt 9.5σ）' +
+  sig: 'lv:sparring:champ:0.2:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#f8e491a3e942;lv:regular:champ:0.1:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=36#74d8b3dd2446;lv:hard:champ:0.1:5:soft:1:hard:-:-:-:roster=16#e6ef345a81a3',
+  source: '2026-12-04 v2.2.7 池（36 枚：hard 16 ‖ soft 20；新增 PROTW64-ECO3-PPO/PROTW64-X1-SOFT2/PROTW64-H2-SOFT/LES2-PROTO-SOFT 替换 4 枚旧冗余包）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 0.7% / 普通 4.5% / 简单 11.5%，相邻差 +3.80±0.58pt 6.6σ / +7.00±0.98pt 7.1σ；long 困难 3.2% / 普通 7.2% / 简单 19.8%，相邻差 +4.00±0.79pt 5.0σ / +12.60±1.18pt 10.7σ）' +
     ' ‖ 已知人数边界（见 docs/research/archive/2026-12-02-doc-sweep/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 因 2.0 成员未练过 1v1 且不可掺脚本，rule 替身困难↔普通仍在噪声带内（1000g：44.6/43.4/52.1%）；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-03',
+  measuredAt: '2026-12-04',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
    * 形状（逐席独立、按声明 seats 封顶）：简单 p=0.7/s2（ids mix+toolkit，一席时给 mix）‖ 普通 p=0.1/s1（toolkit）。
    * 读数（n=5 · 8 seed × 1000 局/档 · 逐局配对）：multi 17.85/15.95/13.89；long 17.57/14.65/13.05。
@@ -178,12 +178,12 @@ export const LADDER_CLAIM = {
    */
   modes: {
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 7.53, se: 0.99, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.67, se: 0.57, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 7.00, se: 0.98, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.80, se: 0.58, sep: true }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 12.00, se: 1.26, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 5.00, se: 0.84, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 12.60, se: 1.18, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 4.00, se: 0.79, sep: true }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },

@@ -293,7 +293,10 @@ export function createRolloutEnv(opts) {
           const c = cands[i];
           if (!UNLOCK_KEYS.has(c.key)) continue;
           if (c.key === R.SK.TANK && c.target != null && TANK_SHIELD.has(state.p[c.target]?.lastSkill)) unlockIdxs.push(i);
-          else if (c.key === R.SK.PROTO && (threat.incoming >= 2 || threat.attackers >= 2 || (threat.incoming >= 1 && (me?.hp || 0) <= 2))) unlockIdxs.push(i);
+          else if (c.key === R.SK.PROTO) {
+            const cannonSoon = (state.p || []).some((q, qi) => qi !== pid && q && q.hp > 0 && ((q.cannonCount || 0) % 3) === 2);
+            if (threat.incoming >= 2 || threat.attackers >= 2 || cannonSoon || (threat.incoming >= 1 && (me?.hp || 0) <= 2)) unlockIdxs.push(i);
+          }
           else if (c.key === R.SK.ARMOR && aliveLen >= 3 && chipOppCnt >= 2 && (me?.hp || 0) >= 2 && !(me?.guard || me?.armor)) unlockIdxs.push(i);
           else if (c.key === R.SK.CANNON && ((ccMod === 2 && (state.p[c.target]?.ep || 0) >= 3) || (ccMod < 2 && oppMaxEp >= 3 && (me?.ep || 0) >= 2 && aliveLen <= 4))) unlockIdxs.push(i);
           else if (c.key === R.SK.MINE && aliveLen >= 4 && threat.attackers >= 1 && (me?.hp || 0) >= 2 && !(me?.mineArmed)) unlockIdxs.push(i);
@@ -383,7 +386,6 @@ export function createRolloutEnv(opts) {
         bead: cands[idx].bead || null,
         target: cands[idx].target == null ? null : cands[idx].target,
         targetEp,
-        oppBead: (state.p || []).some((q) => q && q.id !== pid && q.hp > 0 && ((q.elec || 0) > 0 || (q.boom || 0) > 0)),
         tauntedOppEp,
         alive: aliveLen,
         oppMaxEp,
@@ -531,9 +533,6 @@ export function createRolloutEnv(opts) {
             ai++;
             protoPaid = 0; armorPaid = 0; transferPaid = 0;
             if (ai < ds.length && !ds[ai].push) {
-              if (allowPosShape && payoffW > 0 && ds[ai].key === R.SK.PROTO && ds[ai].oppBead) {
-                shape[ai] += payoffW * 0.5; batchStat.payoffHits.proto++;
-              }
               if (ds[ai].key === R.SK.MINE && e.outcome === 'ok') {
                 activeMineAi = ai; minePaid = 0;
                 if (payoffW > 0 && (ds[ai].alive || 0) <= 3) shape[ai] -= payoffW * 0.8;
