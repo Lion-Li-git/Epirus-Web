@@ -37,9 +37,11 @@ export const POOL_SEED = 20261029;
 export const TEMP_DEFAULT = 0.15;
 export const REF_PACK = 'js/bundled-champion-3p.js';
 /* 桌形：2–10 人（用户 2.0 目标里写明的范围）。n=8/10 只跑 multi —— long 140 回合 × 10 席的成本不划算，
- * 而 hp 轴在 2/3/5 人已经各有一格，缺的那两格不改变"一包跨人数/血量"的判据。 */
+ * 而 hp 轴在 2/3/5 人已经各有一格，缺的那两格不改变"一包跨人数/血量"的判据。
+ * 2026-12-04：默认 2P 配额 3/1/1（`2:multi@3`），依据 E2（JN-DR-w64 + 2P 配额）
+ *   2P 考卷 20/20 全过、2P 阶梯 hard 1.1–1.5%、5P 59.5%；评测/冻结仍每格一次，权重只进训练环。 */
 export const SHAPES = [
-  { n: 2, mode: 'multi' }, { n: 2, mode: 'multi4' }, { n: 2, mode: 'long' },
+  { n: 2, mode: 'multi', weight: 3 }, { n: 2, mode: 'multi4' }, { n: 2, mode: 'long' },
   { n: 3, mode: 'multi' }, { n: 3, mode: 'multi4' }, { n: 3, mode: 'long' },
   { n: 5, mode: 'multi' }, { n: 5, mode: 'multi4' }, { n: 5, mode: 'long' },
   { n: 8, mode: 'multi' },
