@@ -25,6 +25,8 @@ const pack = {
   nProd: T(join(HERE, 'nqueue-prod.tsv')),
   m: T(join(HERE, 'mqueue.tsv')),
   mProd: T(join(HERE, 'mqueue-prod.tsv')),
+  p: T(join(HERE, 'pqueue.tsv')),
+  pProd: T(join(HERE, 'pqueue-prod.tsv')),
 };
 const shapes = {
   base: T(join(EV, 'game-availability-shapes.tsv')),
@@ -35,6 +37,8 @@ const shapes = {
   nProd: T(join(HERE, 'nqueue-prod-shapes.tsv')),
   m: T(join(HERE, 'mqueue-shapes.tsv')),
   mProd: T(join(HERE, 'mqueue-prod-shapes.tsv')),
+  p: T(join(HERE, 'pqueue-shapes.tsv')),
+  pProd: T(join(HERE, 'pqueue-prod-shapes.tsv')),
 };
 
 const IDX = {};
@@ -52,7 +56,7 @@ for (const k of Object.keys(shapes)) {
 }
 /* 一张表一张表地找：臂在 d/n 表里，母本在 base 表里；prod 侧同理 */
 function rowOf(cal, id) {
-  const tables = cal === 'prod' ? ['dProd', 'nProd', 'mProd', 'baseProd'] : ['d', 'n', 'm', 'base'];
+  const tables = cal === 'prod' ? ['dProd', 'nProd', 'mProd', 'pProd', 'baseProd'] : ['d', 'n', 'm', 'p', 'base'];
   for (const t of tables) { const r = IDX[t] && IDX[t][id]; if (r) return r; }
   return null;
 }
@@ -138,6 +142,19 @@ const M = [
 ];
 
 const ALL = D.concat(N).concat(M);
+/* P 队列（规则的 9 投压力测试）在文件末尾单独判，这里先把它的臂挂进 ⑤ 的达标统计 */
+const P = [
+  { arm: 'P1-TFW64-RING', mother: 'TFW64-COMBO-PPO', key: 'ring', shp: '5:multi4' },
+  { arm: 'P2-PROTOH2-RING', mother: 'PROTW64-H2-SOFT', key: 'ring', shp: '2:long' },
+  { arm: 'P3-DRR3E-RING', mother: 'DR-R3E', key: 'ring', shp: '5:long' },
+  { arm: 'P4-PROTOH2-BIGT', mother: 'PROTW64-H2-SOFT', key: 'bigT', shp: '2:multi4' },
+  { arm: 'P5-TF2RD-BIGT', mother: 'TF2-RD', key: 'bigT', shp: '2:multi' },
+  { arm: 'P6-PGCNCANNON', mother: 'PGCNW64-FIRE-C1-PPO', key: 'cannon', shp: '5:long' },
+  { arm: 'P7-TAR9-TANK', mother: 'TAR9W64-FIX', key: 'tank', shp: '5:multi4' },
+  { arm: 'P8-TAH1-TANK', mother: 'TA-H1-S600', key: 'tank', shp: '8:multi' },
+  { arm: 'P9-TFW64-TRANSFER', mother: 'TFW64-COMBO-PPO', key: 'transfer', shp: '2:multi4' },
+];
+ALL.push.apply(ALL, P);
 function homeVal(cal, id, key) { const s = homeOf(cal, id, key); return s ? Number(String(s).split(':').pop()) : NaN; }
 console.log('\n# M 队列（**预测先写死，再来对账**）');
 for (const t of M) {
@@ -170,3 +187,19 @@ for (const k of Object.keys(keyOf)) {
   }
   console.log('   ' + k.padEnd(10) + '基线：全局≥20% ' + String(surf).padStart(2) + ' 枚 ‖ 有家的桌≥50% ' + String(homed).padStart(2) + ' 枚 ‖ 本批臂达标：' + (armHomed.length ? armHomed.join(' ') : '无'));
 }
+
+/* ===== P 队列：规则的 9 投压力测试（预测写在 arms4.sh 头部，不许读到账再挪） ===== */
+console.log('\n# P 队列（母本家高全 ≥40% ⇒ 预测 9/9 成家）');
+let pHomes = 0, pDone = 0;
+for (const t of P) {
+  const hm = homeVal('exam', t.mother, t.key), ha = homeVal('exam', t.arm, t.key);
+  if (!Number.isFinite(ha)) { console.log('   ' + t.arm.padEnd(18) + '⇒ 无读数'); continue; }
+  pDone++;
+  const shp = homeValShape('exam', t.arm, t.key);
+  const ok = ha >= 50; if (ok) pHomes++;
+  console.log('   ' + t.arm.padEnd(18) + t.key.padEnd(9) + '家 ' + (Number.isFinite(hm) ? hm : '—') + '% → ' + ha + '% @' + shp +
+    ' ‖ av 全局 ' + g('exam', t.mother, 'av_' + t.key) + '% → ' + g('exam', t.arm, 'av_' + t.key) + '%' +
+    ' ‖ 夺1 ' + (Number(g('exam', t.arm, 'firstWin')) * 100).toFixed(0) + '%（母本 ' + (Number(g('exam', t.mother, 'firstWin')) * 100).toFixed(0) + '%） ‖ ' + (ok ? '✔' : '✖'));
+}
+console.log('\n   P 队列成家 ' + pHomes + '/' + pDone + '（预测 9/9；少一枚就要把规则的门槛往下写清，不许只引成功的那几枚）');
+function homeValShape(cal, id, key) { const s = homeOf(cal, id, key); return s ? String(s).split(':').slice(0, -1).join(':') : '—'; }
