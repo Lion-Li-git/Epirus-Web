@@ -294,9 +294,16 @@ t('D78 第 6 道判据（输出密度 / 经济出口）：**没有"已知好"一
   ok(al.indexOf('zeroDealtRate') >= 0, '零出手率与零伤害率必须分两列（复核 §7-1）');
   /* v1.5.101（第十轮复核 §4-2）：**布尔化的经济判据会被"最小非零"刷分** ——
    * 候选② `v7wall1-93` 得珠 835 / 花掉 **1**（花/得 0.12%）就点亮了"闭环 ✓"，而它每局浪费 20.9 颗。
-   * ⇒ 闭环改成**双条件**，并单列"过期/局"。 */
-  ok(al.indexOf('Number(dens.spentRate) >= 0.2 && Number(dens.expiredPerGame) <= 1') >= 0,
-    '珠经济闭环必须是**双条件**（花/得 ≥20% 且 过期/局 ≤1）');
+   * ⇒ 闭环改成**双条件**，并单列"过期/局"。
+   * 12-04（用户裁定）：判定线抬到 `BEAD_LOOP_MIN_SPENT=0.50` / `FS_LOOP_MIN_RATE=0.75`（= `skill-report.html`
+   *   一直在用的绿线，此前判定线 0.20/0.30 与页面绿线同屏两把尺）。原腿钉的是**整句源码字面量**
+   *   （`Number(dens.spentRate) >= 0.2 && …`）⇒ 抬线必红、但把判据写坏成恒真它不红；换成"常数名 + 值钉 + 边界行为钉"。 */
+  ok(al.indexOf('Number(dens.spentRate) >= BEAD_LOOP_MIN_SPENT && Number(dens.expiredPerGame) <= 1') >= 0,
+    '珠经济闭环必须是**双条件**（花/得 ≥`BEAD_LOOP_MIN_SPENT` 且 过期/局 ≤1）');
+  ok(/export const BEAD_LOOP_MIN_SPENT = 0\.50;/.test(al) && /export const FS_LOOP_MIN_RATE = 0\.75;/.test(al),
+    '闭环两条线必须钉死 0.50 / 0.75（2026-12-04 用户裁定；改这两个数=改口径，要走裁定并重烘在册读数）');
+  ok(al.indexOf('Number(fsIn.loopRate) >= FS_LOOP_MIN_RATE') >= 0,
+    '天火贴爆闭环必须吃同一条常数（不许再出现第二份 0.30/0.75 字面量）');
   ok(al.indexOf('beadExpiredPerGame') >= 0, '必须记录"过期/局"（双条件的第二项）');
   /* §删（2026-10-11 分诊·千问复核 A/B）：原腿只钉源码文本或打印文案（恒真式 / 数函数名出现次数）⇒ 违反规矩 1，整条删掉
    *   （不留「恒真式 + 原文案」那种"看着有覆盖"的假象 —— 它照样印一行 ✔，但底下什么都不测）。
@@ -332,10 +339,10 @@ t('D78 第 6 道判据（输出密度 / 经济出口）：**没有"已知好"一
   /* ⚑ 10-22（DS，⑤ 分诊）：上面全是源码 pin；补一条**行为腿**——直接调 `AUDIT.feasibilityOf`，
    *   证明「第 6 道在 `DENSITY_BLOCK=false` 时只进 notes、永不进 fails」，且坏密度也照样进 notes。
    *   牙：把 `DENSITY_BLOCK` 翻成 true（或把 dens 判据塞进 fails）⇒ 第一条红。 */
-  const mkFeas = function (density) {
+  const mkFeas = function (density, firestorm) {
     return AUDIT.feasibilityOf({
       seat: { verdict: 'ok', pct: [34, 33, 33] }, G: { effSkills: 4 }, wall: { dmgPerGame: 3 },
-      aggr: { fieldA: { atk: 10 }, fieldB: { clearedPerGame: 5 } }, density: density
+      aggr: { fieldA: { atk: 10 }, fieldB: { clearedPerGame: 5 } }, density: density, firestorm: firestorm
     });
   };
   const badD = mkFeas({ gained: 0, spentRate: 0, expiredPerGame: 20 });
@@ -346,6 +353,21 @@ t('D78 第 6 道判据（输出密度 / 经济出口）：**没有"已知好"一
   const goodD = mkFeas({ gained: 10, spentRate: 0.5, expiredPerGame: 0 });
   ok(goodD.notes.some(function (l) { return l.indexOf('第6道') >= 0; }),
     '好密度也必须走 notes（同一条口径；实测 notes=' + JSON.stringify(goodD.notes) + '）');
+  /* 12-04 边界行为钉：珠线量 0.49/0.50、贴爆线量 0.74/0.75 —— **差一档必须翻判定**。
+   * 牙测：把常数改成 0.4 或 0.6 ⇒ 对应那句立刻红（原字面量腿改数只会红在"文本不匹配"，测不出判据本身）。 */
+  const beadAt = function (sr) { return mkFeas({ gained: 100, spentRate: sr, expiredPerGame: 0 }).density.beadLoopClosed; };
+  ok(beadAt(0.49) === false && beadAt(0.50) === true,
+    '珠闭环线必须正好卡在 0.50（实测 0.49→' + beadAt(0.49) + ' / 0.50→' + beadAt(0.50) + '）');
+  const fsAt = function (lr) {
+    return mkFeas({ gained: 100, spentRate: 0.8, expiredPerGame: 0 },
+      { games: 40, curseOk: 10, curseLanded: 8, firestormOk: 6, firestormHits: 6, emptyBoom: 0,
+        stickGames: 20, loopGames: Math.round(20 * lr), loopRate: lr, emptyBoomPerGame: 0 }).firestorm.firestormLoopClosed;
+  };
+  ok(fsAt(0.74) === false && fsAt(0.75) === true,
+    '贴爆闭环线必须正好卡在 0.75（实测 0.74→' + fsAt(0.74) + ' / 0.75→' + fsAt(0.75) + '）');
+  /* 11-23 裁定「宁可不贴」：从不贴符 ⇒ `NA`，不许判成未闭环（也不许判成闭环）。 */
+  ok(mkFeas({ gained: 10, spentRate: 0.9, expiredPerGame: 0 }, { games: 40, curseOk: 0 }).firestorm.firestormLoopClosed === 'NA',
+    '贴 0 必须记 NA（不碰不罚），不能被收紧后的 0.75 线误伤');
 });
 
 t('D79 技能广度 S：定义明确 + 按 rules.js 声明的 cat 分层（**不按伤害加权**）+ 固定分母 + **两个模式各取两把量具里更严的那一个进阻断**', function () {

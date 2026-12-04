@@ -209,7 +209,7 @@ function main() {
       [verdict({ raw: Object.assign({}, f.raw, parsePromote('天火经济（40 局）：贴出手 50 · 贴落地 30 · **引爆 25**（命中 24 / 空爆 1）· 引爆率 50% · 抓手率 60%（机会 40）· **局闭环 85%** · 空爆 0.1/局（闭环分母=席局 24/28）').raw), density: null, strength: 51.5 }, true)
         .rows.find(r => r.key === 'firestorm').ok === true, '天火 贴>0 ∧ 局闭环 85% ∧ 空爆 0.1/局 ⇒ L3 闭环 ✓（席局分母不破坏解析）'],
       [verdict({ raw: Object.assign({}, f.raw, parsePromote('天火经济（40 局）：贴出手 40 · 贴落地 35 · **引爆 4**（命中 4 / 空爆 0）· 引爆率 10% · 抓手率 5%（机会 80）· **局闭环 12%** · 空爆 0.0/局').raw), density: null, strength: 51.5 }, true)
-        .rows.find(r => r.key === 'firestorm').ok === false, '天火 贴>0 ∧ 局闭环 12% < 30% ⇒ L3 未闭环（❌）'],
+        .rows.find(r => r.key === 'firestorm').ok === false, '天火 贴>0 ∧ 局闭环 12% < 75% ⇒ L3 未闭环（❌）'],
       [verdict({ raw: f.raw, density: null, strength: 51.5 }, true)
         .rows.find(r => r.key === 'firestorm').ok === null, '天火 没印这一栏 ⇒ L3 读不出（null，不假绿）']
     ];

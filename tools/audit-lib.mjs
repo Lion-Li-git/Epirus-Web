@@ -595,11 +595,26 @@ const _n = function (x, d) { return (isFinite(x) ? Number(Number(x).toFixed(d ==
  *      拿它阻断 = 连在位包一起挡死，且**没有任何可上线候选受益**。这与 v1.5.78 保留 G6 非阻断是同一条理由。
  * ⇒ 保持 `false`。翻转条件不变：**等真有一个可上线候选过了它**。 */
 export const DENSITY_BLOCK = false;
-
 /* 天火闭环（2026-11-25 · 对齐珠经济第 6 道）：`FIRESTORM_BLOCK = false` 默认只记录不阻断；
  * 判据按用户 11-23 夜裁定「宁可不贴，也不要出现不闭环」：贴出手 = 0 ⇒ 不适用（不碰不罚）；
- * 贴出手 > 0 ⇒ 须同时满足 贴落地 > 0 且 局闭环率 ≥ 30%（贴过的局里至少一次真吃到符的引爆）且 空爆 ≤ 1/局。 */
+ * 贴出手 > 0 ⇒ 须同时满足 贴落地 > 0 且 局闭环率 ≥ `FS_LOOP_MIN_RATE`（贴过的局里真吃到符的引爆）且 空爆 ≤ 1/局。 */
 export const FIRESTORM_BLOCK = false;
+/* ===== 闭环判定线（单一来源）=====
+ * 2026-12-04 用户裁定把两条判定线抬到与 `champion-map/build-skill-page.mjs` 的**绿线**同一口径：
+ *   · 珠闭环 `BEAD_LOOP_MIN_SPENT = 0.50`（旧 0.20 —— 页面一直按 0.50 标绿，判定线却停在 0.20，两把尺同屏）
+ *   · 天火贴爆闭环 `FS_LOOP_MIN_RATE = 0.75`（旧 0.30）
+ * 天火这条的**分母是"落地的贴"不是"出手的贴"**：`firestormProfile` 里 `stickGames` 只由 `type==='curse'`
+ * 事件累加，被防手挡下的是 `type==='curseBlock'`（`resolve.js:1327`）⇒ 挡下不进分母。判的是
+ * "贴中的符有没有被引爆兑现"，不是"每次贴要配一次爆"——**一枚符咒在 age≤3 的窗口里能被后续每一次天火
+ * 重复引爆**（`resolve.js:1341-1346` 只按 live stickers 计数、不消耗；只有 `:1565` 的 age>3 才清），
+ * 所以 `detRate`/`boomOnLand` 这类**按次比值**量的是出手勤不勤，不是闭环不闭环（真浪费是"贴被挡"，那是 `landRate` 那一维）。
+ * ⚠ 两条仍然**只记录不阻断**（`DENSITY_BLOCK` / `FIRESTORM_BLOCK` = false）：收紧后在位池大面积不达标，
+ *   翻闸会把所有候选挡死；抬线的动作是"把弱侧点名出来"，不是"从此拒收"。 */
+export const BEAD_LOOP_MIN_SPENT = 0.50;
+export const FS_LOOP_MIN_RATE = 0.75;
+/* 「盲贴被挡」告警线（11-30 夜班在 `firestorm-closure.mjs` 定的 `LAND_BAD`，12-04 提到本处单一来源）：
+ * 与上面两条不同——它判的是**贴的时机/选目标**（landRate = curseLanded/curseOk），不是闭环。 */
+export const CURSE_LAND_WARN = 0.50;
 
 /* v1.5.168（§N25）：「全息屏障套给别人 > 6 次/局 ⇒ 硬门槛，`--force` 也不放行」的阈值单一来源。
  * 为什么现在抽出来：当选面要拿它当**预筛**（兑现广度不许把一包"送盾当主业"的候选换上来），
@@ -733,11 +748,12 @@ export function feasibilityOf(o) {
    * 复核实测：候选② `v7wall1-93` 得珠 835 / **花掉 1**（花/得 **0.12%**）就点亮了"闭环 ✓"，
    * 而它每局浪费 **20.9** 颗（≈在位包的 250 倍）⇒ 这是**第七轮 §11 陷阱的镜像**
    * （当时是"干脆不用 ⇒ 浪费率 0% ⇒ 绿"，现在是"象征性花一颗 ⇒ 闭环 ⇒ 绿"）。
-   * ⇒ 改成**双条件**：① **花/得 ≥ 20%**（真的在用，不是象征性用一下）
+   * ⇒ 改成**双条件**：① **花/得 ≥ `BEAD_LOOP_MIN_SPENT`**（真的在用，不是象征性用一下）
    *                ② **过期/局 ≤ 1**（不是靠"攒了全烂掉"换来的 ①）。
-   * ⚠️ 这条仍然**只记录不阻断**（`DENSITY_BLOCK`）：收紧后连在位包也不达标，翻闸会把所有候选挡死。 */
+   * ⚠️ 这条仍然**只记录不阻断**（`DENSITY_BLOCK`）：收紧后连在位包也不达标，翻闸会把所有候选挡死。
+   * 2026-12-04（用户裁定）：① 的线 0.20 → **0.50**，与 `skill-report.html` 的绿线并成一把尺。 */
   dRec.beadLoopClosed = (isFinite(dens.gained) && isFinite(dens.spentRate) && isFinite(dens.expiredPerGame))
-    ? (Number(dens.gained) > 0 && Number(dens.spentRate) >= 0.2 && Number(dens.expiredPerGame) <= 1) : null;
+    ? (Number(dens.gained) > 0 && Number(dens.spentRate) >= BEAD_LOOP_MIN_SPENT && Number(dens.expiredPerGame) <= 1) : null;
   dRec.blocking = DENSITY_BLOCK;
   /* ===== v1.5.94（第九轮复核 §5-1）：**退化包**必须挡下来 =====
    * 复核实测：`roleC2-31` / `ctrlE-31` 自对局**一次攻击都不出**（0.00 攻/回合、104 回合、0 胜、`G=1.00`），
@@ -754,10 +770,10 @@ export function feasibilityOf(o) {
   }
   if (dRec.beadLoopClosed === null) notes.push('第6道（输出密度/经济出口）**探针缺失** ⇒ 未判定（不等于过）');
   else if (dRec.beadLoopClosed) notes.push('第6道（输出密度/经济出口）：珠经济**闭环** ✓（得珠 ' +
-    dRec.beadGained + '、花珠率 ' + dRec.beadSpentRate + '，每回合出手伤害 ' + dRec.dmgPerRound +
+    dRec.beadGained + '、花珠率 ' + dRec.beadSpentRate + ' ≥' + (100 * BEAD_LOOP_MIN_SPENT).toFixed(0) + '%，每回合出手伤害 ' + dRec.dmgPerRound +
     '、按ジ占比 ' + dRec.jiShare + '）⇒ "经济动作有出口"的第一个形态（**目前只记录不阻断**）');
-  else notes.push('第6道（输出密度/经济出口）：珠经济**未闭环**（花珠率 ' + dRec.beadSpentRate + '（电 ' + (dRec.beadSpentElec != null ? dRec.beadSpentElec : '?') + ' / 爆 ' + (dRec.beadSpentBoom != null ? dRec.beadSpentBoom : '?') + '）' +
-    '，按ジ占比 ' + dRec.jiShare + '）⇒ 记录不阻断 —— 连线上包都没过它（所以它现在没有判别力）');
+  else notes.push('第6道（输出密度/经济出口）：珠经济**未闭环**（花珠率 ' + dRec.beadSpentRate + ' <' + (100 * BEAD_LOOP_MIN_SPENT).toFixed(0) + '%（电 ' + (dRec.beadSpentElec != null ? dRec.beadSpentElec : '?') + ' / 爆 ' + (dRec.beadSpentBoom != null ? dRec.beadSpentBoom : '?') + '）' +
+    '，按ジ占比 ' + dRec.jiShare + '）⇒ 记录不阻断（线见 `BEAD_LOOP_MIN_SPENT`）');
   const fsIn = o.firestorm || {};
   const fRec = {
     games: isFinite(fsIn.games) ? Number(fsIn.games) : null,
@@ -783,16 +799,21 @@ export function feasibilityOf(o) {
     fRec.firestormLoopClosed = 'NA';
     notes.push('第7道（天火贴/爆闭环）：从不贴符（贴 0）⇒ 不适用（符合「宁可不贴」）');
   } else {
-    const fsClosed = Number(fsIn.firestormHits) > 0 && Number(fsIn.stickGames) > 0 &&
-      isFinite(fsIn.loopRate) && Number(fsIn.loopRate) >= 0.30 &&
+    const fsClosed = Number(fsIn.stickGames) > 0 &&
+      isFinite(fsIn.loopRate) && Number(fsIn.loopRate) >= FS_LOOP_MIN_RATE &&
       isFinite(fsIn.emptyBoomPerGame) && Number(fsIn.emptyBoomPerGame) <= 1;
     fRec.firestormLoopClosed = fsClosed;
-    const fsMsg = '第7道（天火贴/爆闭环）：贴 ' + fRec.curseOk + ' / 爆 ' + fRec.firestormOk +
+    /* 落地率同屏打印（12-04）：席局闭环低有两种成因——"贴了不爆"（治抓手）与"贴被挡"（治贴的时机），
+     * 只看闭环率分不开，而第 7 道的分母本来就只数落地的贴。 */
+    const fsLandRate = (isFinite(fsIn.curseOk) && Number(fsIn.curseOk) > 0 && isFinite(fsIn.curseLanded))
+      ? Number(fsIn.curseLanded) / Number(fsIn.curseOk) : null;
+    const fsMsg = '第7道（天火贴/爆闭环）：贴 ' + fRec.curseOk + '（落地 ' + fRec.curseLanded +
+      (fsLandRate != null ? ' · ' + (100 * fsLandRate).toFixed(0) + '%' : '') + '）/ 爆 ' + fRec.firestormOk +
       '（命中 ' + fRec.firestormHits + ' · 席局闭环 ' + (fRec.loopRate != null ? (100 * fRec.loopRate).toFixed(0) + '%' : '—') +
       ' · 空爆 ' + (fRec.emptyBoomPerGame != null ? fRec.emptyBoomPerGame : '?') + '/局）';
-    if (fsClosed) notes.push(fsMsg + ' ⇒ **闭环** ✓');
-    else if (FIRESTORM_BLOCK) fails.push(fsMsg + ' ⇒ **未闭环**');
-    else notes.push(fsMsg + ' ⇒ **未闭环**（目前只记录不阻断）');
+    if (fsClosed) notes.push(fsMsg + ' ⇒ **闭环** ✓（线 ≥' + (100 * FS_LOOP_MIN_RATE).toFixed(0) + '%）');
+    else if (FIRESTORM_BLOCK) fails.push(fsMsg + ' ⇒ **未闭环**（线 ≥' + (100 * FS_LOOP_MIN_RATE).toFixed(0) + '%）');
+    else notes.push(fsMsg + ' ⇒ **未闭环**（线 ≥' + (100 * FS_LOOP_MIN_RATE).toFixed(0) + '%，目前只记录不阻断）');
   }
   return {
     ok: fails.length === 0, fails: fails, notes: notes,

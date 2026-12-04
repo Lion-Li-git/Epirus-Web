@@ -22,7 +22,7 @@
  *                                     [--out=champion-map/data/firestorm-closure-1124.tsv] [--quiet]
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rejectUnknownFlags, CURSE_LAND_WARN } from './audit-lib.mjs';
 
 if (process.argv[1] && process.argv[1].endsWith('firestorm-closure.mjs')) {
   rejectUnknownFlags(process.argv.slice(2), ['pool', 'out', 'reports', 'quiet'], 'firestorm-closure');
@@ -35,8 +35,9 @@ const OUT = arg('out', 'champion-map/data/firestorm-closure-1124.tsv');
 const REPORT_DIR = arg('reports', 'champion-map/data/skill-report');
 /* 页面告警那两条常量（build-skill-page.mjs:138）——本工具照抄阈值，但**只报不判**，判它的是门 */
 const CURSE_FLOOR = 3, DET_BAD = 0.25;
-/* 落地率阈值（11-30 夜班加，只报不判）：低于它就提示"盲贴被挡"，与"贴了不爆"是两种病 */
-const LAND_BAD = 0.50;
+/* 落地率阈值（11-30 夜班加，只报不判）：低于它就提示"盲贴被挡"，与"贴了不爆"是两种病。
+ * 12-04 提到 `audit-lib` 单一来源（`promote-champion` 摘要里的"盲贴被挡"标记共用它，AGENTS §1）。 */
+const LAND_BAD = CURSE_LAND_WARN;
 /* 机会口径的两个阈值（先给保守值，等全池分布出来再定线；**别拿单枚的数当线**） */
 const LOOP_FLOOR = 10, TAKE_BAD = 0.30;
 

@@ -155,6 +155,49 @@
 本批实测（定向组，**不是整轮**）：`spec 104/104`（103 + 1 条新用例）· `engine-fuzz 13/13` · `engine-rules 63/63` ·
 `ship-promote 19/19`（含 D16）· `meta-repo 13/13`。规则指纹 `c2643d38 → 2c3a6ca8`。
 
+### 同日口径修正 · 第五批（12-04 夜 · **闭环两条判定线抬到珠 50% / 天火 75%，并收成单一来源**）
+
+**这一批是什么**：用户订正"闭环的要求其实是 75% 没被挡下的符咒（同一个符咒可以多次引爆），珠是 50%"。
+核对后确认这两条线**早就在页面上**（`champion-map/build-skill-page.mjs` 的绿线 `rateCls(loopRate, 0.75, 0.25)` /
+`rateCls(elecRate, 0.5, 0.25)`），而判定线停在 `0.30 / 0.20` —— **同一屏两把尺**，且同一个数在**五处**各写各的（AGENTS §1）。
+本批把线抬齐并收成一份；**不改规则、不改权重、不改池**（`rulesFingerprint` 保持 `2c3a6ca8`）。
+
+- **单一来源**（[`tools/audit-lib.mjs`](tools/audit-lib.mjs)）：新增 `export const BEAD_LOOP_MIN_SPENT = 0.50` /
+  `FS_LOOP_MIN_RATE = 0.75` / `CURSE_LAND_WARN = 0.50`（第三条是 11-30 夜班在 `firestorm-closure.mjs` 里的 `LAND_BAD`，
+  它管的是"盲贴被挡"另一维，不是闭环，一起搬过来止抄）。消费者全部改成吃常数：
+  `audit-lib` 第 6/7 道、`promote-champion` 的珠/天火两栏摘要、`champion-gate` L3「火」行、`build-skill-page` 六处绿线、`firestorm-closure`。
+  记录文案现在自带线值（"…≥75%"），旧文档里"局闭环 ≥30%"按**旧尺**读（AGENTS §8）。
+- **为什么 75% 判的是席局闭环率，不是落地率**（读码核实）：`firestormProfile` 的 `stickGames` 只由 `type==='curse'`
+  （**落地**）累加，被挡下发的是 `type==='curseBlock'`（`resolve.js:1327`）不进分母；而一枚落地的符咒在 `age≤3`
+  窗口里能被后续**每一次**天火重复引爆（`resolve.js:1341-1346` 只按 live stickers 计数、不消耗，只有 `:1565` 的 `age>3` 才清）
+  ⇒ "每次贴配一次爆"这类按次比值（`detRate` / `boomOnLand`）量的就是用户说的那个错分母，**`loopRate` 才是"贴中的符兑现了没有"**。
+  落地率作为独立一列继续报（`landRate`），它是"贴谁/何时贴"那一维。
+- **门禁形状改进行为钉**（[`tools/gates/ship-promote.mjs`](tools/gates/ship-promote.mjs)）：原腿钉整句源码字面量
+  `Number(dens.spentRate) >= 0.2 && …` —— 抬线必红、但把判据写成恒真它不红。换成三条：常数名 + 值钉（`0.50` / `0.75`）+
+  **边界行为钉**（`beadAt(0.49)=false / beadAt(0.50)=true`、`fsAt(0.74)=false / fsAt(0.75)=true`、贴 0 ⇒ `NA` 不被新线误伤）。
+  摘腿验过牙：把任一常数改成 0.4/0.6 ⇒ 对应那句红。**门数不变**（168 条），只在这条门里加 clause。
+- **`score13.mjs` 的 L3 断言文案订正**：那条 fixture 判的是 12% ⇒ 未闭环，行为在新旧线下都成立，但文案还写着"< 30%"——
+  典型的"测试没坏、说明在说谎"，改成"< 75%"。
+- **全池分母按新线重算**（[`docs/research/evidence-2026-12-04-closure-recalc/`](docs/research/evidence-2026-12-04-closure-recalc/recalc.mjs)
+  → `closure-recalc.tsv`，36 枚、fp `2c3a6ca8` 的在册报告，只读不重跑）：
+  - **珠 ≥50%**：**17/36**（`hard 7/16` ‖ `soft 10/20`）‖ 中位 39% ‖ P10 6% ‖ P90 89%；废/得中位 50%。
+    ⚠ 其中 **7 枚得珠 <20 颗 ⇒ 比率读不出**（`TAR9W64-FIX` 得 2 ‖ `TN-PPO-P2` 得 2 ‖ `TA-H1-S600` 得 2 ‖ `TMW64-CHAIN-B2-PPO` 得 3 ‖
+    `TK-TAC-C16` 得 3 ‖ `TFW64-COMBO-PPO` 得 9 ‖ `PGW64-FIRE-C3-PPO` 得 19）⇒ **真囤积户按"得珠 ≥100 ∧ 未过线"是 8 枚**：
+    `JN-DR` 废 **339**（20% = 91/445）‖ `DR-R3E` 废 267 ‖ `RGMNW64-MINE3-PPO` 废 245 ‖ `PGCNW64-FIRE-C1-PPO` **1% = 1/177** 废 175 ‖
+    `RGMNW64-SOFT-KIT` 废 149 ‖ `DG-PG2-ECO-A6` 废 134 ‖ `PGW64-ECO3` 废 98 ‖ `RGMN-SOFT-A1` 废 96。
+  - **天火 ≥75%**：**7/36**（`FS-PPO-6K 96% ‖ RING-PPO-P2 95% ‖ LEW64-SOFT-KIT 94% ‖ FS2-LE26 91% ‖ LES2W64-BEAM-C4-PPO 85% ‖
+    LES2-PPO-6K 83% ‖ RD-PG 83%`）‖ 从不贴符 6 枚 = `NA`（11-23 裁定「宁可不贴」）。
+    未过线里分两堆：**A 类 9 枚**（贴手 ≥20 ∧ Stage 1 天火 0 格 ⇒ 没有稳定引爆器，合计 **776 次贴手全废**：
+    `TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ `TF-DEWASTE-A1` 60 ‖ `TMW64-CHAIN-B2-PPO` 55 ‖ `MT-TAC-B2K` 50 ‖
+    `DR-R3E` 48 ‖ `PROTW64-X1-SOFT2` 31 ‖ `PROTW64-ECO3-PPO` 23）⇒ 这是"把贴贴训没"的对象；
+    **B 类 8 枚**（占天火覆盖、被挡 **3817** 次，`FS2-LE26` 801/1113 最大）⇒ 病是贴谁/何时贴，`METHODOLOGY §153` 已定案停线，本批不动。
+- **订正本文件同日两处我自己的错账**（`PLAN-2026-12-04-overnight.md` 的 §二–§三已就地改写）：
+  ① 旧版按 20%/30% 算出"尾部 7 枚"，其中 3 枚（`TN-PPO-P2` / `TFW64-COMBO-PPO` / `PGW64-FIRE-C3-PPO`）得珠不足 20，**是分母不是行为**；
+  ② 旧版把 `TN-PPO-P2` 写成"贴 138 不兑现 + 花/得 0% ⇒ 双浪费"——那个 0% 建立在**得珠 2 颗**上，读不出，珠议题已从该臂摘掉。
+
+本批实测（定向组，**不是整轮**）：`np-test --group=ship 47/47` · `--group=probe 84/84`（累计含 ship+meta）·
+`--part=ship-promote 19/19`。规则指纹未变（`2c3a6ca8`）—— 本批只动量具与判定线，`js/core/*` 与 `js/train/*` 一行未碰。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

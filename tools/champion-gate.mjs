@@ -22,7 +22,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { sandbox, loadChamp, mulberry32, rejectUnknownFlags } from './audit-lib.mjs';
+import { sandbox, loadChamp, mulberry32, rejectUnknownFlags, FS_LOOP_MIN_RATE } from './audit-lib.mjs';
 /* 11-04 晚（千问）：`coverageOf` 要能读 **2.0（v:92）** 候选 ⇒ 装面的那条路（只在容器版本是 92 时才进，见 :205）。 */
 import { readPack2, packCfgExit, install as installArch2 } from '../training/proto2/arch2.mjs';
 
@@ -149,12 +149,15 @@ export const LINES = [
 
   { key: 'firestorm', old: '火', layer: 'L3', dim: '天火席局闭环（宁可不贴，也不要出现不闭环）',
     name: '贴出去的符用天火引爆闭环（只记录）',
-    rule: '贴出手 = 0 ⇒ 不适用（不碰不罚）‖ 贴出手 > 0 ⇒ 贴落地 > 0 且 席局闭环率 ≥ 30% 且 空爆 ≤ 1/局（**目前在 L3 只记录**）',
-    src: 'firestormProfile · 长程 · n=40（promote 第 7 道与天火经济栏）',
+    /* 12-04（用户裁定）：线 30% → 75% = `FS_LOOP_MIN_RATE`，与 promote 第 7 道、`skill-report.html` 绿线同一把尺。
+     * 分母是**落地的贴**（`curseBlock` 不进 stickGames）；判据不是"每次贴配一次爆"——一枚符咒在 age≤3
+     * 窗口里能被后续每一次天火重复引爆（resolve.js:1341 不消耗 stickers），所以按席局算。 */
+    rule: '贴出手 = 0 ⇒ 不适用（不碰不罚）‖ 贴出手 > 0 ⇒ 席局闭环率 ≥ ' + (100 * FS_LOOP_MIN_RATE).toFixed(0) + '% 且 空爆 ≤ 1/局（**目前在 L3 只记录**）',
+    src: 'firestormProfile · 长程 · n=40（promote 第 7 道与天火经济栏；线单一来源 = audit-lib `FS_LOOP_MIN_RATE`）',
     get: r => (r.raw.fsLoopRate == null && r.raw.fsCurseOk == null ? null
       : (r.raw.fsCurseOk === 0 ? 'NA' : [r.raw.fsLoopRate, r.raw.fsEmptyPerGame])),
     pass: v => v === 'NA' ? true
-      : (!Array.isArray(v) || v[0] == null || v[1] == null ? null : (v[0] >= 30 && v[1] <= 1)) }
+      : (!Array.isArray(v) || v[0] == null || v[1] == null ? null : (v[0] >= 100 * FS_LOOP_MIN_RATE && v[1] <= 1)) }
 ];
 
 /* ===== 池级配额（L2）：用户 10-28 给的数，逐条带现池实测 =====

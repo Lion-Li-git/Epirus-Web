@@ -15,7 +15,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sandbox } from '../tools/audit-lib.mjs';
+import { sandbox, BEAD_LOOP_MIN_SPENT, FS_LOOP_MIN_RATE } from '../tools/audit-lib.mjs';
 import { rulesFingerprint } from '../tools/rules-fingerprint.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -163,13 +163,13 @@ export function bake(opts = {}) {
         if (blockedPct >= 25) notes.push('被盾挡 ' + blockedPct + '%');
         if (notes.length) extra = ' <span class="tag ' + (loopRate != null && loopRate < 0.25 ? 'vpit' : 'v0') + '" title="贴=' + curseOk + ' / 落=' + curseLanded + ' / 贴爆闭环局=' + (cs.loopGames || 0) + '/' + (cs.stickGames || 0) + '">' + notes.join(' · ') + '</span>';
       } else if (r.key === 'firestorm' && (curseOk > 0 || fireOk > 0)) {
-        extra = '<div class="subinfo">贴爆闭环 <b class="' + rateCls(loopRate, 0.75, 0.25) + '">' + loopPct + '</b>（' + (cs.loopGames || 0) + '/' + (cs.stickGames || 0) + '局）'
+        extra = '<div class="subinfo">贴爆闭环 <b class="' + rateCls(loopRate, FS_LOOP_MIN_RATE, 0.25) + '">' + loopPct + '</b>（' + (cs.loopGames || 0) + '/' + (cs.stickGames || 0) + '局）'
           + ' · 抓手 <b>' + takePct + '</b>（' + (cs.fsTakenWhenLegal || 0) + '/' + (cs.fsLegalDecisions || 0) + '次）'
           + ' · 被盾挡 <b>' + blockedPct + '%</b>（' + blocked + '/' + curseOk + '贴）'
           + (fireHits ? ' · ' + fireHits + ' 伤' : '') + '</div>';
       } else if (r.key === 'charge' && bds) {
-        extra = '<div class="subinfo">电珠闭环 <b class="' + rateCls(elecRate, 0.5, 0.25) + '">' + elecPct + '</b>（' + bds.elecSpent + '/' + bds.elecGained + (bds.elecExpired ? ' · 过期' + bds.elecExpired : '') + '）'
-          + ' · 爆珠闭环 <b class="' + rateCls(boomRate, 0.5, 0.25) + '">' + boomPct + '</b>（' + bds.boomSpent + '/' + bds.boomGained + '）</div>';
+        extra = '<div class="subinfo">电珠闭环 <b class="' + rateCls(elecRate, BEAD_LOOP_MIN_SPENT, 0.25) + '">' + elecPct + '</b>（' + bds.elecSpent + '/' + bds.elecGained + (bds.elecExpired ? ' · 过期' + bds.elecExpired : '') + '）'
+          + ' · 爆珠闭环 <b class="' + rateCls(boomRate, BEAD_LOOP_MIN_SPENT, 0.25) + '">' + boomPct + '</b>（' + bds.boomSpent + '/' + bds.boomGained + '）</div>';
       }
       const modeCell = r.inUse ? '<b class="ban">消融</b>'
         : '<span title="普查决策占比 < 1% 未走消融，此处为强制连按对照（真闭环率见右侧 subinfo 与卡片顶部闭环条）">强制<i class="lowu">&lt;1%</i></span>';
@@ -198,10 +198,10 @@ export function bake(opts = {}) {
       + '<span class="m"><b>' + fmtPct(s1.winRate) + '</b>胜率</span>'
       + '</div>';
     const clParts = [];
-    if (cm.bds && cm.bds.elecGained > 0) clParts.push('<span>电珠闭环 <b class="' + rateCls(cm.elecRate, 0.5, 0.25) + '">' + cm.elecPct + '</b>（' + cm.bds.elecSpent + '/' + cm.bds.elecGained + '）</span>');
+    if (cm.bds && cm.bds.elecGained > 0) clParts.push('<span>电珠闭环 <b class="' + rateCls(cm.elecRate, BEAD_LOOP_MIN_SPENT, 0.25) + '">' + cm.elecPct + '</b>（' + cm.bds.elecSpent + '/' + cm.bds.elecGained + '）</span>');
     else clParts.push('<span class="mute">电珠闭环 —（未蓄电珠）</span>');
-    if (cm.bds && cm.bds.boomGained > 0) clParts.push('<span>爆珠闭环 <b class="' + rateCls(cm.boomRate, 0.5, 0.25) + '">' + cm.boomPct + '</b>（' + cm.bds.boomSpent + '/' + cm.bds.boomGained + '）</span>');
-    if (cm.cs.stickGames > 0 || (cm.cs.fsLegalDecisions || 0) > 0) clParts.push('<span>贴爆闭环 <b class="' + rateCls(cm.loopRate, 0.75, 0.25) + '">' + cm.loopPct + '</b>（' + (cm.cs.loopGames || 0) + '/' + (cm.cs.stickGames || 0) + '局）</span>');
+    if (cm.bds && cm.bds.boomGained > 0) clParts.push('<span>爆珠闭环 <b class="' + rateCls(cm.boomRate, BEAD_LOOP_MIN_SPENT, 0.25) + '">' + cm.boomPct + '</b>（' + cm.bds.boomSpent + '/' + cm.bds.boomGained + '）</span>');
+    if (cm.cs.stickGames > 0 || (cm.cs.fsLegalDecisions || 0) > 0) clParts.push('<span>贴爆闭环 <b class="' + rateCls(cm.loopRate, FS_LOOP_MIN_RATE, 0.25) + '">' + cm.loopPct + '</b>（' + (cm.cs.loopGames || 0) + '/' + (cm.cs.stickGames || 0) + '局）</span>');
     else clParts.push('<span class="mute">贴爆闭环 —（未贴咒）</span>');
     h += '<div class="clbar">' + clParts.join(' · ') + '</div>';
     if (s1.envOnlySkills.length) h += '<div class="envonly">镜像看不见但环境会：' + s1.envOnlySkills.map(k => '<i title="' + esc(keyName[k] || k) + '">' + esc(keyName[k] || k) + '</i>').join('') + '</div>';
