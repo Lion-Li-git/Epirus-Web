@@ -34,16 +34,23 @@ export const ords = [272, 515, 530, 2296, 2316, 2382, 2720, 2822, 3030, 3055, 31
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N10c 回合上限：血量最高者胜；并列平局', function () {
+  /* 2026-12-04：判据由 `round >= maxRounds` 改成 `round > maxRounds`（第 60 回合能真打满）⇒
+   * 这里必须用 `MAX_ROUNDS + 1` 才踩得到终局；并补一格**反对照**：`round == MAX_ROUNDS` 不许判终局。 */
   const st = S.createState('multi', { next: mulberry32(15) }, 3);
-  st.round = R.MAX_ROUNDS;
+  st.round = R.MAX_ROUNDS + 1;
   st.p[0].hp = 2; st.p[1].hp = 1.5; st.p[2].hp = 0;
   X.checkOver(st);
   eq(st.winner, 0, '血最高者胜');
   const st2 = S.createState('multi', { next: mulberry32(16) }, 3);
-  st2.round = R.MAX_ROUNDS;
+  st2.round = R.MAX_ROUNDS + 1;
   st2.p[0].hp = 2; st2.p[1].hp = 2; st2.p[2].hp = 1;
   X.checkOver(st2);
   eq(st2.winner, 'draw', '并列最高平局');
+  const st3 = S.createState('multi', { next: mulberry32(17) }, 3);
+  st3.round = R.MAX_ROUNDS;
+  st3.p[0].hp = 2; st3.p[1].hp = 2; st3.p[2].hp = 1;
+  X.checkOver(st3);
+  eq(st3.over, false, '第 60 回合本身不许判终局（`>=` 时代这里就是终局 ⇒ 实际只打 59 回合）');
 });
 
 t('fuzz：3/4/5 人随机对局无异常，且必然收敛', function () {
@@ -55,7 +62,7 @@ t('fuzz：3/4/5 人随机对局无异常，且必然收敛', function () {
       const w = Play.autoGameN(st, ch);
       ok(st.over, '必须结束');
       ok(w === 'draw' || (typeof w === 'number' && w >= 0 && w < n), '合法胜者: ' + w);
-      ok(st.round <= R.MAX_ROUNDS, '回合上限内: ' + st.round);
+      ok(st.round <= R.MAX_ROUNDS + 1, '回合上限内（打满时 state.round = 上限+1）: ' + st.round);
       for (const p of st.p) ok(isFinite(p.hp), 'HP 有限');
     }
   }
@@ -110,11 +117,15 @@ t('D3 round cap follows the mode (long safety net=140 + sudden death at 100)', f
   ok(!mk('long', 60).over, 'long round 60 must not end (60 is only multi cap)');
   ok(!mk('long', 99).over, 'long round 99 must not end');
   /* v1.4.8：100 回合不再是终局（那是收缩起点），终局只看安全网 140。
-   * 这条断言就是"硬截断已被移除"的守门人。 */
+   * 这条断言就是"硬截断已被移除"的守门人。
+   * 2026-12-04：判据 `>=` → `>`（第 140 / 60 回合能真打满）⇒ 终局那一格必须用 **上限 + 1**，
+   * 并各补一格反对照（上限那一回合本身不许判终局）。 */
   ok(!mk('long', 100).over, 'long round 100 must NOT end any more (sudden death onset, not a cap)');
   ok(!mk('long', 139).over, 'long round 139 must not end');
-  eq(mk('long', 140).winner, 0, 'long round 140 (safety net) ends, highest hp wins');
-  eq(mk('multi', 60).winner, 0, 'multi round 60 ends (unchanged)');
+  ok(!mk('long', 140).over, 'long round 140 must not end（第 140 回合能打满；`>=` 时代这里就是终局）');
+  eq(mk('long', 141).winner, 0, 'long round 141 (超出安全网) ends, highest hp wins');
+  ok(!mk('multi', 60).over, 'multi round 60 must not end（第 60 回合能打满）');
+  eq(mk('multi', 61).winner, 0, 'multi round 61 (超出上限) ends');
 });
 
 t('D6 终局收缩：到 suddenDeath 后每回合末全员 -1（反弹挡不住、不触发地雷、不共享铁索）', function () {
@@ -227,7 +238,7 @@ t('D57 multi 的收缩必须落进回合上限内，且"全灭"必须按伤害�
     st.slotSalt = ((g + 1) * 2654435761) >>> 0;
     Play.autoGameN(st, [T.policyChooserN(pl, 0.15), ji, ji, ji, ji]);
     if (st.winner !== 'draw' && st.winner != null) dec++;
-    if (st.round >= R.MAX_ROUNDS) cap++;
+    if (st.round > R.MAX_ROUNDS) cap++;
   }
   ok(dec >= 1, '收缩+伤害判胜之后，"4 席只ジ"场里必须出现分出胜负的局（实测 ' + dec + '/12）');
   eq(cap, 0, '不该再有打满上限的局（实测 ' + cap + '/12）');

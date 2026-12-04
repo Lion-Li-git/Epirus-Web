@@ -1082,6 +1082,25 @@
     eq(st.winner, 'draw', '平局');
   });
 
+  /* 2026-12-04（用户裁定）：上限判据 `round >= maxRounds` → `round > maxRounds`。
+   * 病：`startTurn` 先把 round 加 1 再判 ⇒ `>=` 让"第 60 回合"根本打不到，文档写"上限 60"而实际只打 59 回合。
+   * 这条钉住新语义（关掉终局收缩 + 血量拉高，让上限真的生效）。 */
+  t('R1 回合上限 60 ⇒ 实际能打满 60 回合（不是 59）', function () {
+    const st = S.createState('multi', { next: function () { return 0.9; } }, 2, { suddenDeath: 0 });
+    for (const p of st.p) p.hp = 99999;
+    let played = 0;
+    while (!st.over && played < 400) {
+      X.startTurn(st);
+      if (st.over) break;
+      S.attemptAction(st, 0, SK.JI); S.attemptAction(st, 1, SK.JI);
+      X.resolveActions(st); X.endTurn(st);
+      played++;
+    }
+    eq(played, R.MAX_ROUNDS, '必须真打满 60 回合（修前 `>=` 只打 59）');
+    eq(st.round, R.MAX_ROUNDS + 1, '终局时 state.round = 上限 + 1（第 61 回合开始时判终局）');
+    eq(st.winner, 'draw', '打满上限且血量相同 ⇒ 平局');
+  });
+
   /* 模糊：随机对局 500 场不得崩溃/死循环。
    * ⚠ 2026-12-04 订正标题：这条**只有 2 人**——`game('multi')` 不传人数 ⇒ `createState` 默认 `N=2`，
    * 且下面只 `pick(0); pick(1)`。它量的是"多人牌表在 2 人桌不崩"，**不是**多人局覆盖（那一条见下面新增的 N 人 fuzz）。 */

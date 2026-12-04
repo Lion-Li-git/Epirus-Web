@@ -1642,9 +1642,11 @@
     }
     if (alive.length === 1) { state.over = true; state.winner = alive[0]; return true; } // N10 最后存活
     /* `maxRounds` 缺省才取 `R.MAX_ROUNDS`；**写 0 就是 0**（旧实现 `|| R.MAX_ROUNDS` 把 0 静默吞成 60 ——
-     * 与 `state.js` 的 `drainHpMax` 同一族病，那里已用 `!= null` 修过并留了注释）。 */
+     * 与 `state.js` 的 `drainHpMax` 同一族病，那里已用 `!= null` 修过并留了注释）。
+     * 2026-12-04（用户裁定）：`>=` 改 `>` —— `startTurn` 先把 `round` 加 1 再判，`>=` 会让"第 60 回合"根本打不到
+     * （实测 `multi` 只打 59 回合、`long` 139），与文档"上限 60 / 140"差一。改成 `>` 后能真打满。 */
     const capRounds = (state.mode && state.mode.maxRounds != null) ? state.mode.maxRounds : R.MAX_ROUNDS;
-    if (state.round >= capRounds) {
+    if (state.round > capRounds) {
       state.over = true;
       let best = -Infinity, bestPid = null, tie = false;                                 // N10 回合上限：血最多者胜
       for (const i of alive) {
