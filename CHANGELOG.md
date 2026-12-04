@@ -503,6 +503,10 @@
   ⇒ ⚠ **第十三批写的「反事实池账 17→21、净 +3」与第十二批的「17→24」都是 20 局档 + 只列 12 键的产物，已作废**，以 `FINDING-2026-12-05-game-breadth-and-coverage.md` §七之十 为准。
 - **`T1-DRR3E-RING-COND.bak` 过 `promote --dry`**（第 6 枚）：五道地板全过 ‖ G4/G5 判到 8 行全过（G5 逐格余量 15.0/25.0pt）‖ 珠闭环 ✓（花珠率 66.7%）
   ‖ 在册尺的 `[long·仅记录] 环@有ep·安全 = 54.5%`（n=77）**独立复现了"只在长程安全窗口开环"**；但 `switchJs` 0.0706→0.0542（−23%）⇒ 随场度那条建议判据仍没有一枚臂同时全过。
+- **死容量普查（新增只读模式 `widen-pack --audit=<件[,件…]>`）**：现数 `cand` 段新增行 ⇒ `scratch/arms/` 里 **6 枚副本是死的**
+  （`M2-TKTAC-w64.bak` ‖ `P-DR-R3E-w64.bak` ‖ `P-TA-H1-S600-w64.bak` ‖ `R-RING-PPO-P2-w64.bak` ‖ `R-TF-DEWASTE-A1-w64.bak` ‖ `U-JNDR-w64.bak`，各自 `META noise=0` 且死行 40/40），
+  吃了它们的臂共 **11 枚**（含过链的 `M2-TKTAC-TANK.bak`/`S1-TKTAC-12K.bak`/`P8-TAH1-TANK.bak` 与 shapeKey 的 `T1`/`U2`/`U3`）
+  ⇒ **这些家不必先做宽度换代**；代价是除 `W1-RINGPPO-w64LIVE-COND.bak` 外本夜没有一枚臂真测过 64 宽。其余 9 枚 `-w64` 副本实测是活的（`noise=0.05`）。账见 FINDING §七之九之二。
 - **账本刷新**：`docs/research/LIVE-LINES.md` 的覆盖队列行改名 `D/N/M/P/R/Q/S/T/U/V/W/X`，§二 新增「产品侧行为实现（`js/`）改法」与「起点宽度」两条 seam
   （本段**没动 `js/`**，规则指纹仍 `2c3a6ca8`）。
 

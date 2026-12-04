@@ -17,8 +17,45 @@ import { requireLiveWidth } from './net-banner.mjs';
 import { collectFixtures } from './head-health.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['in', 'out', 'hid2', 'noise', 'seed', 'obs', 'allowDeadWidth'], 'widen-pack');
+rejectUnknownFlags(argv, ['in', 'out', 'hid2', 'noise', 'seed', 'obs', 'allowDeadWidth', 'audit'], 'widen-pack');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+
+/* `--audit=<件[,件…]>`：**只读体检**——这枚"扩容件"的新增行到底是活的还是死的（12-05 加，依据见 net-banner 第 ④ 条）。
+ * 只数 `cand` 段里下标 ≥ `oldHid2` 的行：入边全 0 ⇒ 与出边（恒 0）构成双零 ⇒ 梯度恒 0 ⇒ 该件功能宽度 = oldHid2。 */
+if (arg('audit', '')) {
+  const { parseMeta } = await import('../../champion-map/pack-id.mjs');
+  let bad = 0;
+  for (const f of String(arg('audit')).split(',').map((s) => s.trim()).filter(Boolean)) {
+    let src;
+    try { src = readFileSync(f, 'utf8'); } catch (e) { console.error('⛔ 读不到 ' + f + '：' + e.message.slice(0, 60)); bad++; continue; }
+    const o = readPack2(f);
+    const H = Number((o.dims || {}).hid2);
+    const cs = (o.layout || {}).seg && o.layout.seg.find((s) => s.name === 'cand');
+    if (!Number.isFinite(H) || !cs) { console.error('⛔ ' + f + ' 读不出 dims.hid2 / cand 段 ⇒ 不是可审的 2.0 件'); bad++; continue; }
+    const candIn = Math.round((cs.len - H) / H);
+    let meta = {};
+    try { meta = parseMeta(src) || {}; } catch (e) { meta = {}; }
+    const oldH = Number(meta.oldHid2);
+    if (!Number.isFinite(oldH) || oldH >= H) {
+      console.log('  · ' + f.replace(/^.*[\\/]/, '') + '  hid2=' + H + ' ‖ META 无 oldHid2 或未加宽 ⇒ **非扩容件**（没什么可审）');
+      continue;
+    }
+    let dead = 0;
+    for (let j = oldH; j < H; j++) {
+      let allz = true;
+      for (let c = 0; c < candIn; c++) if (o.a[cs.off + j * candIn + c] !== 0) { allz = false; break; }
+      if (allz) dead++;
+    }
+    const rows = H - oldH;
+    console.log('  ' + (dead === 0 ? '✔' : dead === rows ? '⛔' : '⚠') + ' ' + f.replace(/^.*[\\/]/, '') +
+      '  ' + oldH + '→' + H + '（candIn=' + candIn + '）‖ 死的新增行 ' + dead + '/' + rows +
+      (meta.noise != null ? ' ‖ META noise=' + meta.noise : '') +
+      (dead === rows ? ' ⇒ **功能宽度仍是 ' + oldH + '**（从它开臂 = 旧宽度实验）' : dead === 0 ? ' ⇒ 活容量' : ' ⇒ 部分死，需查'));
+    if (dead) bad++;
+  }
+  console.log(bad ? '\n⇒ 有 ' + bad + ' 件需要处理（死容量件不许当 64 宽起点复用；重扩用默认 --noise=0.05）' : '\n⇒ 全部新增行都是活的');
+  process.exit(0);
+}
 
 const IN = String(arg('in', '')).trim();
 const OUT = String(arg('out', '')).trim();

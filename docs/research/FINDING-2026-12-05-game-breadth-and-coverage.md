@@ -449,6 +449,26 @@ X1 隔离"剂量"贡献，V1 做 hid2=24 vs 64 的宽度 A/B。
 - ⚠ 这条与 §七之九.2 有耦合：`U2`/`M2`/`S` 队列的起点是**死容量**副本，所以这些"家"是 24 宽练出来的——
   **不影响读数有效性**，但意味着**不必先扩容也能拿到这些家**；反过来 `W1` 说明扩容也不会额外给你条件化。
 
+## 七之九之二、死容量普查（`widen-pack --audit=<件>`，只读）：本夜 **11 枚臂其实是在 24 宽上训的**
+
+`node training/proto2/widen-pack.mjs --audit=$(ls scratch/arms/*w64*.bak | tr '\n' ,)` 现读 `cand` 段新增行：
+
+| 副本（`scratch/arms/`） | META `noise` | 死的新增行 | 吃了它的臂 |
+|---|---|---|---|
+| `M2-TKTAC-w64.bak` | 0 | **40/40** | `M2-TKTAC-TANK.bak` ‖ `S1-TKTAC-12K.bak` |
+| `P-DR-R3E-w64.bak` | 0 | **40/40** | `P3-DRR3E-RING.bak` ‖ **`T1-DRR3E-RING-COND.bak`** |
+| `P-TA-H1-S600-w64.bak` | 0 | **40/40** | `P8-TAH1-TANK.bak` ‖ `R6-TAH1-JINSH.bak` |
+| `R-RING-PPO-P2-w64.bak` | 0 | **40/40** | `R3-RINGPPO-CURSE.bak` ‖ `U2` ‖ `X1` |
+| `R-TF-DEWASTE-A1-w64.bak` | 0 | **40/40** | `R5-TFDEW-HOLO.bak` |
+| `U-JNDR-w64.bak`（本夜我扩） | 0 | **40/40** | `U3-JNDR-RING-COND.bak` |
+| `TK-TAC-C16-w64.bak` ‖ `JN-DR-w64.bak` ‖ `MT-TAC-B2K-w64.bak` ‖ `PG-CN-w64.bak` ‖ `LES2-PPO-6K-w64.bak` ‖ `RGMN-SOFT-A1-w64.bak` ‖ `TF2-RD-w64.bak` ‖ `TK-FIELD-H2-w64.bak` ‖ `W-RINGPPO-w64n.bak` | 0.05 | **0/40（活的）** | 各自臂 |
+
+⇒ **两条要带走的话：**
+1. **过链的六枚里有三枚（`M2`/`S1`/`P8`）与 shapeKey 的三枚（`T1`/`U2`/`U3`）起点都是死容量副本** ⇒ 它们的成绩是"**24 宽 + 续训**"拿到的
+   ——**这反而是好消息**：要这些家**不必先做宽度换代**，`--noise=0` 那批副本可以直接从换代清单里划掉（重扩请用默认噪声，或用 `--allowDeadWidth=1` 明确当测量副本）。
+2. **反过来它也说明本夜没有一枚臂真正测过"64 宽能做什么"**（除 `W1`）——所以 §九.2 原先那句"先补齐 19/36 的旧宽度"
+   已被 `W1` 顶替：**先解决输入面（§151），宽度不是当前瓶颈**。
+
 ## 八、快筛过了 ≠ 换得进池：`promote --dry` 的实测
 
 | 臂 | 六阶段快筛（`pool-skill-report --stage=1`） | `promote --dry`（完整链第一步） |
@@ -602,4 +622,5 @@ node docs/research/evidence-2026-12-05-env-coverage/home-delta.mjs --pool=pool60
   --pairs=T1-DRR3E-RING-COND:DR-R3E,U2-RINGPPO-RING-COND:RING-PPO-P2,U3-JNDR-RING-COND:JN-DR   # §七之十 同量程家账
 node training/proto2/widen-pack.mjs --in=<包> --out=scratch/arms/x.bak --hid2=64        # 尾部会印「活的新增行 40/40」
 node training/proto2/widen-pack.mjs --in=<包> --out=scratch/arms/x.bak --hid2=64 --noise=0   # 现在直接 exit 2
+node training/proto2/widen-pack.mjs --audit="$(ls scratch/arms/*w64*.bak | tr '\n' ,)"        # §七之九之二 死容量普查
 ```
