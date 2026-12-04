@@ -62,13 +62,17 @@
 >
 > | 臂（`.bak` + `.bak.meta.json`） | wid | 状态 |
 > |---|---|---|
-> | `P7-TAR9-TANK.bak` | `7f4593268f115e17` | ✅ 过链 ‖ `tank` 家 67% ‖ 首选 |
-> | `S1-TKTAC-12K.bak` | `03f158f7f7193b8b` | ✅ 过链 ‖ `tank` 家 62%（12000 局） |
-> | `P8-TAH1-TANK.bak` | `c95ad48f43e80939` | ✅ 过链 ‖ `tank` 家 52% |
-> | `P6-PGCNCANNON.bak` | `41734df7d7c7e653` | ✅ 过链 ‖ `cannon` 家 75%，但回吐母本 `mine` 60→15 |
-> | `M2-TKTAC-TANK.bak` | `3b72a8cfdfede38c` | ✅ 过链 ‖ 同 `S1` 的母本，家 48% ⇒ **二选一取 S1** |
-> | `N1-PROTOECO3-NICHE.bak` | `ae64f198c576f901` | 未跑链 ‖ `proto` 家 47%（差 3pt） |
+> | `P7-TAR9-TANK.bak` | `7f4593268f115e17` | ✅ 过链 ‖ `tank` 家 67% ‖ winRate 52.50 **仍在 hard 带** ⇒ **首选** |
+> | `P8-TAH1-TANK.bak` | `c95ad48f43e80939` | ✅ 过链 ‖ `tank` 家 52% ‖ winRate 48.50 **仍在现 soft 区间**（<49.33） |
+> | `P6-PGCNCANNON.bak` | `41734df7d7c7e653` | ✅ 过链 ‖ `cannon` 家 75% ‖ winRate 54.17（hard 带内）；⚠ **回吐母本 `mine` 家 60→15** |
+> | `S1-TKTAC-12K.bak` | `03f158f7f7193b8b` | ✅ 过链 ‖ `tank` 家 **62%**（本批最高）‖ ⚠ **winRate 50.17 越带**（> 现 soft 最高 49.33） |
+> | `M2-TKTAC-TANK.bak` | `3b72a8cfdfede38c` | ✅ 过链 ‖ 同母本较逊的一枚（家 48%、switchJs −41%）‖ ⚠ **51.33 同样越带** |
+> | `N1-PROTOECO3-NICHE.bak` | `ae64f198c576f901` | 未跑链 ‖ `proto` 家 47%（差 3pt）‖ 加剂量反而退（见 §七之六） |
 > | `D6-PGCN-CANHOME.bak` | `ab4d89c241c77794` | ⛔ G5 双模式阻断，**别换** |
+>
+> **推荐组合 = `P7` + `P8` + `P6`**（三枚都在自己带现有区间内 ⇒ 零带位争议，净 +2 家，已扣 `P6` 回吐的 `mine`）。
+> 要拿 `TK-TAC-C16` 那个 62% 的 `tank` 家，就得先裁**带位**：`S1`/`M2` 的 Stage-1 胜率（50.17 / 51.33）**超过现 soft 最高 49.33**
+> 且落进 hard 区间（hard min 47.83）⇒ 要么给 soft 抬天花板，要么改判 hard 并退一枚 hard —— **这是白班的决定，不是我代裁的**。
 >
 > 其余臂（`D1/D2/D3/D4/D5`、`N2/N3/N4/N5/N6`、`M1/M3/M4`、`P1..P5/P9`、`Q1..Q3`、`R1..R6`、`S2`）都是**已判完的证据**，
 > 数值全在 `docs/research/evidence-2026-12-05-env-coverage/*.tsv` 与 FINDING 表格里，且**训练链确定性已证（同 seed 同 wid）**
