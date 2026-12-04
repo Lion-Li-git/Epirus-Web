@@ -39,3 +39,11 @@ node training/proto2/ppo-train.mjs \
 - 2P 替身阶梯：hard/regular/simple 从“正常序”变成“序反 + 整体变弱”（hard 人类夺冠 ~72–76%）。
 - 5P 40 局：59.3% → 65.9%，未看到回退（样本小，不作改进结论）。
 - 判定：**拒绝**，见 `FINDING-2026-12-04-2p-quota-e1.md`；不扩容、不入池。
+## E2（2026-12-04，已跑，接受候选）
+
+- 先 `widen-pack` JN-DR → `scratch/arms/JN-DR-w64.bak`（19681/hid2=64，logit 差 0），同配额训练：
+  `scratch/arms/2PQUOTA-E2-JN-w64.bak`。
+- 2P 考卷：40 局 96.63/min55 过；100 局 96.95/min57 过；20/20 基准全过。
+- 2P 阶梯 8 seed：hard 1.1–1.5 / regular 19.8–22.8 / simple 37.8–42.8；正常序。
+- 5P：40 局 59.8%、100 局 59.5%（JN-DR 56.7%）。
+- 判定：接受为 2P 候选，下一步 `promote --dry`/池链；详见 `FINDING-2026-12-04-2p-quota-e2.md`。
