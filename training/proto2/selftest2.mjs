@@ -12,6 +12,10 @@
  *   T6 牙（非恒真）：动 `cand` 段一个权重 ⇒ logits 必须变；全零 params ⇒ logits 必须全等（退化基线）。
  */
 import { sandbox, loadChamp } from '../../tools/audit-lib.mjs';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { requirePayoff, requireWidened } from './net-banner.mjs';
 import { install, layout, paramCount, make, verifyWired, V_FOR_GEN, packInstallCfg, genOf } from './arch2.mjs';
 import { encode as obs3Encode, setAblate, seqLayout } from './obs3.mjs';
 import { createArena2 } from './arena2.mjs';
@@ -549,6 +553,60 @@ const O3 = await import('./obs3.mjs');
     && aDefault.loopShapes.length === 13 && aDefault.fp.includes('shapeW=') && aDefault.fp.includes('2:multi@3') && badThrew,
     'T19 逐格权重只改训练环 ‖ 菜单 ' + aWeighted.shapes.length + ' 格且唯一 ' + new Set(keys).size + ' ‖ 训练槽 '
     + aWeighted.loopShapes.length + '（2P 三格各 ×2）‖ 缺省槽 ' + aDefault.loopShapes.length + ' 且指纹带 shapeW（2P multi@3）‖ weight=0 当场抛 ' + badThrew);
+}
+
+{
+  /* T20（12-04 夜 · G0-1/G0-3 的牙）：**训练入口的两道先制闸必须真挡得住，臂的落盘记录必须带归因字段。**
+   * 为什么这条腿该存在（不是"为门而门"）：
+   *   · E3/E4/E4b 三条臂的复盘需要 `arenaShapes / shapeKey / dmgW / clearW / defTax / ecoPreset`，
+   *     而两处落盘记录是手抄的第二遍 ⇒ 一个都没记；`payoffW: PAYOFF_W || undefined` 又让"传了 0""没传""老版本不记"
+   *     在 JSON 里长得一模一样（`JSON.stringify` 丢 `undefined` 值的键）⇒ 归因只能靠人回忆。
+   *   · 反向对照是**量出来的**：同 seed 7 / 96 局 / batch24 / w2 / `--payoffW=0.4`，起点 `PGCNW64-FIRE-C1-PPO`，
+   *     带 `--unlock=cannon --unlockProb=0` 与完全不带 `--unlock` 两次产物 **wid 逐位相同**（`0beb7e660b9796c8`，
+   *     起点 `6d1546e4e9e9e7e0`）⇒ 这个旗标确实什么都没改，闸必须把它挡下来。
+   *   · 另外 `--allowLegacyWidth`（12-04 的宽度闸 `c18912ce`）此前**在全仓没有任何门/selftest 覆盖**——
+   *     入口加了牙却没人钉，牙掉了不会有人知道。这一条一起钉住两道闸。 */
+  const HERE2 = dirname(fileURLToPath(import.meta.url));
+  const ce = console.error, cl = console.log;
+  console.error = () => {}; console.log = () => {};   // 两道闸的响亮输出会污染自证读数，探针期间静音
+  let g = {};
+  try {
+    g = {
+      wide24: requireWidened({ source: 'x.bak', hid2: 24 }, []),
+      wide64: requireWidened({ source: 'x.bak', hid2: 64 }, []),
+      wideAllow: requireWidened({ source: 'x.bak', hid2: 24 }, ['--allowLegacyWidth=1']),
+      nodose: requirePayoff({ unlock: 'proto', unlockProb: 0, payoffW: 0.4 }, []),
+      nopayoff: requirePayoff({ unlock: 'proto', unlockProb: 0.15, payoffW: 0 }, []),
+      ok: requirePayoff({ unlock: 'proto', unlockProb: 0.15, payoffW: 0.4, shapeKey: '' }, []),
+      shapeOnly: requirePayoff({ unlock: 'proto', unlockProb: 0.15, payoffW: 0, shapeKey: 'proto#threat:0.14' }, []),
+      nocommit: requirePayoff({ unlock: '', unlockProb: 0, payoffW: 0 }, []),
+      allow: requirePayoff({ unlock: 'proto', unlockProb: 0, payoffW: 0 }, ['--allowNoPayoff=1']),
+    };
+  } finally { console.error = ce; console.log = cl; }
+  const psrcRaw = readFileSync(join(HERE2, 'ppo-train.mjs'), 'utf8');
+  /* 只扫代码行（与 REPRO 那条门同款：注释行不参与计数）——否则"注释里描述旧 bug 的那句"会把腿钉红，
+   * 而把判据写成恒真的 prose 才是这条腿要防的东西（D205⑤ 把包名当门号是同族事故）。 */
+  const psrc = psrcRaw.split('\n').filter((L) => {
+    const s = L.trim();
+    return s && !(s.startsWith('//') || s.startsWith('/*') || s.startsWith('*'));
+  }).join('\n');
+  const snapOf = /const SNAP_KEYS = \[([\s\S]*?)\];/.exec(psrc);
+  const snapKeys = snapOf ? (snapOf[1].match(/'[^']+'/g) || []).map((s) => s.replace(/'/g, '')) : [];
+  const NEED = ['arenaShapes', 'arenaPool', 'shapeKey', 'shapeW', 'shapeModes', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
+    'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW', 'klCand', 'ruleVariant', 'tacBias',
+    'lamC', 'lamF', 'lamExp', 'penDeadElec', 'poolOppFrac', 'poolOppPaths'];
+  const missing = NEED.filter((k) => snapKeys.indexOf(k) < 0);
+  const swallow = (psrc.match(/\|\|\s*undefined/g) || []).length;
+  ok(g.wide24 === 2 && g.wide64 === 0 && g.wideAllow === 0 &&
+    g.nodose === 2 && g.nopayoff === 2 && g.ok === 0 && g.shapeOnly === 0 && g.nocommit === 0 && g.allow === 0 &&
+    missing.length === 0 && (psrc.match(/TRAIN_CONFIG/g) || []).length >= 4 &&
+    psrc.indexOf('arenaShapesResolved') >= 0 && swallow === 0,
+    'T20 入口闸与记录层 ‖ 宽度闸：hid2=24→exit ' + g.wide24 + ' / 64→' + g.wide64 + ' / allow→' + g.wideAllow +
+    ' ‖ 解锁闸：无剂量→' + g.nodose + ' / 无归因→' + g.nopayoff + ' / 齐→' + g.ok + ' / 只给 shapeKey→' + g.shapeOnly +
+    ' / 没解锁→' + g.nocommit + ' / allowNoPayoff→' + g.allow +
+    ' ‖ SNAP_KEYS 覆盖归因字段 ' + snapKeys.length + ' 根（缺 ' + (missing.length ? missing.join(',') : '无') + '）' +
+    ' ‖ 两处落盘共用 TRAIN_CONFIG ' + (psrc.match(/TRAIN_CONFIG/g) || []).length + ' 处 ‖ 解析后桌形入册 ' +
+    (psrc.indexOf('arenaShapesResolved') >= 0 ? '✔' : '✘') + ' ‖ 记录层 `|| undefined` 吞值 ' + swallow + ' 处（必须 0）');
 }
 
 console.log(fails.length ? '\n⛔ 自证未过 ' + fails.length + ' 条 ⇒ 结构不进下一环' : '\n⇒ ' + done + ' 条自证全过：2.0 原型可以进训练环');

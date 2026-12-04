@@ -299,9 +299,20 @@ DONE  · 23:2x 口径修正（用户裁定 50%/75%）：`tools/audit-lib.mjs` �
         记录文案现在自带线值（"≥75%"）；`ship-promote` 那条钉整句源码的字面量腿换成**常数名 + 值钉 + 边界行为钉**
         （0.49→false / 0.50→true、0.74→false / 0.75→true、贴 0 → NA），实测 `--part=ship-promote` **19/19**。
         重算账：`evidence-2026-12-04-closure-recalc/{recalc.mjs,closure-recalc.tsv}`（36 枚 × fp `2c3a6ca8`）。
+DONE  · 23:5x **G0-1…G0-4 完成**（CHANGELOG 第六批）：`ppo-train` 新增 `SNAP_KEYS`(23 根) + `trainConfig()`，
+        `.bak` META 与 `.meta.json` **两处共用**（原是手抄第二遍，漏 `arenaShapes/shapeKey/dmgW/clearW/defTax/ecoPreset`）；
+        记录层 `|| undefined` 清零（0 写 0、缺写 null）；meta 落 `arenaShapesResolved/arenaSlots/arenaShare`
+        ⇒ 默认实测 `n2 38.5% n3 23.1% n5 23.1% n8 7.7% n10 7.7%`（13 槽，与经验总结的数逐字对上，从今可只读产物复核）；
+        新增 `requirePayoff`（`--unlock` 必须带剂量 + 归因，`--allowNoPayoff=1` 才放行）。
+        **两条新证据**：① `--unlockProb` 默认 0 ⇒ `--unlock=cannon` 是**逐位无效旗标**（同 seed 对照 wid 均 `0beb7e660b9796c8`）；
+        ② `requireWidened`（`c18912ce`）此前**全仓零覆盖** ⇒ selftest2 新增 **T20**（37→38 条）钉两道闸 + 记录契约，
+        两个摘腿变异都验过牙（摘 `clearW` ⇒ 红并点名；`requirePayoff` 恒 0 ⇒ 红）。
+        §17 手术中性：HEAD 基线 vs 改后同 seed 双跑 **wid 逐位相同**。`train.mjs --selftest` 全绿 ‖ `knobs --check` 暗键 0。
+        ⚠ 订正 G0-3 的处方写法：`--unlock` **不支持** `key@0.18` 行内概率（`resolveSk` 只认技能键会当场抛），
+        剂量一律走 `--unlockProb`；HANDOFF 里 `--unlock=proto,cannon,tank@0.18` 是散文简写，照抄会崩。
 DOING ·
-NEXT  · 第一批（记录层，同一笔）：G0-1 → G0-2 → G0-3 → G0-4，全部做完才允许开臂
-NEXT  · 第二批（卫生）：G0-5（挪 3 份臂报告 + 重烘 html + 重烘 firestorm-closure tsv）→ G0-6（补 CHANGELOG）
+NEXT  · ~~第一批（记录层）~~ **已完成（见 DONE 23:5x）**
+NEXT  · 第二批（卫生）：G0-5（挪 3 份臂报告 + 重烘 html + 重烘 firestorm-closure tsv）；G0-6 已随第六批补账
 NEXT  · 第三批（瘦身主线）：A1 `TM-S5-a40`(贴213) → A2（瘦身地上开覆盖）→ A3 `TN-PPO-P2`(138) → A4 `PGW64-FIRE-C3-PPO`(158)
 NEXT  · 第四批（珠尾部，按废珠绝对量）：B1 `PGCNW64-FIRE-C1-PPO`(废175) → B2 `RGMNW64-MINE3-PPO`(废245)
         → B3 `DR-R3E`(废267，之后再挂它的 A5 续腿) → B4 `RGMNW64-SOFT-KIT`(149) / `DG-PG2-ECO-A6`(134)

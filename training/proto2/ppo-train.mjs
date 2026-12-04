@@ -19,9 +19,11 @@ import { widOf } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
-import { printNetworkBanner, requireWidened } from './net-banner.mjs';
+import { printNetworkBanner, requireWidened, requirePayoff } from './net-banner.mjs';
 import { RULE_VARIANTS, variantSandbox } from './rule-variants.mjs';
 import { createRolloutEnv } from './ppo-worker.mjs';
+import { shapesFromArg } from './roster-lib.mjs';
+import { SHAPES as DEFAULT_SHAPES } from './arena2.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -34,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'ruleVariant', 'allowLegacyWidth',
+  'tacBias', 'ruleVariant', 'allowLegacyWidth', 'allowNoPayoff',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -126,6 +128,8 @@ const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
 printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 { const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
+/* G0-3（12-04）：解锁了键却不给回合内归因 = 结构性空转，入口响亮拒绝（依据见 net-banner 的注释） */
+{ const pe = requirePayoff({ unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W, shapeKey: SHAPE_KEY }, argv); if (pe) process.exit(pe); }
 
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);
@@ -270,12 +274,45 @@ const envOpts = {
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
-  ecoMix: ECO_MIX, ecoPreset: ECO_PRESET || undefined, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
+  ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS,
   pv0: Array.from(pv0),
   klCand: KL_CAND,
 };
 const mainEnv = createRolloutEnv(envOpts);
+
+/* ---- 3b. 落盘配置快照的**唯一来源**（G0-1 / G0-2 / G0-4，2026-12-04）----
+ * 病（HANDOFF-2026-12-04 复盘核出来的，比经验总结说的更严重）：`.bak` 的 META 与 `.bak.meta.json`
+ * 是**手抄的第二遍**，恰好漏掉归因需要的 `arenaShapes` / `shapeKey` / `dmgW` / `clearW` / `defTax` / `ecoPreset`，
+ * 而 `payoffW: PAYOFF_W || undefined` 让"传了 0""没传""老版本压根不记"三种情况在 JSON 里长得一模一样
+ * （`JSON.stringify` 直接丢掉值为 `undefined` 的键）⇒ "默认桌形把 5P 洗掉了"这类归因**无法从产物本身复核**，
+ * 只能靠人回忆 —— 与 `state.js` 的 `drainHpMax`、`resolve.js` 的 `maxRounds` 同一族 `||` 病，长在记录层。
+ * ⇒ 两处落盘都从 `envOpts` 派生；`undefined` 显式写成 `null`（键必须在，0 必须还是 0）。
+ * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
+const SNAP_KEYS = ['tacBias', 'ruleVariant', 'arenaPool', 'arenaShapes',
+  'lamC', 'lamF', 'lamExp', 'penDeadElec',
+  'dmgW', 'clearW', 'beadSpendW', 'defTax',
+  'shapeKey', 'shapeW', 'shapeModes',
+  'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
+  'poolOppFrac', 'poolOppPaths', 'klCand'];
+function trainConfig() {
+  const o = {};
+  for (const k of SNAP_KEYS) o[k] = envOpts[k] === undefined ? null : envOpts[k];
+  /* G0-4：把**解析后的实际桌形与占比**一起落盘。空串 = 吃 arena2 默认 11 格（12-04 起 2P@3 ⇒ 2P 占 38.5% 槽），
+   * 光记"没传 --arenaShapes"读不出它到底在哪个分布上训的。 */
+  const resolved = ARENA_SHAPES
+    ? shapesFromArg(ARENA_SHAPES, 'ppo-train')
+    : DEFAULT_SHAPES.map((s) => ({ n: s.n, mode: s.mode, regen: null, weight: s.weight || 1 }));
+  const slots = resolved.reduce((a, s) => a + (s.weight || 1), 0);
+  const byN = {};
+  for (const s of resolved) byN[s.n] = (byN[s.n] || 0) + (s.weight || 1);
+  o.arenaShapesResolved = resolved.map((s) => s.n + ':' + s.mode + (s.regen == null ? '' : ':r' + s.regen) + '@' + (s.weight || 1));
+  o.arenaSlots = slots;
+  o.arenaShare = Object.keys(byN).map(Number).sort((a, b) => a - b)
+    .reduce((m, k) => { m['n' + k] = +(100 * byN[k] / slots).toFixed(1); return m; }, {});
+  return o;
+}
+const TRAIN_CONFIG = trainConfig();
 const workerPool = [];
 if (WORKERS > 1) {
   const workerPath = resolve(HERE, 'ppo-worker.mjs');
@@ -409,16 +446,15 @@ let HF = '';
 try { HF = widOf(readFileSync(UP, 'utf8')) || ''; } catch (e) { HF = ''; }
 function savePack(to, curGames) {
   mkdirSync(dirname(to), { recursive: true });
-  const meta = {
+  const meta = Object.assign({
     ts: new Date().toISOString(), arm: to.split(/[\\/]/).pop().replace(/\.(bak|js)$/, ''),
     up: UP, hotstartFrom: HF || UP, solver: 'PPO+GAE+MLP-Critic+AnchorBuf',
     seed: SEED, games: curGames, batch: BATCH, lr: LR, temp: TEMP,
     epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL,
     entW: ENT_W, gamma: GAMMA, gaeLambda: GAE_LAMBDA, anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W,
-    klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND, selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC,
-    ecoMix: ECO_MIX, ecoPreset: ECO_PRESET || undefined, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined,
-    ruleVariant: RULE_VARIANT,
-  };
+    freezeBaseCand: FREEZE_BASE_CAND, selfPlayFrac: SELF_PLAY_FRAC,
+    configSource: 'trainConfig()/envOpts (v2.2.7 G0-1)',
+  }, TRAIN_CONFIG);
   writeFileSync(to, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n' +
     'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(P.pack(pv)) + ';\n', 'utf8');
 }
@@ -429,7 +465,12 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   ' ‖ sp=' + SELF_PLAY_FRAC + ' pool=' + POOL_OPP_FRAC +
   (ECO_MIX > 0 ? ' eco=' + ECO_MIX : '') +
   (UNLOCK ? ' unlock=' + UNLOCK + '@' + UNLOCK_PROB : '') +
-  (PAYOFF_W > 0 ? ' payoff=' + PAYOFF_W : '') +
+  (PAYOFF_W > 0 ? ' payoff=' + PAYOFF_W : ' payoff=0') +
+  (SHAPE_KEY ? ' shapeKey=' + SHAPE_KEY : '') +
+  ' ‖ 桌形=' + (ARENA_SHAPES || '默认(arena2.SHAPES)') + ' ⇒ ' +
+  TRAIN_CONFIG.arenaShapesResolved.join(',') + ' [' + Object.keys(TRAIN_CONFIG.arenaShare).map((k) => k + ' ' + TRAIN_CONFIG.arenaShare[k] + '%').join(' ') + ']#' +
+  TRAIN_CONFIG.arenaSlots +
+  ' ‖ dmg=' + DMG_W + ' clear=' + CLEAR_W + ' defTax=' + DEF_TAX +
   ' ‖ freezeCand=' + FREEZE_BASE_CAND +
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') + ' ‖ seed=' + SEED);
 
@@ -641,14 +682,16 @@ for (const w of workerPool) { w.postMessage({ cmd: 'close' }); w.terminate(); }
 const secs = (Date.now() - t0) / 1000;
 savePack(OUT, games);
 const packed = P.pack(pv);
-writeFileSync(OUT + '.meta.json', JSON.stringify({
+writeFileSync(OUT + '.meta.json', JSON.stringify(Object.assign({
   tool: 'ppo-train', tag: TAG || null, parent: UP, seed: SEED, games, batch: BATCH, lr: LR, temp: TEMP,
   epochs: EPOCHS, minibatch: MINIBATCH, clipEps: CLIP_EPS, targetKl: TARGET_KL, entW: ENT_W,
   gamma: GAMMA, gaeLambda: GAE_LAMBDA, criticHid: CRITIC_HID, lastCriticR2: +lastR2.toFixed(4),
-  anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W, klCand: KL_CAND, freezeBaseCand: FREEZE_BASE_CAND,
-  selfPlayFrac: SELF_PLAY_FRAC, poolOppFrac: POOL_OPP_FRAC, ecoMix: ECO_MIX, unlock: UNLOCK || undefined, unlockProb: UNLOCK_PROB || undefined, payoffW: PAYOFF_W || undefined, workers: WORKERS, ruleVariant: RULE_VARIANT,
+  anchorBuf: anchorBuf.length, anchorKlW: ANCHOR_KL_W, freezeBaseCand: FREEZE_BASE_CAND,
+  selfPlayFrac: SELF_PLAY_FRAC, workers: WORKERS,
+  configSource: 'trainConfig()/envOpts (v2.2.7 G0-1)',
+}, TRAIN_CONFIG, {
   updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
   container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
   loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, zipBad: totStat.zipBad },
-}, null, 1), 'utf8');
+}), null, 1), 'utf8');
 console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);

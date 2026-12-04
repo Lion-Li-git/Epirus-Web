@@ -46,6 +46,39 @@ export function requireWidened(o, argv) {
   return 2;
 }
 
+/* 解锁与回报的配套闸（2026-12-04 · G0-3）：`--unlock=<键>` 必须同时给**剂量**与**归因**，否则是结构性空转。
+ * 两条各有一处实测依据（与 `requireWidened` 同型：警告不够，入口要有牙）：
+ *   ① **剂量**：`ppo-worker.mjs:287` 的 `unlockMark` 与整段解锁重归一（`:294-323`）都在
+ *      `unlockProb > 0 && UNLOCK_KEYS.size > 0` 的守卫里，而 `--unlockProb` **默认 0**（`ppo-train.mjs:90`）
+ *      ⇒ 光给 `--unlock=cannon` 是一个**逐位无效的旗标**。12-04 实证（同 seed 7 / 96 局 / batch24 / w2 / `--payoffW=0.4`，
+ *      起点 `PGCNW64-FIRE-C1-PPO`）：带 `--unlock=cannon --unlockProb=0` 与完全不带 `--unlock` 两次跑出的产物
+ *      **wid 逐位相同**（均 `0beb7e660b9796c8`，而起点是 `6d1546e4e9e9e7e0`）⇒ 这个旗标什么都没改。
+ *   ② **归因**：E3/E4/E4b 三臂 `payoffHits` 十项全 0，同时开着 `--unlockProb=0.3` ——
+ *      rollout 里 `proto` 打出 **2,751** 次、`cannon` **915** 次，到 `temp=0.15` 评估全部压回 0，静默烧完 6000 局。 */
+export function requirePayoff(o, argv) {
+  const unlock = String((o && o.unlock) || '').trim();
+  if (!unlock) return 0;
+  const prob = Number(o && o.unlockProb) || 0;
+  const payoff = Number(o && o.payoffW) || 0;
+  const shape = String((o && o.shapeKey) || '').trim();
+  if (prob > 0 && (payoff > 0 || shape)) return 0;
+  if (Array.isArray(argv) && argv.indexOf('--allowNoPayoff=1') >= 0) {
+    console.log('  ⚠ 显式 --allowNoPayoff=1：本次 --unlock=' + unlock + ' 缺' + (prob <= 0 ? '剂量（unlockProb=0 ⇒ 旗标逐位无效）' : '归因（无 payoffW / shapeKey）') + ' ⇒ 产物只作研究，禁止入池。');
+    return 0;
+  }
+  if (prob <= 0) {
+    console.error('⛔ --unlock=' + unlock + ' 但 --unlockProb=' + (o && o.unlockProb != null ? o.unlockProb : '未传（默认 0）') +
+      ' ⇒ 解锁整段被 `ppo-worker.mjs:287` 的守卫跳过，这个旗标**逐位无效**（训练等于没写它）。');
+    console.error('   补上：--unlockProb=0.12..0.18（PILOT 实证 0.3 会把预算分散到留不住的键上）。');
+  } else {
+    console.error('⛔ --unlock=' + unlock + ' 但既没有 --payoffW>0 也没有 --shapeKey ⇒ 这些键被探索出来却吃不到回合内归因，训练等于空转。');
+    console.error('   （E3/E4/E4b 实证：rollout 打出 proto 2,751 / cannon 915 次，payoffHits 全 0，Stage 1 归零。）');
+  }
+  console.error('   另一头：@p 后缀只属于 --arenaShapes（逐格权重），--unlock 不支持行内概率，剂量一律走 --unlockProb。');
+  console.error('   确要裸探索：显式加 --allowNoPayoff=1（只作研究，不许入池）。');
+  return 2;
+}
+
 export function printNetworkBanner(o) {
   const input = o.input || '?';
   const params = o.params;

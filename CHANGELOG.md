@@ -198,6 +198,50 @@
 本批实测（定向组，**不是整轮**）：`np-test --group=ship 47/47` · `--group=probe 84/84`（累计含 ship+meta）·
 `--part=ship-promote 19/19`。规则指纹未变（`2c3a6ca8`）—— 本批只动量具与判定线，`js/core/*` 与 `js/train/*` 一行未碰。
 
+### 同日记录层手术 · 第六批（12-04 夜 · G0-1…G0-4：臂的落盘记录补齐归因字段 + 解锁空转闸 + T20 钉住）
+
+**这一批是什么**：通宵计划 §一 的"开臂前必须修完的缺口"里前四项。**不改任何训练语义**（同 seed 双跑证在下面），
+改的是"这条臂到底在什么配置上训的"能不能只读产物回答。
+
+- **配置快照收成一份**（[`training/proto2/ppo-train.mjs`](training/proto2/ppo-train.mjs)）：原先 `.bak` 的 META 与 `.bak.meta.json`
+  是**手抄的第二遍**，恰好漏掉归因需要的 `arenaShapes` / `shapeKey` / `shapeW` / `shapeModes` / `dmgW` / `clearW` / `beadSpendW` /
+  `defTax` / `ecoPreset` / `arenaPool` / `lam*` / `penDeadElec` / `poolOppPaths` / `tacBias` / `klCand`。
+  新增 `SNAP_KEYS`（23 根）+ `trainConfig()`，**两处落盘都从 `envOpts` 派生**（AGENTS §1/§4），并带 `configSource` 署名。
+- **记录层不再吞值**：删掉 `payoffW: PAYOFF_W || undefined` / `unlock… || undefined` 这类写法
+  （`JSON.stringify` 会**丢掉值为 `undefined` 的键** ⇒ "传了 0""没传""老版本不记"三者在产物里长得一模一样，
+  正是 `state.js:drainHpMax` 与 `resolve.js:maxRounds` 那族 `||` 病长在记录层的形状）。
+  现在 `undefined` 显式写成 `null`、0 就写 0；`envOpts` 里最后一处 `ECO_PRESET || undefined` 也一并去掉
+  （`ppo-worker.mjs:133` 本来就吃 `String(o.ecoPreset || '')`，空串与缺省同义）。
+- **解析后桌形入册（G0-4）**：meta 新增 `arenaShapesResolved` / `arenaSlots` / `arenaShare`，启动横幅同步打印。
+  实测默认（未传 `--arenaShapes`）落盘为 `n2 38.5% ‖ n3 23.1% ‖ n5 23.1% ‖ n8 7.7% ‖ n10 7.7%`（13 槽）
+  —— **与 gemini 经验总结里那两个数逐字对上，但从今起可以只读产物复核，不必信任何人的回忆**。
+- **新增 `requirePayoff`（G0-3）**（[`training/proto2/net-banner.mjs`](training/proto2/net-banner.mjs)，与 `requireWidened` 同处同型）：
+  `--unlock=<键>` 必须同时给**剂量**与**归因**，否则响亮 exit 2；`--allowNoPayoff=1` 放行并打"只作研究，禁止入池"。
+  两条依据都是量出来的，不是推的：① `ppo-worker.mjs:287` 把整段解锁重归一放在 `unlockProb > 0` 的守卫里，
+  而 `--unlockProb` 默认 **0** ⇒ 12-04 同 seed 对照（seed 7 / 96 局 / batch24 / w2 / `--payoffW=0.4`，起点 `PGCNW64-FIRE-C1-PPO`）：
+  带 `--unlock=cannon --unlockProb=0` 与**完全不带 `--unlock`** 两次产物 **wid 逐位相同**（`0beb7e660b9796c8`，起点 `6d1546e4e9e9e7e0`）
+  ⇒ 这个旗标确实什么都没改；② E3/E4/E4b 的 `payoffHits` 十项全 0 而 rollout 打出 `proto` 2,751 / `cannon` 915 次。
+  ⚠ 顺带订正：`--unlock` **不支持** `key@0.18` 这种行内概率（`resolveSk` 只认技能键，会当场抛），剂量一律走 `--unlockProb`
+  —— `HANDOFF-2026-12-04-overnight-batch2.md` 里 `--unlock=proto,cannon,tank@0.18` 是散文简写，照抄会崩。
+- **T20 新腿**（[`training/proto2/selftest2.mjs`](training/proto2/selftest2.mjs) 37 → **38** 条）：`requireWidened` 此前**在全仓没有任何门或自证覆盖**
+  （`grep -rl requireWidened tools/gates/` 空）—— 入口加了牙却没人钉，牙掉了不会有人知道。T20 一次钉三件事：
+  两道闸的九个已知答案输入（24→2 / 64→0 / allow→0；无剂量→2 / 无归因→2 / 齐→0 / 只给 shapeKey→0 / 没解锁→0 / allowNoPayoff→0）、
+  `SNAP_KEYS` 必须覆盖那 23 根归因字段、记录层 `|| undefined` 必须为 0 处。扫描**只数代码行**（注释里的旧 bug 描述不算，
+  否则就把"钉住行为"写成"钉住散文"——D205⑤ 把包名当门号是同族事故）。
+- **摘腿变异验牙**（两个方向都跑过）：从 `SNAP_KEYS` 摘掉 `clearW` ⇒ T20 红并点名"缺 clearW"（exit 8）；
+  把 `requirePayoff` 改成恒返回 0 ⇒ T20 红（无剂量→0 / 无归因→0）。
+- **§17 手术中性证明**：改动前先跑 HEAD 版基线一枚（同 seed 同参），改动后跑同一命令 ⇒
+  **wid 逐位相同 `0beb7e660b9796c8`**（测试件按 §24 挪 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-04\scratch-g0\`，未 `rmSync`，
+  且已核对 `champion-map/data/registry.tsv` 里 `G0*` 无名）。
+- **补记两笔漏账**（G0-6 · 此前只有 commit 没有说明）：
+  `21ef170b` 把 `arena2.SHAPES` 的默认 `2:multi` 权重升成 **3**（2P 占训练槽 38.5%、5P 只剩 23.1%）——
+  这是**以后每一次训练的主语**，也正是 E4b 练成 2P 专精、把 `TFW64` 的 5P 与 `proto/taunt/transfer` 一起洗掉的成因之一；
+  `c18912ce` 把 `hid2<64` 从"横幅建议扩容"改成**默认拒绝**（`requireWidened`，`--allowLegacyWidth=1` 只作研究）。
+  两笔都改了所有未来臂却没进 CHANGELOG。**默认配额本批不动**（撤回与否等 5P 覆盖补齐后一并提案）。
+
+本批实测（定向组，**不是整轮**）：`selftest2` **38/38** · `training/train.mjs --selftest` 全绿（selftest3 六腿 + 浏览器↔训练逐位同分）·
+`training/knobs.mjs --check` 暗键 0 · `np-test --group=probe 84/84`（累计含 ship+meta）。规则指纹未变（`2c3a6ca8`）。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。
