@@ -158,3 +158,19 @@ bash docs/research/evidence-2026-12-05-env-coverage/arms4.sh A         # P 队�
 node docs/research/evidence-2026-12-05-env-coverage/compare.mjs        # 判定表（⑤ 覆盖枚数在最后）
 node tools/np-test.mjs --part=meta-repo ; node training/proto2/selftest2.mjs
 ```
+
+## 七、收工状态（12-05 06:07 · qoder 夜班）
+
+- **HEAD**：`2740b138 v2.2.7 第十四批补3: 更正"别刷专才不是在册判据"——广度门与反退化栏早就在`（本段共 4 笔已推：第十四批 + 补 / 补2 / 补3；加上前面的第十一～十三批共 10 笔）。
+- **盘面**：**池未动（36 枚，hard 16 / soft 20）‖ 未发布（最近仍是 `v2.2.0` / `8345025b`）‖ 规则指纹 `2c3a6ca8` 未变**（本段没动 `js/`）。
+- **本段跑过的门（定向，不是整轮）**：`--part=meta-repo 13/13`（三笔各复跑）‖ `--part=meta-lint 3/3` ‖ `selftest2 38/38`（含新 4 输入 + 3 接线钉，**并做过摘线变异→红→复原**）。
+  整轮（不带 `--part`）与 `gate-all --auto` 都**没跑**（AGENTS §9 + 共享工作树）。
+- **臂的处置**：`scratch/arms/` 里本段新增 11 枚（`T1`/`U1`/`U2`/`U3`/`V1`/`X1`/`W1` + 3 枚副本 + `S1`/`S2`）
+  ⇒ **过链的 6 枚与三枚 shapeKey 臂故意留盘**（§5.1 记了逐枚 wid）；其余是已判完的证据，
+  TSV/FINDING 都在册 ⇒ **白班可按 §24 整体挪 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-05\`**（**只挪不删**，挪前先对 `champion-map/data/registry.tsv`）。
+  ⚠ 挪之前先跑 `node training/proto2/widen-pack.mjs --audit=<件>`：`--noise=0` 那 6 枚副本**不许再当 64 宽起点**复用。
+- **留给白班/用户的三件（都不是我能代裁的）**：
+  ① `POOL_QUOTAS` 换口径（`PROPOSAL-2026-12-05-coverage-caliber.md` 选项 C）；
+  ② 换槽组合到底取哪几枚——`P7`/`P8`/`P6` 带内、`T1` 跳带、`U3` 零回吐且 hard 带内（`U2` 已否）；
+  ③ 要不要给 `ppo-worker` 的 `payoffW` 名单补"环境成立才付"分支（**训练实现 + 新判据**，按 §10/§15 要点名）。
+- **本段没做也不该由我做的**：入池、`measure-point --bake`、打 tag、发布、动 `js/`。
