@@ -1082,8 +1082,10 @@
     eq(st.winner, 'draw', '平局');
   });
 
-  /* 模糊：随机对局 500 场不得崩溃/死循环 */
-  t('Fuzz 500 随机对局无异常', function () {
+  /* 模糊：随机对局 500 场不得崩溃/死循环。
+   * ⚠ 2026-12-04 订正标题：这条**只有 2 人**——`game('multi')` 不传人数 ⇒ `createState` 默认 `N=2`，
+   * 且下面只 `pick(0); pick(1)`。它量的是"多人牌表在 2 人桌不崩"，**不是**多人局覆盖（那一条见下面新增的 N 人 fuzz）。 */
+  t('Fuzz 500 随机对局无异常（2 人桌 · 多人牌表）', function () {
     const rnd = mulberry32(42);
     for (let g = 0; g < 500; g++) {
       const st = game('multi', { next: rnd });
@@ -1110,6 +1112,74 @@
       }
       ok(st.over, '对局应结束 #' + g);
     }
+  });
+
+  /* 模糊（N 人）：2–8 人各 40 局，**显式随机目标**（含双枪/镜面的 target2），
+   * 覆盖上面那条 2 人 fuzz 摸不到的多人机制：多人专用三张、狙击干扰/爆头、聚光炮/反复横跳、
+   * 合二为一、多席地雷链、避雷针均分、转移伤害跳转。 */
+  t('Fuzz 2–8 人随机对局无异常（显式目标 + target2）', function () {
+    const rnd = mulberry32(4242);
+    for (let n = 2; n <= 8; n++) {
+      for (let g = 0; g < 40; g++) {
+        const st = S.createState('multi', { next: rnd }, n);
+        let guard = 0;
+        for (let i = 0; i < 200 && !st.over; i++) {
+          X.startTurn(st);
+          if (st.over) break;
+          for (let pid = 0; pid < n; pid++) {
+            const p = st.p[pid];
+            if (p.hp <= 0) continue;                                   // N12：死者不行动
+            const avail = R.AVAILABLE_MULTI.filter(function (s) {
+              if (!S.canUseSkillInMode(st, s.key)) return false;
+              if (s.key === SK.DRAIN && p.hp > 1) return false;
+              if (s.key === SK.RAILGUN && p.elec < 1) return false;
+              if (s.key === SK.LASER_EYE && p.lastSkill !== SK.LASER_EYE && p.boom < 1) return false;
+              return true;
+            });
+            if (!avail.length) { S.attemptAction(st, pid, SK.JI, {}); continue; }
+            const k = avail[Math.floor(rnd() * avail.length)].key;
+            const opps = [];
+            for (let q = 0; q < n; q++) if (q !== pid && st.p[q].hp > 0) opps.push(q);
+            const opt = { bead: rnd() < 0.5 ? 'elec' : 'boom' };
+            if (opps.length) opt.target = opps[Math.floor(rnd() * opps.length)];
+            if (opps.length > 1) opt.target2 = opps[Math.floor(rnd() * opps.length)];
+            S.attemptAction(st, pid, k, opt);
+          }
+          X.resolveActions(st); X.endTurn(st);
+          if (++guard > 5000) throw new Error('疑似死循环 n=' + n + ' g=' + g);
+        }
+        ok(st.over, '对局应结束 n=' + n + ' #' + g);
+      }
+    }
+  });
+
+  /* 隐藏技能「吸血鬼公爵」的**触发路径**（`resolve.js` 的 `vampHeal >= 3`）：
+   * 此前全仓零行为级守门 —— `engine-rules` 的 N18 是**手工把 `vampire = true` 挂上**再验光弱 +1。 */
+  t('吸血鬼公爵：摄魂累计回 3 血即触发，此后每次摄魂回 2 血', function () {
+    const st = S.createState('multi', { next: mulberry32(9) }, 2);
+    st.p[1].hp = 99;                                                  // 对手扛得住三次摄魂
+    const drainOnce = function () {
+      st.p[0].hp = 1; st.p[0].ep = 9;
+      X.startTurn(st);
+      S.attemptAction(st, 0, SK.DRAIN, { target: 1 });
+      S.attemptAction(st, 1, SK.JI, {});
+      X.resolveActions(st); X.endTurn(st);
+      return st.p[0].vampHeal;
+    };
+    eq(drainOnce(), 1, '第 1 次摄魂：累计回血 1');
+    eq(st.p[0].vampire, false, '第 1 次后尚未触发');
+    eq(drainOnce(), 2, '第 2 次摄魂：累计回血 2');
+    eq(st.p[0].vampire, false, '第 2 次后尚未触发');
+    eq(drainOnce(), 3, '第 3 次摄魂：累计回血 3');
+    eq(st.p[0].vampire, true, '累计回 3 血 ⇒ 触发吸血鬼公爵');
+    /* 触发后每次摄魂回 2 血（原文：「此后每次使用摄魂指法可以获得 2 点血」） */
+    st.p[0].hp = 1; st.p[0].ep = 9;
+    X.startTurn(st);
+    const before = st.p[0].hp;
+    S.attemptAction(st, 0, SK.DRAIN, { target: 1 });
+    S.attemptAction(st, 1, SK.JI, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp - before, 2, '触发后每次摄魂回 2 血');
   });
 
   t("R9' 蓄能珠只供下一回合：回合末未使用即清空", function () {

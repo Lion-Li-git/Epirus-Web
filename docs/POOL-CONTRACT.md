@@ -109,7 +109,13 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
    · 掺席**只盖位置、不重排抽签**：同一个 salt 下"包的阵容"与不掺时逐字一致（`D234`⑫c 钉这一条）。
      这样"掺不掺"才是可配对的两个装配，而不是两次不同的抽签。
    · `ids` 必须全在 `Bots.STYLES` 里（⑫d）；页面必须真把 mix 传进 `compose`（⑫e —— 这条抓的是"表里写了、产品没接"）。
-   · 今天两档声明：`lv:sparring` **p=0.7 / seats=2**（ids 序 `st:mix`、`st:toolkit` —— 一席时给 mix）‖ `lv:regular` **p=0.1 / seats=1**（`st:toolkit`，用户 10-21「杂货铺进普通档」；p 由 8 seed 阶梯读数选，见 `CHANGELOG` v1.7.133）。
+   · 今天两档声明（**以 `js/train/bots.js` 的 `DIFF_TIERS` 为真源**）：`lv:sparring` **p=0.35 / seats=1 / min=1**
+     （ids `st:mix`、`st:toolkit`）‖ `lv:regular` **p=0.1 / seats=1 / min=1**（`st:toolkit`，用户 10-21「杂货铺进普通档」；p 由 8 seed 阶梯读数选，见 `CHANGELOG` v1.7.133）。
+     ⚠ 本行旧文案写的是 sparring `p=0.7 / seats=2`，与代码不符（2026-11-23 重平衡时调降为 `p=0.35 / seats=1`，
+     见 `bots.js` 该档注释与 `CHANGELOG` v2.2.x 的 1500g 阶梯读数）⇒ 按代码改本行，别再拿旧值当口径。
+     ⚠ 由此产生一条**死配置**：`compose` 的脚本席 id 取 `sids[made % sids.length]` 且 `made` 从 0 起，
+     `seats=1` ⇒ `made` 最多到 1 ⇒ sparring 只会用到 `st:mix`，**`st:toolkit` 在这一档永远抽不到**
+     （要让它生效得把 `seats` 改回 2，那会改 `sigOf` ⇒ 在册阶梯账失效，须重跑 `probe-diff-ladder`）。
      **掺几席、掺谁仍待裁**（§7.2 那两问）—— 10-13 已经把数据面铺好了：`probe-pool --mixSeats=k` 扫过 k=0/1/2 三带六格 + 压力账，
      但**天花板是 `min(AI席−min, ids 数)`** ⇒ 今天 ids 只有 2 只，"要掺 3 席"必须先加风格（这是一根旋钮不是两根）。
 9. **按带加权混抽**（§E609 · 用户 2026-10-15 裁定「那就这么调电平吧」⇒ 中等带拆开丢进两端，"普通"改成两带各半混抽）：

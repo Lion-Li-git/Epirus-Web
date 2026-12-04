@@ -366,11 +366,27 @@ t('D98 "终局收缩"的哨兵必须是它自己的标记（不许再用 source=
   ok(ev.indexOf("if (e.reason === '终局收缩') shrink = true;") >= 0,
     '训练侧 `countClears`（清场奖励）必须与门禁**同口径**（否则奖励与判据量的是两件事）');
   ok(ev.indexOf('if (e.source == null) shrink = true;') < 0, '训练侧旧哨兵不得回来');
-  /* 反向证据：引擎里收缩伤害确实带这个 reason，且地雷/天火确实无来源。 */
-  const rs = readFileSync('js/core/resolve.js', 'utf8');
-  ok(rs.indexOf("reason: '终局收缩'") >= 0, '引擎的收缩伤害必须带 `reason: \'终局收缩\'`（哨兵的真源）');
-  ok(rs.indexOf("地雷伤害无来源") >= 0 || rs.indexOf('noMine: true') >= 0,
-    '地雷的无来源是有明文规则依据的（N20 第 6 条）—— 这正是旧哨兵会误判的原因');
+  /* 反向证据：**行为级**（原先这两条钉的是 resolve.js 的源码字符串，其中第二条还带 `||` ——
+   * `noMine: true` 在 resolve.js 里出现 5 处且与本条主张无关 ⇒ 那条腿恒真、没有牙）。 */
+  const mkShrink = S.createState('multi', { next: mulberry32(7) }, 3);
+  mkShrink.round = mkShrink.mode.suddenDeath - 1;
+  X.startTurn(mkShrink);
+  for (let si = 0; si < 3; si++) S.attemptAction(mkShrink, si, R.SK.JI, {});
+  mkShrink.events = [];
+  X.resolveActions(mkShrink); X.endTurn(mkShrink);
+  const shrinkEv = mkShrink.events.filter(function (e) { return e.type === 'damage' && e.reason === '终局收缩'; });
+  ok(shrinkEv.length === 3, '引擎的收缩伤害必须带 `reason: \'终局收缩\'`（哨兵的真源）· 实得 ' + shrinkEv.length + ' 条');
+  const mkMine = S.createState('multi', { next: mulberry32(7) }, 3);
+  mkMine.p[0].ep = mkMine.p[1].ep = mkMine.p[2].ep = 9;
+  X.startTurn(mkMine);
+  S.attemptAction(mkMine, 0, R.SK.MINE, {});
+  S.attemptAction(mkMine, 1, R.SK.GUN, { target: 0 });
+  S.attemptAction(mkMine, 2, R.SK.JI, {});
+  mkMine.events = [];
+  X.resolveActions(mkMine); X.endTurn(mkMine);
+  const mineEv = mkMine.events.filter(function (e) { return e.type === 'damage' && e.via === 'mine'; });
+  ok(mineEv.length === 2 && mineEv.every(function (e) { return e.source == null; }),
+    '地雷伤害必须无来源（N20 第 6 条）—— 这正是旧哨兵 `source == null` 会误判的原因 · 实得 ' + mineEv.length + ' 条 / source=' + JSON.stringify(mineEv.map(function (e) { return e.source; })));
 });
 
 t('D126 R48「回魂复活回合」只免**花费**、不免**条件**（v1.5.166 · 用户报的摄魂 bug 追到的三处短路）', function () {

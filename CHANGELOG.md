@@ -16,6 +16,42 @@
   - `soft` 新入 3 枚（均无战功膨胀）：`PROTW64-X1-SOFT2.bak`（替 `PROTO-X1-S600`，`Arena B +28.08pt`，`S1 win=44.42%`，`proto:16(235) / railgun:7(46)`，花珠 `46/54`）、`PROTW64-H2-SOFT.bak`（替冗余 `TA-S1`，`Arena B +37.38pt`，`S1 win=48.67%`，`proto:13(293) / holo:20 / drain:17`）、`LES2-PROTO-SOFT.bak`（替冗余 `PUR-H1-S600`，`Arena B +38.09pt`，`S1 win=45.08%`，`laserEye:18(636) / firestorm:6 / proto:2(24)`，珠 `70.8%` / 天火 `62%` 双闭环）。
   - 覆盖率与阶梯核验：`proto 3→5`、`laserEye 6→7`（达 `1/5` 线）、`firestorm 9→10`；`hard` Stage 1 均胜率 `52.19% → 52.53%`，`soft` `44.03% → 44.07%`。`1500g` 阶梯：`multi` `0.7% / 4.5% / 11.5%`（`+3.80±0.58pt 6.6σ` / `+7.00±0.98pt 7.1σ`），`long` `3.2% / 7.2% / 19.8%`（`+4.00±0.79pt 5.0σ` / `+12.60±1.18pt 10.7σ`）。
 
+### 同日审计修复（12-04 午后 · 不改规则语义，只补"降级不许静默"与文档对齐）
+
+**这一批是什么**：一轮只读审计（规则引擎 vs 裁定文档 / 电脑对战链路 / UI 与工程面）后修的**口径与兜底诚实性**问题。
+规则语义本身没动（回合上限、金刚盾干扰狙击、藤甲 R58 等仍按现行裁定），改的是"静默降级"与"文档说谎"。
+
+- **6–8 人桌池失效不再静默拿 v7 单包**（[`js/ui/ui.js`](js/ui/ui.js)）：`champForSeat` 的"池整体不生效"分支原先**没有** `V7_MAX_PLAYERS` 守卫
+  （同函数"成员解不开"那条有），而 `localPackGen()` 只锁本机包 ⇒ 6–8 人桌会拿到内置 v7 单包（`OPP_SLOTS=4` 截断）且 UI 仍显示所选难度档。
+  新增 `v7BlockedOnPoolOff(plan, n)` 一处判定，`champForSeat`（决策）与 `aiInfo`（回显）共用；本机 2.0 包不受此限。
+- **池成员加载失败整枚出局**（[`js/ui/ui.js`](js/ui/ui.js)）：新增 `markPoolMemberBad(id)`，失败成员从 `POOL.members` 里剔除
+  （此前只记进 `POOL.bad` 却仍会被抽中、那一席随后回落单包）—— 契约 §4 第 3 行"整枚出局并打印 id"至此真的成立。
+- **2P 桌掺不动脚本席不再静默**（[`js/pool-draw.js`](js/pool-draw.js)）：`scriptSeats` 在 `ks <= 0` 时改回带 `note`
+  （与不传 `p` 的那条同款措辞），契约 §3.8"推导出 `seats=0` 并在标签里说出来"至此成立；`pv === 0`（声明关掉）仍保持无 note。
+- **`aiInfo()` 回显的 ε 改成这一桌实际注入的那一个**（[`js/ui/ui.js`](js/ui/ui.js)）：原先报档位表字面 `eps`，
+  2P 困难档字面 0.1 而实际 0（`tierEpsAt` 读 `eps2`）。可见文案（`tierEpsLabel`）早就对，这一格跟上。
+- **文档对齐**（不改代码）：`docs/RULES-NP.md` N17 补"绕过全部架势 + 不引爆地雷 + 无来源"的实现口径（与 N15/N16 同款，此前只有 N17 没有）；
+  `docs/RULES-2P.md` R24 注记的推理订正（2 人局天火引爆 3 枚符咒**能**到 3，实测 3 条 `blocked`；因无来源不反，结论不变、理由错）；
+  R13 收紧为"金刚盾只看**声明**指向狙击手，与它 50% 判定结果无关"；回合上限补实测口径（`>=` 判据 ⇒ 实际最多打 59 / 139 回合）；
+  `docs/POOL-CONTRACT.md` §3.8 的 sparring 掺席由 `p=0.7/seats=2` 改成代码真源 `p=0.35/seats=1`，并记下由此产生的 `st:toolkit` 死配置
+  （`compose` 的脚本席 id 取 `sids[made % len]` 且 `made` 从 0 起 ⇒ `seats=1` 只会用到 `st:mix`；要改回 2 席会动 `sigOf` ⇒ 须重跑阶梯）。
+- **门禁去无牙**（[`tools/gates/engine-fuzz.mjs`](tools/gates/engine-fuzz.mjs)）：D98 末两条原先钉 `resolve.js` 的源码字符串、
+  其中一条还带 `||`（`noMine: true` 在 resolve.js 出现 5 处且与主张无关 ⇒ 恒真）⇒ 改成**行为级**断言（真跑一局收缩 + 一局地雷，核 `reason` / `source`）。
+  [`tools/gates/engine-rules.mjs`](tools/gates/engine-rules.mjs) N6 门标题由"受 1 电伤"改成"受 2 电伤"（它自己的断言与 N6 文档都是 2）。
+  ⚠ D126 ⑤ 那条析取式源码钉**不是**无牙（`if (p.infiniteEnergy) {` 在 `state.js` 里确实不存在，第一支是"不许回来"的正当断言），未改。
+- **测试覆盖补洞**（[`tests/spec.js`](tests/spec.js)、[`tools/smoke.mjs`](tools/smoke.mjs)）：
+  ① 原"Fuzz 500 随机对局"其实只有 2 人（`game('multi')` 不传人数 ⇒ `createState` 默认 `N=2`，且只 `pick(0); pick(1)`）—— 标题改诚实，
+  并新增 **2–8 人各 40 局、显式随机目标 + `target2`** 的 N 人 fuzz（覆盖多人专用三张 / 狙击干扰 / 聚光炮 / 反复横跳 / 合二为一 / 多席地雷链 / 避雷针均分）；
+  ② 新增**吸血鬼公爵触发路径**用例（`vampHeal >= 3` ⇒ `vampire=true`，此后每次摄魂回 2 血）—— 此前全仓零行为级守门（`engine-rules` N18 是手工挂 `vampire=true`）；
+  ③ smoke 新增 **6 / 7 人桌**（建局席位数 + 池供 N−1 席 + 回合推进）—— 此前这两个人数**没有任何浏览器回归**。
+- **`js/train/bots.js` 注释去过期数字**：sparring/hard 两档 note 里写死的 soft"16 枚"/hard"9 枚"改成"读 `js/pool-manifest.js` 的 `tiers`"
+  （池每换一次就漂）；并订正"门 D227④d … 等裁 #29"那句 —— **该门号已从注册里移除**（`--only=D227` 匹配 0 条），
+  阶梯"分得开"的判据现由 `ship-pool.mjs` 的 D234 ⑮ 腿承接且当前绿。
+
+本批实测（定向组，**不是整轮**）：`spec 103/103`（101 + 2 条新用例）· `smoke OK`（含新增 6/7 人）· `np-test --part=meta-repo 13/13` ·
+`--part=ui-contract 8/8` · `--part=engine-fuzz 13/13` · `--part=engine-rules 63/63` · `--part=ship-pool 1/1`。规则指纹未变（`6330a28a`）——
+本批刻意不碰 `js/core/*`；引擎侧那几条（藤甲 desc 过期、`maxRounds: 0` 被 `||` 吞、非法 modeKey 静默退化）会改指纹，另起一笔并按规矩重烘。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

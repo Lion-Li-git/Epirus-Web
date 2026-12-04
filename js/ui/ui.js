@@ -727,6 +727,15 @@
     return S.members;
   }
   function loadPool(force) { return loadPoolOf('p3', force); }
+  /** 契约 §4 第 3 行：某枚成员解不出/加载失败 ⇒ **整枚出局**（不参与本局抽签）并打印 id。
+   *  旧实现只把 id 记进 `POOL.bad` 却仍留在 `POOL.members` 里 ⇒ 它照样会被抽中、那一席随后回落单包
+   *  （静默降级）。本局已抽到它的席位仍走 `champForSeat` 的"解不开"分支（那里会说出来）。 */
+  function markPoolMemberBad(id) {
+    if (POOL.bad.indexOf(id) < 0) POOL.bad.push(id);
+    if (POOL.members) {
+      for (let i = POOL.members.length - 1; i >= 0; i--) if (POOL.members[i].id === id) POOL.members.splice(i, 1);
+    }
+  }
   /* §E600-B（用户 10-13 裁定：「把启发式随机脚本塞到弱池子里面」）：掺几席、掺谁由 `bots.js` 的
    *   `DIFF_TIERS[].scriptMix` 说话，而**推导只有一处** —— `js/pool-draw.js` 的 `scriptSeats`。
    *   页面与量具（`tools/probe-pool.mjs`）都调它，否则量的是"我以为产品会怎么掺"（规矩 134 那一族）。
@@ -779,8 +788,8 @@
       for (const id of ids) {
         if (POOL.params[id]) continue;
         const pack = L.get(id);
-        if (!pack) { if (POOL.bad.indexOf(id) < 0) POOL.bad.push(id); continue; }
-        try { POOL.params[id] = P.unpack(pack, true); } catch (e) { if (POOL.bad.indexOf(id) < 0) POOL.bad.push(id); }
+        if (!pack) { markPoolMemberBad(id); continue; }
+        try { POOL.params[id] = P.unpack(pack, true); } catch (e) { markPoolMemberBad(id); }
       }
       B.packsReady = true;
       const oi = aiInfo();
@@ -793,7 +802,7 @@
       if (B.packToken !== token) return;
       B.packsReady = true;
       B.packLoadError = (e && e.message) ? e.message : String(e);
-      for (const id of ids) if (!POOL.params[id] && POOL.bad.indexOf(id) < 0) POOL.bad.push(id);
+      for (const id of ids) if (!POOL.params[id]) markPoolMemberBad(id);
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
       const fallbackText = (B.players || 2) > V7_MAX_PLAYERS ? '6–8 人桌改用多人强档脚本，不使用 v7 单包' : '对应席位按契约回退内置单包';
@@ -810,11 +819,25 @@
    *   老注释那句"3P 包在 1v1 上是分布外（§E286）"曾是"2P 得单独一份池"的理由，现由 2.0 包的 2P 实测取代，
    *   正因为如此，2P 与多人桌读**同一份**统一池（`EPIRUS_CHAMPION_POOL`，11-13 用户裁定「2p 直接切到统一池」）；
    *   `champion-map/pool-members-2p.tsv` 那批 v7 包现在是**训练对手名册**（`EPIRUS_POOL_OPPS_TABLE`），不再上页面桌。 */
+  /** 池不生效且没有本机包时，`champForCount` 回退的是**内置 v7 单包**（`OPP_SLOTS=4`），
+   *  6–8 人桌用它会被截断成"只认 4 个对手" ⇒ 必须改用多人强档脚本。
+   *  本机 2.0 包（`plan.local`）支持 2–8 人，不受此限；本机 v7 包由 `applyPackTypeLock` 在下拉里锁掉 6/7/8。
+   *  判定只有这一处，`champForSeat`（决策）与 `aiInfo`（回显）共用 —— 回显与决策分叉过一次（见 poolPlan 的注释）。 */
+  function v7BlockedOnPoolOff(plan, n) {
+    return !plan.on && !plan.local && (n || 2) > V7_MAX_PLAYERS;
+  }
   function champForSeat(pid, state, tier) {
     const n = (state && state.p && state.p.length) || (B.players || 2);
     const single = champForCount(n);
     const plan = poolPlan(state, tier, n);
-    if (!plan.on) { if (plan.why) single.poolNote = plan.why; return single; }
+    if (!plan.on) {
+      if (v7BlockedOnPoolOff(plan, n)) {
+        return { params: null, scriptPick: fallbackPickFor(n), scriptName: fallbackNameFor(n), from: 'script-fallback:pool-off',
+          poolDraw: null, seatId: null, poolNote: (plan.why || '池未生效') + '；6–8 人桌禁用 v7 单包，改用多人强档脚本' };
+      }
+      if (plan.why) single.poolNote = plan.why;
+      return single;
+    }
     const draw = plan.draw;
     /* 2P 只抽 1 席 ⇒ 不论人类坐哪个 pid，AI 那一席永远取 `seats[0]`（3P/4P/5P 才按 pid 对位） */
     const m = draw.seats.length === 1 ? draw.seats[0] : draw.seats[(pid || 1) - 1];
@@ -988,12 +1011,20 @@
       return { source: '风格·' + (st ? st.name : tier.style) + '（' + tier.name + '）', champ: false, tier: tier.id };
     }
     const cf = champForCount(B.players || 2);
+    /* 回显的 ε 必须是**这一桌实际注入的那一个**（`tierEpsAt`：2P 读 `eps2`、多人读 `tierEps` 斜坡），
+     * 不是档位表里的字面 `eps` —— 2P 困难档字面 0.1 而实际 0。标签文案（`tierEpsLabel`）早就跟对了，这一格跟上。 */
+    const effEps = Bots.tierEpsAt(tier, B.players || 2, (B.state && B.state.round) || 0);
     /* v2.0.9：2P 槽空、回退到手工载入的 3P 包时，标签跟着实际来源写成 3P（别让"2P 冠军(local·回退…)"自相矛盾）。 */
     const packLabel = ((B.players || 2) > 2 || (cf.from && String(cf.from).indexOf('回退') >= 0)) ? '3P' : '2P';
     /* v1.6.63（§E590）池生效时这里**必须说得出逐席是谁**（契约 §4：降级不许静默）。
      *   组成与 `champForSeat` 用的是同一个纯派生（同 slotSalt 同答案）⇒ 回显与实际决策不会分叉。 */
     if (tier.pool) {
       const plan = poolPlan(B.state, tier, B.players || 2);
+      /* 与 `champForSeat` 同一判定（`v7BlockedOnPoolOff`）：6–8 人桌池不生效时对手是脚本，不是 v7 单包。 */
+      if (v7BlockedOnPoolOff(plan, B.players || 2)) {
+        return { source: fallbackNameFor(B.players || 2), champ: false, fallback: true, tier: tier.id,
+          poolNote: plan.why || '池未生效' };
+      }
       const d = plan.draw;
       if (plan.on && d && d.seats.length) {
         const S = POOL;
@@ -1024,7 +1055,7 @@
             (d.allSame && !plan.two ? ' ⚠' + aiSeatWord() + '全同:该档成员不足' : '') +
             (S.bad.length ? ' ⚠出局:' + S.bad.join(',') : '') +
             ' · ' + tier.name + tierEpsLabel(tier),
-          champ: !missing, fallback: missing, from: missing ? 'pool-degraded' : 'pool', tier: tier.id, eps: tier.eps, epsK: tier.epsK, epsMode: tier.epsMode,
+          champ: !missing, fallback: missing, from: missing ? 'pool-degraded' : 'pool', tier: tier.id, eps: effEps, epsK: tier.epsK, epsMode: tier.epsMode,
           ramp: !!tier.ramp, poolDraw: d, allSame: !!d.allSame, seatLabels: seatLabels, loading: loading
         };
       }
@@ -1040,7 +1071,7 @@
         : '（' + poolOffReason(tier, !((B.players || 2) > 2)) + '）') : '';
     return {
       source: packLabel + ' 冠军（' + from + '）· ' + tier.name + tierEpsLabel(tier) + poolOff,
-      champ: true, from: cf.from, tier: tier.id, eps: tier.eps, epsK: tier.epsK, epsMode: tier.epsMode, ramp: !!tier.ramp
+      champ: true, from: cf.from, tier: tier.id, eps: effEps, epsK: tier.epsK, epsMode: tier.epsMode, ramp: !!tier.ramp
     };
   }
 

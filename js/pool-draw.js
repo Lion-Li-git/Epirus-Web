@@ -211,7 +211,10 @@
       var pv = Number(sm.p);
       if (!isFinite(pv) || pv < 0 || pv > 1) return { seats: 0, ids: [], p: 0, note: 'scriptMix.p 必须是 0~1（收到 ' + sm.p + '）⇒ 本档不掺脚本席' };
       var ks = Math.min(Math.max(0, sm.seats | 0), Math.max(0, aiSeats - keep));
-      if (pv === 0 || ks <= 0) return { seats: 0, ids: ids, p: 0, note: null };
+      if (pv === 0) return { seats: 0, ids: ids, p: 0, note: null };
+      /* 契约 §3.8：2P 桌只有 1 席 AI ⇒ 推导出 seats=0 并**在标签里说出来**（不许静默）。
+       * 与下面不传 p 的那条同款措辞 ⇒ 两条路说同一句话。 */
+      if (ks <= 0) return { seats: 0, ids: ids, p: 0, note: 'AI 席只有 ' + aiSeats + ' 席 ⇒ 掺不动脚本（至少留 ' + keep + ' 席包）' };
       return { p: pv, seats: Math.min(ks, ids.length), ids: ids, min: keep, note: dropped > 0 ? ('掺席里有 ' + dropped + ' 个风格 id 认不出，已跳过') : null };
     }
     var k = Math.min(sm.seats | 0, Math.max(0, aiSeats - keep));

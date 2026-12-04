@@ -225,6 +225,22 @@ async function main() {
   await waitFor(`window.EpirusUI.B.state.round > window.__smoke8Before`, '8人局回合推进', 8000);
   check('8人5血局能真实推进回合', await evalJS(`window.EpirusUI.B.state.round > window.__smoke8Before && !window.EpirusUI.B.state.over`));
 
+  /* 6 / 7 人桌（2026-12-04 补）：此前**没有任何浏览器回归**（smoke 覆盖 2/3/5/8、battle-test 覆盖 2/3/5），
+   * 而 README 写的是"6–8 人已有建局与实战回归"。这里至少钉三件：建局席位数、池供 N−1 席、回合真能推进。 */
+  for (const n of [6, 7]) {
+    await evalJS(`(()=>{const p=document.getElementById('sel-players'),h=document.getElementById('sel-hp'),d=document.getElementById('sel-diff');p.value='${n}';p.dispatchEvent(new Event('change'));h.value='3';h.dispatchEvent(new Event('change'));d.value='lv:hard';d.dispatchEvent(new Event('change'));document.getElementById('btn-newgame').click();const U=window.EpirusUI;for(const q of U.B.state.p)q.hp=99;U.refresh();window.__smokeNBefore=U.B.state.round;})()`);
+    await waitFor(`[...document.querySelectorAll('.skillbtn')].some(b=>b.querySelector('.nm')?.textContent==='ジ'&&!b.disabled)`, n + '人局技能就绪', 15000);
+    const seatInfo = await evalJS(`(()=>{const U=window.EpirusUI,i=U.aiInfo();return {seats:U.B.state.p.length,poolSeats:(i&&i.poolDraw&&i.poolDraw.seats)?i.poolDraw.seats.length:null,src:i&&i.source};})()`);
+    check(n + ' 人桌建局席位 = ' + n, seatInfo.seats === n, JSON.stringify(seatInfo));
+    check(n + ' 人桌池供 ' + (n - 1) + ' 席', seatInfo.poolSeats === n - 1, JSON.stringify(seatInfo));
+    for (let i = 0; i < 2; i++) {
+      await evalJS(`(()=>{const b=[...document.querySelectorAll('.skillbtn')].find(x=>x.querySelector('.nm')?.textContent==='ジ'&&!x.disabled);if(!b)return false;b.click();return true;})()`);
+      await sleep(500);
+    }
+    await waitFor(`window.EpirusUI.B.state.round > window.__smokeNBefore`, n + '人局回合推进', 8000);
+    check(n + ' 人局能真实推进回合', await evalJS(`window.EpirusUI.B.state.round > window.__smokeNBefore && !window.EpirusUI.B.state.over`));
+  }
+
   const undoMem = await evalJS(`(()=>{const U=window.EpirusUI,B=U.B,Bots=window.EpirusBots,S=window.EpirusState,R=window.EpirusRules,Play=window.EpirusPlay;Bots.resetBotMem();const original=Bots.snapshotBotMem();B.locked=false;B.state.over=false;B.undoUsed=false;B.roundStartSnapshot=S.cloneState(B.state);B.roundStartRngState=B.state.rng.next.getState();B.roundStartBotMem=Bots.snapshotBotMem();B.transcript=[{round:B.state.round,line:'fixture',human:'',ai:'',lines:[],parts:[],events:[]}];const fake=S.cloneState(B.state);fake.round=Math.max(2,fake.round);fake.p[0].hp=1;for(let i=1;i<fake.p.length;i++)fake.p[i].hp=99;fake.p[0].lastSkill=R.SK.GUARD;Bots.pickBalanced(fake,1,Play.legalActions(fake,1));const mutated=Bots.snapshotBotMem();document.getElementById('btn-undo').click();const restored=Bots.snapshotBotMem();return {original:original,mutated:mutated,restored:restored,same:JSON.stringify(original)===JSON.stringify(restored)};})()`);
   check('悔棋恢复脚本AI跨回合记忆', undoMem && undoMem.mutated.oppMightDefend === true && undoMem.same === true);
 

@@ -325,7 +325,7 @@ t('N12b 每回合重置行动槽：死人不会沿用上回合行动', function 
   ok(st.actions[1] === null, '行动槽已清空');
 });
 
-t('N6 大雷连带：攻击被雷劈中者 → 攻击者受 1 电伤且攻击作废', function () {
+t('N6 大雷连带：攻击被雷劈中者 → 攻击者受 2 电伤且攻击作废', function () {
   const st = S.createState('multi', { next: mulberry32(46) }, 3);
   st.p[0].ep = st.p[1].ep = st.p[2].ep = 5;
   X.startTurn(st);
