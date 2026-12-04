@@ -24,7 +24,7 @@
 
 **训练侧的头条（按用户 12-04 夜的闭环口径 50%/75% 重算后成立）**：
 - **天火**：过 75% 席局闭环线的只有 **7/36**；其中"贴手 ≥20 却未过线，而且本包 Stage 1 天火 0 格"的有 **9 枚**，
-  合计 **776 次贴手全部没有引爆器**（`TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ 余 6 枚 23–60）。
+  合计 **776 次贴手全部落空**（有合法引爆机会却从不抓手，见 §2.2）（`TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ 余 6 枚 23–60）。
   ⇒ 这 9 枚的符咒**结构上到不了 75%**（教它们天火是另一条路，但天火 10/36 已够、用户不追）⇒ **把贴贴训没，预算让给 §2.3 的七个缺口键**。
 - **另外 8 枚是"贴得起来、但大半被挡"**（`FS2-LE26` 被挡 801/1113 ‖ `LEW64-SOFT-KIT` 772/968 ‖ `LES2W64-BEAM-C4-PPO` 750/913 ‖
   `LES2-PPO-6K` 724/928 …，合计被挡 **3817** 次）：它们的 `loopRate` 57–95%，病是**贴谁/何时贴**，不是贴太多——
@@ -42,7 +42,7 @@
 | **G0-2** | **`payoffW: 0` 被 `|| undefined` 吞成"键不存在"** | `ppo-train.mjs:419/649` 写 `payoffW: PAYOFF_W \|\| undefined` ⇒ 从产物无法区分"传了 0""没传""老版本不记"。这正是仓里刚在 `drainHpMax`（`state.js:178`）与 `maxRounds`（本轮 `resolve.js`）修过的同一族 `||` 病，只不过长在**记录层** | 记录层改成无条件写值（`payoffW: PAYOFF_W`），0 就写 0 | 拿一枚 `payoffW=0` 的臂重跑，meta 里 `payoffW` 是 `0` 而不是缺键 |
 | **G0-3** | **`--unlock` 而不给 `--payoffW`/`--shapeKey` 是结构性空转，没有闸** | E3/E4/E4b 三臂 `payoffHits` 全 0，而 `unlockProb=0.3` 照样探索、照样在 rollout 里打出 `proto` 2,751 次 / `cannon` 915 次 ⇒ 静默跑完 6000 局再在 Stage 1 归零。与刚加的 `requireWidened`（`c18912ce`）完全同型 | 在 `net-banner.mjs` 同处加 `requirePayoff(unlock, payoffW, shapeKey)`：`unlock` 非空且 `payoffW<=0` 且 `shapeKey` 为空 ⇒ **响亮拒绝**；`--allowNoPayoff=1` 才放行（只作研究，禁止入池） | 正对照：不带 payoff 跑 `--unlock=proto` 必须 exit 非 0；带上 `--payoffW=0.4` 必须放行 |
 | **G0-4** | **默认桌形配额无法事后审计**（经验总结的铁律 1 要求"记得显式传"，但没人能验证某臂真传了） | `arena2.mjs:43` 权重 `3,1,1,…` = 13 槽 ⇒ 2P 5/13=**38.5%**、5P 3/13=**23.1%**（与经验总结数字逐字对上）；而 meta 不记 `arenaShapes`（G0-1） | G0-1 修完后，meta 里额外落**解析后的实际占比**（`arenaShapesResolved` + `pct2P/pct3P/pct5P/pct8P`）。**默认值本身本班不动**（撤回与否等 5P 补齐后一并提案，与经验总结 §五 一致） | 任一历史臂重跑后，能只读 meta 回答"它在哪个桌形分布上训的" |
-| **G0-5** | **被拒/未入池臂的报告混在册目录里且已被 git 跟踪** | `champion-map/data/skill-report/` 现有 **40** 个 JSON，池表只 36；多出 `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json` / `2PQUOTA-E2-JN-w64.json`（`D234` 只查池成员所以不红） | 按 AGENTS §24 挪到 `docs/research/evidence-2026-12-04-arms/`（**不 `rmSync`**）→ 重烘 `skill-report.html` → 与 `champion-map/data/registry.tsv` 对账 | `skill-report/` 目录文件名集合 == 池成员集合；`--bake` 后 `missing=0` |
+| **G0-5** | **被拒/未入池臂的报告混在册目录里且已被 git 跟踪** | `champion-map/data/skill-report/` 现有 **39** 个 JSON，池表只 36；多出 `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json` / `2PQUOTA-E2-JN-w64.json`（`D234` 只查池成员所以不红） | ⚠ **本行原文写"40 个"与"挪 3 份"都已被现账否掉**：`registry.tsv` 对账后 **只挪 2 份**（E3/E4，registry 0 命中），`2PQUOTA-E2-JN-w64.json` 是 `status=active` 的 **E2 map 节点**、被 6+ 张在册表引用 ⇒ **留档不动**（AGENTS §24）。按 §24 挪到 `docs/research/evidence-2026-12-04-arms/`（**不 `rmSync`**）→ 重烘 `skill-report.html` → 重烘 `firestorm-closure-1124.tsv` | 目录 = 池 36 + E2 节点；html 重烘只差时间戳；closure 表 34→36 行 |
 | **G0-6** | **两笔改了所有未来臂的行为，没进 CHANGELOG** | `21ef170b`（默认桌形配额）、`c18912ce`（宽度闸）。`D82` 只管 `.bak` 点名所以不红 | 补 CHANGELOG 条目（默认配额属于"以后每次训练的主语变了"） | `--part=meta-repo` 全绿 |
 | **G0-7** | **22:25 的 HANDOFF 未提交**（通宵班唯一操作手册，别人 clone 不到） | `git status` 显示 `?? docs/research/HANDOFF-2026-12-04-overnight-batch2.md` | 与本计划同一笔提交 | 工作树干净 |
 
@@ -95,7 +95,7 @@
   按 11-23 裁定「宁可不贴」，收紧线也不许把它们判成未闭环（`ship-promote` 有专门一条腿钉这个）。
 - **贴手 ≥20 的 17 枚里 11 枚未过线**，分两类，**处置完全相反**：
 
-| **A 类：未过线 ∧ 本包 Stage 1 天火 0 格**（没有稳定引爆器 ⇒ 到不了 75%，只能砍） | 贴手 | 落地率 | 爆手 | 天火覆盖 |
+| **A 类：未过线 ∧ 本包 Stage 1 天火 0 格**（**不是抽不到天火**：`firestormProfile` 量到它们**有合法引爆机会却一次都没抓**——`TM-S5-a40` 机会 **198**/抓手 0% ‖ `TN-PPO-P2` 195/0% ‖ `TMW64-CHAIN-B2-PPO` 115/0% ‖ `PGW64-FIRE-C3-PPO` 97/1% ⇒ 贴了不炸，到不了 75%） | 贴手 | 落地率 | 爆手 | 天火覆盖 |
 |---|---:|---:|---:|---:|
 | `TM-S5-a40`（soft，`miniT:3 transfer:22 curse:26`） | **213** | 74% | 0 | **0** |
 | `PGW64-FIRE-C3-PPO`（soft，`cannon:109 armor:2 miniT:4`） | **158** | 35% | 1 | **0** |
@@ -141,7 +141,7 @@
 | `tank` | **6** | 3/3 | `miniT` | **5** | 2/3 |
 | `laserEye` | 7 ✅ | 3/4 | `rod` | 6 | 3/3 |
 | `firestorm` | 10 ✅ | 4/6 | `purify`/`mirror`/`dualGun` | 1/1/2 | 不追（roadmap 已定） |
-| **`curse` 贴贴** | **24** ⚠**过覆盖** | 9/15 | — 不在 ≥7 目标清单里，且 §2.2 的 A 类证明其中 **9 枚重度使用者（776 次贴手）没有引爆器** ⇒ **本班唯一要往下压的卡** | | |
+| **`curse` 贴贴** | **24** ⚠**过覆盖** | 9/15 | — 不在 ≥7 目标清单里，且 §2.2 的 A 类证明其中 **9 枚重度使用者（776 次贴手）贴了从不抓引爆** ⇒ **本班唯一要往下压的卡** | | |
 | `shift` / `ring` / `bigT` / `railgun` / `holo` | 28 / 29 / 32 / 28 / 20 | — | 不在本轮稀有目标里，仅作共现参照 | | |
 
 **同包共现频次（12 个稀有键两两 = 66 对，23:2x 现算 36 份报告）** —— 这是"不互斥"的**唯一实证依据**
@@ -180,7 +180,7 @@
 ### 队列 A · 贴贴瘦身（**用户 12-04 夜裁定：天火够、贴贴过量；不能闭环就把贴贴训没，资源让给别的稀有技能**）
 
 **为什么这条是主战场**（§2.2 按 75% 线逐格重算）：`firestorm` 覆盖 **10/36 已达标**，而**占天火覆盖的 10 枚里 8 枚 `loopRate ≥ 57%`**
-⇒ **天火这张卡没问题**；问题是 **9 枚"贴手 ≥20 却 Stage 1 天火 0 格"的包**，合计 **776 次贴手没有引爆器**（`TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ 余 6 枚 23–60）。
+⇒ **天火这张卡没问题**；问题是 **9 枚"贴手 ≥20 却 Stage 1 天火 0 格"的包**，合计 **776 次贴手贴了从不抓引爆**（`TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ 余 6 枚 23–60）。
 贴贴是 **24/36 的过覆盖卡，且不在这轮的 ≥7 目标清单里** ⇒ 该往下压的是它。
 
 **选臂规则**：A 母本必须同时满足 ① Stage 1 天火 0 格（砍了不动 firestorm 覆盖）② 贴手 ≥20（否则省不出预算）
@@ -311,8 +311,17 @@ DONE  · 23:5x **G0-1…G0-4 完成**（CHANGELOG 第六批）：`ppo-train` 新
         ⚠ 订正 G0-3 的处方写法：`--unlock` **不支持** `key@0.18` 行内概率（`resolveSk` 只认技能键会当场抛），
         剂量一律走 `--unlockProb`；HANDOFF 里 `--unlock=proto,cannon,tank@0.18` 是散文简写，照抄会崩。
 DOING ·
+DONE  · 23:4x **G0-5 完成，但比计划少挪一枚**（先对账 `champion-map/data/registry.tsv` 才动，AGENTS §24）：
+        `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json` ⇒ 挪 `docs/research/evidence-2026-12-04-arms/`（registry 0 命中，是被拒废臂）。
+        ⚠ **`2PQUOTA-E2-JN-w64.json` 留档不动**：registry 第 1113 行 `status=active`、`scratch/arms/2PQUOTA-E2-JN-w64.bak`，
+        且被 `data/{batches,display,arenaB-conditions-1118*,exam4n-arena*,build/*}.tsv` 引用 —— 它是 E2 的 **map 节点**（用户裁定"2P 不立项，E2 留作 research/map 节点"）。
+        ⇒ **在册目录里有一枚非池报告是设计内的**，不是脏数据；`skill-report/` 现 37 = 池 36 + E2 节点。
+        重烘：`skill-report.html` 差异**只有烘焙时间戳**（长度 663,486 逐字相同、首差在 `stamp">烘焙`）
+        ⇒ 第五批把绿线换成常数是**视图中性**的，这一句是比出来的不是断言。
+        `firestorm-closure-1124.tsv` 34 行 → **36 行**（原表停在 11-29 的 34 枚池、还列着已退役 `TF-DR`），
+        顺带印出 A 类的真成因：**16 枚"有机会不抓手"**（机会 ≥10 ∧ 抓手率 <30%），A 类 9 枚全在里面。
 NEXT  · ~~第一批（记录层）~~ **已完成（见 DONE 23:5x）**
-NEXT  · 第二批（卫生）：G0-5（挪 3 份臂报告 + 重烘 html + 重烘 firestorm-closure tsv）；G0-6 已随第六批补账
+NEXT  · ~~第二批（卫生 G0-5/G0-6）~~ **已完成**（见上两条 DONE；G0-5 少挪一枚的理由也在上）
 NEXT  · 第三批（瘦身主线）：A1 `TM-S5-a40`(贴213) → A2（瘦身地上开覆盖）→ A3 `TN-PPO-P2`(138) → A4 `PGW64-FIRE-C3-PPO`(158)
 NEXT  · 第四批（珠尾部，按废珠绝对量）：B1 `PGCNW64-FIRE-C1-PPO`(废175) → B2 `RGMNW64-MINE3-PPO`(废245)
         → B3 `DR-R3E`(废267，之后再挂它的 A5 续腿) → B4 `RGMNW64-SOFT-KIT`(149) / `DG-PG2-ECO-A6`(134)

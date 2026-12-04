@@ -187,7 +187,8 @@
     `RGMNW64-SOFT-KIT` 废 149 ‖ `DG-PG2-ECO-A6` 废 134 ‖ `PGW64-ECO3` 废 98 ‖ `RGMN-SOFT-A1` 废 96。
   - **天火 ≥75%**：**7/36**（`FS-PPO-6K 96% ‖ RING-PPO-P2 95% ‖ LEW64-SOFT-KIT 94% ‖ FS2-LE26 91% ‖ LES2W64-BEAM-C4-PPO 85% ‖
     LES2-PPO-6K 83% ‖ RD-PG 83%`）‖ 从不贴符 6 枚 = `NA`（11-23 裁定「宁可不贴」）。
-    未过线里分两堆：**A 类 9 枚**（贴手 ≥20 ∧ Stage 1 天火 0 格 ⇒ 没有稳定引爆器，合计 **776 次贴手全废**：
+    未过线里分两堆：**A 类 9 枚**（贴手 ≥20 ∧ Stage 1 天火 0 格 ⇒ **有合法引爆机会却从不抓手**（`TM-S5-a40` 机会 198/抓手 0%、
+    `TN-PPO-P2` 195/0%、`TMW64-CHAIN-B2-PPO` 115/0%、`PGW64-FIRE-C3-PPO` 97/1%），合计 **776 次贴手全废**：
     `TM-S5-a40` 213 ‖ `PGW64-FIRE-C3-PPO` 158 ‖ `TN-PPO-P2` 138 ‖ `TF-DEWASTE-A1` 60 ‖ `TMW64-CHAIN-B2-PPO` 55 ‖ `MT-TAC-B2K` 50 ‖
     `DR-R3E` 48 ‖ `PROTW64-X1-SOFT2` 31 ‖ `PROTW64-ECO3-PPO` 23）⇒ 这是"把贴贴训没"的对象；
     **B 类 8 枚**（占天火覆盖、被挡 **3817** 次，`FS2-LE26` 801/1113 最大）⇒ 病是贴谁/何时贴，`METHODOLOGY §153` 已定案停线，本批不动。
@@ -241,6 +242,32 @@
 
 本批实测（定向组，**不是整轮**）：`selftest2` **38/38** · `training/train.mjs --selftest` 全绿（selftest3 六腿 + 浏览器↔训练逐位同分）·
 `training/knobs.mjs --check` 暗键 0 · `np-test --group=probe 84/84`（累计含 ship+meta）。规则指纹未变（`2c3a6ca8`）。
+
+### 同日卫生账 · 第七批（12-04 夜 · G0-5：废臂报告出库（**比计划少挪一枚**）+ `map-table-selftest` 去假红）
+
+- **`skill-report/` 对账后只挪两枚**（AGENTS §24：先和 `champion-map/data/registry.tsv` 对账，在册有主的路径不许当废品）：
+  `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json`（registry **0 命中**，是被拒废臂）⇒ 挪
+  [`docs/research/evidence-2026-12-04-arms/`](docs/research/evidence-2026-12-04-arms/)（不删）。
+  ⚠ **`2PQUOTA-E2-JN-w64.json` 留档不动**：registry 第 1113 行 `status=active`（`scratch/arms/2PQUOTA-E2-JN-w64.bak`、父 `JN-DR`），
+  且被 `data/{batches,display,arenaB-conditions-1118*,exam4n-arena*,build/*}.tsv` 引用 —— 它是 E2 的 **map 节点**
+  （用户裁定"2P 不立项，E2 只留作 research/map 节点"）。⇒ **在册目录里有一枚非池报告是设计内的**，
+  计划 G0-5 那句"多出 3 份"是错的；现 `skill-report/` = 池 36 + E2 节点 = **37**。
+- **重烘两处**：`skill-report.html` 重烘后**唯一差异是烘焙时间戳**（长度 663,486 逐字相同、首差落在 `stamp">烘焙` 那一格）
+  ⇒ 第五批把绿线换成常数是**视图中性**的，这句是比出来的；`champion-map/data/firestorm-closure-1124.tsv` 34 → **36 行**
+  （原表停在 11-29 的 34 枚池、还列着已退役的 `TF-DR`）。重烘顺带印出 A 类的真成因：
+  **16 枚"有机会不抓手"**（机会 ≥10 ∧ 抓手率 <30%），A 类 9 枚全在里面
+  （`TM-S5-a40` 机会 **198**/抓手 0% ‖ `TN-PPO-P2` 195/0% ‖ `TMW64-CHAIN-B2-PPO` 115/0% ‖ `PGW64-FIRE-C3-PPO` 97/1%）
+  ⇒ 它们**不是抽不到天火，是有合法引爆机会却从不抓**；据此把第五批里"没有稳定引爆器"的措辞订正为"贴了从不抓引爆"。
+- **`champion-map/map-table-selftest.mjs` 两条腿去假红**（本批现查，非计划项）：原先把**活表**的行/列数写死
+  （`data/page/coords.tsv` 825 行、`data/display.tsv` 146 列），池一扩就在 HEAD 上红着（实测现值 1112 / 167），
+  而"表变长"不是缺陷。改成与文件**自己对账**（解析行/列 == 独立数一遍，且**宽度不齐被丢的行必须为 0**）
+  ⇒ 牙从"表还是 825 行"换成"每行数据都真被解析"——`readTable` 会把宽度不等于表头的行**静默丢进 `bad`**，
+  写死数字反而看不见这件事。第 1 节默认表那条**保持写死 926 × 142**：它指向 `archive/…-1105` 的冻结快照，钉住才有意义。
+  该 selftest 只在 `champion-map/README.md` 里被提到、**不接任何门禁**（`grep -rl map-table-selftest tools/` 空），
+  所以这两枚假红此前一直没被发现。修后 **15/15 PASS**。
+
+本批实测（定向组，**不是整轮**）：`map-table-selftest 15/15` · `tools/map-selfcheck.mjs` 四视图 0 FAIL ·
+`--part=meta-repo 13/13` · `--part=meta-lint 3/3`。规则指纹未变（`2c3a6ca8`）—— 本批不动权重、不动池、不动规则。
 
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 

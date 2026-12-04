@@ -23,15 +23,32 @@ const gt = readTable(def);
 ok(gt.rowsN === 926 && gt.header.length === 142, '默认表行/列 = 926 × 142（实际 ' + gt.rowsN + ' × ' + gt.header.length + '）');
 ok(!existsSync(join(HERE, 'coords.tsv.tmp-' + process.pid)), '默认解析不产生临时文件');
 
-/* 2. 旧表只显式 */
+/* 2. 旧表只显式 ‖ 3. `--fit` 别名
+ * ⚠ 这两条原先钉的是**活表**的写死行/列数（825 行 / 146 列）—— 池每扩一次它就假红（12-04 实测已红：
+ *   `data/page/coords.tsv` 1112 行、`data/display.tsv` 167 列），而"表变长"根本不是缺陷。
+ *   换成与文件**自己对账**：行/列必须等于独立数一遍的结果 ⇒ 它现在证的是"每行数据都被解析进去了"
+ *   （`readTable` 会把宽度不等于表头的行**静默丢进 bad**，写死数字反而看不见这件事）。
+ *   默认表那条（第 1 节 926 × 142）**保持写死**：它指向 `archive/…-1105` 的冻结快照，钉住它才有牙。 */
+const shapeOf = function (p) {
+  let raw = readFileSync(p, 'utf8');
+  if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1);
+  const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  const cols = lines[0].split('\t').length;
+  return { cols: cols, rowsN: lines.slice(1).filter((L) => L.split('\t').length === cols).length,
+    ragged: lines.slice(1).filter((L) => L.split('\t').length !== cols).length };
+};
 const legacy = resolveTable(['--table=data/page/coords.tsv'], { baseDir: HERE });
 const lt = readTable(legacy);
-ok(basename(legacy) === 'coords.tsv' && lt.rowsN === 825, '显式 --table=coords.tsv 读到 825 行（实际 ' + lt.rowsN + '）');
+const ls = shapeOf(legacy);
+ok(basename(legacy) === 'coords.tsv' && lt.rowsN === ls.rowsN && ls.ragged === 0,
+  '显式 --table=coords.tsv 行数与文件自对账：解析 ' + lt.rowsN + ' vs 自数 ' + ls.rowsN + '（宽度不齐被丢的行 ' + ls.ragged + '）');
 
-/* 3. --fit 别名 */
 const fit = resolveTable(['--fit=data/display.tsv'], { baseDir: HERE });
 const ft = readTable(fit);
-ok(basename(fit) === 'display.tsv' && ft.header.length === 146, '--fit 别名读到 data/display 146 列（实际 ' + ft.header.length + '）');
+const fs2 = shapeOf(fit);
+ok(basename(fit) === 'display.tsv' && ft.header.length === fs2.cols && ft.rowsN === fs2.rowsN && fs2.ragged === 0,
+  '--fit 别名读到 data/display：列 ' + ft.header.length + '（自数 ' + fs2.cols + '）‖ 行 ' + ft.rowsN + '（自数 ' + fs2.rowsN + '）‖ 不齐行 ' + fs2.ragged);
 
 /* 4. 缺表：报错并列出试过的路径，不许退回旧表 */
 throws(function () { resolveTable(['--table=__nope__.tsv'], { baseDir: HERE }); }, /找不到输入表/, '缺表必须抛错（不静默退回）');
