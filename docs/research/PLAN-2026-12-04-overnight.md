@@ -289,8 +289,13 @@ E1 证明"只加 2P 配额 + 错底座"会把 2P 替身阶梯**练到序反**；
    - `2P 替身阶梯 hard`（`--n=2 --mode=multi --pack=<臂>`，4 seed×1000）**不得高于母本**（越高 = 替身赢得越多 = AI 越弱）。
    ⇒ 这两条正是 E1 翻车被抓出来的那两把尺，直接复用，不新造。
 3. **默认 `2:multi@3` 保留**（它是 E2/E4b 里"2P 不拉胯"的来源），但按 G0-1/G0-4 变成可审计；撤回与否等 5P 补齐后一并提案。
-4. **注册 `defreflectgun` 进 `OPP_SPECS`**（38 条里已有 `reflectmix`/`beadburst`/`guardgun`，**只缺这一个**）。
-   追加在表尾（`opp-pool.mjs:74` 明写"默认池不含它们 ⇒ 追加在尾部不改任何既有协议"）⇒ 零风险，且让 4 个热点全部可被显式当对手用。
+4. ~~**注册 `defreflectgun` 进 `OPP_SPECS`**~~ ⇒ **本条是假缺口，00:2x 现查后删掉**。
+   2P 考卷的基准名册住在 [`tools/p2-baselines.mjs`](../../tools/p2-baselines.mjs) 的 `P2_FNAME`（**不是** 我原写的 `tools/opp-pool.mjs:74`——**该文件不存在**），
+   而四个热点**全都已经在册**：`reflectmix` ‖ `defreflectgun`（`:22`）‖ `guardgun`（`:21`）‖ `beadburst`（`:31`，v1.5.129 特意**只追加表尾**以保 `20260207 + i*977` 逐位不变）。
+   `js/train/evo.js:329/413` 也早已把 `defreflectgun` 当带权 specialist（w=1.8）用；
+   真正**不在**默认池的是 `OPP_DEFAULT`（`ship-promote.mjs:335` 冻结的 9 名：`random/balanced/aggro/defend/wall/antidef/breakdef/mix/farmer`）
+   —— 而那里"不进默认基线"是**在册规矩**（门腿明写"新增 specialist 只许追加尾部，不许挤进默认基线"），不是漏配。
+   ⇒ **本项无需动作**。教训按 `grep-miss-is-not-absence` 记账：我拿一个凭上下文记出来的路径判了"这能力不知在哪"。
 5. 若某臂同时满足"5P 覆盖净增"与"2P 两条护栏" ⇒ 优先它入池；若只满足 5P 而 2P 掉到地板下 ⇒ 不入池（这是"不太拉胯"的落地形式）。
 
 ---
@@ -366,6 +371,19 @@ DONE  · 00:2x **B 队列的处方判死**（[`FINDING-2026-12-05-bead-loop-b1.m
         改前后同命令复跑 **wid 逐位相同 `fa41a6d8afd7e142`** ⇒ §17 那句"中性"是跑出来的。
         另：`JN-DR`（废 339 最大）从 B 名单剔除——它 `railgun` 12 格、兑现率 **91%**，病是"得珠 445 相对出手 75 太多"
         = **蓄得太勤**，与"不肯花"两种病，同一个旋钮治不了。要再推珠闭环，动的是 `--ecoMix / --ecoPreset / --penDeadElec`（经济面）。
+DONE  · 00:4x **C1 也回，三队列合起来撞到同一堵墙**（[`FINDING-2026-12-05-arm-breadth-c1.md`](FINDING-2026-12-05-arm-breadth-c1.md)）：
+        `PROTW64-ECO3-PPO` + `--unlock=armor --unlockProb=0.16 --payoffW=0.42` ⇒ 训练期 armor **归因 49 次**，
+        但 Stage 1 **0 格 / 0 次** ⇒ **`--unlock` 只改探索期分布，不改收敛后的策略**（与 E3/PILOT 的 proto 形状同型，
+        这次换了键所以不是 proto 专属）。裸对照更关键：**`proto` 从 12 格 / 81 次 → 0 格 / 11 次**——
+        **现役池成员的稀有键会被"无 payoff 的续训"自己洗掉**；带 payoff 那枚反而 12→**14 格 / 125 次**。
+        ⇒ 本批唯一净正向机制结论：**`payoffW` 买的是"老键不被冲掉"，不是"新键学得会"**。
+        `tank` 纵深 11→18 格成立但**不改覆盖枚数**（母本本来就是载体）⇒ **C1 不入池**。
+        **合账**：A（先验厚的键能被改变）/ B（`railgun` 零先验 ⇒ 花珠发奖 4 次）/ C（`armor` 零先验 ⇒ 0 格）
+        ⇒ **"从零先验长出新稀有键"这条路被三批独立否掉**；而 ≥7/≥10 枚的覆盖目标要的正是这个动作
+        （armor 真实分布：`TA-H1` 101 / `TK-TAC` 100 / `TAR9W64-FIX` 89 且**只有它是 hard**，E3 那枚 90 但 win 47.17% 换不上 hard 槽；
+        E3 换自己母本 `TK-TAC-C16` 也不划算：armor **100→90 退步**）。
+        ⇒ **训练臂到此停止**，剩两件是裁定不是算力：① 覆盖目标改口径（枚数 → 深度/可得性）还是先造新载体；
+        ② 是否把"续训必须带 `payoffW`"升成入口闸（它会挡掉现在的默认裸训路径 ⇒ 不擅自动，留给点名）。
 DONE  · 23:4x **G0-5 完成，但比计划少挪一枚**（先对账 `champion-map/data/registry.tsv` 才动，AGENTS §24）：
         `E3-ARMOR-TK64.json` / `E4-PROTO-TFW64.json` ⇒ 挪 `docs/research/evidence-2026-12-04-arms/`（registry 0 命中，是被拒废臂）。
         ⚠ **`2PQUOTA-E2-JN-w64.json` 留档不动**：registry 第 1113 行 `status=active`、`scratch/arms/2PQUOTA-E2-JN-w64.bak`，
@@ -377,11 +395,12 @@ DONE  · 23:4x **G0-5 完成，但比计划少挪一枚**（先对账 `champion-
         顺带印出 A 类的真成因：**16 枚"有机会不抓手"**（机会 ≥10 ∧ 抓手率 <30%），A 类 9 枚全在里面。
 NEXT  · ~~第一批（记录层）~~ **已完成（见 DONE 23:5x）**
 NEXT  · ~~第二批（卫生 G0-5/G0-6）~~ **已完成**（见上两条 DONE；G0-5 少挪一枚的理由也在上）
-NEXT  · 第三批（瘦身主线）：A1 `TM-S5-a40`(贴213) → A2（瘦身地上开覆盖）→ A3 `TN-PPO-P2`(138) → A4 `PGW64-FIRE-C3-PPO`(158)
-NEXT  · 第四批（珠尾部，按废珠绝对量）：B1 `PGCNW64-FIRE-C1-PPO`(废175) → B2 `RGMNW64-MINE3-PPO`(废245)
-        → B3 `DR-R3E`(废267，之后再挂它的 A5 续腿) → B4 `RGMNW64-SOFT-KIT`(149) / `DG-PG2-ECO-A6`(134)
-        ⏸ `JN-DR`（废 339 = 全池最大）留白班裁：它动夹具表序与 2P 参照母本
-NEXT  · 第五批（覆盖冲刺）：C1 `armor+tank`(已共存4) → C2 `taunt+transfer`(2) → C3 `firestorm+laserEye`(7) → C4 `proto` 第6/7枚
+NEXT  · ~~第三批（瘦身主线 A1→A2/A3/A4/A5）~~ **已跑并收口**（A1/A1b/A3/A3b + 裸对照，见 DONE 与 FINDING-2026-12-04-curse-ablation-a1）
+NEXT  · ~~第四批（珠尾部 B1–B4）~~ **前提判死**（`beadSpendW` 发奖 4 次 / 6000 局；见 FINDING-2026-12-05-bead-loop-b1）
+NEXT  · ~~第五批（覆盖冲刺 C1–C4）~~ **C1 已跑并拒**（`armor` 49 次归因 → 0 格；裸对照把 `proto` 洗到 0 而 payoff 那枚 12→14）
+        ⇒ **C2–C4 不再开**：C 队列的假设（unlock 能把零先验键教进包）已被 C1 否证，再跑就是重证（AGENTS §15）。
+NEXT  · **白班两裁**：① 覆盖目标改口径（`≥7/≥10 枚` → 每键深度 / 带内可得性）还是先造新载体（coldstart 起带 armor/proto 主键的包）；
+        ② 要不要把"以在册池成员为 `--up` 的续训必须带 `payoffW`"升成入口闸——它会挡掉现在的默认裸训路径，属于改规矩不是补洞，不擅自加。
 NEXT  · A5 不单开臂，随各覆盖臂带做；每臂过筛即走完整入池链，不等全部训完
 ```
 
