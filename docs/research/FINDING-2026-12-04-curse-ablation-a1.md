@@ -1,7 +1,8 @@
 # FINDING · 2026-12-04 夜 · 贴贴瘦身的真变量不是负压，是"再训一轮"（队列 A 的 A1/A1b + 同 seed 对照）
 
 > 预注册在 [`PLAN-2026-12-04-overnight.md`](PLAN-2026-12-04-overnight.md) §三 队列 A。
-> 本篇记 A1 段的实测与**它推翻的那半句计划**；A3（hard 位）读数在末尾补。
+> 本篇覆盖 **A1 段（`TM-S5-a40`，soft）三档剂量 + 裸对照**（§二–§四）与 **A3 段（`TN-PPO-P2`，hard）三档剂量 + 裸对照**（§五）；
+> 文件名留 `-a1` 是因为计划里的指针指的是它。
 > 判定线用的是 12-04 夜新口径：珠 花/得 ≥50% ‖ 天火 席局闭环 ≥75%（`tools/audit-lib.mjs` 的
 > `BEAD_LOOP_MIN_SPENT` / `FS_LOOP_MIN_RATE`）。
 
@@ -60,9 +61,38 @@ soft 位零战功膨胀：不传 `dmgW/clearW/defTax`，`payoffW=0`）。
   所以先在那儿验"瘦身 + 显式 `--unlock` 接住预算"这条完整链；读数回来后补在本文件 §五。
 - **凡瘦身臂必须带同 seed 裸训对照**（本 finding 就是靠它才没把裸训效果记成负压效果）。
 
-## 五、A3（hard 位）读数
+## 五、A3（hard 位 `TN-PPO-P2`）——**剂量结论**
 
-（跑完补；命令见下）
+同法（先 `widen-pack`：`max|Δlogit|=0.00e+0`；同 seed 1204 / 6000 局 / 均衡 11 格；soft 侧的战功膨胀项一律不给）：
+
+| 配置 | 贴手 | `curse` 格 | 席局闭环 | Stage 1 win | 珠 得/花 | `taunt` | `holo` | `ring` | `bigT` | 并集 |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| 在册 `TN-PPO-P2`（24 宽） | 138 | 12 | 1/48 = **2%** | 55.67% | **2/0**（得珠 2 ⇒ 读不出） | 34 | 29 | 8 | 5 | 17 |
+| `A3-CTRL`（裸 PPO，无负压） | **76** | 5 | 0/31 = 0% | **58.50%** | 0/0（读不出） | 29 | 31 | 8 | 4 | **16** |
+| `A3`（`curse:-0.05`） | **97** | 7 | 0/27 = 0% | 54.92% | 2/0 | 29 | 25 | 9 | 4 | 17 |
+| `A3b`（`curse:-0.20`） | **49** | 6 | 0/20 = 0% | 55.58% | 2/0 | 29 | 29 | 6 | 3 | **15** |
+
+训练期自证：`A3-CTRL shapeHits={}`（rollout 贴 615）‖ `A3 shapeHits={curse:494}`（rollout 贴 501）‖
+`A3b shapeHits={curse:420}`（rollout 贴 425）⇒ 负压三档都真在咬，**不是空转旗标**。
+
+**判读（三句话）**：
+
+1. **键有效，但预注册的剂量太小**：`-0.05` 这一档**没有压低贴手**（97 > 裸对照 76，单 seed 下这属于噪声级别），
+   `-0.20` 才把它压到 **49**（比裸对照再降 36%）。⇒ 计划里 `curse:-0.10` 是**低估的剂量**；
+   但就算 `-0.20` 也没能把贴手压到 0/NA（仍 49 贴 / 6 格）——**这枚包"爱贴"是策略级的，不是一个负权重能戒掉的**。
+2. **瘦身的代价是覆盖**：`-0.20` 那档并集 **17 → 15**（`ring` 8→6、`bigT` 5→3），裸对照也掉到 16。
+   在 hard 位这不是致命问题（`taunt` 34→29 仍在），但**"腾出预算给别的稀有键"这件事仍然没有发生**——
+   省下的出手没有流向任何稀有键，流向的是 `ji/gun` 与防御族（同 A1 的形状）。
+3. **两枚包合起来的结论**：`curseOk` 的下降**主要由"再训一轮"贡献**（213→40、138→76），
+   负压项只在**大剂量**时加得出第二截（76→49），而且**加不出方向单调性**（`-0.05` 反而 > 对照）。
+   ⇒ **A 队列不该按"一臂一剂量瘦身"继续铺**；按 §四 的两步拆分走，并且**瘦身的价值主张要改写成
+   "把不兑现的出手换成目标稀有键"，那必须同臂带 `--unlock` + `--payoffW`，而不是靠负权重**。
+
+## 六、B 队列（珠）与下一步
+
+按 §五.3 的改判，本夜的算力从 A 队列挪到 **B（珠闭环真囤积户）** 与 **C（不互斥多键覆盖）**：
+`PGCNW64-FIRE-C1-PPO`（**1% = 1/177、废 175**，且是 `cannon` 4 枚载体之一）跑 `--beadSpendW=0.04` + 同 seed 裸对照，
+读数补在本节（判据：`花/得 ≥ 50%` 且 `废/得 ≤ 50%` 且 `cannon` 覆盖不掉）。
 
 ## 复现
 
@@ -73,6 +103,12 @@ node training/proto2/ppo-train.mjs --up=scratch/arms/TMS5W64.bak --arenaShapes="
 node training/proto2/ppo-train.mjs --up=scratch/arms/TMS5W64.bak --arenaShapes="$SHAPES" --shapeKey=curse:-0.05 --games=6000 --workers=8 --seed=1204 --out=scratch/arms/A1b-CURSE5-TMS5W64.bak
 node training/proto2/ppo-train.mjs --up=scratch/arms/TMS5W64.bak --arenaShapes="$SHAPES" --shapeKey=curse:-0.10 --games=6000 --workers=8 --seed=1204 --out=scratch/arms/A1-CURSE-TMS5W64.bak
 node tools/pool-skill-report.mjs --stage=1 --candidate=scratch/arms/<臂>.bak --pack=<臂> --out=scratch/arms/sr-check
+
+# A3 段（hard 位，同法）
+node training/proto2/widen-pack.mjs --in=docs/artifacts/TN-PPO-P2.bak --out=scratch/arms/TNW64.bak --hid2=64
+node training/proto2/ppo-train.mjs --up=scratch/arms/TNW64.bak --arenaShapes="$SHAPES" --games=6000 --workers=8 --seed=1204 --out=scratch/arms/A3-CTRL-TNW64.bak
+node training/proto2/ppo-train.mjs --up=scratch/arms/TNW64.bak --arenaShapes="$SHAPES" --shapeKey=curse:-0.05 --games=6000 --workers=8 --seed=1204 --out=scratch/arms/A3-CURSE-TNW64.bak
+node training/proto2/ppo-train.mjs --up=scratch/arms/TNW64.bak --arenaShapes="$SHAPES" --shapeKey=curse:-0.20 --games=6000 --workers=8 --seed=1204 --out=scratch/arms/A3b-CURSE20-TNW64.bak
 ```
 
 ## 边界
