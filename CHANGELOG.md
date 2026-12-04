@@ -52,6 +52,38 @@
 `--part=ui-contract 8/8` · `--part=engine-fuzz 13/13` · `--part=engine-rules 63/63` · `--part=ship-pool 1/1`。规则指纹未变（`6330a28a`）——
 本批刻意不碰 `js/core/*`；引擎侧那几条（藤甲 desc 过期、`maxRounds: 0` 被 `||` 吞、非法 modeKey 静默退化）会改指纹，另起一笔并按规矩重烘。
 
+### 同日审计修复 · 第二批（12-04 午后 · 引擎侧静默兜底 + 规则指纹补漏 + 按规矩重烘）
+
+**这一批是什么**：把上一批刻意留下的引擎侧四条做掉。**四条在可达输入上逐位不变**（所以读数全部有效），
+但它们各自都是"该有而没有时静默变成别的"——仓规第 3 条明令禁止的形状。
+
+- **藤甲卡面/规则文案对齐 R58**（[`js/core/rules.js`](js/core/rules.js)）：desc 原写"使其下回合受火焰伤害+1"（R22 旧口径），
+  引擎按 **R58** 是"贴上当回合就生效 + 下回合继续，第三回合起失效"。这段 desc 经 `skill-tip.js` / `rules-panel.js` 原样渲染到
+  悬停提示与「规则说明」表 ⇒ 玩家读到的规则与实际结算不符（`js/ui/guide.js` 的克制表写"2 回合"反而是对的 —— 同一份规则三处两个答案）。
+- **`maxRounds: 0` 不再被 `||` 静默吞成 60**（[`js/core/resolve.js`](js/core/resolve.js)）：改 `!= null`。
+  同款 bug 在 `state.js` 的 `drainHpMax` 已用 `!= null` 修过并留了注释 —— 修了一处、漏了一处。
+  ⚠ **回合上限的差一没有改**：`state.round >= maxRounds` 配 `startTurn` 先加 1 ⇒ 实际最多打 59 / 139 回合；
+  按"规则本身没问题、文档没对上"的口径，这一处是**改文档**（上一批已补实测口径），不是改行为。
+  要真打满 60 回合只需把 `>=` 改成 `>`（一个字符）—— 那是规则改动，须重跑线上冠军考卷。
+- **未知 `modeKey` 与缺 `rng` 改 fail-fast**（[`js/core/state.js`](js/core/state.js)）：
+  ① `modeKey` 省略（null/undefined）仍取 `MODE_DEFAULT`（那是契约缺省值）；**给了却不认识**现在抛错 ——
+  旧实现把它静默退化成 `multi` 却把错值留在 `state.modeKey` 里，而 `js/train/policy2.js` 用它索引 modeBias 段（实测 `createState('__nope__')` ⇒ mode 是 multi、modeKey 是 `'__nope__'`）；
+  ② `rng` 改为必传（漏传原先静默变 `Math.random` ⇒ 复盘/训练链不可复现且无提示）。全仓 320 处调用点只有 1 处漏传（`engine-rules.mjs` 那一行已补上显式 rng）。
+- **规则指纹纳入 `js/train/policy2.js`**（[`tools/rules-fingerprint.mjs`](tools/rules-fingerprint.mjs)）：
+  现役 36 枚池包全是 `v:92 / obs6`，输入特征由 policy2 定义，而它此前**不在**指纹里。实证：提交 `e840ee0b` 改了 policy2.js 44 行
+  （obs6.5 tacBias 段），指纹前后同为 `c61298e6` ⇒ 全部在册读数一个都没被判过期 —— 正是该文件开头记的那次事故
+  （v1.5.4：改一个字段、5P 冠军考卷 38.0%→15.0% 无人发现）的同款形状。指纹因此从 `6330a28a` 变为 **`c2643d38`**。
+- **按规矩重烘**（指纹变了 ⇒ D16 会红，且不能靠改字符串过关）：
+  ① 2P 线上包用 `tools/promote-champion2p.mjs` 实测重记（20 基准 × 40 局：**98.25% / 最差 80.00%**，与在册一致；权重逐字节未动）；
+  ② 3P 线上包跑 `tools/eval-5p.mjs 40 5 77000`：**`[冠军] 1st=55.2%`**，与在册 `0.552` 一致 ⇒ 重记指纹 + `examAt` 并追加 `fingerprintRefresh`；
+  ③ 36 份池技能报告 `pool-skill-report.mjs --stage=1 --all-pool` 全量重测（36/36，fail=0）+ `--bake` 重烘 `champion-map/skill-report.html`。
+  **读数逐格未变**（每份只动了 `rulesFingerprint` / `measuredAt` / `stageSec` 三行）⇒ 行为等价这一说法是被重测证过的，不是断言。
+- ⚠ **审过但没改的两条**（避免为"形态统一"去动热路径）：`resolve.js` 的 `ea.phase || 1`（镜面动作的 phase 来自被复制者，实测恒有值；
+  改成 fail-fast 有在未走全的镜像链上崩局的风险）与 `R.byKey[l.key].cost || 0`（`cost` 为 `null` 是"非固定费用"的契约表示，按 0 计是**契约缺省值**而非吞错）。
+
+本批实测（定向组，**不是整轮**）：`spec 103/103` · `smoke OK` · `battle OK` · `map OK` · `np-test --part=engine-rules 63/63` ·
+`--part=engine-fuzz 13/13` · `--part=ship-promote 19/19`（含 D16）· `--part=meta-lint 3/3`。规则指纹 `6330a28a → c2643d38`。
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

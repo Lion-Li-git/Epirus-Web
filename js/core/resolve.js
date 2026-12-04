@@ -1641,7 +1641,10 @@
       return true;
     }
     if (alive.length === 1) { state.over = true; state.winner = alive[0]; return true; } // N10 最后存活
-    if (state.round >= ((state.mode && state.mode.maxRounds) || R.MAX_ROUNDS)) {   // v1.4.0：按模式配回合上限
+    /* `maxRounds` 缺省才取 `R.MAX_ROUNDS`；**写 0 就是 0**（旧实现 `|| R.MAX_ROUNDS` 把 0 静默吞成 60 ——
+     * 与 `state.js` 的 `drainHpMax` 同一族病，那里已用 `!= null` 修过并留了注释）。 */
+    const capRounds = (state.mode && state.mode.maxRounds != null) ? state.mode.maxRounds : R.MAX_ROUNDS;
+    if (state.round >= capRounds) {
       state.over = true;
       let best = -Infinity, bestPid = null, tie = false;                                 // N10 回合上限：血最多者胜
       for (const i of alive) {

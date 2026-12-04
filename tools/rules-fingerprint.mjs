@@ -27,8 +27,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /* v1.5.15：把 `js/train/policy.js` 也纳入 —— 它是**特征定义**，改一行就会静默改变冠军的实际行为
  * （这次修"蓄能的珠类型泄漏"就是如此：特征长度没变、包还能加载，但冠军的输入变了）。
- * 只覆盖规则四件套的话，这种改动**不会**触发 D16 的"成绩已过期"警报。 */
-export const FINGERPRINT_FILES = ['js/core/rules.js', 'js/core/resolve.js', 'js/core/state.js', 'js/core/play.js', 'js/train/policy.js'];
+ * 只覆盖规则四件套的话，这种改动**不会**触发 D16 的"成绩已过期"警报。
+ * 2026-12-04（审计）：**补上 `js/train/policy2.js`** —— 现役 36 枚池包全部是 `v:92 / obs6`，它们的输入特征
+ *   由 policy2 定义，而这份文件此前**不在**指纹里。实证：提交 `e840ee0b` 改了 policy2.js 44 行（obs6.5 tacBias 段），
+ *   指纹前后同为 `c61298e6` ⇒ 全部在册读数一个都没被判过期 —— 正是本文件开头记的那次事故
+ *   （v1.5.4：改一个字段、5P 冠军考卷 38.0%→15.0% 无人发现）的同款形状。
+ *   （`training/proto2/arch2.mjs` 是它的训练侧双胞胎，由 `train.mjs --selftest` 钉逐位同分，不重复纳入。） */
+export const FINGERPRINT_FILES = ['js/core/rules.js', 'js/core/resolve.js', 'js/core/state.js', 'js/core/play.js', 'js/train/policy.js', 'js/train/policy2.js'];
 
 export function rulesFingerprint(rootDir) {
   const h = createHash('sha1');

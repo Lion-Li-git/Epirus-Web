@@ -56,7 +56,7 @@
     mk(SK.BAGUA, '八卦阵', CAT.DEFENSE, 0, 3, 'self', { desc: '判定胜则阻止部分技能伤害', gesture: '双手抱球状于面前' }),
     mk(SK.SHIFT, '无极变速', CAT.DEFENSE, 1, 3, 'self', { desc: '同两个回合的八卦阵', gesture: '一手伸平一手叉指于掌' }),
     mk(SK.JINSHIELD, '金刚盾', CAT.DEFENSE, 1, 3, 'enemy', { desc: '同防御；独立判定一次，胜则对目标造成 1 点普通伤害（走正常防御矩阵）', gesture: '双手握拳交叉于胸前' }),
-    mk(SK.ARMOR, '藤甲', CAT.DEFENSE, 1, 3, 'enemy', { desc: '同反弹；贴在对手身上，使其下回合受火焰伤害+1', gesture: '手指交叉掌心向外' }),
+    mk(SK.ARMOR, '藤甲', CAT.DEFENSE, 1, 3, 'enemy', { desc: '同反弹；贴在对手身上，**贴上当回合就生效、下回合继续**：受火焰伤害+1，第三回合起失效（R58）', gesture: '手指交叉掌心向外' }),
     mk(SK.PROTO, '原型制御', CAT.DEFENSE, 1, 3, 'self', { desc: '阻挡除地雷、转移伤害外的技能伤害；一次结算内被挡下的**有来源**伤害总额 ≥3 时，各份反给施法者（天火等无来源的计入总数但不反）', gesture: '双手握拳竖立于胸前' }),
     /* v1.5.4 规则修正（回到原始规则集 `D:\code\Epirus\README.md` 的「全息屏障」条目）：
      * 原文 = 「作用效果：给**被作用者**施加一个"原型制御"」+ 手势「双臂伸出挡住**被作用者**胸前」

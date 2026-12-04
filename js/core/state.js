@@ -46,7 +46,19 @@
    * N人：p/actions 长度=n；技能目标写在 action.target（resolve 层据此结算）。 */
   function createState(modeKey, rng, n, opts) {
     const epRegen = (opts && opts.regen) ? Math.max(0, Math.floor(opts.regen)) : 0;
-    const baseMode = R.MODES[modeKey] || R.MODES[R.MODE_DEFAULT];
+    /* 缺省只表达"旋钮契约的缺省值"：`modeKey` 省略（null/undefined）⇒ `R.MODE_DEFAULT`。
+     * **给了却不认识**是调用方的 bug ⇒ 响亮失败（旧实现 `R.MODES[modeKey] || R.MODES[R.MODE_DEFAULT]`
+     * 把未知键静默退化成 multi，而返回对象的 `modeKey` 仍留着那个错值 ⇒ `js/train/policy2.js` 的
+     * modeBias 段按错模式取下标。实测：`createState('__nope__')` ⇒ `mode` 是 multi、`modeKey` 是 `'__nope__'`）。 */
+    const mk = (modeKey == null) ? R.MODE_DEFAULT : modeKey;
+    const baseMode = R.MODES[mk];
+    if (!baseMode) {
+      throw new Error('createState: 未知模式键 ' + JSON.stringify(modeKey) + '（可选：' + Object.keys(R.MODES).join(' / ') + '）');
+    }
+    /* rng 必传：漏传时静默退化成 `Math.random` ⇒ 复盘/训练链上不可复现且无任何提示（仓规：禁静默兜底）。 */
+    if (!rng || typeof rng.next !== 'function') {
+      throw new Error('createState: 必须传 rng（形如 { next() }）—— 不再静默退化为 Math.random');
+    }
     /* v1.5.11：允许调用方（页面控制区 / 实验工具）覆盖终局收缩参数。
      * ⚠️ 必须**浅拷贝** —— `R.MODES[key]` 是全局共享对象，直接改会污染之后所有对局。 */
     const mode = (opts && (opts.suddenDeath != null || opts.suddenDeathDmg != null))
@@ -62,10 +74,10 @@
     const actions = [];
     for (let i = 0; i < N; i++) actions.push(null);
     return {
-      modeKey, mode, n: N,
+      modeKey: mk, mode, n: N,
       round: 0,
       epRegen: epRegen,          // 每回合自动回 ep（0 = 关闭，保持 2 人 v1.0 口径）
-      rng: rng || { next: function () { return Math.random(); } },
+      rng: rng,
       p, actions,
       events: [],
       over: false, winner: null

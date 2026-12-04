@@ -34,7 +34,7 @@ export const ords = [88, 206, 216, 225, 234, 246, 258, 265, 285, 314, 327, 341, 
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function () {
-  eq(S.createState('multi').p.length, 2, '默认 2 人');
+  eq(S.createState('multi', { next: mulberry32(1) }).p.length, 2, '默认 2 人');
   for (const n of [3, 4, 5]) {
     const st = S.createState('multi', { next: mulberry32(n) }, n);
     eq(st.p.length, n, n + ' 人');
