@@ -26,18 +26,21 @@
 
 ## 2. 训练队列（按性价比）
 
-### E3 · hard 藤甲/坦克 + proto（首选）
+### E3 · hard 藤甲/坦克 + proto（已跑，拒绝）
 
 - 母本：`TK-TAC-C16`（widen 到 64）或 `TA-H1-S600`；目标替换 hard 里 2P 最弱且技能可被覆盖的位（先做覆盖审计，不直接选）。
 - 解锁：`tank,armor,proto,cannon`；hard 侧允许 `--dmgW/--clearW/--defTax`，但一次只动一个机制。
 - 目的：把 hard 带 armor 从 1 枚扩到 2+，同时给 proto 第 6/7 枚。
 - 验收：Stage1 armor/tank/proto 包数；Arena B；G4/G5；5P 阶梯不回退；2P 考卷只作 secondary（不再为 2P 专门调参）。
+- **结果（2026-12-04）**：5P 52.8%、promote dry 过，但 Stage1 union 16、armor 90/tank 36、proto/cannon **0**；armor 第二载体成立，
+  proto/cannon 没补上，且无干净 1 换 1 ⇒ 不进池。见 `FINDING-2026-12-04-armor-e3.md`。
 
-### E4 · soft 藤甲/坦克（保留 soft 难度）
+### E4 · proto/cannon 载体（优先于 soft 藤甲/坦克）
 
-- 母本：`RGMN-SOFT-A1` 或 `TK-FIELD-H2`；widen 到 64。
-- 不加 `dmgW/clearW/defTax`；保留 `anchorBuf/anchorKlW`，Stage1 胜率锚 40–45%。
-- 解锁 `mine,armor,tank`；目的补 soft 的 armor/tank，不把简单档压硬。
+- 母本：`TFW64-COMBO-PPO`（proto 81）、`PROTW64-ECO3-PPO`（proto 12/tank 11）或 `PGCNW64-FIRE-C1-PPO`（cannon 16）；widen 到 64。
+- 先补 proto/cannon；soft 参数（无 `dmgW/clearW/defTax`，保留 `anchorBuf/anchorKlW`）用于 soft 载体，
+  hard 载体才允许 hard 塑形。
+- 目的：把 proto 5/36、cannon 4/36 往上推；E3 已证明“从无 proto 的底座解锁”不能转化为 Stage1 覆盖。
 
 ### E5 · cannon / miniT / taunt / transfer 收口
 
@@ -67,8 +70,8 @@
 
 ## 6. 成本与顺序
 
-1. E3（hard armor/tank/proto）：约 1 臂 + 池链 15–25 分钟 + 覆盖审计。
-2. E4（soft armor/tank）：约 1 臂 + 池链。
-3. E5（cannon/miniT/taunt/transfer）：按 E3/E4 后的缺口决定，最多再 1–2 臂。
+1. E3（hard armor/tank/proto）：**已跑并拒绝**（5P 52.8%、armor 90，但 proto/cannon 覆盖 0，无干净 1 换 1；见 finding）。
+2. E4（proto/cannon 载体）：从 `TFW64-COMBO-PPO` / `PROTW64-ECO3-PPO` / `PGCNW64-FIRE-C1-PPO` 起，约 1 臂 + 池链。
+3. E5（cannon/miniT/taunt/transfer）：按 E4 后的剩余缺口决定，最多再 1–2 臂。
 
-先做 E3；E4 只在 E3 证明 hard 侧载体可用后开。2P 不再单独开臂。
+2P 不再单独开臂；默认 2P@3 已并入所有多人训练。
