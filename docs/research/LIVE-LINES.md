@@ -17,6 +17,7 @@
 | 队列 A（贴贴瘦身） | 12-04 裁定 | **已收口/未入池** | A1/A1b/A3/A3b + 裸对照已跑 ⇒ **不重开同族剂量**（`FINDING-2026-12-04-curse-ablation-a1`）：瘦身主要来自"再训一轮"，soft 位会越 40–47% 带 |
 | 队列 B（珠闭环） | 12-04 裁定 | **前提判死/未入池** | 只有 `railgun`/`laserEye` 会花珠；`beadSpendW` 发奖 4 次 / 6000 局，属"机会≈0 ⇒ 要改配方不是改口径"（`FINDING-2026-12-05-bead-loop-b1`）。要再推只能动 `--ecoMix/--ecoPreset/--penDeadElec` |
 | 队列 C（多稀有键覆盖） | 12-04 裁定 | **C1 已拒/未入池；C2–C4 不开** | `armor` 49 次归因 → 0 格 ⇒ `--unlock` 只改探索期；**零先验键教不进**是三批共同结论（`FINDING-2026-12-05-arm-breadth-c1`） |
+| **覆盖队列 D/N/M/P/R/Q/S/T** | 12-05 续班 | **已收口/未入池**（5 枚过 `--dry`，等白班裁带位与换槽） | 目标从"每键深度"改回**跨包覆盖率**，尺换成**逐局可得性**（`game-availability.mjs`，新列族 `gk*`/`av_*`/`home_*`/`nHome`）；账见 `FINDING-2026-12-05-game-breadth-and-coverage` ‖ **别再开 PPO 加剂量臂（S 证明不单调）与蒸馏臂（Q 三枚全负）** ‖ 名单外键走 `--shapeKey + --shapeModes`（T1 正例：`ring` 家 40→78%） |
 | **白班两裁**（12-05 留） | 用户 | **② 已落地 · ① 已撤回并换案** | ① 「每键深度」被用户 12-05 否掉（刷深度 = 造没用的专才包），目标仍是**跨包覆盖率**，但改吃**逐局可得性**新尺 ⇒ 案见 `PROPOSAL-2026-12-05-coverage-caliber`（`POOL_QUOTAS` 现在吃 120 局累加 + 自对局，属在册锚，待裁）；② 在册成员裸续训入口闸**已上**（`requirePayoff` 第 ③ 条，T20 钉住） |
 | **对局内可得性线（新尺 + 队列 D/N/M）** | 12-05 03:5x–04:3x | **活**（臂已判，池未动） | 尺 `training/proto2/game-availability.mjs`（新列族 `gk*`/`av_*`/`home_*`/`nHome`）；基线与判定见 `FINDING-2026-12-05-game-breadth-and-coverage` ‖ 可推的是**已有 ≥15% 雏形的 (包,键) 对**，零/薄先验别再开臂（C1 + D5 + N3 三次独立失败） |
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
