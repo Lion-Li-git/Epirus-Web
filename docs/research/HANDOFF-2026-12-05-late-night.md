@@ -55,11 +55,30 @@
 
 ## 五、盘面待办
 
-- `scratch/arms/` 本段产物（`D?-*` `N?-*` `M?-*` `P?-*`、`*-w64.bak` 扩容件、`scratch/logs/`）**未入池、`registry.tsv` 无名**
-  ⇒ 收工按 §24 整体挪 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-05\`，**不要 `rmSync`**。
+### 5.1 交班产物清单（**未出库**，都在 `scratch/arms/`，`registry.tsv` 无名）
+
+> 为什么这次不搬仓外：下面 5 枚是**过了 `promote --dry` 的可换槽候选**，白班若点头就要直接用原权重走完整链；
+> 搬走再搬回等于给下一班埋一个"找不到文件"的坑。为防误清理，**wid 全部记在这里**（同名文件 wid 不符 = 被换过 = 不可信）：
+>
+> | 臂（`.bak` + `.bak.meta.json`） | wid | 状态 |
+> |---|---|---|
+> | `P7-TAR9-TANK.bak` | `7f4593268f115e17` | ✅ 过链 ‖ `tank` 家 67% ‖ 首选 |
+> | `S1-TKTAC-12K.bak` | `03f158f7f7193b8b` | ✅ 过链 ‖ `tank` 家 62%（12000 局） |
+> | `P8-TAH1-TANK.bak` | `c95ad48f43e80939` | ✅ 过链 ‖ `tank` 家 52% |
+> | `P6-PGCNCANNON.bak` | `41734df7d7c7e653` | ✅ 过链 ‖ `cannon` 家 75%，但回吐母本 `mine` 60→15 |
+> | `M2-TKTAC-TANK.bak` | `3b72a8cfdfede38c` | ✅ 过链 ‖ 同 `S1` 的母本，家 48% ⇒ **二选一取 S1** |
+> | `N1-PROTOECO3-NICHE.bak` | `ae64f198c576f901` | 未跑链 ‖ `proto` 家 47%（差 3pt） |
+> | `D6-PGCN-CANHOME.bak` | `ab4d89c241c77794` | ⛔ G5 双模式阻断，**别换** |
+>
+> 其余臂（`D1/D2/D3/D4/D5`、`N2/N3/N4/N5/N6`、`M1/M3/M4`、`P1..P5/P9`、`Q1..Q3`、`R1..R6`、`S2`）都是**已判完的证据**，
+> 数值全在 `docs/research/evidence-2026-12-05-env-coverage/*.tsv` 与 FINDING 表格里，且**训练链确定性已证（同 seed 同 wid）**
+> ⇒ 需要时按 `arms*.sh` 原样重跑即可复现，**可以按 §24 整体挪仓外**；白班若认同就直接搬，不必问我。
+
+### 5.2 其他
+
 - 本段一次自伤：原地覆盖了 `scratch/arms/TK-TAC-C16-w64.bak`（12-04 E3 的中间产物，不在名册，可同法重生成但字节不可复原）
   ⇒ 已改流程：**扩容一律新名 + `--noise=0`**，写在 `arms3.sh` 头部。
-- 一个操作性教训（值得进 memory）：**别在脚本运行时编辑它**——`arms3.sh` 跑途中我插了注释，bash 按字节偏移续读，
+- 一个操作性教训：**别在脚本运行时编辑它**——`arms3.sh` 跑途中我插了注释，bash 按字节偏移续读，
   把包文件当命令执行了一次（`window.EPIRUS_CHAMPION_3P_META: command not found`，无害但暴露了机制）。
 - `map-table-selftest` 仍不接任何 np-test 门（上一段留的账，未动）。
 
