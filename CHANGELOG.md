@@ -4,6 +4,30 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.9 — 12-06（通宵班第二批：池 37→40 枚纯加入，覆盖 `proto 5→9` 达标、`tank/mine/taunt/transfer` 各 +1）
+
+**这一版是什么**：把 `D-40`（入池不必一对一替换）第一次用到底——**三枚同胞臂纯加入**，池从 37 枚（hard 17）变成 **40 枚（hard 20 / soft 20）**，`§155` 的 `proto` 从 6 冲到 **9/40（目标 7，已达标）**，`tank 6→7`、`mine 5→6`、`taunt 5→6`、`transfer 5→6`，**九个追踪键一格都没倒退**，珠闭环 **14** 枚与天火闭环 **8** 枚的数量不变。同时把今晚挖到的两条方法账写进册子。
+
+- **新入池三枚**（每枚都走完 `D-38` 六环：2P 考卷 → 2P 阶梯 → Stage-1 → 6 粒 Arena B → 90210/90211 人席 → `promote --dry`；全部 `exit 0`）：
+  - [`docs/artifacts/P12a2-TANK-2P.bak`](docs/artifacts/P12a2-TANK-2P.bak)（`wid=e655e1d62dbe4956`，母本 `PROTW64-ECO3-PPO`）：2P **98.38% 20/20**（母本 87.3%）‖ Arena B **+76.49**（母本 +57.90）‖ Stage-1 win 63.00%（+6.4）‖ `tank 11→18`。**诚实记账**：它把母本的 `proto` 练到只剩 **1 格**（`12→1`），所以 `proto` 那 +1 里有一票是"1/120 格的边角使用"——按 §155.1 的定义算数，但它不代表这枚包真会用 proto。
+  - [`docs/artifacts/COMBO2P-TRANS-PPO.bak`](docs/artifacts/COMBO2P-TRANS-PPO.bak)（`wid=e7eda79531aa756a`，母本 `TFW64-COMBO-PPO`）：2P **98.13% 20/20** ‖ Arena B **+52.52**（母本 +30.46）‖ win 63.25%（+7.2）‖ `proto 82 / transfer 50 / taunt 60` 三键齐 ⇒ 一张票推 `proto`、`taunt 5→6`、`transfer 5→6`。
+  - [`docs/artifacts/A6W64-MINE-PPO.bak`](docs/artifacts/A6W64-MINE-PPO.bak)（`wid=bbc1fcd52a91b27c`，母本 `DG-PG2-ECO-A6`）：2P **98.50% 20/20** ‖ Arena B **+99.41**（今晚最高，母本 +82.2）‖ win 68.00%（+7.8）‖ `mine 20→15` ⇒ `mine 5→6`。
+  - **被门挡下的一枚**：`P16a`（`TFW64-COMBO3-PPO`）2P 也是 20/20、Arena B +64.41，但 `promote --dry` 的 **G4 行为门**判它被「珠爆发(ジ→蓄电珠→电磁炮/摄魂)」一行以 **67% > 60%** 打穿 ⇒ `pool-add` 依 §E590 拒绝自动成员，本班**不用 `--invite` 绕过行为闸**（`P21a` 那一腿正在定点修这个洞）。
+- **夹具两度换代 + 全池重扫两次**（AGENTS §7/§8）：`fx-pool1203b → fx-pool1205a（37 枚）→ fx-pool1206a（40 枚）`。真包夹具是"池表 `hard[:4] + soft[:1]`"，所以**纯加入也会滚夹具**——`A6W64-MINE-PPO` 按 id 排序落到表首，把 `EXP21` 挤出了夹具名单。这条成本以前没被写下来，本次记进 `docs/MEASUREMENTS.md`。
+- **难度阶梯按 40 枚重测并同步在册账**（`tools/diff-ladder-claims.mjs` 的 `sig` 已换成 `roster=40#905daede2f38 / roster=20#857593ecbeb9`）：
+  - `multi` 困难 **1.5%** / 普通 **5.0%** / 简单 **11.5%** ⇒ 相邻差 `+3.53±0.65pt（5.4σ）` 与 `+6.47±1.00pt（6.5σ）`；
+  - `long` **4.1% / 7.4% / 19.8%** ⇒ `+3.33±0.83pt（4.0σ）` 与 `+12.40±1.23pt（10.1σ）`；
+  - `pool:2p`（8 seed × 1000 局/档） **35.91% / 41.26% / 48.59%** ⇒ `+5.35±0.95pt（5.6σ）` 与 `+7.33±0.88pt（8.3σ）`；
+  - ⇒ 三族六步全部严格正序且 ≥2σ，池加了 4 枚之后"难度梯度仍成立"这句话有当场出处；`hard` Stage-1 均值 **51.14%** ‖ `soft` **42.00%**（差 9.1pt）。
+- **两条方法账（都带对照，进 `docs/research/`）**：
+  - [`FINDING-2026-12-06-teacher-transfer-channel.md`](docs/research/FINDING-2026-12-06-teacher-transfer-channel.md)：**教师迁移能把零先验键 20 秒打进策略（`armor 0→92~120` 格）**，但纯克隆把 Arena B 打到 **−47 ~ −110pt**；对照臂 `P6d`（只去注入通道）Arena B +23.04 ≈ 母本 +19.52 ⇒ **管线近乎恒等，损失全在注入通道**。这条把 11-30 的"蒸馏全负"改写成"通道有效、缺 RL 回血"，并按 §155.3 把教师线归到 coldstart/教师那一档而不是载体路径。
+  - [`FINDING-2026-12-06-sibling-arms-and-closure.md`](docs/research/FINDING-2026-12-06-sibling-arms-and-closure.md)：**同胞臂（母本留在池里再训一枚）是覆盖率最便宜的一票**——37 枚池里"顶掉不掉线"的槽位只剩 2 个，而同胞臂不受这个上限；以及 **2P 收口一轮只该治 ≤2 个挂科格**（`P15b` 点 4 格 ⇒ `beadburst` 从 45 掉到 23；`P16a` 只点 2 格 ⇒ 直接 20/20）。
+- **两处自记的账（不掩盖）**：
+  1. **并行动作把行弄丢过**：01:33 与 01:37 两条 `pool-add` 链并行跑，后一条在 01:37 就 `loadMap()`、01:47 才写回，把前一条 01:41 写进 `pool-members.tsv` 的 `A6W64-MINE-PPO` 行覆盖掉了；同一对竞争还吃掉它在 `pool-seat-90210.tsv` 的两行人席。**读改写没有锁** ⇒ 已按 `pool-history.tsv` 与 `promote.tsv` 的 `pass` 记录补回该行并把 `seatKill` 从 `-1` 修正为复算值 `0`。教训：**入池链必须串行**，已写进 `docs/research/LIVE-LINES.md` 与 memory。
+  2. 给新点传的 `--ver` 必须是 `1.8|2.0`（页面按 `ver==='2.0'?'2.0':'1.8'` 分桶），`2.2.8` 这种写法会把整表版本投影的索引错位、页内自检 103/1；记在 `v2.2.8` 段与 `measure-point` 的 `add-point` 契约里。
+- **版本与缓存戳**：`v2.2.8 → v2.2.9`，`index.html` 全量 `?v=epirus228 → epirus229`；`README.md` 的池规模/覆盖/阶梯三处数字同步。
+- **验证（都不是整轮，AGENTS §9）**：`rebuild-map` 页内自检 **104 PASS / 0 FAIL** ‖ `check-canonical-seat` **40 枚 × 1 对** ‖ `pool-add --audit` `members=40 untracked=0 dupWid=0 untestedAuto=0 seatUnknown=0 bad=[]` ‖ `probe-pool` 池形态全同座 **0/840**（两模式）‖ `build-pool-bundle --split` 40 分片 ‖ 定向门 `ship-pool 1/1 ‖ meta-repo 13/13 ‖ meta-lint 3/3 ‖ ship-promote 19/19 ‖ ship-artifact 1/1 ‖ ship-feas 10/10 ‖ ui-contract 8/8` ‖ `selftest2 38/38` ‖ `knobs --check` 暗键 0。**未跑** `--group=engine` 整轮。
+
 ## v2.2.8 — 12-06（12-05 通宵班：池 36→37（`EXP2` 一替一 ‖ `EXP21` 纯加入）‖ 教师迁移通道打通 ‖ 入池裁量转常态）
 
 **这一版是什么**：把白班交下来的两枚满配候选真正落进冠军池，并把"入池"这件事从逐枚点名改成按四条判据自证执行（`D-39`/`D-40`）。池从 **36 枚（hard 16 / soft 20）** 变成 **37 枚（hard 17 / soft 20）**，`§155` 的 `proto` 覆盖 **5→6（目标 7）**，其余目标键一格不掉，珠/天火闭环枚数 **14 / 8 不变**，两条难度阶梯当场复测仍是 **6.7σ / 6.9σ 严格正序**。顺带挖出一条通路与一批负结果：`--teacher=<技能脚本>` 的蒸馏能在**零先验**载体上把目标键从 0 格打到 119 格（18 秒），但同一手会把学生原有的稀有键清零——这正好是后续提高跨包覆盖率该走的路，只是锚还没配好。

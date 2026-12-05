@@ -1,9 +1,18 @@
 # HANDOFF · 2026-12-06 00:3x（12-05 通宵班中段的交接账 · v2.2.8 已出厂）
 
-> **时点**：12-06 00:35 (+08:00) ‖ **基线**：`5615a8e5`（前一班 `7d31a3e7`/`a56f296e`）
-> **池**：**37 枚（`hard 17 / soft 20`）**，规则指纹 `2c3a6ca8`，`v:92 / arch S1o / obs6`
-> **夹具**：skill-report 真包夹具已随池换代 **`fx-pool1203b` → `fx-pool1205a`**，全池 Stage-1/2 已重扫（新旧读数不混表，AGENTS §7/§8）
+> **时点**：12-06 02:0x（v2.2.9 出厂后） ‖ **基线**：本文件随 `v2.2.9` 一起提交
+> **池**：**40 枚（`hard 20 / soft 20`）**，规则指纹 `2c3a6ca8`，`v:92 / arch S1o / obs6`；今晚净增 4 枚（`EXP2-JNDR64-RING` 一替一 ‖ `EXP21-PROTH2-THREAT-2P` / `P12a2-TANK-2P` / `COMBO2P-TRANS-PPO` / `A6W64-MINE-PPO` 纯加入）
+> **夹具**：`fx-pool1203b → fx-pool1205a（37 枚）→ fx-pool1206a（40 枚）`，两次都做了全池 Stage-1/2 重扫（§7/§8：新批次不混表）
 > **在册账**：`tools/diff-ladder-claims.mjs` 的 `sig` 与三族读数已按 37 枚重测（`multi +3.93/+6.80`、`long +4.80/+11.60`、`2p +5.40/+7.08`，全部 ≥2σ）
+
+
+## 〇之补 · 02:0x 增量（v2.2.9 出厂账）
+
+- **覆盖净增**：`proto 5→9`（达标）‖ `tank 6→7` ‖ `mine 5→6` ‖ `taunt 5→6` ‖ `transfer 5→6`，九个追踪键零倒退；珠闭环 14 枚 / 天火闭环 8 枚数量不变；Stage-1 均值 `hard 51.14% / soft 42.00%`。
+- **还差的**：`armor 5/10`、`cannon 4/7`、`miniT 5/7`。原因是母本侧的 2P 底子（`armor` 的三个母本 2P 只有 68.6~73.3%，`miniT` 只有 `TMW64-CHAIN-B2-PPO` 一个母本且 65.7%）⇒ 母本自己不合格，同胞臂继承了不合格。下一班要么先修母本的 2P（一轮只治 ≤2 格），要么走教师迁移 + 两段 PPO。
+- **被行为闸挡下的一枚**：`P16a`（`TFW64-COMBO3-PPO`）2P 20/20、ArenaB +64.41，但 G4 判它被「珠爆发」一行以 67%>60% 打穿 ⇒ `pool-add` 拒绝自动成员。**没有用 `--invite` 绕闸**；`P21a` 是专治这一格的腿（`arms33.sh`），跑完再判。
+- **本班自伤并已修好的一条**：并行跑两条入池链 ⇒ 后跑的 `pool-add` 用 01:37 的 `loadMap()` 快照在 01:47 写回，覆盖掉先前入表的 `A6W64-MINE-PPO` 行，并吃掉它在 `pool-seat-90210.tsv` 的两排。**入池链的读改写没有锁 ⇒ 必须串行**；已按 `pool-history.tsv`/`promote.tsv` 补回行、按 canonical 复算补正 `seatKill`，`check-canonical-seat 40 枚 × 1 对` 与 `pool-add --audit bad=[]` 都过。
+- **在跑/待收**：`P21a`（G4 修复）、`P22a`（armor/tank 臂的 ecoMix=0.25 收口，`P20a` 只剩 `reflectmix` 一格且母本本来也挂这格）。产物都在 `scratch/arms/`，读数在 `docs/research/evidence-2026-12-05-nightprep/arenaB-*.json`。
 
 ## 一、本班已经落地的（都已提交并推送）
 

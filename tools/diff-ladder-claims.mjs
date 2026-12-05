@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#f8e491a3e942;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=37#8d91562d5c12;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=17#17e4665e4369',
-  source: '2026-12-06 v2.2.8 池（37 枚：hard 17 ‖ soft 20；EXP2-JNDR64-RING 替换 JN-DR ‖ EXP21-PROTH2-THREAT-2P 纯加入，D-40）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 0.7% / 普通 4.5% / 简单 11.5%，相邻差 +3.80±0.58pt 6.6σ / +7.00±0.98pt 7.1σ；long 困难 3.2% / 普通 7.2% / 简单 19.8%，相邻差 +4.00±0.79pt 5.0σ / +12.60±1.18pt 10.7σ）' +
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=20#f8e491a3e942;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=40#905daede2f38;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=20#857593ecbeb9',
+  source: '2026-12-06 v2.2.9 池（40 枚：hard 20 ‖ soft 20；再纯加入 P12a2-TANK-2P ‖ COMBO2P-TRANS-PPO ‖ A6W64-MINE-PPO，D-40）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 0.7% / 普通 4.5% / 简单 11.5%，相邻差 +3.80±0.58pt 6.6σ / +7.00±0.98pt 7.1σ；long 困难 3.2% / 普通 7.2% / 简单 19.8%，相邻差 +4.00±0.79pt 5.0σ / +12.60±1.18pt 10.7σ）' +
     ' ‖ 2026-12-04 新增 `pool:2p` 列族（8 seed × 1000 局/档 · 逐局配对 · rule 替身 · 当前 36 枚池）：' +
     'node tools/probe-diff-ladder.mjs --tiers=lv:hard,lv:regular,lv:sparring --n=2 --mode=multi --pool=1 --surrogate=rule --pairs=1 --games=1000 --seed=77000..77007（逐个 seed 跑，SE 取跨 seed 的 SD/√8）' +
     ' ⇒ 困难 38.14% / 普通 42.08% / 简单 48.59%；相邻差 困难→普通 +3.94±1.07pt（3.67σ）‖ 普通→简单 +6.51±1.04pt（6.27σ），**两步都分得开**。' +
@@ -193,16 +193,16 @@ export const LADDER_CLAIM = {
      *   那组是在**换池之前**（4 枚新包入池前）量的，本组是当前 36 枚池。变化：困难↔普通的台阶由 6.60pt **缩到 3.94pt**
      *   （仍 ≥2σ，分得开），普通↔简单 7.49pt → 6.51pt。 */
     'pool:2p': [
-      { from: "lv:regular", to: "lv:sparring", d: 7.08, se: 0.91, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 5.40, se: 0.94, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 7.33, se: 0.88, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 5.35, se: 0.95, sep: true }
     ],
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 6.80, se: 0.99, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.93, se: 0.58, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 6.47, se: 1.00, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.53, se: 0.65, sep: true }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 11.60, se: 1.24, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 4.80, se: 0.85, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 12.40, se: 1.23, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.33, se: 0.83, sep: true }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },
