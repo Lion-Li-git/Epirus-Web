@@ -19,7 +19,7 @@ import { widOf, widOfArr } from '../../champion-map/pack-id.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
-import { printNetworkBanner, requireWidened, requirePayoff } from './net-banner.mjs';
+import { printNetworkBanner, requireWidened, requireLiveStart, requirePayoff } from './net-banner.mjs';
 import { RULE_VARIANTS, variantSandbox } from './rule-variants.mjs';
 import { createRolloutEnv } from './ppo-worker.mjs';
 import { shapesFromArg } from './roster-lib.mjs';
@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'ruleVariant', 'allowLegacyWidth', 'allowNoPayoff',
+  'tacBias', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -130,6 +130,7 @@ const unpacked = P.unpack(unpackSrc, true);
 if (!unpacked) { console.error('⛔ 起点读不出：' + UP); process.exit(2); }
 printNetworkBanner({ tool: 'ppo-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 { const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
+{ const wd = requireLiveStart({ source: UP }, argv); if (wd) process.exit(wd); }
 /* 12-05 第 ③ 条闸的输入：起点是否**就是在册池成员**。按 wid 认（改名、换路径也认得），按 id 兜底；
  * 另外追一跳 `hotstartFrom`——`widen-pack` 会把源包 wid 写进产物 META，所以"在册成员的扩容副本"也算在册（同一策略，只是加宽）。
  * 名册读不到就响亮退出——静默当成"不在册"等于把闸拆了。 */

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 /* net-banner.mjs — 训练启动时的网络身份/最新版检查（2026-11-30）
  *
  * 为什么要有它：防止无意间拿 obs3b/obs5/v7 老面开新训，或把可选实验尾段误当默认必带结构。
@@ -12,6 +14,38 @@ export const LATEST_TAIL = null;
 export const LATEST_PARAMS = 16561;
 export const LATEST_HID2 = 64;
 export const LATEST_WIDENED_PARAMS = 19681;
+
+/* 12-05：训练入口的**死容量**闸。`widen-pack --noise=0` 的新增 cand 行入边全 0、policyHead 出边也恒 0 ⇒
+ * 梯度恒 0；旧入口只看 hid2=64 就会把这种件当“已扩容”。这里读 META 里的 oldHid2/liveNewRows，
+ * 只对**确实来自 widen-pack 的扩容件**判死/部分死；原生 64 宽包没有这些字段，直接放行。
+ * 纯测量对照要显式 --allowDeadWidth=1。 */
+export function requireLiveStart(o, argv) {
+  let meta = (o && o.meta) || null;
+  if (!meta && o && o.source) {
+    try {
+      const src = readFileSync(o.source, 'utf8');
+      const m = /EPIRUS_CHAMPION_3P_META\s*=\s*(\{[^\n]*\});/.exec(src);
+      if (m) meta = JSON.parse(m[1]);
+    } catch (e) { meta = null; }
+  }
+  if (!meta) return 0;
+  const oldH = Number(meta.oldHid2);
+  const newH = Number(meta.newHid2);
+  const rows = (Number.isFinite(oldH) && Number.isFinite(newH) && newH > oldH) ? (newH - oldH) : null;
+  const live = Number(meta.liveNewRows);
+  const dead = rows != null && (meta.deadWidth === true || meta.noise === 0
+    || (Number.isFinite(live) && live < rows));
+  if (!dead) return 0;
+  const allow = Array.isArray(argv) && argv.indexOf('--allowDeadWidth=1') >= 0;
+  if (allow) {
+    console.log('  ⚠ 显式 --allowDeadWidth=1：起点是死/部分死扩容件（oldHid2=' + oldH + ', liveNewRows=' + live + '/' + rows + '），只作对照测量，产物禁止入池。');
+    return 0;
+  }
+  console.error('⛔ 起点是死容量扩容件：oldHid2=' + oldH + ' → newHid2=' + newH + '，活的新增行 ' + live + '/' + rows + '。');
+  console.error('   这些新增参数入边全 0 ⇒ 训练梯度恒 0，功能宽度仍是 ' + oldH + '；不要当 64 宽起点。');
+  console.error('   重新用 widen-pack 默认 --noise=0.05 扩；确要死容量对照才加 --allowDeadWidth=1。');
+  return 2;
+}
 
 function fmt(n) {
   if (n == null || !Number.isFinite(Number(n))) return '?';

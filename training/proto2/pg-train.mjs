@@ -17,10 +17,10 @@ import { createArena2 } from './arena2.mjs';
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   /* 对手表/桌形单一来源（与 supfit-gd 同源） */
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP, dropObs6Tape, assertObsArch } from './pg-lib.mjs';
 import { runSelftest3 } from './selftest3.mjs';
-import { printNetworkBanner, requireWidened } from './net-banner.mjs';
+import { printNetworkBanner, requireWidened, requireLiveStart } from './net-banner.mjs';
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'tacBias', 'arenaPool', 'arenaShapes', 'allowLegacyWidth'], 'pg-train');
+rejectUnknownFlags(argv, ['up', 'upstream', 'obs', 'games', 'batch', 'lr', 'seed', 'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax', 'temp', 'out', 'tag', 'baseline', 'probe', 'rollbackTol', 'criticProbe', 'ridgeL2', 'ridgeFeat', 'seatDrop', 'seatL2', 'segEvery', 'snapEvery', 'shapeKey', 'shapeW', 'shapeModes', 'klModes', 'onlySeg', 'klW', 'klCand', 'klTilt', 'klTiltMul', 'biasKey', 'biasW', 'biasProb', 'seedWindow', 'tacBias', 'arenaPool', 'arenaShapes', 'allowLegacyWidth', 'allowDeadWidth'], 'pg-train');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('up', arg('upstream', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -353,6 +353,7 @@ if (!unpacked) { console.error('⛔ 起点读不出：' + UP + (needTacUpgrade ?
 if (needTacUpgrade) console.log('  ⚑ tacBias：零初始化扩充尾部 ' + (R.skills.length * 6) + ' 维（起点策略逐位不变）');
 printNetworkBanner({ tool: 'pg-train', source: UP, input: got.cfg.input || '?', hid2: got.cfg.hid2 || 24, params: P.paramCount(), modeBias: !!got.cfg.modeBias, tacBias: !!got.cfg.tacBias, willAddTacBias: needTacUpgrade, canAddTacBias: true });
 { const we = requireWidened({ source: UP, hid2: got.cfg.hid2 }, argv); if (we) process.exit(we); }
+{ const wd = requireLiveStart({ source: UP }, argv); if (wd) process.exit(wd); }
 const pv = Float64Array.from(unpacked);
 const pv0 = Float64Array.from(pv);   /* KL 锚的冻结起点（--klW；起点=UP 本尊的权重） */
 const ly = layoutOf(P);

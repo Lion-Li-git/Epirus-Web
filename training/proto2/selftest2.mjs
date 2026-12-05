@@ -15,7 +15,7 @@ import { sandbox, loadChamp } from '../../tools/audit-lib.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requirePayoff, requireWidened, requireLiveWidth } from './net-banner.mjs';
+import { requirePayoff, requireWidened, requireLiveWidth, requireLiveStart } from './net-banner.mjs';
 import { install, layout, paramCount, make, verifyWired, V_FOR_GEN, packInstallCfg, genOf } from './arch2.mjs';
 import { encode as obs3Encode, setAblate, seqLayout } from './obs3.mjs';
 import { createArena2 } from './arena2.mjs';
@@ -592,6 +592,11 @@ const O3 = await import('./obs3.mjs');
       deadAllow: requireLiveWidth({ noise: 0 }, ['--allowDeadWidth=1']),
       liveNoise: requireLiveWidth({ noise: 0.05 }, []),
       liveMissing: requireLiveWidth({}, []),
+      /* 12-05 训练入口的死容量闸：只认 widen-pack 的 META；原生 64 宽包（无 oldHid2）放行。 */
+      liveStartDead: requireLiveStart({ meta: { oldHid2: 24, newHid2: 64, noise: 0, liveNewRows: 0, deadWidth: true } }, []),
+      liveStartAllow: requireLiveStart({ meta: { oldHid2: 24, newHid2: 64, noise: 0, liveNewRows: 0, deadWidth: true } }, ['--allowDeadWidth=1']),
+      liveStartLive: requireLiveStart({ meta: { oldHid2: 24, newHid2: 64, noise: 0.05, liveNewRows: 40, deadWidth: false } }, []),
+      liveStartNative: requireLiveStart({}, []),
     };
   } finally { console.error = ce; console.log = cl; }
   const psrcRaw = readFileSync(join(HERE2, 'ppo-train.mjs'), 'utf8');
@@ -618,6 +623,8 @@ const O3 = await import('./obs3.mjs');
     g.nodose === 2 && g.nopayoff === 2 && g.ok === 0 && g.shapeOnly === 0 && g.nocommit === 0 && g.allow === 0 &&
     g.poolBare === 2 && g.poolPayoff === 0 && g.poolAllow === 0 && g.poolOutsider === 0 &&
     g.deadNoise0 === 2 && g.deadAllow === 0 && g.liveNoise === 0 && g.liveMissing === 2 &&
+    g.liveStartDead === 2 && g.liveStartAllow === 0 && g.liveStartLive === 0 && g.liveStartNative === 0 &&
+    psrc.indexOf('requireLiveStart') >= 0 &&
     /* 扩容闸必须真被 widen-pack 接上，并且工具自己也要印"活的新增行"（否则死容量照样落盘） */
     wsrc.indexOf('requireLiveWidth({ noise: NOISE }, argv)') >= 0 && wsrc.indexOf("'allowDeadWidth'") >= 0 &&
     wsrc.indexOf('liveNewRows') >= 0 &&
@@ -631,6 +638,7 @@ const O3 = await import('./obs3.mjs');
     ' / 没解锁→' + g.nocommit + ' / allowNoPayoff→' + g.allow +
     ' ‖ 在册成员闸：裸→' + g.poolBare + ' / 带 payoff→' + g.poolPayoff + ' / allow→' + g.poolAllow + ' / 池外→' + g.poolOutsider +
     ' ‖ 死容量闸：noise=0→' + g.deadNoise0 + ' / allowDeadWidth→' + g.deadAllow + ' / noise=0.05→' + g.liveNoise + ' / 没传 noise→' + g.liveMissing +
+    ' ‖ 训练入口死容量：dead→' + g.liveStartDead + ' / allow→' + g.liveStartAllow + ' / live→' + g.liveStartLive + ' / native→' + g.liveStartNative +
     ' ‖ SNAP_KEYS 覆盖归因字段 ' + snapKeys.length + ' 根（缺 ' + (missing.length ? missing.join(',') : '无') + '）' +
     ' ‖ 两处落盘共用 TRAIN_CONFIG ' + (psrc.match(/TRAIN_CONFIG/g) || []).length + ' 处 ‖ 解析后桌形入册 ' +
     (psrc.indexOf('arenaShapesResolved') >= 0 ? '✔' : '✘') + ' ‖ 记录层 `|| undefined` 吞值 ' + swallow + ' 处（必须 0）');
