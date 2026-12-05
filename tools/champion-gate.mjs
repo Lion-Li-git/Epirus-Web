@@ -7,14 +7,14 @@
  *   ② 「池子里是多种不同风格的冠军，不能指望每枚都用所有技能」⇒ 线必须分层：
  *      **单包只判「任何风格都不该有的缺陷」，能力覆盖归整池**（原来 12 行把这两件事混排，
  *      读的人只能读成「十二项都要最优」）；
- *   ③ 「不能纯只是池子里有」⇒ 池级那一层带**配额**（用户 10-28 给的数），并且印出现状对照。
+ *   ③ 「不能纯只是池子里有」⇒ 池级那层**只列覆盖率**；覆盖率要求/目标不在本文件里（见 docs/METHODOLOGY.md §155）。
  *
  * 一条线属于哪一层，用这一句判：**「如果我接受池里有一枚专职坦克、一枚专职龟缩，这条线还成立吗？」**
  *   成立 ⇒ 单包层（L0/L1）；不成立 ⇒ 池级（L2）。
  *
  * 用法：
  *   node tools/champion-gate.mjs --selftest                       # 只跑登记处自检（名字唯一/层合法/线非空/珍不在闸门）
- *   node tools/champion-gate.mjs --pool [--games=120] [--eps2]     # 池级：逐卡覆盖率 vs 用户配额（两把口径并排）
+ *   node tools/champion-gate.mjs --pool [--games=120]              # 池级：逐卡覆盖率（只测量；要求见 METHODOLOGY §155）
  *   node tools/champion-gate.mjs --pool --paths=<a.js,b.js>        # 同一张尺量**不在册**的候选（11-04 晚 · 2.0 候选要进池级判据）
  *   node tools/champion-gate.mjs --legend                           # 只印这张分层表（文档用）
  * ⚠ 本文件**不解析 promote 的输出**，也**不做判语**：解析与判语在 `tools/score13.mjs`（它 import 这里的 LINES）。
@@ -161,36 +161,10 @@ export const LINES = [
       : (!Array.isArray(v) || v[0] == null || v[1] == null ? null : (v[0] >= 100 * FS_LOOP_MIN_RATE && v[1] <= 1)) }
 ];
 
-/* ===== 池级配额（L2）：历史门配置，不是政策权威 =====
- * ⚠ 覆盖率要求的唯一权威在 `docs/METHODOLOGY.md` §155（2026-12-05 提级）。本表只是
- *   `champion-gate` 的历史展示/门配置；不要把新要求写回这里，也不要把这里的旧 10-28 数当政策。
- * 「会用」= 这枚包在该口径下**至少出过 1 手**这张卡；覆盖率 = 会用包数 / 池枚数。
- * 两把口径必须并排印：同一枚包换一个 ε，答案可以完全相反（过载炮 0% ↔ 63%）。 */
-export const POOL_QUOTAS = [
-  { key: 'ring', name: '聚能环', min: 0.50, note: '用户：要一半以上冠军会用' },
-  { key: 'bigT', name: '大雷（真正的落雷）', min: 0.50, note: '同上' },
-  { key: 'railgun', name: '电磁炮', min: 0.50, note: '同上' },
-  { key: 'laserEye', name: '激光眼', min: 0.25, note: '用户：1/4 以上' },
-  { key: 'cannon', name: '过载炮', min: 0.25, note: '同上（⚠ 这把尺决定性：ε=0 全池 0%、产品档 63%）' },
-  { key: 'miniT', name: '小雷（雷击之枪）', min: 0.25, note: '用户 10-28「小雷、原型制御、转移伤害这种也可以有一定的覆盖率」⇒ 先挂 ≥25%，线待裁' },
-  { key: 'proto', name: '原型制御', min: 0.25, note: '同上' },
-  { key: 'transfer', name: '转移伤害', min: 0.25, note: '同上（⚠ 现池 ε=0 只有 1/30 ⇒ 这条**不是重选池子能达标的**，要新训）' },
-  { key: 'curse', name: '贴贴', min: 1 / 30, note: '用户：有一个包就行' },
-  { key: 'firestorm', name: '天火', min: 1 / 30, note: '同上' },
-  /* 用户 10-28：「避雷针和地雷这种技能的效果会随着人数增加上升」⇒ 这两张的配额**按座位数分档**。
-   *   规则依据（我读了引擎，不是顺着话写的）：
-   *   · 地雷 = `rules.js:81`「被非狙击枪攻击时，**除自己外全场其他角色**各受 1 点火伤」+ `resolve.js:421-439` 逐席结算
-   *     ⇒ 一波的收益 = **(人数 − 1) 点**，2 人桌只有 1 点、5 人桌 4 点。
-   *   · 避雷针 = `rules.js:71`「当回合**雷系技能全部无效**，雷系使用者受 1 电伤并回馈ジ」+ `resolve.js:794-796` 逐席枚举 rodUsers
-   *     ⇒ 它挡的是"这一回合有几个雷系使用者"，人越多越可能有人开大雷 ⇒ 同样随人数上升。 */
-  { key: 'mine', name: '地雷', min: 0.25, perSeats: { 2: 0, 3: 1 / 30, 4: 0.15, 5: 0.25 }, scalesWithPlayers: true,
-    note: '收益 = 人数−1 点 ⇒ 2 人桌不设线、5 人桌要 ≥25%' },
-  /* 2026-12-03 用户已把避雷针降为“不追”：与净化/双枪/镜面同档（低性价比，当前覆盖已够）。
-   *   原 perSeats 线（5 人 15%）撤销；这里保留 0 只为仍在报告里印“不设线”。 */
-  { key: 'rod', name: '避雷针', min: 0, note: '用户 12-03：低性价比，当前覆盖已够 ⇒ 不追（与净化/双枪/镜面同档）' },
-  { key: 'dualGun', name: '双枪射手', min: 0, note: '用户预判「很难搞出来」⇒ 不设线，只记录（现池各有 1 枚会用）' },
-  { key: 'mirror', name: '镜面反射', min: 0, note: '同上' }
-];
+/* ===== 池级覆盖：只测量，不在代码里定义要求 =====
+ * 覆盖率要求与目标（2026-12-03 用户口径：stage1 coverage>0 的包数；armor/tank 10，其余 7；
+ * rod/purify/dualGun/mirror 不追）**唯一权威**在 `docs/METHODOLOGY.md` §155。
+ * 本工具不再持有配额表，也不按覆盖率判红/绿；要换判据请改方法论，不要改这里。 */
 
 /* ---------- 池级覆盖率（只读）----------
  * **ε=0 那一栏不自己算** ⇒ 直接调 `EpirusTrainer.mirrorHealth` 的 `castByKey`（与「珍」那条同一台量具，
@@ -286,13 +260,8 @@ function selftest() {
   const want = ['seat', 'legal', 'dmg', 'draw', 'stance', 'fieldA', 'broad', 'wall', 'fieldB', 'g4', 'g5', 'bead'].sort().join(',');
   checks.push(['逐枚闸门 = 原 12 条（珠保留、架并入白防、珍/送盾/强度出局）+ 新增 1 条合法性', gate === want]);
   checks.push(['新增那条挂了「未接线就读不出」（na 字段在）', !!LINES.find(l => l.key === 'legal').na]);
-  checks.push(['池级配额覆盖用户点名的全部卡（含 10-28 追加的小雷/原型制御/转移伤害/地雷/避雷针）',
-    ['ring', 'bigT', 'railgun', 'laserEye', 'cannon', 'curse', 'firestorm', 'miniT', 'proto', 'transfer', 'mine', 'rod'].every(k => POOL_QUOTAS.some(q => q.key === k))]);
-  checks.push(['「随人数上升」的地雷必须真的按座位分档（2 人档 = 不设线）',
-    [ 'mine' ].every(k => { const q = POOL_QUOTAS.find(x => x.key === k); return q && q.scalesWithPlayers && q.perSeats && q.perSeats[2] === 0 && q.perSeats[5] > q.perSeats[3]; })]);
-  checks.push(['避雷针已按用户 12-03 降为不追（min=0，不再按座位设线）',
-    (function(){ const q = POOL_QUOTAS.find(x => x.key === 'rod'); return q && q.min === 0 && !q.scalesWithPlayers && !q.perSeats; })()]);
-  checks.push(['每条配额都写了出处（note 不许空）', POOL_QUOTAS.every(q => !!q.note)]);
+  checks.push(['覆盖率政策不在代码里：POOL_QUOTAS 已删除（权威在 docs/METHODOLOGY.md §155）',
+    typeof POOL_QUOTAS === 'undefined']);
   let bad = 0;
   for (const [name, ok] of checks) { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name); }
   console.log('champion-gate 自检：' + (checks.length - bad) + '/' + checks.length);
@@ -308,7 +277,7 @@ function legend() {
     for (const l of by[k]) console.log('  · ' + l.name + '\n      线：' + l.rule + '\n      量具：' + l.src + '\n      原机器名：' + l.old);
   }
   console.log('\n【L2 池级覆盖】负责：整个池（不压给单枚包）');
-  for (const q of POOL_QUOTAS) console.log('  · ' + q.name + '：配额 ' + (q.min === 0 ? '不设线' : Math.round(q.min * 100) + '% 的包会用') + ' —— ' + q.note);
+  console.log('  · 本工具只测量；覆盖率要求/目标见 docs/METHODOLOGY.md §155（不在代码里维护配额表）。');
 }
 
 async function pool(games, onlyPaths, seats, rawPaths, avGames, noAv) {
@@ -353,38 +322,18 @@ async function poolReport(list, games, seats, avGames, noAv, isCand) {
       }
     }
   }
-  let bad = 0, judged = 0;
-  console.log('# 池级覆盖率 · n=' + live + ' 枚 · 每格 ' + games + ' 局 × ' + (seats || 5) + ' 席 · 两把口径并排（ε=0 = 策略想用什么 ‖ ε=0.2 = 玩家抽到看得见什么' +
+  console.log('# 池级覆盖率（只测量；要求/目标见 docs/METHODOLOGY.md §155，不在代码里） · n=' + live + ' 枚 · 每格 ' + games + ' 局 × ' + (seats || 5) + ' 席' +
     (avRes ? ' ‖ 逐局口径 ' + avRes.gps + '局/格·ε=0：av≥20% / 有家≥50%' : '') + '）');
   const nameOf = {}; for (const s of R.skills) nameOf[s.key] = s.name;
-  for (const q of POOL_QUOTAS) {
-    const c = tab[q.key] || { greedy: 0, product: 0 };
-    const eff = (q.perSeats && q.perSeats[seats] !== undefined) ? q.perSeats[seats] : q.min;
-    const need = eff === 0 ? null : Math.ceil(eff * live);
-    const okG = need == null ? '—' : (c.greedy >= need ? '✅' : '❌');
-    const okP = need == null ? '—' : (c.product >= need ? '✅' : '❌');
-    if (need != null) { judged++; if (c.greedy < need || c.product < need) bad++; }
-    const avc = avByKey[q.key] || { av20: 0, home50: 0, either: 0 };
-    const avTxt = avRes ? (' ‖ av≥20% ' + String(avc.av20).padStart(2) + ' · 有家 ' + String(avc.home50).padStart(2) +
-      (isCand && need != null ? ' ' + (avc.either >= need ? '✅' : '❌') : '')) : '';
-    console.log('  ' + (nameOf[q.key] || q.name).padEnd(9, ' ') + ' 配额 '
-      + (need == null ? '不设' : need + ' 枚以上' + (q.perSeats ? '(' + (seats || 5) + '人档)' : '')).padEnd(9, ' ')
-      + ' ‖ ε=0 ' + String(c.greedy).padStart(2) + '/' + c.n + ' ' + okG
-      + ' ‖ 产品档 ' + String(c.product).padStart(2) + '/' + c.n + ' ' + okP
-      + avTxt
-      + '   ' + q.note);
-  }
-  const unmetered = Object.keys(tab).filter(k => !POOL_QUOTAS.some(q => q.key === k));
-  console.log('\n  其余卡（本轮未设配额，只列覆盖率）：');
-  for (const k of unmetered) {
+  for (const k of Object.keys(tab).sort()) {
+    const c = tab[k] || { greedy: 0, product: 0, n: live };
     const avc = avByKey[k] || { av20: 0, home50: 0 };
     const avTxt = avRes ? (' ‖ av≥20% ' + String(avc.av20).padStart(2) + ' · 有家 ' + String(avc.home50).padStart(2)) : '';
-    console.log('    ' + (nameOf[k] || k).padEnd(9, ' ') + ' ε=0 ' + String(tab[k].greedy).padStart(2) + '/' + tab[k].n
-      + ' ‖ 产品档 ' + String(tab[k].product).padStart(2) + '/' + tab[k].n + avTxt);
+    console.log('  ' + (nameOf[k] || k).padEnd(9, ' ') + ' ε=0 ' + String(c.greedy).padStart(2) + '/' + c.n
+      + ' ‖ 产品档 ' + String(c.product).padStart(2) + '/' + c.n + avTxt);
   }
-  console.log('\n  池级配额判定：' + (judged - bad) + '/' + judged + ' 项通过' + (avRes ? '（逐局 av/有家 对在册池只记录不阻断）' : ''));
+  console.log('\n  本表只记录覆盖，不判红/绿；政策与目标见 docs/METHODOLOGY.md §155。');
   console.log('  耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒');
-  if (bad) process.exit(1);
 }
 
 const A = process.argv.slice(2);
