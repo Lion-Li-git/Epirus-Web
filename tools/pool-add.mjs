@@ -38,10 +38,10 @@
  *   node tools/pool-add.mjs --list [--tier=hard]
  * 退出码：0 = 跑完 ‖ 2 = 输入/前置不齐（宁可红也不许假绿）
  */
-import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { resolve as resolvePath, rdTable, seatKillIndex, seatKillIndexBand, pairHasBase, MODES } from '../champion-map/seat-rule.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
@@ -54,7 +54,7 @@ import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("pool-add.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier'], "pool-add");
+  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier'], "pool-add");
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -345,8 +345,13 @@ if (has('refresh')) {
 }
 
 /* ---------- 退役（--retire=<id>；PLAN-2026-11-18-late 批 1e · 用户裁定「退池删 raw 留纯数字进图」）----------
- * 一条龙：摘池表行 → 删该枚的 skill-report raw JSON（聚合纯数字已进 coords/registry 图列，原始计数退役）
- * → 提示重烘 bundle。防「池表退了 raw 还在」的半截账。 */
+ * 一条龙：摘池表行 → 把该枚的 skill-report raw JSON **整体挪到仓外隔离目录**（聚合纯数字已进 coords/registry 图列）
+ * → 提示重烘 bundle。防「池表退了 raw 还在」的半截账。
+ * ⚠ 两条在册规矩在这块重叠，取值取"同时满足"那一头（12-06 夜班 D-44）：
+ *   11-18 的裁定要的是**仓库里不留退役件的 raw**；AGENTS §24 要的是**任何删除都不得物理抹除，必须按原相对路径整体挪仓外**
+ *   （11-19 白班 `rmSync` 未先对账 registry.tsv，NVMe TRIM 让 800 枚在册权重不可恢复）。
+ *   ⇒ 挪走而不是 `unlinkSync`：仓内干净、仓外可恢复，两头都不破。原先的 `unlinkSync` 版本造成过 12-06 一次手工回捞。
+ * `--quarantine=<目录>` 可改落点（默认 `<仓名>-artifacts-quarantine/cleanup-<yyyymmdd>-retire/`）。 */
 if (arg('retire', '')) {
   const rid = arg('retire', '');
   const t2 = loadMap();
@@ -359,9 +364,22 @@ if (arg('retire', '')) {
   let rawNote = '（本就没有 raw）';
   if (existsSync(rawPath)) {
     let union = '—', at = '—';
-    try { const d = JSON.parse(readFileSync(rawPath, 'utf8')); union = d.stage1 ? String(d.stage1.unionN) : '—'; at = (d.measuredAt || '').slice(0, 10); } catch (e) { /* 读不出也删：坏文件不留 */ }
-    unlinkSync(rawPath);
-    rawNote = '（已删 raw：曾测于 ' + at + ' · 并集 ' + union + '/30；纯数字留在图列）';
+    try { const d = JSON.parse(readFileSync(rawPath, 'utf8')); union = d.stage1 ? String(d.stage1.unionN) : '—'; at = (d.measuredAt || '').slice(0, 10); } catch (e) { /* 读不出也照挪：仓内不留坏文件，但也不许就地抹掉（§24） */ }
+    const rel = relative(ROOT, rawPath).split(sep).join('/');
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const qroot = arg('quarantine', '') || join(dirname(ROOT), basename(ROOT) + '-artifacts-quarantine', 'cleanup-' + day + '-retire');
+    let dst = join(qroot, rel), k = 1;
+    while (existsSync(dst)) dst = join(qroot, rel.replace(/\.json$/, '')) + '.' + (k++) + '.json';
+    try {
+      mkdirSync(dirname(dst), { recursive: true });
+      renameSync(rawPath, dst);
+    } catch (e) {
+      console.error('⛔ 退役 raw 挪仓外**失败**（池表行已经摘了，别当没发生）：' + e.message
+        + '\n   源   ' + rawPath + '\n   落点 ' + dst
+        + '\n   ⇒ 请手工把它挪到该落点再继续；AGENTS §24 不许物理抹除（11-19 那 800 枚就是这么没的）');
+      process.exit(3);
+    }
+    rawNote = '（raw 已挪仓外 ' + dst + ' ‖ 曾测于 ' + at + ' · 并集 ' + union + '/30；纯数字留在图列）';
   }
   console.log('✔ 退役 ' + rid + '（tier=' + row[3] + '，wid=' + String(row[1] || '').slice(0, 16) + '）已摘出池表；skill-report raw ' + rawNote);
   syncChart();
