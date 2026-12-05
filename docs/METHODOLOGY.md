@@ -683,6 +683,7 @@
 > 这条是**产品/方法论政策**，不是代码常量。以前它散在 `HANDOFF-2026-12-03-skill-coverage.md`、
 > `PREREG-2026-12-05-env-coverage-dqueue.md`、`PROPOSAL-2026-12-05-coverage-caliber.md` 等处，
 > 导致后续把“研究提案的尺”误当成“用户要求”。以后**以本节为准**。
+> 所有测量工具的“量什么/能不能当判据/是否过时”见 [`docs/MEASUREMENTS.md`](MEASUREMENTS.md)。
 
 ### 155.1 判据（用户 2026-12-03 的要求）
 
