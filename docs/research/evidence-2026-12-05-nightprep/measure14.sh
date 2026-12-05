@@ -18,7 +18,7 @@ one() { # $1=path
     node tools/probe-human-seat.mjs --packs="$p" --games=200 --modes=multi,long --seed=$s >"$EV/seat-$n-$s.log" 2>&1
     echo "$(date +%H:%M) seat $n $s rc=$? ‖ $(grep -oiE 'seatKill[^,]*' "$EV/seat-$n-$s.log" | tail -1 | cut -c1-48)"
   done
-  node tools/arena-noise-floor.mjs --pack="$p" --json >"$EV/arenaB-$n.json" 2>&1
+  node tools/arena-noise-floor.mjs --json --id="$n" --pack="$p" >"$EV/arenaB-$n.json" 2>&1
   echo "$(date +%H:%M) arenaB $n rc=$? ‖ $(tail -1 "$EV/arenaB-$n.json" | cut -c1-72)"
 }
 
