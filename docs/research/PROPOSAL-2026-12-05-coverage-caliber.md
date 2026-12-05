@@ -1,5 +1,7 @@
 # PROPOSAL · 2026-12-05 · 池覆盖率配额该吃哪把尺（**在册锚，不夜班自决**）
 
+> **状态（12-05 白班后补）**：**部分落地后即被绕过**。`be31ad49` 落了 A+C（`--pool` 并排印逐局列 + 候选双轨判定），`121687fb` 又把 `POOL_QUOTAS` 整表与候选双轨判定一起删除 ⇒ **本文件第一节的"要改的东西"已不存在（`tools/champion-gate.mjs:166` 那个行锚随表一起消失）**。现在覆盖率**只测量不判红绿**，权威在 `docs/METHODOLOGY.md` §155。仍然有效的待裁项只剩一条：**候选入池要不要留覆盖率判据（以及吃哪把尺）**。
+
 ## 一、要改的东西
 
 `tools/champion-gate.mjs:166` 的 `POOL_QUOTAS`（ring/bigT/railgun ≥50%、laserEye/cannon/miniT/proto/transfer ≥25%、
