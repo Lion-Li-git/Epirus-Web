@@ -555,6 +555,28 @@
   ⚠ 条件化仍未做出来（受奖格依然不是唯一涨幅）⇒ 复核只加强"覆盖"那一半，不改变"变招"那一半的否证。
 
 
+### 晚间小修（12-05 22:3x–22:4x · 复核白班 + 三处口径落地，**不动池、不动规则**）
+
+- **裁决账补记**（[`docs/research/DECISIONS.md`](docs/research/DECISIONS.md)，上次落账是 D-36/11-27）：
+  **D-37** 覆盖率判据权威从代码移到方法论（`POOL_QUOTAS` 整表删，`--pool` 只测量；⚠ 连带把 13:52 刚加的"候选双轨判定"也删了 ⇒ 候选入池现在没有覆盖率判据，留作待裁）；
+  **D-38** 候选验收固定六环链（2P 考卷 → 2P 阶梯 → Stage-1 → **6 粒** `arena-noise-floor` → 人席 90210/90211 → `promote --dry`），
+  依据是当天两枚血的教训：夜班 `U3-JNDR-RING-COND.bak` 只跑前两环时看着最好（60g 家 67% + 零回吐），补跑 2P 考卷才暴露 `beadburst 2.5%` 挂科；`PG-CN` 单粒 seed 82200 抽出 57.65 极值而 6 粒中位只有 30.38pt。
+- **`--ecoMix` 的真实语义钉进源码**（[`training/proto2/ppo-worker.mjs:209`](training/proto2/ppo-worker.mjs#L209) 的 `continue` 上方加注释，**无行为改动**，`node --check` 过）：
+  `useEco` 生效的局里 `spChoosers`/`poolOpps`/`arena2.roster` 固定天敌**一个都不喂** ⇒ `heavyfire/tankline/reflectspam/reflectmix/beadburst` 是"整程没遇过"而不是"测出来不动"（白班实测 `EXP15/EXP16`，`EXP22` 把 `PG-CN` 的 2P 规则替身从 1.3% 送成 45.9%）。同时登记进 [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) §7 第 11 条。
+- **JN-DR 信念审计那张表补机会基线**（[FINDING-2026-12-05-jn-dr-belief-context.md](docs/research/FINDING-2026-12-05-jn-dr-belief-context.md) §三 后新增复核更正块，用**它自己的** `summary.tsv` 重算）：
+  "条件内比例"= `condUses/uses` 缺分母对照，按 `condOpp/opportunities` 算富集后 **`tank` 84.3% vs 基线 86.9% = 0.97×（低于随机）‖ `armor` 1.08×（无判别力）‖ `transfer` 46.5% vs 6.6% = 7.09×（本表唯一强信号，原文却判它"弱项"）**；
+  另 `cannon` 行串了列（写 0%，按 `condUses/uses` 是 7/9=77.8%）。⇒ 结论收窄成"belief 层只 `transfer` 站得住"，并登记进 MEASUREMENTS §7 第 12 条。
+- **EXP 文档的覆盖验收口径改正**（[FINDING-2026-12-05-exp-next-training.md](docs/research/FINDING-2026-12-05-exp-next-training.md) §一 后新增更正块）：
+  `EXP2-JNDR64-RING.bak` 的 `nHome=2 / 新增 ring 家 50%` 是 **20 局/格**读数，白班按 60 局/格重量后 **`nHome=0`**（`ring` 最佳格只有 `10:multi` 48%、全局 av 18%→**26%（+8pt）**、`unionArena` 16→18），
+  与 `MEASUREMENTS.md` §7 第 4 条自述一致 ⇒ 验收语言改用 §155.1 政策尺（**Stage-1 `ring` 33→57 格**）+ `av +8pt`，别写"成家"。顺带记一处落盘不齐：`EXP2` 的 Stage-1 报告在 `scratch/EXP2-JNDR64-RING-s1.json`，与其余臂的 `scratch/skill-report/` 不同目录。
+- **复核落盘（新增 `docs/research/evidence-2026-12-05-evening-audit/`）**：`2p-JN-DR.log`（均值 **99.25%**/最差 90%，逐位复现白班数字）‖ `2p-U3-JNDR-RING-COND.log`（**89.94%**、`beadburst 2.5%`、`defreflectgun 70%` ⇒ 白班的"拒"成立，夜班推荐作废）‖ `2p-EXP2-JNDR64-RING.log`（98.00%/最差 77.5%）
+  ‖ `exp2-vs-jndr-60g.tsv`（上面那组 60 局/格重量）‖ `repro-after-availabilityOf-refactor.tsv`（重构后同剂量重跑 `T1`/`DR-R3E`/`U2`，**14 列与夜间账逐位相同** ⇒ `be31ad49` 的库化没改语义）。
+- **产物点名（补齐 24h 内未登记的晚间臂）**：`EXP2-JNDR64-RING.bak`（`f03a21278fda77a7`）‖ `EXP12-PGCN64-TANK.bak`（`4175c418b984c614`）‖ `EXP20-PROTH2-THREAT.bak`（`83e99d175a15007e`）‖ `EXP21-PROTH2-THREAT-2P.bak`（`9fe3a6d4bb4903de`）‖ `EXP22-PGCN64-TANK-2P.bak`（`3c1d6d40e487056b`）——均在 `scratch/arms/`，**未入池**；`EXP21` 的 `wid` 与 `HANDOFF-2026-12-05-night-plan.md` §1.2 记的一致。
+- 白班清理合规性复核：3 枚落在池报告目录的候选 `EXP*.json` 已按 §24 **保相对路径**迁至 `Epirus-Web-artifacts-quarantine\cleanup-2026-12-05\champion-map\data\skill-report\`，`champion-map/data/skill-report/` 回到 37 份 = 盘上一致。
+
+本段实测（定向，**不是整轮**）：`meta-repo 13/13` ‖ `meta-lint 3/3` ‖ `selftest2 38/38` ‖ `champion-gate --selftest 12/12` ‖ `knobs --check`（全集 35 ‖ 在用 33 ‖ 暗键 0）。
+
+
 ## v2.2.6 — 12-03（2P 并入 multi + 困难档恢复全贪心）
 
 **这一版是什么**：删除独立 `standard` 模式，2P 三血并入 `multi`；池形态下 2P 困难/普通阶梯分不开（44.53% vs 45.31%，差 −0.79pt），给 `lv:hard` 加回 `eps2: 0`（仅 2P），2P 阶梯变为 **38.71 / 45.31 / 52.80**；5P 同 seed 500 局/档 A/B 逐位相同。另含导出负 HP 与回魂死亡去重。

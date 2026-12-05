@@ -30,6 +30,16 @@
    - 今午初筛 `P6-PGCNCANNON` 时，直到走 `pool:2p` 重测才抓到其 2P 规则替身输率 `79.5%`（被替 `PG-CN` 为 `0.0%`）把 `pool:2p` `困难 → 普通` 从 `+3.94±1.07pt (3.67σ)` 压塌至 `+0.85±1.16pt (0.73σ)`。
    - **新入池顺序铁律**：候选必须先过「活 64 宽 → 2P 考卷 + 2P 规则替身不弱于被替槽位 → 240g 珠闭环 → `90210/90211` 人席 → `promote --dry` → `game-availability`」，最后才跑 `measure-point --bake` → `pool-add` → `build-pool-bundle --split` → `pool:2p/multi/long` 阶梯验证。
 
+> ⚑ **口径更正（12-05 22:4x · 夜班）**：本条把 **20 局/格的 `nHome=2` 当卖点**，与本文之外的两份在册账打架——
+> `docs/MEASUREMENTS.md` §7 第 4 条明写「EXP2 的 `nHome=2` 到 60g 变 0」，而 §155.1 又说覆盖唯一政策尺是 **`stage1 coverage>0` 的包数**。
+> 夜班按 60 局/格重量（`tools/p2-exam-matrix` 无关；尺 = `training/proto2/game-availability.mjs --games=60`，
+> 读数落 `docs/research/evidence-2026-12-05-evening-audit/exp2-vs-jndr-60g.tsv`）实测：
+> **`EXP2-JNDR64-RING` 的 `nHome=0`**——`ring` 最佳格只有 `10:multi` **48%**（20g 那个「`5:multi4` 50%」落回 1σ≈6.5pt 之内），
+> `jinshield` 也只剩 47%；全局 `ring` av **18% → 26%（+8pt）** 是真的，`unionArena` 16→18。
+> ⇒ **验收语言请改成政策尺**：`Stage1 ring 33→57 格`（`scratch/EXP2-JNDR64-RING-s1.json`，夜班核对过 57.08%/ring:57 逐字一致）+ `av +8pt`，
+> **不要写「新增 ring 家」**；家口径（≥50%）在 60g 下不成立，220g 才够当"稳定家"。
+> ⇒ 顺带一处落盘位置：`EXP2` 的 Stage-1 报告在 `scratch/EXP2-JNDR64-RING-s1.json`，与 §五 说的 `scratch/skill-report/` 不同目录（其余 `EXP12/17/18/19/20/21/22` 都在后者）⇒ 建议归位，免得下一班找不到。
+
 ## 二、五组对照总表
 
 | 臂 | 起点 | 核心变量（vs 昨晚失败臂） | 2P 考卷 | 2P 规则替身 | 90210/90211 | 5P `promote` / Stage 1 | 逐局可得性变化（`av` 20g/格） |

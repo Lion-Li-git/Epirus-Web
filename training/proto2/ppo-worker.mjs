@@ -206,6 +206,11 @@ export function createRolloutEnv(opts) {
           const bn = ecoPreset.bots[(Math.floor(ecoRng() * ecoPreset.bots.length) + pi) % ecoPreset.bots.length];
           choosers[pid] = ecoChoosers[bn];
         }
+        /* ⚠ 这个 continue 的真实语义（12-05 白班实测 EXP15/EXP16/EXP22；账见 docs/MEASUREMENTS.md §7 第 11 条）：
+         *   useEco 生效的局里，下面那条采样链——自对局 spChoosers、冠军池 poolOpps、arena2.roster 固定天敌——
+         *   **一个都不喂**。于是 heavyfire / tankline / reflectspam / reflectmix / beadburst 这些基准
+         *   在这批臂里是「整程没遇过」，不是「测出来不动」；抛光 2P 时 --ecoMix 必须按母本调（PG-CN 类要 0，
+         *   否则 2P 规则替身会松垮：EXP22 实测 1.3% → 45.9%）。 */
         continue;
       }
       const u = oppRng();

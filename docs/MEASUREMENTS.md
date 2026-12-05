@@ -196,6 +196,8 @@ widen-pack --audit（活 64）
 8. **C=(A+B)/2 单独看**：C 平可能是 A/B 反向抵消；必须并看 A/B。
 9. **`champion-gate --pool` 当门**：2026-12-05 起它只测量；没有配额判定，不会 exit 1。
 10. **`switchJs` 当硬门**：它只是“自对局 vs 真桌”的分布差；没有在册阈值，不能单独否包。
+11. **`--ecoMix` 当“只换经济对手”**：它会把对手采样整段换掉——`training/proto2/ppo-worker.mjs` 的 `useEco && ecoPreset` 分支末尾是 `continue;`，**`poolOpps` 与 `arena2.roster` 的固定天敌 100% 被跳过**。⇒ 开满 `ecoMix` 的臂可能整程没见过 `heavyfire/tankline/reflectspam/reflectmix/beadburst`，于是"2P 那几格纹丝不动"是**没测过**，不是测出来不动（12-05 实测 `EXP15/EXP16`）。抛光要按母本调，`PG-CN` 类必须 `--ecoMix=0`（`EXP22` 把 2P 规则替身从 1.3% 送成 45.9%）。
+12. **“条件内出手占比”当条件化证据**：`tools/audit-rare-context.mjs` 那列是 `condUses/uses`，**必须并印机会基线 `condOpp/opportunities` 才有意义**（否则谓词覆盖面越宽越好看）。12-05 复核：`tank` 观测 84.3% vs 基线 86.9% ⇒ **0.97×，低于随机**；`armor` 1.08× 几乎无判别力；反倒是 `transfer` 46.5% vs 基线 6.6% = **7.09×** 才是真信号。另注意别把 `condRate`（`condUses/opportunities`）串进同一列。
 
 ---
 
