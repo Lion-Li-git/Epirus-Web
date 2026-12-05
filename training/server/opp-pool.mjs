@@ -97,7 +97,13 @@ export const OPP_SPECS = [
   /* 11-10（考卷 v3）：谨慎农民 —— 攒钱为主、上一回合被打就 guard。
    * ⚠ 必须追加在**尾部**：OPP_DEFAULT = slice(0,9) 是冻结的默认基线，插进前 9 会静默换人（D78 当场红）；
    *   它只服务 EXAM_POOL_V3（v3 = v2 + 这一席），v1/v2 逐位不变。 */
-  { name: 'cautious', fn: 'pickCautiousFarmer' }
+  { name: 'cautious', fn: 'pickCautiousFarmer' },
+  /* 12-06 夜班（D-45）：`defreflectgun` 原先**只住在考卷侧**（`tools/p2-baselines.mjs` 的 `P2_FNAME`），
+   *   训练面点不到名 ⇒ 任何"只差这一格"的包都修不动（实测：`names:reflectmix,guardgun` 把 `breakdef` 从过线打到 0.0%，
+   *   `names:defend,reflectspam,guardgun` 则该格纹丝不动 15.0% —— 替补牌名要么无效要么打地鼠）。
+   *   本条只是**登记名字→函数**：`DEFAULT_POOL_OPPS` / `EXAM_POOL` / `P2_NAMES` 三张表都是显式名单，
+   *   不从这里推导 ⇒ 加一行不会悄然改变任何在册基线，只让 `--arenaPool=names:defreflectgun` 变得可摆。 */
+  { name: 'defreflectgun', fn: 'pickDefReflectGun' }
 ];
 
 /* 训练池的默认集合（名字数组）。默认**不含**四个 specialist —— 它们只在显式实验里按需加入
