@@ -8,7 +8,8 @@
 
 ## 〇之补 · 02:0x 增量（v2.2.9 出厂账）
 
-- **覆盖净增**：`proto 5→9`（达标）‖ `tank 6→7` ‖ `mine 5→6` ‖ `taunt 5→6` ‖ `transfer 5→6`，九个追踪键零倒退；珠闭环 14 枚 / 天火闭环 8 枚数量不变；Stage-1 均值 `hard 51.14% / soft 42.00%`。
+- **覆盖净增（枚数）**：`proto 5→9` ‖ `tank 6→7` ‖ `mine 5→6` ‖ `taunt 5→6` ‖ `transfer 5→6`，九个追踪键**枚数零倒退**；珠闭环 14 枚 / 天火闭环 8 枚数量不变；Stage-1 均值 `hard 51.14% / soft 42.00%`。
+- ⚠ **口径更正（用户 12-06 指出）**：§155 是**按比例**判定，不是比枚数。按 `round(N/5)`，40 枚池的线是 8（`armor/tank` 按 10/36 ≈ 11）：达标只有 `proto 9`、`firestorm 11`；**`laserEye` 从 36 枚时的达标被加包挤成 7/40 未达标**。⇒ 纯加入的净贡献远小于我以为的，**后续一律走换包（`N` 不变）+ 一枚包带多个不互斥键**；`docs/METHODOLOGY.md` §155.2 已改成比例口径，`coverage-whatif.mjs` 的线改成从比例现算（`lineOf(k, N) = round(N × ratio)`）。
 - **还差的**：`armor 5/10`、`cannon 4/7`、`miniT 5/7`。原因是母本侧的 2P 底子（`armor` 的三个母本 2P 只有 68.6~73.3%，`miniT` 只有 `TMW64-CHAIN-B2-PPO` 一个母本且 65.7%）⇒ 母本自己不合格，同胞臂继承了不合格。下一班要么先修母本的 2P（一轮只治 ≤2 格），要么走教师迁移 + 两段 PPO。
 - **被行为闸挡下的一枚**：`P16a`（`TFW64-COMBO3-PPO`）2P 20/20、ArenaB +64.41，但 G4 判它被「珠爆发」一行以 67%>60% 打穿 ⇒ `pool-add` 拒绝自动成员。**没有用 `--invite` 绕闸**；`P21a` 是专治这一格的腿（`arms33.sh`），跑完再判。
 - **本班自伤并已修好的一条**：并行跑两条入池链 ⇒ 后跑的 `pool-add` 用 01:37 的 `loadMap()` 快照在 01:47 写回，覆盖掉先前入表的 `A6W64-MINE-PPO` 行，并吃掉它在 `pool-seat-90210.tsv` 的两排。**入池链的读改写没有锁 ⇒ 必须串行**；已按 `pool-history.tsv`/`promote.tsv` 补回行、按 canonical 复算补正 `seatKill`，`check-canonical-seat 40 枚 × 1 对` 与 `pool-add --audit bad=[]` 都过。

@@ -37,6 +37,10 @@ function base_rules() {
 }
 
 /* ── 目标表：单一来源 = METHODOLOGY §155.2 ───────────────────────────── */
+/* 比例口径（用户 12-06 更正：达标是按比例，不是固定枚数）：
+ *   §155.2 的表第二列写的是比值（`10/36 ≈ 27.8%` 或 `1/5`），线 = round(N × ratio)；
+ *   解析不到比值就退化成绝对数（老格式），并在输出里明写用的是哪一种 —— 不许静默换口径。 */
+const RATIO_NOTES = [];
 function readTargets() {
   const md = readFileSync(join(ROOT, 'docs/METHODOLOGY.md'), 'utf8').replace(/\r/g, '');
   const sec = md.split('\n');
@@ -51,8 +55,15 @@ function readTargets() {
     if (cells.length < 3) continue;
     const keys = [...cells[1].matchAll(/`([A-Za-z_]+)`/g)].map((m) => m[1]);
     if (!keys.length) continue;
-    const m = cells[2].match(/(\d+)/);
-    for (const k of keys) out[k] = m ? Number(m[1]) : null;
+    const frac = cells[2].match(/(\d+)\s*\/\s*(\d+)/);
+    const pct = cells[2].match(/([\d.]+)\s*%/);
+    const abs = cells[2].match(/^(?:\*\*)?(\d+)(?:\*\*)?$/);
+    for (const k of keys) {
+      if (pct) out[k] = { ratio: Number(pct[1]) / 100 };
+      else if (frac) out[k] = { ratio: Number(frac[1]) / Number(frac[2]) };
+      else if (abs) out[k] = { fixed: Number(abs[1]) };
+      else out[k] = null;
+    }
   }
   if (!Object.keys(out).length) { console.error('⛔ §155.2 表格里一个键都没解析出来 ⇒ 表结构变了，本量具该修而不是静默返回空'); process.exit(2); }
   return out;
@@ -80,6 +91,14 @@ function counts(rows) {
 }
 
 const TARGET = readTargets();
+/* 线 = 按比例取整（口径来自 §155.2）；老格式（绝对枚数）退化成固定线并明写 */
+function lineOf(k, N) {
+  const t = TARGET[k];
+  if (!t) return null;
+  if (t.ratio !== undefined) return Math.round(N * t.ratio);
+  return t.fixed;
+}
+
 const pool = readPool();
 const base = [];
 const missing = [];
@@ -110,8 +129,8 @@ for (const a of adds) after.push(a);
 
 const cBefore = counts(base), cAfter = counts(after);
 const keys = [...new Set(Object.keys(cBefore).concat(Object.keys(cAfter)))]
-  .filter((k) => (ONLY.length ? ONLY.includes(k) : TARGET[k] !== undefined && TARGET[k] !== null))
-  .sort((a, b) => ((cAfter[b] || 0) - (cBefore[b] || 0)) || ((TARGET[b] ?? 0) - (TARGET[a] ?? 0)) || a.localeCompare(b));
+  .filter((k) => (ONLY.length ? ONLY.includes(k) : lineOf(k, base.length) !== null))
+  .sort((a, b) => ((cAfter[b] || 0) - (cBefore[b] || 0)) || ((lineOf(b, base.length) ?? 0) - (lineOf(a, base.length) ?? 0)) || a.localeCompare(b));
 
 console.log('池 ' + base.length + ' 枚 ‖ 报告目录 ' + DIR.replace(ROOT + '/', '') + ' ‖ 目标来源 METHODOLOGY §155.2');
 if (swaps.length) for (const s of swaps) console.log('换包：-' + s.retireId + '（' + s.retire.tier + '） → +' + s.cand.id);
@@ -119,14 +138,16 @@ for (const a of adds) console.log('纯加入：+' + a.id + '（' + a.tier + '，
 console.log('\n键          现  换后  Δ   目标  缺口   判读');
 let regress = 0;
 for (const k of keys) {
-  const b = cBefore[k] || 0, a = cAfter[k] || 0, t = TARGET[k];
+  const b = cBefore[k] || 0, a = cAfter[k] || 0, t = lineOf(k, after.length);
   const d = a - b;
   if (d < 0) regress++;
   const verdict = d < 0 ? '⛔倒退' : (d > 0 ? '↑净增' : '=');
-  console.log(k.padEnd(11) + String(b).padStart(3) + String(a).padStart(5) + String(d >= 0 ? '+' + d : d).padStart(5) + String(t).padStart(6) + String(t - a).padStart(6) + '   ' + verdict + (a >= t ? ' 已达标' : ''));
+  const met = a >= t;
+  console.log(k.padEnd(11) + String(b).padStart(3) + String(a).padStart(5) + String(d >= 0 ? '+' + d : d).padStart(5)
+    + String(t).padStart(5) + String(t - a > 0 ? t - a : 0).padStart(6) + '   ' + verdict + (met ? '  ✔达标' : '  ✗差 ' + (t - a)));
 }
 console.log('\n倒退键数 = ' + regress + (regress ? '  ⇒ 按用户 12-05 23:0x 裁量①，这一换**不成立**' : '  ⇒ 覆盖不倒退（裁量①过）'));
-const base0 = Object.entries(cBefore).filter(([k, v]) => TARGET[k] !== undefined && TARGET[k] !== null).sort().map(([k, v]) => k + '=' + v).join(' ');
+const base0 = Object.entries(cBefore).filter(([k]) => lineOf(k, base.length) !== null).sort().map(([k, v]) => k + '=' + v).join(' ');
 console.log('现账快照：' + base0);
 
 /* 闭环枚数（同一份 skill-report 里存的 `closure.charge` / `closure.firestorm`，阈值取自 audit-lib 的线）
@@ -183,7 +204,7 @@ if (process.argv.includes('--slot')) {
     const j = JSON.parse(readFileSync(join(DIR, r.id + '.json'), 'utf8')).stage1;
     return {
       id: r.id, tier: r.tier, tk,
-      below: tk.filter((k) => coverCount[k] - 1 < TARGET[k]),
+      below: tk.filter((k) => coverCount[k] - 1 < lineOf(k, base.length)),
       uniq: uniqOf(r),
       bead: closer(r, 'charge', 0.50), fs: closer(r, 'firestorm', 0.75),
       win: (j.winRate || 0) * 100, ar: floor[r.id], ex: exam[r.id]
@@ -193,7 +214,7 @@ if (process.argv.includes('--slot')) {
   console.log('\n== 落点成本（退掉它的代价，按"便宜"排序）==');
   console.log('枚'.padEnd(22) + '档    win   ArenaB  2P均/最差  掉线目标键            独占  珠/火');
   for (const r of rows) {
-    const cost = (r.below.length ? '⛔' + r.below.map((k) => k + '→' + (coverCount[k] - 1) + '<' + TARGET[k]).join(',') : '无');
+    const cost = (r.below.length ? '⛔' + r.below.map((k) => k + '→' + (coverCount[k] - 1) + '<' + lineOf(k, base.length)).join(',') : '无');
     console.log(r.id.padEnd(22) + r.tier.padEnd(6) + r.win.toFixed(1).padStart(5) + ' '
       + (r.ar === undefined ? '  —  ' : ((r.ar >= 0 ? '+' : '') + r.ar.toFixed(1)).padStart(6)) + ' '
       + (r.ex ? (r.ex.avg * 100).toFixed(1) + '/' + (r.ex.min * 100).toFixed(0) : '  —  ').padStart(10) + '  '
