@@ -107,4 +107,52 @@
    - `P39a`（回血席换成 `names:reflectmix,guardgun`）：该格修好了，但 **`breakdef` 从过线塌到 0.0%**；
    - `P39b`（`names:defend,reflectspam,guardgun`）：该格纹丝不动（仍 15.0%）。
    ⇒ 替补牌名要么无效要么打地鼠（与 `arms17/P5` 同族，这次是**同一条路径上的复现**）。根因：`defreflectgun` 是考卷侧脚本（`js/train/bots.js:651 = makeRhythm([GUARD, REFLECT, GUN])`），**没登记进 `training/server/opp-pool.mjs`**，训练里摆不出来。
-   ⇒ 要真修只有一条路：**把 `defreflectgun` 加进 opp-pool**（改在册对手面 = AGENTS §10 的提案面，本班不动，已写进交接）。这同时能救 `laserEye` 一族（全部自然载体也卡在这格）。
+   ⇒ 要真修有两条路，本夜都走完了：**(a) 把 `defreflectgun` 请进训练对手面**——已做（**D-45**：`OPP_SPECS` 加一条"名字→函数"，实测 `DEFAULT_POOL_OPPS`/`EXAM_POOL`(28 席)/`P2_NAMES`(20 基准) 三张显式名单都不从它推导 ⇒ 在册判据一格没动）；**(b) 不点名、直接再补一剂通用回血**——见 §八，`P35b → P43a` 就是靠 (b) 把这格连同另外两格一起买回来的（2P 95.87 20/20）。
+   ⇒ 结论排序修正：**(b) 是正解，(a) 是它失效时的备胎**。(a) 的真实价值在**激光眼全族**：`LES2-*/LEW64-*/FS2-LE26` 的自然同胞臂全卡这一格（§六.2），从此可以点名练这一格。
+
+## 八、"第二剂通用回血"才是考卷的正解（P40 网格 + P41/P43/P45 镜像，12-06 04:0x）
+
+本节否证了我自己在 §三 写下的读法（"剂量↑ 键留得住但强度回不来"）。真机制不是剂量权衡，是**回血总量不足**——而它可以用**再补一剂同法通用 RL** 换回来，且**不该点名对手**。
+
+**第一剂之后判卷（六枚，全部挂卷）**：
+
+| 臂 | 母本/配方 | 回血第一剂 | 键 | win | 2P |
+|---|---|---|---|---|---|
+| `P40g1-ARM60-K1` | `TFW64-COMBO-PPO` + armor 60 步 | 1000 局 | armor:109 tank:9 proto:66 transfer:19 taunt:40 | 39.67 | 82.88 挂 3（`reflectmix 32.5 ‖ defreflectgun 5.0 ‖ beadburst 0.0`） |
+| `P40g2-ARM60-K4` | 同上 | 4000 局 | armor:90 tank:15 cannon:2 proto:80 transfer:41 taunt:37（**六键**） | 37.33 | 86.50 挂 2（`breakdef 5.0 ‖ beadburst 0.0`） |
+| `P40g3-ARM60-K8` | 同上 | 8000 局 | armor:94 tank:16 proto:89 transfer:36 taunt:48 | 44.50 | 87.44 挂 2（`breakdef 0.0 ‖ reflectmix 12.5`） |
+| `P40a-X1-ARM-R` | `PROTW64-X1-SOFT2` + armor | 4000 局 | — | — | **74.88 挂 5** |
+| `P40b-H2-ARM-R` | `PROTW64-H2-SOFT` + armor | 4000 局 | — | — | **72.81 挂 5** |
+| `P40c-RING-ARM2-R` | `RING-PPO-P2` 扩容件 + armor | 4000 局 | — | — | 83.25 挂 3 |
+
+⇒ **0/6 过卷**，且回血从 1000 加到 8000 并没有把考卷买回来（82.88 → 87.44，仍挂 2~3 格）。所以 §三 那条"剂量权衡"读错了对象：权衡在"键 vs 强度"，**考卷缺的是别的东西**。
+
+**第二剂（同法、通用、不点名，6000 局）在 5 个独立起点上**：
+
+| 臂 | 起点 | 2P | 键 | 入池 |
+|---|---|---|---|---|
+| `P41b-RING-GEN` | `P37b2`（挂 `tankline 25 ‖ heavyfire 25 ‖ reflectmix 27.5`） | **97.00 20/20**（最差 80.0） | armor:63 tank:86 miniT:4 ‖ win 47.50 | ✔ `RINGW64-ARM-TANK-PPO` |
+| `P43a-P35B-D2` | `P35b`（只差 `defreflectgun 35.0`） | **95.87 20/20**（最差 70.0） | armor:96 tank:40 proto:73 ‖ win 48.58 | ✔ `P18AW64-ARM-TANK-PPO` |
+| `P43c-P28B-D2` | `P34b`（挂到最差 2.5） | **96.88 20/20**（最差 65.0） | armor:72 tank:34 proto:101 transfer:22 taunt:70 ‖ win 43.00 | ⛔ 被上槽体检行为门拒（见下） |
+| `P45a-g1D2` | `P40g1`（挂 3 格） | **94.50 20/20**（最差 60.0） | armor:91 tank:16 cannon:5 proto:77 transfer:35 taunt:39 ‖ win 39.83 | ✔ `TFW64-SIX-SOFT-PPO` |
+| `P45b-g2D2` | `P40g2`（六键） | 83.37 仍挂 3（`breakdef 0.0 ‖ reflectmix 0.0 ‖ beadburst 0.0`） | armor:89 tank:19 proto:89 transfer:45 taunt:56 ‖ win 43.08 | ✗ 库存 |
+
+⇒ **命中率 4/5**。键在这一剂里**不被洗掉**（与 §六 的 `P34b` 相反——那一枚是"注入键本来就只买到 282 条标签"，剂量另算）。
+
+**点名腿的三条反证据（同一条路径上复现，不是别处类比）**：
+
+| 腿 | 点名对象 | 结果 |
+|---|---|---|
+| `P41a`（3000 局，`names:tankline,heavyfire`） | 挂掉的两格 | 平均 91.56，但**原本过线的 `beadburst` 塌到 0.0%** |
+| `P39a`（3000 局，`names:reflectmix,guardgun`） | 唯一挂格 `defreflectgun` | 该格修到 67.5 ✔，但 **`breakdef` 从过线塌到 0.0%** |
+| `P39b`（3000 局，`names:defend,reflectspam,guardgun`） | 同上（换替补名） | 该格**纹丝不动**（15.0），别也没赔——等于白跑 |
+
+⇒ 三条合起来给的是机制而不是偏好：**替补牌名要么修不动目标格、要么把别的格打穿**；而通用回血是"整盘重练"，它同时把强度、键、和 20 个基准的稳健性一起抬。**点名 = 过拟合到那几格的采样**。
+
+**入池还得过行为门（`P43c` 就是栽在这）**：`TFW64-FIVE-SOFT-PPO` 2P 96.88 20/20 ‖ 五键 ‖ ArenaB +48.46（本批最高），但 `promote-champion --dry` 判两项阻断——
+① 四面反弹墙里穿透卡零命中（激光剑/坦克/狙击/电磁炮）‖ ② 无威胁时摆架势 75% > 60%（G4 型反滥用条）。
+⇒ 与白班 `P16a`（`珠爆发` 行 67% > 60% 被 `pool-add` 拒、不许 `--invite`）同一类：**考卷只是六环里的一环，行为门在它后面**。本班不 `--force`。
+
+**顺带一条量具自曝（重要度不低于上面的结论）**：本节所有"rc=0"回显原本都是假的——`echo "$(date +%H:%M) … rc=$?"` 里 `$(date)` 先执行、把 `$?` 换成了 date 的 0。
+`meas-five` 就是这样把 `P43c` 的 `⛔ 体检未过（2 项阻断条件）process.exit(6)` 打成了 `promote-slot rc=0`。
+7 个脚本共 18 处已改成先 `RC=$?` 再回显。**判"跑没跑成"必须读日志正文，不能读回显的 rc**（同族旧坑：管道吞 SyntaxError、反引号被当命令执行）。

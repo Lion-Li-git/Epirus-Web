@@ -11,10 +11,13 @@ N=P18AW64-ARM-TANK-PPO
 
 for s in 90210 90211; do
   node tools/probe-human-seat.mjs --packs="$P" --games=200 --modes=multi,long --seed=$s >"$EV/seat-$N-$s.log" 2>&1
-  echo "$(date +%H:%M) seat $s rc=$? ‖ $(grep -oE 'seatKill[^,]*' "$EV/seat-$N-$s.log" | tail -1 | cut -c1-40)"
+  RC=$?
+  echo "$(date +%H:%M) seat $s rc=$RC ‖ $(grep -oE 'seatKill[^,]*' "$EV/seat-$N-$s.log" | tail -1 | cut -c1-40)"
 done
 node tools/arena-noise-floor.mjs --json --id="$N" --pack="$P" >"$EV/arenaB-$N.json" 2>&1
-echo "$(date +%H:%M) arenaB rc=$? ‖ $(tail -1 "$EV/arenaB-$N.json" | cut -c1-90)"
+RC=$?
+echo "$(date +%H:%M) arenaB rc=$RC ‖ $(tail -1 "$EV/arenaB-$N.json" | cut -c1-90)"
 node tools/promote-champion.mjs "$P" --dry --support=2 >"$EV/promote-$N.log" 2>&1
-echo "$(date +%H:%M) promote-slot rc=$? ‖ $(grep -oE '(PASS|FAIL|不合格|通过)[^\n]{0,60}' "$EV/promote-$N.log" | tail -2 | tr '\n' ' ')"
+RC=$?
+echo "$(date +%H:%M) promote-slot rc=$RC ‖ $(grep -oE '(PASS|FAIL|不合格|通过)[^\n]{0,60}' "$EV/promote-$N.log" | tail -2 | tr '\n' ' ')"
 echo "meas-ring 收工 $(date +%H:%M)"

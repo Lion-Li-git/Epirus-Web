@@ -4,6 +4,40 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.11 — 12-06（通宵班第四批：`P18AW64-ARM-TANK-PPO` 入池顶掉 `PUR-DR`，附三枚被闸拒下臂的完整判决）
+
+**这一版是什么**：把本夜量出的配方账落到产品上——`P18AW64-ARM-TANK-PPO`（`38b09bea7dfe3534`，hard）走完整六环入池，
+**一枚包带 `armor:96 / tank:40 / proto:73` 三个不互斥缺口键**，2P `95.87% 20/20`（最差基准 70.0）‖ Arena B `+22.90` ‖ win `48.58` ‖ `hid2=64` ‖ 血统 `v=92/S1o/19681` ‖ `seatKill=0`。
+顶掉的 `PUR-DR`（soft）是**四枚 0 缺口键成员里唯一"无独占键 + 非闭环包"**的那一枚 ⇒ 覆盖、闭环、独占能力**三栏都不赔**。
+`N` 仍是 **40**，故 §155 两条线一格不抬（`/5=8` ‖ `armor/tank=11`）。
+配方（**D-46**，本夜 5 个独立起点复现）：`母本 → armor 注入 60 步（`--teacher=pack:<母本>` ‖ `--teacher2=armor` ‖ frac 0.55）→ 6000 局 `--ecoMix=0` 通用回血 → **再 6000 局同法（不点名对手）**`。
+
+**出厂账**（`fx-pool1206b` ‖ 40 枚 ‖ `hard 22 / soft 18`，全 40 枚报告同夹具、无残留）：
+覆盖按线记（`/5=8` ‖ `armor/tank=11`）：`proto 11/40` ✔ ‖ `firestorm 10/40` ✔ ‖ `tank 9/40` ‖ `armor 7/40` ‖ `transfer 7/40` ‖ `taunt 7/40` ‖ `laserEye 7/40` ‖ `mine 6/40` ‖ `miniT 5/40` ‖ `cannon 4/40`
+⇒ 相对 v2.2.10 **净增 armor +1 ‖ tank +1 ‖ proto +1，倒退键数 0**（`coverage-whatif` 现账）。
+闭环 **珠 14 ‖ 天火 8 两栏不动**（这一版没有拿闭环账换覆盖账）。带均值 `hard 50.46% ‖ soft 41.93%`，带差 `8.58 → 8.53`。
+阶梯四步全部 ≥2σ 且不退：`multi` 相邻差 `+2.47±0.68pt 3.6σ / +7.80±1.01pt 7.7σ` ‖ `long` `+3.33±0.89pt 3.8σ / +12.47±1.24pt 10.1σ` ‖ 2P `+3.26±1.06pt 3.1σ / +4.99±0.78pt 6.4σ`。
+页面对账：`断言 104 PASS ‖ 0 FAIL` ‖ `canonical seatKill 对账通过 40 枚` ‖ `pool-add --audit` 报 `untracked=0 ‖ seatKilledAuto=0 ‖ seatUnknown=0`。
+
+**三枚候选被闸拒下——这是本版最有用的记录**（都是"考卷干净"却被后面的闸门拦下）：
+- `RINGW64-ARM-TANK-PPO`：2P **97.00 20/20**（最差 80.0）‖ Arena B +35.24 ‖ `armor:63 / tank:86 / miniT:4` ⇒ **人席否决 2 格**：long 模式 `全程刷反弹 / 攒钱+反弹 / 重火力+反弹` 三格人类原型赢到 **54.5%**（两粒 seed 同号一致，不是抽样运气）。
+- `TFW64-SIX-SOFT-PPO`：2P **94.50 20/20**（最差 60.0）‖ Arena B +29.59（极差 48.84）‖ 六键 `armor:91 / tank:16 / cannon:5 / proto:77 / transfer:35 / taunt:39` ⇒ **人席否决 2 格**：同一族格子，long 反弹 35.0。
+- `TFW64-FIVE-SOFT-PPO`：2P **96.88 20/20**（最差 65.0）‖ Arena B **+48.46（全批最高）** ‖ 五键 ⇒ **上槽体检两项行为阻断**：① 四面反弹墙里穿透卡零命中（激光剑/坦克/狙击/电磁炮）② 无威胁时摆架势 75% > 60%。
+⇒ 三枚都**没有**用 `--invite` / `--force` 越过（白班 `P16a` 同例：考卷只是六环里的一环，行为门在它后面）。库存留在 `scratch/arms/`，`docs/artifacts/` 里的临时副本按 §24 挪走而不是删除。
+
+**为什么"注入件"普遍栽在 long 的反弹格**（新读的机制，未验完）：三枚被拒臂的失败格**完全同一族**（`reflect` 系人类原型 × long 桌），
+而同样带 `armor:96` 的 `P18AW64` 最大格只有 4.5 ⇒ 病根在**母本怕不怕反弹**，不在注入的键（`RING-PPO-P2 / P40g1` 两条线怕，`P18a` 这条线不怕）。
+治法两试各成一半：**点名反弹流**（`P46b`）把 long 反弹 35.0→**18.0**、键更全（cannon 5→15）、win 39.83→46.75，但 2P 从 20/20 塌到 87.13（最差 10.0）；
+**再补一剂通用**（`P47a`）long 反弹反而恶化到 **65.0** 且考卷挂 2 格。
+⇒ 与 §八 同一条纪律：**"第二剂通用回血"是考卷的正解，但剂量过两剂会过冲**；点名能定向治一格，代价总在另一格（同路径第三次复现：`P41a` / `P39a` / `P46b`）。
+
+**顺手修掉的三件工具/文档缺陷**：
+1. **量具自曝**：`echo "$(date +%H:%M) … rc=$?"` 里 `$(date)` 先执行，把 `$?` 换成 date 的 0 ⇒ 本班 7 个脚本共 **18 处 `rc=` 回显全是假的**。
+   暴露方式正是这一族的典型：`meas-five` 把 `⛔ 体检未过（2 项阻断）… process.exit(6)` 打成了 `promote-slot rc=0`。
+   已全部改成先 `RC=$?` 再回显；判"跑没跑成"从此一律读日志正文。
+2. `tools/pool-add.mjs --retire` 原先 `unlinkSync` 物理删退役件的 `skill-report/<id>.json`（**D-44**）⇒ 改为按原相对路径整体挪到仓外隔离区，挪不动就响亮 exit 3。**本版生产首跑**：`PUR-DR.json` 已自动落在 `…-artifacts-quarantine/cleanup-20261206-retire/`。
+3. `defreflectgun` 原先只住考卷侧（`tools/p2-baselines.mjs`）、训练面点不到名（**D-45**）⇒ 登记进 `OPP_SPECS`，并核过 `DEFAULT_POOL_OPPS` / `EXAM_POOL`（28 席）/ `P2_NAMES`（20 基准）都是显式名单、不从它推导 ⇒ 在册判据一格没动。
+
 ## v2.2.10 — 12-06（通宵班第三批：`COMBO5K-MULTI-PPO` 一替一顶掉 `RD-PG`，一枚包同时带五个不互斥缺口键）
 
 **这一版是什么**：把用户 12-06 那句「重点在于一个包要能够学会多个不互斥的稀有技能」第一次做成产品账。

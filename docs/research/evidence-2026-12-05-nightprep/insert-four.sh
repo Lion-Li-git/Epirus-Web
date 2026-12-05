@@ -21,17 +21,23 @@ R=/d/code/Epirus-Web
 cd "$R" || exit 3
 EV=docs/research/evidence-2026-12-05-nightprep
 
-add() { # $1=id $2=tier $3=parent $4=note
+add() { # $1=id $2=tier $3=parent $4=note [$5=verify 在册枚]
   local PACK="docs/artifacts/$1.bak"
   echo "[$(date +%H:%M)] — 入池 $1（$2 ← $3）"
-  node "$EV/seat-append.mjs" --id="$1" --pack="$PACK" --seeds=90210,90211 || { echo "⛔ 人席并入失败 $1"; exit 2; }
+  # 批的第一枚带 --verify：先在同一枚**在册**件上复算并与 canonical 表逐格对账（v2.2.10 换过池，尺必须先自证没漂）
+  if [ -n "${5:-}" ]; then
+    node "$EV/seat-append.mjs" --id="$1" --pack="$PACK" --seeds=90210,90211 --verify="$5" || { echo "⛔ 人席并入失败或尺子漂了 $1"; exit 2; }
+  else
+    node "$EV/seat-append.mjs" --id="$1" --pack="$PACK" --seeds=90210,90211 || { echo "⛔ 人席并入失败 $1"; exit 2; }
+  fi
   node champion-map/pipeline/measure-point.mjs --pack="$PACK" --id="$1" --ver=2.0 --parent="$3" --bake || { echo "⛔ 进图失败 $1"; exit 2; }
   node champion-map/check-lineage.mjs 2>&1 | tail -1
   node tools/pool-add.mjs --id="$1" --pack="$PACK" --tier="$2" --run-promote --note="$4" || { echo "⛔ pool-add 失败 $1"; exit 2; }
 }
 
 add RINGW64-ARM-TANK-PPO hard RING-PPO-P2 \
-  "v2.2.11 入池（D-46）：RING-PPO-P2 扩容件 + armor 注入 60 步 + 两剂通用回血（6000+6000，不点名对手）；2P 97.00% 20/20（最差 80.0）‖ ArenaB +35.24（6 粒，极差 16.07）‖ win 47.50 ‖ armor:63 / tank:86 / miniT:4 且自己是天火闭环包 ⇒ 池 armor +1 ‖ tank +1 ‖ miniT +1 ‖ 天火闭环 8→9"
+  "v2.2.11 入池（D-46）：RING-PPO-P2 扩容件 + armor 注入 60 步 + 两剂通用回血（6000+6000，不点名对手）；2P 97.00% 20/20（最差 80.0）‖ ArenaB +35.24（6 粒，极差 16.07）‖ win 47.50 ‖ armor:63 / tank:86 / miniT:4 且自己是天火闭环包 ⇒ 池 armor +1 ‖ tank +1 ‖ miniT +1 ‖ 天火闭环 8→9" \
+  COMBO5K-MULTI-PPO
 
 add P18AW64-ARM-TANK-PPO hard PROTW64-H2-SOFT \
   "v2.2.11 入池（D-46）：P18a 线 + armor 注入 + 第二剂通用回血 6000；2P 95.87% 20/20（最差 70.0）‖ win 48.58 ‖ armor:96 / tank:40 / proto:73 ‖ hid2=64（顺带还掉一格 24 宽度的旧账）"

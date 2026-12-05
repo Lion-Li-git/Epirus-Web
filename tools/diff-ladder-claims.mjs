@@ -88,15 +88,15 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=19#0ba248530e1e;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=40#956186e4e5b6;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=21#a5e6919b66c5',
-  source: '2026-12-06 v2.2.10 池（40 枚：hard 21 ‖ soft 19；`COMBO5K-MULTI-PPO` 一替一顶掉 `RD-PG`，D-41/D-42）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 1.8% / 普通 4.5% / 简单 11.2%，相邻差 +2.73±0.65pt 4.2σ / +6.67±0.99pt 6.7σ；long 困难 4.3% / 普通 7.9% / 简单 19.4%，相邻差 +3.60±0.86pt 4.2σ / +11.53±1.25pt 9.2σ）' +
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=18#3bf42cc23b68;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=40#766387ba88f9;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=22#905df97c5293',
+  source: '2026-12-06 v2.2.11 池（40 枚：hard 22 ‖ soft 18；`P18AW64-ARM-TANK-PPO` 入池顶掉 `PUR-DR`，D-46/D-47）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 2.3% / 普通 4.8% / 简单 12.6%，相邻差 +2.47±0.68pt 3.6σ / +7.80±1.01pt 7.7σ；long 困难 4.8% / 普通 8.1% / 简单 20.6%，相邻差 +3.33±0.89pt 3.8σ / +12.47±1.24pt 10.1σ）' +
     ' ‖ `pool:2p` 列族（8 seed × 1000 局/档 · 逐局配对 · rule 替身 · 当前 40 枚池）：' +
     'node tools/probe-diff-ladder.mjs --tiers=lv:hard,lv:regular,lv:sparring --n=2 --mode=multi --pool=1 --surrogate=rule --pairs=1 --games=1000 --seed=77000..77007（逐个 seed 跑，SE 取跨 seed 的 SD/√8）' +
-    ' ⇒ 困难 36.50% / 普通 42.11% / 简单 49.61%；相邻差 困难→普通 +5.61±0.97pt（5.8σ）‖ 普通→简单 +7.50±1.08pt（7.0σ），**两步都分得开**。' +
+    ' ⇒ 困难 39.13% / 普通 42.39% / 简单 47.38%；相邻差 困难→普通 +3.26±1.06pt（3.1σ）‖ 普通→简单 +4.99±0.78pt（6.4σ），**两步都分得开**。⚠ seed 77000 那一粒把「困难↔普通」实测**翻了序**（−0.70pt），按 `rule` 口径仍计入配对均值（翻序不是抄错，是记账）。' +
     ' ⚠ 与 FINDING-2026-12-03 那组（38.71/45.31/52.80）**不可直接比**：那组在换池（4 枚新包入池）之前量的。' +
     ' 困难↔普通台阶沿革：6.60pt（换池前）→ 3.94 → 5.40（v2.2.8）→ 5.35（v2.2.9）→ **5.61**（v2.2.10，COMBO5K 入 hard 带）。' +
     ' ⚠ 签名同时补上 `eps2`（此前排除，理由是"这张账量的是 5 人桌"）—— 2026-12-03 给 lv:hard 加 eps2:0 时在册账一个都没过期，而 README 引用的 2P 读数正是那一笔量的。' +
-    ' ‖ 已知人数边界（见 docs/research/archive/2026-12-02-doc-sweep/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 现行见 pool:2p 列族（36.50/42.11/49.61，两步均 ≥2σ）；旧 44.6/43.4/52.1 是换池前口径，已退役；legacy 已于 11-30 退役，不再进入当前阶梯账',
+    ' ‖ 已知人数边界（见 docs/research/archive/2026-12-02-doc-sweep/STATUS-2026-11-23-evening.md，500g/档 配对）：3P–5P 双模式全部严格正序；6–8P 困难/简单正序但普通↔简单压缩到 ±1–3pt 噪声带（7P -1.2pt=0.5–0.6σ）；2P 现行见 pool:2p 列族（39.13/42.39/47.38，两步均 ≥2σ）；旧 44.6/43.4/52.1 是换池前口径，已退役；legacy 已于 11-30 退役，不再进入当前阶梯账',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-06',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
@@ -188,21 +188,21 @@ export const LADDER_CLAIM = {
   modes: {
     /* 2026-12-04 新增列族 `pool:2p`（AGENTS §8「新尺 = 新列族」）：2 人桌 · multi · 池形态 ·
      * 8 seed × 1000 局/档 · 逐局配对 · rule 替身。**这不是 5P 那把尺的另一个模式**（人数不同 ⇒ 分母不同），
-     * 所以另起一族，不并进 `pool:multi`。读数：困难 36.50% ‖ 普通 42.11% ‖ 简单 49.61%。
+     * 所以另起一族，不并进 `pool:multi`。读数：困难 39.13% ‖ 普通 42.39% ‖ 简单 47.38。
      * ⚠ 与 `docs/research/FINDING-2026-12-03-2p-ladder-post-standard.md` 那组（38.71 / 45.31 / 52.80）**不可直接比**：
-     *   那组是在**换池之前**（4 枚新包入池前）量的，本组随池滚动（当前 40 枚）。台阶沿革：6.60pt（换池前）→ 3.94 → 5.40 → 5.35 → **5.61**（v2.2.10）
-     *   （各档仍 ≥2σ，分得开）；普通↔简单 7.49 → 6.51 → 7.33 → **7.50**。 */
+     *   那组是在**换池之前**（4 枚新包入池前）量的，本组随池滚动（当前 40 枚）。台阶沿革：6.60pt（换池前）→ 3.94 → 5.40（v2.2.8）→ 5.35（v2.2.9）→ 5.61（v2.2.10）→ **3.26**（v2.2.11：`PUR-DR` 退 + `P18AW64` 进 hard 带 ⇒ 2P 困难带变软）
+     *   （各档仍 ≥2σ，分得开）；普通↔简单 7.49 → 6.51 → 7.33 → 7.50 → **4.99**（同因：soft 带少了 `PUR-DR`）。 */
     'pool:2p': [
-      { from: "lv:regular", to: "lv:sparring", d: 7.50, se: 1.08, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 5.61, se: 0.97, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 4.99, se: 0.78, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.26, se: 1.06, sep: true }
     ],
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 6.67, se: 0.99, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 2.73, se: 0.65, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 7.80, se: 1.01, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 2.47, se: 0.68, sep: true }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 11.53, se: 1.25, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.60, se: 0.86, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 12.47, se: 1.24, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.33, se: 0.89, sep: true }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },

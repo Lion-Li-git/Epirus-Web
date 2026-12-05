@@ -366,7 +366,10 @@ if (arg('retire', '')) {
     let union = '—', at = '—';
     try { const d = JSON.parse(readFileSync(rawPath, 'utf8')); union = d.stage1 ? String(d.stage1.unionN) : '—'; at = (d.measuredAt || '').slice(0, 10); } catch (e) { /* 读不出也照挪：仓内不留坏文件，但也不许就地抹掉（§24） */ }
     const rel = relative(ROOT, rawPath).split(sep).join('/');
-    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    /* 本地日期 + 带横杠：与仓里既有隔离区命名一致（`cleanup-2026-12-01-tk-fs4-retire` 那一族）。
+     *   ⚠ 别用 `toISOString()` —— 那是 UTC，本机 UTC+8，凌晨收工的退役会落到"昨天"的目录里（12-06 05:1x 实测踩过）。 */
+    const nowD = new Date();
+    const day = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
     const qroot = arg('quarantine', '') || join(dirname(ROOT), basename(ROOT) + '-artifacts-quarantine', 'cleanup-' + day + '-retire');
     let dst = join(qroot, rel), k = 1;
     while (existsSync(dst)) dst = join(qroot, rel.replace(/\.json$/, '')) + '.' + (k++) + '.json';

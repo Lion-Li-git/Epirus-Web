@@ -17,7 +17,8 @@ EV=docs/research/evidence-2026-12-05-nightprep
 dose() { # $1=out $2=up
   node training/proto2/ppo-train.mjs --up="$2" --workers=6 --seed=1242 --out="scratch/arms/$1.bak" \
     --games=6000 --ecoMix=0 --anchorKlW=0.05 --klCand=0.03 --payoffW=0.42 --arenaShapes="$SHAPES" \
-    >"scratch/logs/$1.log" 2>&1 || { echo "$(date +%H:%M) $1 rc=$? ⇒ 弃"; return 8; }
+    RC=$?
+    >"scratch/logs/$1.log" 2>&1 || { echo "$(date +%H:%M) $1 rc=$RC ⇒ 弃"; return 8; }
   node tools/promote-champion2p.mjs --pack="scratch/arms/$1.bak" --dry --games=40 >"$EV/2p-$1.log" 2>&1
   node tools/pool-skill-report.mjs --stage=1 --candidate="scratch/arms/$1.bak" --out=scratch/skill-report >"$EV/s1-$1.log" 2>&1
   echo "$(date +%H:%M) 判 $1 ‖ $(grep -oE '平均 = [0-9.]+%   最差基准 = [0-9.]+%   过门 = [是否]' "$EV/2p-$1.log" | tail -1) ‖ 挂: $(grep -E '≤50% 不合格' "$EV/2p-$1.log" | awk '{print $1"="$2}' | tr '\n' ' ')"
