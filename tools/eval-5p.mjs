@@ -72,6 +72,15 @@ for (const f of ['js/core/rules.js', 'js/core/state.js', 'js/core/resolve.js', '
   vm.runInNewContext(readFileSync(f, 'utf8'), sb, { filename: f });
 }
 const W = sb.window, P = W.EpirusPolicy, S = W.EpirusState, R = W.EpirusRules, T = W.EpirusTrainer, Bots = W.EpirusBots;
+/* 只作推理层对照：开启现有 `beliefSearch`（不是新增层）。默认关 ⇒ 既有读数逐字不变。 */
+if (FLAG.belief === '1') T.setBeliefSearch(1);
+/* 只测量：把主体席的每次决策连同局面特征写成 JSONL；默认关。 */
+const AUDIT = FLAG.audit === '1';
+const AUDIT_ROWS = [];
+const AUDIT_OUT = FLAG.auditOut || 'scratch/audit-rare.jsonl';
+if (AUDIT) process.on('exit', function () {
+  try { writeFileSync(AUDIT_OUT, AUDIT_ROWS.map(function (r) { return JSON.stringify(r); }).join('\n') + '\n'); } catch (e) { console.error('audit write failed: ' + e.message); }
+});
 
 /* ===== §E255 费用表反事实：`--bigtcost=<n>`（不设 ⇒ 引擎读到的仍是出厂价，一行都不多跑）=====
  * 为什么在工具里改而不是在规则里改：`js/core/rules.js` 是指纹五件套，动它 = 规则换代、全部历史基线作废（仓里硬规矩）。
@@ -1164,7 +1173,7 @@ const rankSel = !RANK ? null : function () {
   };
 };
 
-const subjectSel = (RANK && !PAYLOAD && !INJECT && !SMART && !COMBO && !BAN && !PURE && !SUBJECT && !planSubjectSel && !swapParams)
+const subjectSelBase = (RANK && !PAYLOAD && !INJECT && !SMART && !COMBO && !BAN && !PURE && !SUBJECT && !planSubjectSel && !swapParams)
   ? rankSel
   : (PUSH && !PAYLOAD && !INJECT && !SMART && !COMBO && !BAN && !PURE && !SUBJECT && !planSubjectSel && !swapParams)
   ? pushSel
@@ -1189,6 +1198,34 @@ const subjectSel = (RANK && !PAYLOAD && !INJECT && !SMART && !COMBO && !BAN && !
   : (SUBJECT
     ? function () { return asChooser(FN[SUBJECT]); }
     : function () { return subjectPolicy(); });
+/* 只测量：主体席每次决策写一行；rareLegal = 本决策可执行且可负担的稀有键。 */
+const AUDIT_RARE = new Set(['proto','cannon','tank','armor','transfer','taunt','miniT','jinshield','laserEye','firestorm','ring','holo','bigT','mine','curse']);
+const subjectSel = !AUDIT ? subjectSelBase : function () {
+  const inner = subjectSelBase();
+  return function (state, pid, legal) {
+    const pick = inner(state, pid, legal);
+    if (pick) {
+      const key = (typeof pick === 'string') ? pick : pick.key;
+      if (key) {
+        const me = state.p[pid] || {};
+        const opps = [];
+        for (let i = 0; i < state.p.length; i++) if (i !== pid && state.p[i].hp > 0) opps.push(state.p[i]);
+        const maxOppEp = opps.length ? Math.max.apply(null, opps.map(function (o) { return o.ep | 0; })) : 0;
+        const minOppHp = opps.length ? Math.min.apply(null, opps.map(function (o) { return o.hp; })) : 0;
+        const maxOppHp = opps.length ? Math.max.apply(null, opps.map(function (o) { return o.hp; })) : 0;
+        const maxOppBead = opps.length ? Math.max.apply(null, opps.map(function (o) { return (o.elec ? 1 : 0) + (o.boom ? 1 : 0); })) : 0;
+        const rareLegal = [];
+        for (let li = 0; li < legal.length; li++) if (legal[li].affordable && AUDIT_RARE.has(legal[li].key)) rareLegal.push(legal[li].key);
+        AUDIT_ROWS.push({ belief: FLAG.belief === '1' ? 1 : 0, round: state.round | 0, key: key,
+          hp: me.hp, ep: me.ep | 0, elec: me.elec ? 1 : 0, boom: me.boom ? 1 : 0, ring: me.ringStreak | 0,
+          curse: me.curse | 0, stickers: (me.stickers || []).length, alive: opps.length,
+          maxOppEp: maxOppEp, minOppHp: minOppHp, maxOppHp: maxOppHp, maxOppBead: maxOppBead,
+          target: pick.target == null ? -1 : pick.target, legalRare: rareLegal.join(',') });
+      }
+    }
+    return pick;
+  };
+};
 const subjectLabel = (RANK && !PAYLOAD && !INJECT && !SMART && !COMBO && !BAN && !PURE && !SUBJECT)
   /* ⚠ 千问 10-03 复核补：`--pushrank` 这一臂原先**没有自己的标签**，stdout 上顶着"冠军"两字 ⇒
    *   读日志的人会把"提顺位后的 38.9%"当成出厂读数（门腿 ⑥e 对 push 臂钉过这一点，DS 那批漏了）。 */
