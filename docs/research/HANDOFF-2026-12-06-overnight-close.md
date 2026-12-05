@@ -49,3 +49,20 @@
   拒因分别是"long 反弹格 54.5/35.0"与"穿透卡零命中 + 摆架势 75%"。都在 `docs/artifacts/` 或 `scratch/arms/`，`promote` 与 `2p` 日志齐。
 - **待用户裁的两件**（超出夜班裁量范围）：① 是否把 `defreflectgun` 也放进 `EXAM_POOL`/默认训练池（本夜只进 `OPP_SPECS`，在册判据未动）；② `pool-add` 的硬闸现在要求包文件已 `git add -f`（本夜 `P18AW64-MINI` 因漏加被拒一次）——是否让 `pool-add` 自动 `add -f` 并打印，避免每班重踩。
 
+## 六、07:0x 收尾补账（第三批臂 + 第四条自伤）
+
+**cannon 攻坚（`arms58.sh`，只攒库存）**：`P49b-CAN-R`（母本换成 `P17a2-PROTO-2P`，注 cannon 60 步 + 一剂通用回血）
+⇒ **`cannon:110` 确实注得进去**（并集 22/30），但 2P **83.31%、挂 4 格**（`mix 50.0 ‖ tankline 0.0 ‖ heavyfire 1.3 ‖ beadburst 27.5`）
+‖ **long 人席反弹 31.0** ‖ win 37.08。⇒ `cannon` 这一格本夜**没找到既过考卷又不怕反弹的载体**；
+`P48a`（母本 `P18a`）与 `P49b`（母本 `P17a2`）**同样注到 110 格、同样挂 `tankline/heavyfire/beadburst` 这一族**
+⇒ 新线索：**是"cannon 注入"本身把这三格打穿的**，不再是母本差异（与 §三 的"病根在母本"这条要并排看，别只留一条）。
+下一步建议（别重复本夜已试的）：cannon 注入后**不要**再接通用回血，而是接一剂 `--arenaPool=names:tankline,heavyfire` 的小剂量（3000 局）并**同时**盯 2P 与 long 人席——本夜只试过"点名→另一格塌"与"通用→过冲"两端，中间这一格没测。
+
+**⛔ 第四条自伤（操作级，写清楚）**：06:56 我在 `arms58.sh` **正在运行时**用 Edit 改了它（想把 P49a 的上游路径写对）。
+bash 按字节偏移边读边执行 ⇒ 重读到被挪位的偏移，报 `line 48: h/arms/P48a-D1.bak: No such file or directory`（前半截路径被吃掉），
+随后**把已经跑完的 `P49b` 整条重跑一遍**，白烧约 5 分钟。教训：**别编辑运行中的脚本**，要改就另起一个脚本或先确认流已结束。
+（同批想停这条流时，`CommandLine -like '*arms58.sh*'` 匹到 7 个 bash 进程、其中混着本会话工具的壳 ⇒ 放弃杀进程，让它自己跑完。按名字批量杀是本仓明确禁过的动作。）
+
+**收工状态核对**：`git status` 只剩本文件与证据脚本；三笔发布（`f5042e36` / `693c3f79` / `211eb589`）均已推送；
+池 `41` 枚（`hard 23 / soft 18`）‖ `pool-add --audit` 报 `untracked=0 ‖ seatKilledAuto=0 ‖ seatUnknown=0` ‖
+`canonical seatKill 对账通过 41 枚` ‖ 页内自检 `104 PASS ‖ 0 FAIL` ‖ 改动面门禁 36 条全绿（**不是整轮 168**）。
