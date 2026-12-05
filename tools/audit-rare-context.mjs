@@ -8,8 +8,10 @@
  *   node tools/audit-rare-context.mjs --base=scratch/audit-base.jsonl --belief=scratch/audit-belief.jsonl [--out=summary.tsv]
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { rejectUnknownFlags } from './audit-lib.mjs';
 
 const argv = process.argv.slice(2);
+rejectUnknownFlags(argv, ['base', 'belief', 'out'], 'audit-rare-context');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const BASE = arg('base', 'scratch/audit-base.jsonl');
 const BELIEF = arg('belief', 'scratch/audit-belief.jsonl');

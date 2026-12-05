@@ -37,46 +37,19 @@ import { createArena2 } from './arena2.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
-const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['packs', 'games', 'temp', 'line', 'out', 'shapes-out', 'win-out', 'keys', 'twice', 'quiet', 'strat', 'prod'], 'game-availability');
-const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const GPS = Math.max(2, Number(arg('games', 20)) || 20);
-const TEMP = Number(arg('temp', 0.15)) || 0.15;
-const LINE = Number(arg('line', 0.20));          /* 可得性线：一手里至少 20% 的桌面上见得到，才算"这一桌风格里有它" */
-const OUT = arg('out', 'scratch/game-availability.tsv');
-const SHAPES_OUT = arg('shapes-out', 'scratch/game-availability-shapes.tsv');
-const WIN_OUT = arg('win-out', 'scratch/game-availability-shapewin.tsv');
-const TWICE = String(arg('twice', '')) === '1';
-const QUIET = String(arg('quiet', '')) === '1';
-const STRAT = String(arg('strat', 'mild'));
-if (['0', 'full', 'mild'].indexOf(STRAT) < 0) { console.error('⛔ --strat 只认 0|full|mild（收到 ' + STRAT + '）'); process.exit(2); }
-const STRAT_ON = STRAT !== '0';
-const STRAT_CAP = STRAT === 'mild' ? 2 : undefined;
-const STRAT_MIX = STRAT === 'mild' ? 0.5 : undefined;
-/* `--prod=1` 切到**玩家实际看到的那一档口径**：困难档顶点 ε/epsK/epsMode 全部从 `bots.js DIFF_TIERS` 读（单一来源，D153 的条款），
- *   不在这里抄字面值。默认关 = 在册考卷口径（ε=0，与 `arena2`/臂 meta 同批可比）。
- *   ⚠ 为什么必须能切：用户抱怨的是"对局里"的广度，而 `evo.js:1094` 写明训练/考卷一律 ε=0 ⇒
- *     ε=0 那把量的是考卷上的策略，不是桌上的策略（在册旧账同型：cannon「ε=0 全池 0% ‖ 产品档 63%」）。
- *   ⚠ 不含前 3 回合的 0→0.05→0.1 斜坡（`bots.js:tierEps`），所以这是**探索上界**那一档。 */
-const PROD = String(arg('prod', '')) === '1';
-/* 与 arena2 内部 `SALT.frozen` / `evalChooser('frozen')` 的 base 对齐（那两个常量没导出 ⇒ 这里复制一份，靠 ① 同批对账当场验） */
 const FROZEN_BASE = 200000, FROZEN_SALT = 5077;
 
 const loadPool = () => readChampPool(ROOT);
 
-const W = sandbox(ROOT);
-const v7 = loadChamp(W, 'js/bundled-champion-3p.js', '');
-const refParams = Float64Array.from(v7);
-
 /* 逐局量一枚包：返回 { games, first, gk*:每局非ジ种类, av:每键可得性, byShape:每格, cat:并集出手数 } */
-function measure(A2, W2, sel) {
+function measure(A2, W2, sel, gps) {
   const JI = W2.EpirusRules.SK.JI;
   const shapes = A2.shapes, nS = shapes.length;
   const perGame = [];
   const cat = {};
   let firstSum = 0, clean = 0, acts = 0, rounds = 0;
   for (let s = 0; s < nS; s++) {
-    for (let g = 0; g < GPS; g++) {
+    for (let g = 0; g < gps; g++) {
       const r = A2.playOne(sel, s, FROZEN_BASE + s * 1000 + g, FROZEN_SALT);
       const ks = [];
       let na = 0;
@@ -131,56 +104,102 @@ function measure(A2, W2, sel) {
 }
 
 /* 选 chooser：默认考卷档（ε=0，与 arena2/臂 meta 同批）；`--prod=1` = 困难档顶点 ε（字面值一律从 `bots.js DIFF_TIERS` 读） */
-function selOf(A2, W2, pp) {
-  if (!PROD) return A2.chooserOf(pp, TEMP);
+function selOf(A2, W2, pp, opts) {
+  if (!opts.prod) return A2.chooserOf(pp, opts.temp);
   const B = W2.EpirusBots, tiers = (B && B.DIFF_TIERS) || [];
   const t = tiers.find((x) => x && x.id === 'lv:hard');
-  if (!t || !(Number(t.eps) > 0)) { console.error('⛔ --prod=1 但 `bots.js DIFF_TIERS` 里读不到 lv:hard 的 ε>0 ⇒ 不许静默退回考卷档'); process.exit(2); }
-  return W2.EpirusTrainer.policyChooserN(pp, TEMP, Number(t.eps), Number(t.epsK) || 5, t.epsMode || 'soft');
-}
-const CALIBER_NOTE = PROD ? '产品困难档（ε 从 bots.js DIFF_TIERS 读，不含前 3 回合斜坡）' : '考卷档 ε=0';
-console.log('# game-availability ‖ 桌 = arena2 冻结桌 ' + STRAT + ' ‖ temp=' + TEMP + ' ‖ 口径 = ' + CALIBER_NOTE + ' ‖ 每格 ' + GPS + ' 局');
-
-const pool = String(arg('packs', 'all')) === 'all' ? loadPool()
-  : String(arg('packs')).split(',').filter(Boolean).map((p) => ({ id: p.replace(/^.*[\\/]/, '').replace(/\.bak$/, ''), path: p, tier: '?' }));
-
-const W2 = sandbox(ROOT);
-let installed = null;
-const rows = [];
-const keyOrder = new Set();
-for (const m of pool) {
-  const path = m.path.startsWith('/') || /^[A-Za-z]:/.test(m.path) ? m.path : join(ROOT, m.path);
-  let raw;
-  try { raw = readPack2(path); } catch (e) { console.error('⛔ 读不出 ' + path + '：' + String(e && e.message).slice(0, 90) + ' ⇒ 少一行就是假对照，整表不交'); process.exit(7); }
-  const got = packCfgExit(raw, path);
-  if (installed) installed.restore();
-  installed = install(W2, Object.assign({ mutMode: 'seg' }, got.cfg));
-  const pp = W2.EpirusPolicy.unpack(raw, true);
-  if (!pp) { console.error('⛔ ' + path + '：unpack 不出（v=' + raw.v + '）⇒ 这一行不能印'); installed.restore(); process.exit(7); }
-  const A2 = createArena2(W2, { refParams, temp: TEMP, highN: 1, stratified: STRAT_ON, stratCap: STRAT_CAP, stratMix: STRAT_MIX });
-  const w = A2.verifyWired(pp, { temp: TEMP });
-  if (!w.ok) { console.error('⛔ ' + m.id + ' 接线没生效（forwardCands +' + w.forwards + ' ‖ chooseCandidates ' + w.chooseCandidatesCalls + '）⇒ 这一行不能印'); process.exit(7); }
-  const sel = selOf(A2, W2, pp);
-  const r = measure(A2, W2, sel);
-  /* ① 同批对账（走 `evalChooser(sel)` 而不是 `evalParams`，否则 `--prod=1` 时两端 chooser 不同形，对账会假红） */
-  const chk = A2.evalChooser(sel, { phase: 'frozen', gamesPerShape: GPS, temp: TEMP, cur: 'first' });
-  r.chkDiff = Math.abs(chk.firstScore - r.firstScore);
-  r.chkGames = chk.games;
-  if (!(r.chkDiff < 1e-12) || chk.games !== r.games) {
-    console.error('⛔ ' + m.id + '：逐局聚合与 `evalParams(frozen)` 不同批（差 ' + r.chkDiff.toExponential(2) + ' ‖ 局数 ' + r.games + '/' + chk.games + '）⇒ 本表作废');
-    process.exit(8);
+  if (!t || !(Number(t.eps) > 0)) {
+    const msg = '⛔ --prod=1 但 `bots.js DIFF_TIERS` 里读不到 lv:hard 的 ε>0 ⇒ 不许静默退回考卷档';
+    if (opts.cli) { console.error(msg); process.exit(2); }
+    throw new Error(msg);
   }
-  for (const k of Object.keys(r.av)) keyOrder.add(k);
-  rows.push(Object.assign({ id: m.id, tier: m.tier, wired: '+' + w.forwards + '/' + w.chooseCandidatesCalls }, r));
-  if (!QUIET) console.log('  …' + m.id.padEnd(24) + ' 每局非ジ种类 中位 ' + r.gkMed + '（P10 ' + r.gkP10 + ' ‖ P90 ' + r.gkP90 + '） ‖ 并集 ' + r.unionArena + ' ‖ top4 ' + (100 * r.top4Share).toFixed(0) + '% [' + r.top4Keys + '] ‖ 夺1 ' + (100 * r.firstWin).toFixed(0) + '%');
+  return W2.EpirusTrainer.policyChooserN(pp, opts.temp, Number(t.eps), Number(t.epsK) || 5, t.epsMode || 'soft');
 }
-if (installed) installed.restore();
-if (!rows.length) { console.error('⛔ 一粒都没量到'); process.exit(6); }
 
-const keys = Array.from(keyOrder).sort();
-/* 中位对局里"谁都见不到"的键：池均可得性 */
-const poolAv = {};
-for (const k of keys) { const a = rows.map((r) => r.av[k] || 0); poolAv[k] = a.reduce((x, y) => x + y, 0) / a.length; }
+export function availabilityOf(entries, opt = {}) {
+  const gps = Math.max(2, Number(opt.games || 20) || 20);
+  const temp = Number(opt.temp || 0.15) || 0.15;
+  const line = opt.line != null ? Number(opt.line) : 0.20;
+  const strat = opt.strat != null ? String(opt.strat) : 'mild';
+  const prod = !!opt.prod;
+  const stratOn = strat !== '0';
+  const stratCap = strat === 'mild' ? 2 : undefined;
+  const stratMix = strat === 'mild' ? 0.5 : undefined;
+  const W = sandbox(ROOT);
+  const refParams = Float64Array.from(loadChamp(W, 'js/bundled-champion-3p.js', ''));
+  const W2 = sandbox(ROOT);
+  let installed = null;
+  const rows = [];
+  const keyOrder = new Set();
+  const fail = (code, msg) => {
+    if (installed) { installed.restore(); installed = null; }
+    if (opt.cli) { console.error(msg); process.exit(code); }
+    throw new Error(msg);
+  };
+  for (const m of entries) {
+    const path = m.path.startsWith('/') || /^[A-Za-z]:/.test(m.path) ? m.path : join(ROOT, m.path);
+    let raw;
+    try { raw = readPack2(path); } catch (e) {
+      if (opt.allowLegacy) continue;
+      fail(7, '⛔ 读不出 ' + path + '：' + String(e && e.message).slice(0, 90) + ' ⇒ 少一行就是假对照，整表不交');
+    }
+    const got = packCfgExit(raw, path);
+    if (installed) installed.restore();
+    installed = install(W2, Object.assign({ mutMode: 'seg' }, got.cfg));
+    const pp = W2.EpirusPolicy.unpack(raw, true);
+    if (!pp) fail(7, '⛔ ' + path + '：unpack 不出（v=' + raw.v + '）⇒ 这一行不能印');
+    const A2 = createArena2(W2, { refParams, temp, highN: 1, stratified: stratOn, stratCap, stratMix });
+    const w = A2.verifyWired(pp, { temp });
+    if (!w.ok) fail(7, '⛔ ' + m.id + ' 接线没生效（forwardCands +' + w.forwards + ' ‖ chooseCandidates ' + w.chooseCandidatesCalls + '）⇒ 这一行不能印');
+    const sel = selOf(A2, W2, pp, { prod, temp, cli: !!opt.cli });
+    const r = measure(A2, W2, sel, gps);
+    /* ① 同批对账（走 `evalChooser(sel)` 而不是 `evalParams`，否则 `--prod=1` 时两端 chooser 不同形，对账会假红） */
+    const chk = A2.evalChooser(sel, { phase: 'frozen', gamesPerShape: gps, temp, cur: 'first' });
+    r.chkDiff = Math.abs(chk.firstScore - r.firstScore);
+    r.chkGames = chk.games;
+    if (!(r.chkDiff < 1e-12) || chk.games !== r.games) {
+      fail(8, '⛔ ' + m.id + '：逐局聚合与 `evalParams(frozen)` 不同批（差 ' + r.chkDiff.toExponential(2) + ' ‖ 局数 ' + r.games + '/' + chk.games + '）⇒ 本表作废');
+    }
+    for (const k of Object.keys(r.av)) keyOrder.add(k);
+    rows.push(Object.assign({ id: m.id, tier: m.tier || '?', wired: '+' + w.forwards + '/' + w.chooseCandidatesCalls }, r));
+    if (opt.onRow) opt.onRow(rows[rows.length - 1]);
+  }
+  if (installed) installed.restore();
+  if (!rows.length) fail(6, '⛔ 一粒都没量到');
+  const keys = Array.from(keyOrder).sort();
+  const poolAv = {};
+  for (const k of keys) { const a = rows.map((r) => r.av[k] || 0); poolAv[k] = a.reduce((x, y) => x + y, 0) / a.length; }
+  const shapeNames = Object.keys(rows[0].byShape).sort();
+  return { rows, keys, poolAv, shapeNames, gps, temp, line, strat, prod };
+}
+
+const DIRECT = process.argv[1] && /game-availability\.mjs$/.test(process.argv[1]);
+if (DIRECT) {
+  const argv = process.argv.slice(2);
+  rejectUnknownFlags(argv, ['packs', 'games', 'temp', 'line', 'out', 'shapes-out', 'win-out', 'keys', 'twice', 'quiet', 'strat', 'prod'], 'game-availability');
+  const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+  const GPS = Math.max(2, Number(arg('games', 20)) || 20);
+  const TEMP = Number(arg('temp', 0.15)) || 0.15;
+  const LINE = Number(arg('line', 0.20));          /* 可得性线：一手里至少 20% 的桌面上见得到，才算"这一桌风格里有它" */
+  const OUT = arg('out', 'scratch/game-availability.tsv');
+  const SHAPES_OUT = arg('shapes-out', 'scratch/game-availability-shapes.tsv');
+  const WIN_OUT = arg('win-out', 'scratch/game-availability-shapewin.tsv');
+  const TWICE = String(arg('twice', '')) === '1';
+  const QUIET = String(arg('quiet', '')) === '1';
+  const STRAT = String(arg('strat', 'mild'));
+  if (['0', 'full', 'mild'].indexOf(STRAT) < 0) { console.error('⛔ --strat 只认 0|full|mild（收到 ' + STRAT + '）'); process.exit(2); }
+  const PROD = String(arg('prod', '')) === '1';
+
+  const CALIBER_NOTE = PROD ? '产品困难档（ε 从 bots.js DIFF_TIERS 读，不含前 3 回合斜坡）' : '考卷档 ε=0';
+  console.log('# game-availability ‖ 桌 = arena2 冻结桌 ' + STRAT + ' ‖ temp=' + TEMP + ' ‖ 口径 = ' + CALIBER_NOTE + ' ‖ 每格 ' + GPS + ' 局');
+
+  const pool = String(arg('packs', 'all')) === 'all' ? loadPool()
+    : String(arg('packs')).split(',').filter(Boolean).map((p) => ({ id: p.replace(/^.*[\\/]/, '').replace(/\.bak$/, ''), path: p, tier: '?' }));
+  const res = availabilityOf(pool, {
+    games: GPS, temp: TEMP, line: LINE, strat: STRAT, prod: PROD, cli: true,
+    onRow: QUIET ? null : (r) => console.log('  …' + r.id.padEnd(24) + ' 每局非ジ种类 中位 ' + r.gkMed + '（P10 ' + r.gkP10 + ' ‖ P90 ' + r.gkP90 + '） ‖ 并集 ' + r.unionArena + ' ‖ top4 ' + (100 * r.top4Share).toFixed(0) + '% [' + r.top4Keys + '] ‖ 夺1 ' + (100 * r.firstWin).toFixed(0) + '%'),
+  });
+  const { rows, keys, poolAv, shapeNames } = res;
 
 /* ===== 落盘 ===== */
 function writeTsv(file, head, lines) {
@@ -188,7 +207,6 @@ function writeTsv(file, head, lines) {
   if (dir && !existsSync(dir)) mkdirSync(dir, { recursive: true });
   writeFileSync(file, [head.join('\t')].concat(lines).join('\n') + '\n', 'utf8');
 }
-const shapeNames = Object.keys(rows[0].byShape).sort();
 writeTsv(join(ROOT, OUT), ['pack', 'tier', 'games', 'gkMed', 'gkP10', 'gkP90', 'gkMean', 'gkZeroRate', 'unionArena', 'top1Key', 'top1Share', 'top4Share', 'top4Keys', 'firstWin', 'clean', 'actsPerGame', 'roundsPerGame', 'nHome'].concat(keys.map((k) => 'av_' + k)).concat(keys.map((k) => 'home_' + k)),
   rows.map((r) => [r.id, r.tier, r.games, r.gkMed, r.gkP10, r.gkP90, r.gkMean.toFixed(2), r.gkZeroRate.toFixed(3), r.unionArena, r.top1Key, r.top1Share.toFixed(3), r.top4Share.toFixed(3), r.top4Keys, r.firstWin.toFixed(3), r.clean.toFixed(3), r.actsPerGame.toFixed(2), r.roundsPerGame.toFixed(1), r.nHome]
     .concat(keys.map((k) => ((r.av[k] || 0) * 100).toFixed(0)))
@@ -240,14 +258,8 @@ for (const k of sortedKeys) {
 
 if (TWICE) {
   /* ③ 逐位可复现：只重跑第一枚，统计量逐字相同 */
-  const m = pool[0];
-  const path2 = m.path.startsWith('/') || /^[A-Za-z]:/.test(m.path) ? m.path : join(ROOT, m.path);
-  const raw2 = readPack2(path2);
-  const inst2 = install(W2, Object.assign({ mutMode: 'seg' }, packCfgExit(raw2, path2).cfg));
-  const pp2 = W2.EpirusPolicy.unpack(raw2, true);
-  const A3 = createArena2(W2, { refParams, temp: TEMP, highN: 1, stratified: STRAT_ON, stratCap: STRAT_CAP, stratMix: STRAT_MIX });
-  const r2 = measure(A3, W2, selOf(A3, W2, pp2));
-  inst2.restore();
+  const res2 = availabilityOf([pool[0]], { games: GPS, temp: TEMP, line: LINE, strat: STRAT, prod: PROD, cli: true });
+  const r2 = res2.rows[0];
   const s1 = JSON.stringify([rows[0].gkMed, rows[0].unionArena, rows[0].top4Share, rows[0].av]);
   const s2 = JSON.stringify([r2.gkMed, r2.unionArena, r2.top4Share, r2.av]);
   console.log('\n[复现自证] ' + rows[0].id + ' 重跑逐字相同：' + (s1 === s2 ? 'PASS' : 'FAIL'));
@@ -256,3 +268,4 @@ if (TWICE) {
 
 function srt1(arr, f) { const a = arr.map((r) => r[f]).sort(srt); return a[a.length >> 1]; }
 console.log('\n（口径：每局 = 被测席自己的 action 事件、非ジ；分母 = 局数不是格数；温度 ' + TEMP + ' ‖ 桌 = arena2 冻结桌 ' + STRAT + ' ‖ `av_*`/`gk*` 是新列族，别与 `G_eff`/`coverage` 混引）');
+}

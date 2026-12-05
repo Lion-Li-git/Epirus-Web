@@ -25,6 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { sandbox, loadChamp, mulberry32, rejectUnknownFlags, FS_LOOP_MIN_RATE } from './audit-lib.mjs';
 /* 11-04 晚（千问）：`coverageOf` 要能读 **2.0（v:92）** 候选 ⇒ 装面的那条路（只在容器版本是 92 时才进，见 :205）。 */
 import { readPack2, packCfgExit, install as installArch2 } from '../training/proto2/arch2.mjs';
+import { availabilityOf } from '../training/proto2/game-availability.mjs';
 
 const REPO = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1').replace(/\/$/, '');
 
@@ -305,13 +306,13 @@ function legend() {
   for (const q of POOL_QUOTAS) console.log('  · ' + q.name + '：配额 ' + (q.min === 0 ? '不设线' : Math.round(q.min * 100) + '% 的包会用') + ' —— ' + q.note);
 }
 
-async function pool(games, onlyPaths, seats, rawPaths) {
+async function pool(games, onlyPaths, seats, rawPaths, avGames, noAv) {
   const fs = await import('node:fs');
   /* 11-04 晚（千问）：`--paths=<a.js,b.js>` ⇒ 同一张池级尺直接量**不在册的候选**（研究分支现在要判"这枚 2.0 进池补什么"）。
    *   不带这个旗标时走原来那份 `pool-members.tsv`，**在册那 30 枚的打印路径一字未动**。 */
   if (rawPaths && rawPaths.length) {
     const list = rawPaths.map(s => ({ id: s.split('/').pop().replace(/\.(js|bak)$/, ''), path: s }));
-    return poolReport(list, games, seats);
+    return poolReport(list, games, seats, avGames, noAv, true);
   }
   const raw = fs.readFileSync(REPO + '/champion-map/data/page/pool-members.tsv', 'utf8').replace(/^﻿/, '');
   const col = {}; raw.split('\n')[0].split('\t').forEach((h, i) => { col[h.trim()] = i; });
@@ -319,36 +320,64 @@ async function pool(games, onlyPaths, seats, rawPaths) {
     .map(l => ({ id: l.split('\t')[col.id], path: (l.split('\t')[col.path] || '').trim() }))
     .filter(r => r.path && (!onlyPaths.length || onlyPaths.includes(r.id)));
   if (!list.length) { console.error('⛔ 池名单是空的（pool-members.tsv 没读到或 --only= 全筛掉了）⇒ **拒绝判语**：0 枚上打 "0/0 ✅" 是假绿'); process.exit(2); }
-  return poolReport(list, games, seats);
+  return poolReport(list, games, seats, avGames, noAv, false);
 }
-async function poolReport(list, games, seats) {
+async function poolReport(list, games, seats, avGames, noAv, isCand) {
   const t0 = Date.now();
   const { rows, R } = coverageOf(list.map(r => r.path), games, seats);
   const live = rows.filter(r => !r.unreadable).length;
   if (!live) { console.error('⛔ ' + list.length + ' 枚全读不出权重 ⇒ 拒绝判语'); process.exit(2); }
   const tab = coverageTable(rows, R);
-  const ids = list.map(r => r.id);
+  /* 12-05 PROPOSAL-2026-12-05-coverage-caliber Option C（双轨）：
+   * 现役池只加印「逐局 av≥20%」与「有家≥50%」两栏（只记录不阻断），候选集额外报双轨达标列。 */
+  let avRes = null;
+  if (!noAv) {
+    try { avRes = availabilityOf(list, { games: avGames || 20, allowLegacy: true }); }
+    catch (e) { console.error('  ⚠ 逐局可得性计算跳过（' + e.message + '）'); avRes = null; }
+  }
+  const avByKey = {};
+  if (avRes) {
+    for (const r of avRes.rows) {
+      for (const k of Object.keys(r.cat || {})) {
+        const cur = avByKey[k] || (avByKey[k] = { av20: 0, home50: 0, either: 0 });
+        const hasAv = (r.av[k] || 0) >= 0.20;
+        const hasHome = !!(r.home[k] && r.home[k].v >= 0.50);
+        if (hasAv) cur.av20++;
+        if (hasHome) cur.home50++;
+        if (hasAv || hasHome) cur.either++;
+      }
+    }
+  }
   let bad = 0, judged = 0;
-  console.log('# 池级覆盖率 · n=' + rows.filter(r => !r.unreadable).length + ' 枚 · 每格 ' + games + ' 局 × ' + (seats || 5) + ' 席 · 两把口径并排（ε=0 = 策略想用什么 ‖ ε=0.2 = 玩家抽到看得见什么）');
+  console.log('# 池级覆盖率 · n=' + live + ' 枚 · 每格 ' + games + ' 局 × ' + (seats || 5) + ' 席 · 两把口径并排（ε=0 = 策略想用什么 ‖ ε=0.2 = 玩家抽到看得见什么' +
+    (avRes ? ' ‖ 逐局口径 ' + avRes.gps + '局/格·ε=0：av≥20% / 有家≥50%' : '') + '）');
   const nameOf = {}; for (const s of R.skills) nameOf[s.key] = s.name;
   for (const q of POOL_QUOTAS) {
     const c = tab[q.key] || { greedy: 0, product: 0 };
     const eff = (q.perSeats && q.perSeats[seats] !== undefined) ? q.perSeats[seats] : q.min;
-    const need = eff === 0 ? null : Math.ceil(eff * rows.filter(r => !r.unreadable).length);
+    const need = eff === 0 ? null : Math.ceil(eff * live);
     const okG = need == null ? '—' : (c.greedy >= need ? '✅' : '❌');
     const okP = need == null ? '—' : (c.product >= need ? '✅' : '❌');
     if (need != null) { judged++; if (c.greedy < need || c.product < need) bad++; }
+    const avc = avByKey[q.key] || { av20: 0, home50: 0, either: 0 };
+    const avTxt = avRes ? (' ‖ av≥20% ' + String(avc.av20).padStart(2) + ' · 有家 ' + String(avc.home50).padStart(2) +
+      (isCand && need != null ? ' ' + (avc.either >= need ? '✅' : '❌') : '')) : '';
     console.log('  ' + (nameOf[q.key] || q.name).padEnd(9, ' ') + ' 配额 '
       + (need == null ? '不设' : need + ' 枚以上' + (q.perSeats ? '(' + (seats || 5) + '人档)' : '')).padEnd(9, ' ')
       + ' ‖ ε=0 ' + String(c.greedy).padStart(2) + '/' + c.n + ' ' + okG
       + ' ‖ 产品档 ' + String(c.product).padStart(2) + '/' + c.n + ' ' + okP
+      + avTxt
       + '   ' + q.note);
   }
   const unmetered = Object.keys(tab).filter(k => !POOL_QUOTAS.some(q => q.key === k));
   console.log('\n  其余卡（本轮未设配额，只列覆盖率）：');
-  for (const k of unmetered) console.log('    ' + (nameOf[k] || k).padEnd(9, ' ') + ' ε=0 ' + String(tab[k].greedy).padStart(2) + '/' + tab[k].n
-    + ' ‖ 产品档 ' + String(tab[k].product).padStart(2) + '/' + tab[k].n);
-  console.log('\n  池级配额判定：' + (judged - bad) + '/' + judged + ' 项通过');
+  for (const k of unmetered) {
+    const avc = avByKey[k] || { av20: 0, home50: 0 };
+    const avTxt = avRes ? (' ‖ av≥20% ' + String(avc.av20).padStart(2) + ' · 有家 ' + String(avc.home50).padStart(2)) : '';
+    console.log('    ' + (nameOf[k] || k).padEnd(9, ' ') + ' ε=0 ' + String(tab[k].greedy).padStart(2) + '/' + tab[k].n
+      + ' ‖ 产品档 ' + String(tab[k].product).padStart(2) + '/' + tab[k].n + avTxt);
+  }
+  console.log('\n  池级配额判定：' + (judged - bad) + '/' + judged + ' 项通过' + (avRes ? '（逐局 av/有家 对在册池只记录不阻断）' : ''));
   console.log('  耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒');
   if (bad) process.exit(1);
 }
@@ -360,9 +389,9 @@ const arg = k => { const f = A.find(a => a.startsWith('--' + k + '=')); return f
  *   ⇒ 判语器一声不响地变成登记处自检（实测踩过，10-28）。 */
 const DIRECT = process.argv[1] && /champion-gate\.mjs$/.test(process.argv[1]);
 if (DIRECT) {
-  rejectUnknownFlags(A, ['selftest', 'legend', 'pool', 'games', 'only', 'seats', 'paths'], 'champion-gate');
+  rejectUnknownFlags(A, ['selftest', 'legend', 'pool', 'games', 'only', 'seats', 'paths', 'av-games', 'no-av'], 'champion-gate');
   if (A.includes('--selftest')) selftest();
   else if (A.includes('--legend')) legend();
-  else if (A.includes('--pool')) pool(Number(arg('games', 120)) || 120, (arg('only', '') || '').split(',').filter(Boolean), Number(arg('seats', 5)) || 5, (arg('paths', '') || '').split(',').filter(Boolean));
-  else { console.log('用法：--selftest ‖ --legend ‖ --pool [--games=120] [--only=id1,id2] [--seats=2..5] [--paths=<a.js,b.js 直接点名不在册的候选>]'); console.log('逐枚判语在 `tools/score13.mjs`（它 import 本文件的 LINES）。'); }
+  else if (A.includes('--pool')) pool(Number(arg('games', 120)) || 120, (arg('only', '') || '').split(',').filter(Boolean), Number(arg('seats', 5)) || 5, (arg('paths', '') || '').split(',').filter(Boolean), Number(arg('av-games', 20)) || 20, A.includes('--no-av'));
+  else { console.log('用法：--selftest ‖ --legend ‖ --pool [--games=120] [--only=id1,id2] [--seats=2..5] [--paths=<a.js,b.js 直接点名不在册的候选>] [--av-games=20] [--no-av]'); console.log('逐枚判语在 `tools/score13.mjs`（它 import 本文件的 LINES）。'); }
 }

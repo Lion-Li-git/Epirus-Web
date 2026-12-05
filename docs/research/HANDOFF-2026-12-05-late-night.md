@@ -187,3 +187,19 @@ node tools/np-test.mjs --part=meta-repo ; node training/proto2/selftest2.mjs
   ② 换槽组合到底取哪几枚——`P7`/`P8`/`P6` 带内、`T1` 跳带、`U3` 过链且 hard 带内（⚠ 但珠线从母本 66.7% 闭环掉到得珠 0，小分母 n=3，换前 ≥200 局复量）、`U2` 已否；
   ③ 要不要给 `ppo-worker` 的 `payoffW` 名单补"环境成立才付"分支（**训练实现 + 新判据**，按 §10/§15 要点名）。
 - **本段没做也不该由我做的**：入池、`measure-point --bake`、打 tag、发布、动 `js/`。
+
+## 八、白班审计与全链复核收口（12-05 13:39）
+
+- **小修与清理**：
+  - `tools/audit-rare-context.mjs` 与 `tools/check-canonical-seat.mjs` 补齐 `rejectUnknownFlags`（`D218` 暗旗标清单归零，`meta-lint` 3/3）。
+  - 依据 `AGENTS.md §24` 对账 `champion-map/data/registry.tsv` 后，将 `171` 份已结题/死容量废臂整体迁出至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-05\scratch\arms\`（带 SHA-256 `manifest.tsv`），保留在册引用与 7 枚待审标本。
+- **`PROPOSAL-2026-12-05-coverage-caliber.md` 选项 A+C 落地（`--pool` 只读并排 + 候选双轨）**：
+  - `training/proto2/game-availability.mjs` 抽出单一来源导出 `availabilityOf(entries, opt)`（CLI 用 `DIRECT` 守卫并修复重复 `shapeNames` 声明）；
+  - `tools/champion-gate.mjs` 复用 `availabilityOf` 新增 `--av-games=<N>`（默认 20）与 `--no-av`，在 `--pool` 并排展示逐局 `av≥20%` 与 `有家≥50%` 两列（只读不阻断在册池，对 `--paths=` 候选展示双轨 `✅/❌`）。
+- **昨晚 7 枚 `promote --dry` 候选全链逐一严审结论（池保持 36 枚未换入）**：
+  - `P7-TAR9-TANK`：`90210/90211` 人席 `long` 纯刷反弹 `45.0% / 42.0%`（相对线 `+38.7 / +36.7pt ≥ 20pt`，`seatKill=2`）→ **拒**。
+  - `P8-TAH1-TANK` 与活容量重训 `P8L-TAH1-TANK`：`P8` 来自 `40/40` 死行母本 `P-TA-H1-S600-w64`；重扩活容量复训 `P8L` 后 `90210/90211` `multi` 刷反弹 `28.0% / 26.0%`（`seatKill=2`）且 Stage 1 `50.75%` 跳出 `soft` → **拒**。
+  - `U3-JNDR-RING-COND`：死容量副本 `U-JNDR-w64` 起点 + 2P 考卷 `beadburst 2.5%` 挂科（均值 `89.94%`）→ **拒**。
+  - `M2-TKTAC-TANK` / `S1-TKTAC-12K`：2P 考卷分别 `73.13%`（6 格失败含 `tankline 0% / heavyfire 0% / wall 30%`）与 `76.38%`（4 格失败含 `tankline 0% / heavyfire 0% / beadburst 40%`），且 Stage 1 越带 → **拒**。
+  - `T1-DRR3E-RING-COND`：2P 考卷 `91.25%`（`guardgun 10% / reflectmix 35%` 不及格）、死容量起点 `P-DR-R3E-w64`、且 `soft 43.2% → hard 54.4%` 跳带 → **未入池**。
+  - `P6-PGCNCANNON`：真 64 宽、`90210/90211` `seatKill=0`（`multi 4.5%/4.5%`、`long 19.5%/18.0%`）、`promote` 全过，且 5P 双模式台阶改善（`multi 0.5%/4.1%/11.5%`，`+3.60±0.55pt 6.5σ / +7.33±0.97pt 7.6σ`；`long 2.9%/6.9%/19.8%`，`+3.93±0.77pt 5.1σ / +12.93±1.19pt 10.9σ`）；**但在入池后 `pool:2p` 重测环节暴露 2P 退化**——其 2P 规则替身输率达 `79.5%`（被替 `PG-CN` 为 `0.0%`；`P6` 2P 考卷均分 `82.81%`，`tankline 0% / heavyfire 0% / defreflectgun 17.5%`），导致 `pool:2p`（8 seed × 1000 局）`困难` 由 `38.14%` 退到 `43.41%`，`困难 → 普通` 从 `+3.94±1.07pt (3.67σ)` **塌到 `+0.85±1.16pt (0.73σ，分不开)`**（同时不能改退母本 `PGCNW64-FIRE-C1-PPO`，因为后者是全池仅有的 `mine` 归巢之一）。已当场回退至 `PG-CN`（池仍 36 枚 `hard 16 / soft 20`，`P6` 原文件留在 `scratch/arms/P6-PGCNCANNON.bak`，待下班按 2P 配额混训修补后再重审）。

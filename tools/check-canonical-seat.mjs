@@ -9,7 +9,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { rdTable, seatKillIndexBand, CELLS, CELL_OFFSET } from '../champion-map/seat-rule.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
+import { rejectUnknownFlags } from './audit-lib.mjs';
 
+rejectUnknownFlags(process.argv.slice(2), ['seat'], 'check-canonical-seat');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const SEAT = String(arg('seat', 'champion-map/pool-seat-90210.tsv,champion-map/pool-seat-90211.tsv')).split(',').map((s) => s.trim()).filter(Boolean);
 const POOL = 'champion-map/data/page/pool-members.tsv';
