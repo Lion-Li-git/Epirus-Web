@@ -4,7 +4,47 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.12 — 12-06（通宵班第五批：`P18AW64-MINI-PPO` 纯加入 + **修回一处被我 own 的 `git checkout` 抹掉的 v2.2.11 名册改动**）
+
+**这一版是什么**：`P18AW64-MINI-PPO` 入池（hard），**不顶掉任何人**（`N` 40→41）。它是本夜考卷质量最好的一枚：
+2P **98.87% 20/20、最差基准 87.5%**（对照：v2.2.11 入池的 `P18AW64-ARM-TANK-PPO` 95.87/最差 70.0 ‖ 被人席闸拒下的 `TFW64-SIX2-SOFT-PPO` 96.00/最差 52.5），
+win **58.50**（hard 带第二强，仅次于 `A6W64-MINE-PPO` 65.5），**long 模式人席七格最大只有 3.0%**（不怕反弹流——正是拒掉 `RINGW64`/`TFW64-SIX` 的那一族格子），
+`hid2=64` ‖ 血统 `v=92/S1o/19681` ‖ 上槽体检自检通过 ‖ `seatKill=0`。
+配方还是 D-46 那条（`P18a` 母本 → 注入 `miniT` 60 步 → 6000 局 → 6000 局通用回血，全程不点名对手）。
+
+**为什么"纯加入"这一枚成立**（D-48 的算术）：`N=41` 时 `/5 = round(8.2) = 8` 且 `armor/tank = round(41×10/36) = round(11.39) = 11`
+⇒ **两条线都不抬**，所以不需要顶人；顶人反而白赔（剩下的 0 键成员 `DGW64-PPO`/`RING-PPO-P2` 都是珠闭环包）。
+`N=42` 才会把 `armor/tank` 抬到 12，`N=43` 会把 `/5` 抬到 9 —— 本版的 `N` 停在 41 就是踩着这条线选的。
+
+**出厂账**（`fx-pool1206b` ‖ **41 枚** ‖ `hard 23 / soft 18` ‖ 全 41 枚报告同夹具、无残留）：
+覆盖按线记（`/5=8` ‖ `armor/tank=11`）：**`proto 12/41` ✔ ‖ `taunt 8/41` ✔ ‖ `firestorm 10/41` ✔**（达标键 v2.2.10 的 2 个 → **3 个**）
+‖ `tank 9/11`（差 2）‖ `armor 7/11`（差 4）‖ `miniT 6/8`（差 2）‖ `mine 6/8`（差 2）‖ `transfer 7/8`（差 1）‖ `laserEye 7/8`（差 1）‖ `cannon 4/8`（差 4）。
+平均缺口键 **1.61 /枚**（v2.2.10 是 1.20）‖ 0 键成员从 4 枚降到 3 枚。
+闭环 **珠 15（v2.2.10 是 14，本版不降反升）‖ 天火 8**（不动）。
+带均值 `hard 50.81% ‖ soft 41.93%` ⇒ **带差 8.58 → 8.88 变宽**（不是靠削弱软带，是 hard 带进了两枚 58.5/48.6 的强件）。
+页面对账：`断言 104 PASS ‖ 0 FAIL` ‖ `canonical seatKill 对账通过 41 枚` ‖ `pool-add --audit` 报 `untracked=0 ‖ seatKilledAuto=0 ‖ seatUnknown=0`。
+
+**诚实账（不许读成"miniT 练成了"）**：它的键是 `proto:61 / miniT:2 / taunt:1`。
+`miniT` 按 §155"stage1 覆盖 >0"的口径**算一票**（`miniT 5→6`），但本班对注入键自己的判线是 **≥30 格才算练成**——
+`miniT` 只有 **2 格 / 120**，是一票**薄票**：它在池里"会出现小雷"，不等于"会用小雷"。README 与交接一律带这个限定。
+
+**⛔ 自伤与回补（AGENTS §22/§24 同类，这次是名册不是权重）**：06:0x 我为收尾"假成员退役"的自测跑了一句
+`git checkout -- champion-map/data/page/pool-members.tsv champion-map/data/page/pool-history.tsv`，
+而当时的 `HEAD` 是 03:51 那笔（v2.2.11 还没提交）⇒ **这一句把 v2.2.11 的入池（`P18AW64-ARM-TANK-PPO`）与退役（`PUR-DR`）整对回滚掉了**，
+我却在 06:05 把 v2.2.11 提交并推送了——于是那笔提交**自相矛盾**：CHANGELOG/README 说"入池 + 顶掉"，`pool-members.tsv` 里既没有新件也没退旧件。
+发现方式正是本夜那条"名册要按权威账对"的习惯：加完 v2.2.12 后 `pool-add --audit` 报 41 枚而 `hard/soft` 对不上我的账，回头逐名核表才抓到。
+处置（**不 amend、不改历史**，在 v2.2.12 这一笔里明写回补）：
+① 按仍在册的权威账（`promote.tsv` 的 pass 判决 ‖ canonical 人席两粒 ‖ 已提交的 `skill-report/P18AW64-ARM-TANK-PPO.json`）**恢复** `P18AW64-ARM-TANK-PPO` 行（不重跑判据，读数未变）；
+② 重新执行 `pool-add --retire=PUR-DR`；
+③ 重烘 bundle / 地图 / 人席对账 / `--audit` 全清（见上）。
+⇒ 规矩补一条：**测试性 `git checkout --` 只能用于自己刚写的临时件，且必须先确认工作树没有未提交的实质改动**；收尾自测优先用"改完即撤销的单条命令 + 立即 `git diff` 核对"，别拿整文件 checkout 当撤销。
+
+**顺带**：`--note=` 里写反引号会被 bash 当命令执行（这次把说明里的 `git checkout …` 变成了一句空括号）——已由 `scratch/fix-note-2212.cjs` 按字面量改回，教训并入 template-quote-guard 的第三面。
+
 ## v2.2.11 — 12-06（通宵班第四批：`P18AW64-ARM-TANK-PPO` 入池顶掉 `PUR-DR`，附三枚被闸拒下臂的完整判决）
+
+> ⚠ **本节的池账在提交时是错的，v2.2.12 已回补**：06:0x 我一句为假成员收尾的 `git checkout -- pool-members.tsv` 把本节的"入池 `P18AW64-ARM-TANK-PPO` + 退役 `PUR-DR`"整对回滚，而我 06:05 就提交推送了 ⇒ 那笔提交的表与文字矛盾。
+> 处置见 v2.2.12 的「自伤与回补」段（**不 amend、不改历史**，按 promote 判决 / canonical 人席 / 在册报告三处权威账恢复行，再重跑退役与对账）。下面的读数与判据本身没变。
 
 **这一版是什么**：把本夜量出的配方账落到产品上——`P18AW64-ARM-TANK-PPO`（`38b09bea7dfe3534`，hard）走完整六环入池，
 **一枚包带 `armor:96 / tank:40 / proto:73` 三个不互斥缺口键**，2P `95.87% 20/20`（最差基准 70.0）‖ Arena B `+22.90` ‖ win `48.58` ‖ `hid2=64` ‖ 血统 `v=92/S1o/19681` ‖ `seatKill=0`。

@@ -705,12 +705,12 @@
 | `rod` / `purify` / `dualGun` / `mirror` | **不追** | — | 低性价比；当前覆盖已够（用户 12-03 明确把避雷针降到此档） |
 | 基础键（`gun/snipe/reflect/bagua/guard/...`） | 不设覆盖目标 | — | 已全池可见 |
 
-当前快照（2026-12-06 05:3x，**40 枚**（`hard 22 / soft 18`），stage1，`fx-pool1206b`）：`armor 7`、`tank 9`、`cannon 4`、`proto 11`、
-`miniT 5`、`mine 6`、`transfer 7`、`taunt 7`、`laserEye 7`、`firestorm 10`。
-⇒ 按比例线为 `armor/tank 11`、其余 `8`：已达标 `proto 11`、`firestorm 10`；**未达标 `laserEye 7`（差 1，12-06 把池从 36 加到 40 时被挤下线**——
+当前快照（2026-12-06 06:5x，**41 枚**（`hard 23 / soft 18`），stage1，`fx-pool1206b`）：`armor 7`、`tank 9`、`cannon 4`、`proto 12`、
+`miniT 6`、`mine 6`、`transfer 7`、`taunt 8`、`laserEye 7`、`firestorm 10`。
+⇒ 按比例线为 `armor/tank 11`、其余 `8`：已达标 `proto 12`、`taunt 8`、`firestorm 10`；**未达标 `laserEye 7`（差 1，12-06 把池从 36 加到 40 时被挤下线**——
 这条是加包的真实代价：`N` 一变，`round(N/5)` 跟着变，**加一枚只带一个缺口键的包，对比例几乎没有净贡献**；v2.2.11 因此把 `N` 钉回 40、改走"多键包 + 一替一"）。
-其余缺口：`armor` −4、`tank` −2、`cannon` −4、`miniT` −3、`mine` −2、`transfer`/`taunt` 各 −1。
-⇒ **提高比例的唯一有效手段是一枚包学会多个互不排斥的稀有键**（现池平均 **1.57** 个缺口键/枚，v2.2.10 是 1.20；仍有 3 枚一个都不带：`DGW64-PPO`、`RING-PPO-P2`、`DG-PG2-SOFT-A3`，
+其余缺口：`armor` −4、`cannon` −4、`miniT` −2、`mine` −2、`tank` −2、`transfer`/`laserEye` 各 −1。
+⇒ **提高比例的唯一有效手段是一枚包学会多个互不排斥的稀有键**（现池平均 **1.61** 个缺口键/枚，12-05 是 1.20；仍有 3 枚一个都不带：`DGW64-PPO`、`RING-PPO-P2`、`DG-PG2-SOFT-A3`，
    其中只有 `DGW64-PPO`/`RING-PPO-P2` 可顶——`DG-PG2-SOFT-A3` 独占 `mirror`），并把"纯加入"换成"一替一"：换包不动 `N` ⇒ 线不抬，比例净增；加包抬 `N` ⇒ 线跟着抬。
 
 ### 155.3 训练与验收
