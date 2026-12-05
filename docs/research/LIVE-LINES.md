@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-05 13:39（白班核查收口）** · 当前版本 `v2.2.7` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-05 14:16（白班试训与路线验证）** · 当前版本 `v2.2.7` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -11,7 +11,7 @@
 | 线 | 归属 | 状态 | 继续做之前的入口条件 |
 |---|---|---|---|
 | `main` | 公共脊柱 | **活** | 主工作树常驻这里；当前 HEAD 用 `git log -1 --oneline` 现读，本表不写死 |
-| 训练/规则/池研究线 | — | **活**（12-04 夜起：口径修正 + 记录层手术 + 三队列开臂） | 见 §二的"12-04/05 夜"行与 `PLAN-2026-12-04-overnight.md` §六 |
+| 训练/规则/池研究线 | — | **活**（12-05 14:16 `EXP1–EXP5` 已完结，见 [`FINDING-2026-12-05-exp-next-training.md`](FINDING-2026-12-05-exp-next-training.md)） | `EXP2-JNDR64-RING`（活 64 宽 + `2:multi@3` + `ring:0.14`）过 `promote --dry` / `90210/90211` / `2P 20/20`；`EXP5` 证仅正向 `proto#threat:0.18 + --ecoMix=1 + --unlock=proto` 把 `proto` 可得性从 `2.3%` 拉到 `20.5%`（`45%@5:multi4`）；产物留 `scratch/arms/EXP*`，池未动 |
 | **闭环判定线口径** | 12-04 用户裁定 | **已并入默认**（珠 50% / 天火 75%，`audit-lib` 单一来源） | 改这两个数 = 改口径：要重算在册读数并重烘 `skill-report.html`（页面绿线本来就与之一致） |
 | **臂的记录层与入口闸** | 12-04 夜 G0 | **已并**（`SNAP_KEYS`/`trainConfig`/`requirePayoff`/`beadSpend*` 新列，`selftest2` T20 钉住） | 别再手写第二份字段清单；新臂的归因一律只读 `.bak.meta.json` |
 | 队列 A（贴贴瘦身） | 12-04 裁定 | **已收口/未入池** | A1/A1b/A3/A3b + 裸对照已跑 ⇒ **不重开同族剂量**（`FINDING-2026-12-04-curse-ablation-a1`）：瘦身主要来自"再训一轮"，soft 位会越 40–47% 带 |
