@@ -136,8 +136,12 @@ t('D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权
    *   2026-11-26（v2.1.33）：hard 全员换代为 2.0/obs6 且 FS-DR 替换 FC-G1 后，旧 v7 夹具 WSEL9-200 对现役 hard 跌至 6.67% < rand 7.50%；
    *   按 AGENTS §10 提案并经用户批准，改用在册现役 hard 成员 DR-R3E.bak（⑥b 22.50% vs rand 6.67% 差 -15.83pt；⑥c 15.83% vs 7.50% 极差 8.33pt）。
    *   2026-12-03（v2.2.5）：DR-R3E 在 v2.2.4 下调至 soft 且新 hard 成员入池后跌至 9.17% < rand 11.67%（低于 5 席公平份额 20.0%）；
-   *   按 AGENTS §10 提案并经用户批准，改用在册现役 hard 成员 DGW64-PPO.bak（⑥b 21.67% vs rand 3.33% 差 -18.33pt；⑥c 21.67% vs 5.83% 极差 15.83pt）。 */
-  const POOL_FIXTURE = 'docs/artifacts/DGW64-PPO.bak';
+   *   按 AGENTS §10 提案并经用户批准，改用在册现役 hard 成员 DGW64-PPO.bak（⑥b 21.67% vs rand 3.33% 差 -18.33pt；⑥c 21.67% vs 5.83% 极差 15.83pt）。
+   *   2026-12-06（v2.2.10 · D-43）：`COMBO5K-MULTI-PPO` 进 hard 带后 DGW64-PPO 主体席只剩 **10.00%** 而 `rand` **14.17%** ⇒ 锚接反（⑥b 的绝对刻度失效）。
+   *   夜班按 AGENTS §23 直接执行并留痕（§10 的在册夹具面）：改用同池在册 hard 成员 `A6W64-MINE-PPO.bak`
+   *   （⑥b 35.83% vs rand 6.67% 差 -29.17pt；四枚候选余量：COMBO2P-TRANS -24.17 ‖ DG-PG2-ECO-A6 -7.50 ‖ COMBO5K-MULTI -6.67）。
+   *   ⚠ 顺带记一条池账：`DGW64-PPO` 连"随机席"都打不过 ⇒ 它是下一次换池的**首选落点**（0 缺口键 ‖ 无独占）。 */
+  const POOL_FIXTURE = 'docs/artifacts/A6W64-MINE-PPO.bak';
   const prPair = spawnSync(process.execPath, [PB, '--subject=' + POOL_FIXTURE, '--ref=' + POOL_FIXTURE,
     '--batches=6', '--games=20', '--modes=multi'], { encoding: 'utf8', timeout: 300000 });
   eq(prPair.status, 0, '⑥b 主体席尺（同枚两臂）必须跑成（实测 exit=' + prPair.status + ' ‖ ' + String(prPair.stderr || '').slice(-240) + '）');

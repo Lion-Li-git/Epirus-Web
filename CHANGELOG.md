@@ -4,6 +4,48 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.10 — 12-06（通宵班第三批：`COMBO5K-MULTI-PPO` 一替一顶掉 `RD-PG`，一枚包同时带五个不互斥缺口键）
+
+**这一版是什么**：把用户 12-06 那句「重点在于一个包要能够学会多个不互斥的稀有技能」第一次做成产品账。
+`COMBO5K-MULTI-PPO`（`4ccdf6f8105818c9`，hard 带）来自 `TFW64-COMBO-PPO` 的两段式：**60 步 armor 注入 → 6000 局
+`--ecoMix=0` 回血 → 3000 局只点名 `reflecttank` 一格收口**。一枚包同时带
+`armor:86 / tank:14 / proto:90 / transfer:28 / taunt:76` 五个互不排斥的缺口键，2P `97.00% 20/20`（母本 92.4），
+Arena B `+34.66`（母本 +30.46），win 47.75（−4.3 在带内），`seatKill=0`。
+顶掉的 `RD-PG`（soft，`653e6bd461e6b6d9`）**不带任何缺口键也不独占能力**（`coverage-whatif --slot` 的落点账里它是"掉线=无 ‖ 独占=—"那一头），
+所以这一换是**净增**：`armor 5→6 ‖ tank 7→8 ‖ proto 9→10 ‖ transfer 6→7 ‖ taunt 6→7`，只有 `firestorm 11→10` 退一格（线 8 ⇒ 削冗余不是跌破线，D-42）。
+池仍是 40 枚，但带位从 `hard 20 / soft 20` 变 **`hard 21 / soft 19`** ⇒ 两条带的均值与阶梯都要重量（见下）。
+
+**夹具换代**：`fx-pool1206a → fx-pool1206b`（真包对手 = 池表序 hard 头 4 + soft 头 1；COMBO5K 按 id 序落进 hard#3，
+`DGW64-PPO` 退出夹具）。按 AGENTS §7/§8，换夹具 ⇒ 全池 Stage-1 重扫（40 枚，`--jobs=6`），旧批次读数不混进这张表。
+
+**重扫后的池账**（`fx-pool1206b` ‖ 40 枚全过，fail=0 ‖ 按线 `/5=8`、`armor/tank=11`）：
+`proto 10/8` ✔ ‖ `firestorm 10/8` ✔ ‖ `tank 8/11`（差 3）‖ `laserEye 7/8`、`taunt 7/8`、`transfer 7/8`（各差 1）‖ `mine 6/8`（差 2）‖ `miniT 5/8`（差 3）‖ `armor 6/11`（差 5）‖ `cannon 4/8`（差 4）‖ 珠闭环 14 枚 ‖ 天火闭环 8 枚。
+Stage-1 均胜率 **hard 50.55% ‖ soft 41.97%**（带差 8.58pt，v2.2.9 是 9.14pt）⇒ 分级仍分得开，但 hard 带因为 `COMBO5K` 落位而**变软**了 0.59pt，这是这一换的代价账。
+
+**在册夹具换代（D-43）**：`D234`⑥b 的池夹具 `DGW64-PPO → A6W64-MINE-PPO`——换池后随机席 14.17% 已高于该枚主体席 10.00%，公平份额锚接反 ⇒ 门红的是**夹具不该再当夹具**。
+顺带把这条池账钉住：`DGW64-PPO`（0 缺口键 ‖ 无独占）是下一次换池的首选落点。
+
+**难度阶梯复测**（`scratch/logs/ladder-v2210.log`，同 v2.2.9 那套命令；签名 `roster=40#956186e4e5b6`）：
+`multi` 相邻差 **+2.73±0.65pt（4.2σ）/ +6.67±0.99pt（6.7σ）**，`long` **+3.60±0.86pt（4.2σ）/ +11.53±1.25pt（9.2σ）**，
+2P（8 seed × 1000）**+5.61±0.97pt（5.8σ）/ +7.50±1.08pt（7.0σ）**，电平 `36.50 / 42.11 / 49.61`。
+⇒ 四步全部 ≥2σ，阶梯不倒退。**顺带修一处账**：`diff-ladder-claims.mjs` 的 `source` 文本在 v2.2.9 引的是**另一次**跑的读数
+（`+3.80±0.58`）而在册行是 `+3.53±0.65`——文本与行不同源，这一笔把文本改成本次实测并补了台阶沿革链。
+
+**本班的三面墙（都记下来，别让下一班重撞）**：
+1. **`selftest3` 腿C 挡住了本班一半的新臂**：`P35a`（`P23a`）、`P35c`（在册 `A6W64-MINE-PPO`）、`P37a2`（`DGW64-PPO` 的注入件）
+   都在**训练开始前**被"解析梯度 vs 数值梯度"对账判不过拦下（`P35a` 最坏相对误差 1.05e-3 / 单参数）。门没有旁路，本班不绕。
+   ⚠ 其中 `P35c` 的读数更怪：`0 个参数对账 ‖ 全扫点 π=NaN` —— 一枚**在池正常跑 2P/5P** 的包在预检里给出 NaN，
+   疑点住在**量具对这枚的读法**而不是包本身，已单列为待查（不许据此说包坏了）。
+2. **模板 B 目前不可外推**：同一配方、同一个注入键（armor），母本 `TFW64-COMBO-PPO` 出 20/20 的五键包，
+   母本 `P18a`（自己 2P 98.50/20/20）出的产品 **2P 93.00 且最差基准 35%**。⇒ 底座自己的考卷成绩**不预测**产品成绩，只能批量试 + 严筛选。
+3. **激光眼这一格（`laserEye 7`，线 8）被两头夹死**：自然载体全族栽在 `defreflectgun ≤50%`；非载体注入要么标签供给归零
+   （`P34a`：6600 条标签里激光眼 **1 条**，因为这张牌要花珠而底座不攒珠），要么标签够（`P34b`：282 条）却被回血腿**洗回 0 格**。
+   详见 [`docs/research/FINDING-2026-12-06-teacher-transfer-channel.md`](docs/research/FINDING-2026-12-06-teacher-transfer-channel.md) §六。
+
+**自伤记录（AGENTS §24 对账）**：`tools/pool-add.mjs:363` 退役时用 `unlinkSync` **物理删**被退枚的 `skill-report/<id>.json`，
+这与 §24「所有删除一律挪到仓外」相冲突（本文件 991ad306 那一笔就是靠仓外隔离恢复的）。本班从 `HEAD` 把 `RD-PG.json`
+按原相对路径挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-06-rd-pg-retire\` 留档，并把"改 `pool-add` 的退役落盘为挪仓外"记进交接（不夹在这次发布里改工具）。
+
 ## v2.2.9 — 12-06（通宵班第二批：池 37→40 枚纯加入，覆盖 `proto 5→9` 达标、`tank/mine/taunt/transfer` 各 +1）
 
 **这一版是什么**：把 `D-40`（入池不必一对一替换）第一次用到底——**三枚同胞臂纯加入**，池从 37 枚（hard 17）变成 **40 枚（hard 20 / soft 20）**，`§155` 的 `proto` 从 6 冲到 **9/40（目标 7，已达标）**，`tank 6→7`、`mine 5→6`、`taunt 5→6`、`transfer 5→6`，**九个追踪键一格都没倒退**，珠闭环 **14** 枚与天火闭环 **8** 枚的数量不变。同时把今晚挖到的两条方法账写进册子。
