@@ -161,8 +161,10 @@ export const LINES = [
       : (!Array.isArray(v) || v[0] == null || v[1] == null ? null : (v[0] >= 100 * FS_LOOP_MIN_RATE && v[1] <= 1)) }
 ];
 
-/* ===== 池级配额（L2）：用户 10-28 给的数，逐条带现池实测 =====
- * 「会用」= 这枚包在该口径下**至少出过 1 手**这张卡；覆盖率 = 会用包数 / 池 30 枚。
+/* ===== 池级配额（L2）：历史门配置，不是政策权威 =====
+ * ⚠ 覆盖率要求的唯一权威在 `docs/METHODOLOGY.md` §155（2026-12-05 提级）。本表只是
+ *   `champion-gate` 的历史展示/门配置；不要把新要求写回这里，也不要把这里的旧 10-28 数当政策。
+ * 「会用」= 这枚包在该口径下**至少出过 1 手**这张卡；覆盖率 = 会用包数 / 池枚数。
  * 两把口径必须并排印：同一枚包换一个 ε，答案可以完全相反（过载炮 0% ↔ 63%）。 */
 export const POOL_QUOTAS = [
   { key: 'ring', name: '聚能环', min: 0.50, note: '用户：要一半以上冠军会用' },
@@ -183,8 +185,9 @@ export const POOL_QUOTAS = [
    *     ⇒ 它挡的是"这一回合有几个雷系使用者"，人越多越可能有人开大雷 ⇒ 同样随人数上升。 */
   { key: 'mine', name: '地雷', min: 0.25, perSeats: { 2: 0, 3: 1 / 30, 4: 0.15, 5: 0.25 }, scalesWithPlayers: true,
     note: '收益 = 人数−1 点 ⇒ 2 人桌不设线、5 人桌要 ≥25%' },
-  { key: 'rod', name: '避雷针', min: 0.15, perSeats: { 2: 0, 3: 1 / 30, 4: 0.10, 5: 0.15 }, scalesWithPlayers: true,
-    note: '当回合全场雷系无效 ⇒ 人多才值得带；同上分档' },
+  /* 2026-12-03 用户已把避雷针降为“不追”：与净化/双枪/镜面同档（低性价比，当前覆盖已够）。
+   *   原 perSeats 线（5 人 15%）撤销；这里保留 0 只为仍在报告里印“不设线”。 */
+  { key: 'rod', name: '避雷针', min: 0, note: '用户 12-03：低性价比，当前覆盖已够 ⇒ 不追（与净化/双枪/镜面同档）' },
   { key: 'dualGun', name: '双枪射手', min: 0, note: '用户预判「很难搞出来」⇒ 不设线，只记录（现池各有 1 枚会用）' },
   { key: 'mirror', name: '镜面反射', min: 0, note: '同上' }
 ];
@@ -285,8 +288,10 @@ function selftest() {
   checks.push(['新增那条挂了「未接线就读不出」（na 字段在）', !!LINES.find(l => l.key === 'legal').na]);
   checks.push(['池级配额覆盖用户点名的全部卡（含 10-28 追加的小雷/原型制御/转移伤害/地雷/避雷针）',
     ['ring', 'bigT', 'railgun', 'laserEye', 'cannon', 'curse', 'firestorm', 'miniT', 'proto', 'transfer', 'mine', 'rod'].every(k => POOL_QUOTAS.some(q => q.key === k))]);
-  checks.push(['「随人数上升」那两张必须真的按座位分档（2 人档 = 不设线）',
-    [ 'mine', 'rod' ].every(k => { const q = POOL_QUOTAS.find(x => x.key === k); return q && q.scalesWithPlayers && q.perSeats && q.perSeats[2] === 0 && q.perSeats[5] > q.perSeats[3]; })]);
+  checks.push(['「随人数上升」的地雷必须真的按座位分档（2 人档 = 不设线）',
+    [ 'mine' ].every(k => { const q = POOL_QUOTAS.find(x => x.key === k); return q && q.scalesWithPlayers && q.perSeats && q.perSeats[2] === 0 && q.perSeats[5] > q.perSeats[3]; })]);
+  checks.push(['避雷针已按用户 12-03 降为不追（min=0，不再按座位设线）',
+    (function(){ const q = POOL_QUOTAS.find(x => x.key === 'rod'); return q && q.min === 0 && !q.scalesWithPlayers && !q.perSeats; })()]);
   checks.push(['每条配额都写了出处（note 不许空）', POOL_QUOTAS.every(q => !!q.note)]);
   let bad = 0;
   for (const [name, ok] of checks) { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name); }
