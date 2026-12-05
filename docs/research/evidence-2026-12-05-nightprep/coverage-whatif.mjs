@@ -136,12 +136,15 @@ console.log('池 ' + base.length + ' 枚 ‖ 报告目录 ' + DIR.replace(ROOT +
 if (swaps.length) for (const s of swaps) console.log('换包：-' + s.retireId + '（' + s.retire.tier + '） → +' + s.cand.id);
 for (const a of adds) console.log('纯加入：+' + a.id + '（' + a.tier + '，池 ' + base.length + '→' + after.length + '）');
 console.log('\n键          现  换后  Δ   目标  缺口   判读');
-let regress = 0;
+let regress = 0, trimmed = 0;
 for (const k of keys) {
   const b = cBefore[k] || 0, a = cAfter[k] || 0, t = lineOf(k, after.length);
   const d = a - b;
-  if (d < 0) regress++;
-  const verdict = d < 0 ? '⛔倒退' : (d > 0 ? '↑净增' : '=');
+  /* 判读按"是否跌破线"而不是"枚数有没有少"（D-42）：
+     跌破线 = 真倒退；线上减少 = 只是削掉冗余票（§155.2 明写超出目标的部分不是资产）。 */
+  const broke = (b >= t && a < t);
+  if (broke) regress++; else if (d < 0) trimmed++;
+  const verdict = broke ? '⛔跌破线' : (d < 0 ? (a >= t ? '↘削冗余' : '⛔倒退') : (d > 0 ? '↑净增' : '='));
   const met = a >= t;
   console.log(k.padEnd(11) + String(b).padStart(3) + String(a).padStart(5) + String(d >= 0 ? '+' + d : d).padStart(5)
     + String(t).padStart(5) + String(t - a > 0 ? t - a : 0).padStart(6) + '   ' + verdict + (met ? '  ✔达标' : '  ✗差 ' + (t - a)));
