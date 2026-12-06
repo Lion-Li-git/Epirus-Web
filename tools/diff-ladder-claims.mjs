@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#e3419d80ca86;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#aa6b98c91dde;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#98bb0f9725ba',
-  source: '2026-12-07 v2.2.17 池（26 枚：hard 13 ‖ soft 13；进 V2-CAN-COMBO-PPO 顶掉 TA-H1-S600）· **8 seed × 77000..77007**（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 46.0/58.7/67.8（困难→普通 +12.75±2.16pt 5.9σ / 普通→简单 +9.06±2.14pt 4.2σ）；5P multi 2.6/8.7/15.5（+6.12±0.84pt 7.3σ / +6.73±1.19pt 5.7σ）；5P long 4.9/10.6/21.7（+5.73±0.96pt 6.0σ / +11.07±1.33pt 8.3σ）。`se` 沿用本账原含义 = **单粒内部配对差的 1σ 跨 8 粒取均值**（不换列名，AGENTS §8）。复现证据（seed 间，不属于本账列名）：6 对相邻档**每对都是 0/8 粒负号**，极差分别是 [10.7,15.9] / [7.1,10.7] / [4.33,7.07] / [5.33,8.4] / [4.8,7.4] / [9.33,12.13]，seed 间 SEM 0.31–0.53 ⇒ 方向不是单粒抽出来的。⚠ 上一笔（v2.2.15，1 seed）报 2P 困难→普通 +13.50 与 普通→简单 +14.00；本批 8 粒均值是 +12.75 与 +9.06 —— 后者差了 4.9pt，正是"单粒会抽极值"的现场（AGENTS §7）；本批取代之。原始 24 份日志与聚合见 scratch/ladder8*/（不进 git），量具 `docs/research/evidence-2026-12-05-nightprep/night-j2-ladder.sh` ‖ `night-j2-agg.mjs`。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#c2ec9d9520c4;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#9c8722758593;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#6267bb8e0286',
+  source: '2026-12-07 v2.2.18 池（26 枚：hard 13 ‖ soft 13；本班三笔一进一退——V2-CAN-COMBO-PPO 顶 TA-H1-S600 ‖ V2-ARMFS-P2 顶 RGMNW64-SOFT-KIT ‖ V2-MINE-ARM-PPO 顶母本 V2-MINE-CLEAN）· **8 seed × 77000..77007**（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 43.6/58.6/69.1（困难→普通 +15.09±2.18pt 6.9σ / 普通→简单 +10.46±2.12pt 4.9σ）；5P multi 3.6/9.9/17.2（+6.33±0.91pt 6.9σ / +7.22±1.24pt 5.8σ）；5P long 6.1/11.6/22.8（+5.48±1.03pt 5.3σ / +11.26±1.37pt 8.2σ）。`se` 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：6 对相邻档**每对都是 0/8 粒负号**，极差 [12,16.9] / [7.3,13.5] / [4.27,7.67] / [6.07,8.53] / [4.27,7.13] / [7.73,12.4]。**连续三批 8-seed**（进 1 枚 / 进 2 枚 / 进 3 枚三个池状态）方向完全一致：2P 困难→普通 +12.75 → +13.91 → +15.09 ‖ 普通→简单 +9.06 → +9.22 → +10.46 ‖ multi +6.12 → +6.81 → +6.33 ‖ long +5.73 → +6.31 → +5.48 ⇒ 正序与幅度都落在单批极差内 ⇒ "6 步严格正序"不依赖某一个池状态。历史：v2.2.15 那批只有 1 seed（普通→简单报 +14.00），已被 8 粒均值取代（单粒抽极值，AGENTS §7）。量具 `docs/research/evidence-2026-12-05-nightprep/night-j2-ladder.sh` ‖ `night-j2-agg.mjs`。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-07',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
@@ -183,15 +183,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.06,
-        "se": 2.14,
+        "d": 10.46,
+        "se": 2.12,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 12.75,
-        "se": 2.16,
+        "d": 15.09,
+        "se": 2.18,
         "sep": true
       }
     ],
@@ -199,15 +199,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 6.73,
-        "se": 1.19,
+        "d": 7.22,
+        "se": 1.24,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 6.12,
-        "se": 0.84,
+        "d": 6.33,
+        "se": 0.91,
         "sep": true
       }
     ],
@@ -215,15 +215,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 11.07,
-        "se": 1.33,
+        "d": 11.26,
+        "se": 1.37,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 5.73,
-        "se": 0.96,
+        "d": 5.48,
+        "se": 1.03,
         "sep": true
       }
     ],

@@ -29,3 +29,30 @@ belief	holo	15639	2192	14.0%	11878	1931	16.3%	6.9%
 belief	bigT	111	96	86.5%	111	96	86.5%	-
 belief	mine	662	0	0.0%	56	0	0.0%	0.0%
 belief	curse	17838	2	0.0%	9552	1	0.0%	0.0%
+
+#
+# ── 样本三（12-07 02:2x，夜班第三枚入池件）─────────────────────────────────────
+# 母本 = docs/artifacts/V2-MINE-CLEAN.bak（现役 hard ‖ 唯一目标键 mine:10）
+# 注入件 = L-V2-MINE-CLEAN-R9202（armor 注入 60 步 + 齐刷桌 0.3 回血 6000 局 ‖ --wastePen=0.12）
+# 尺与样本一/二完全相同：tools/eval-5p.mjs 40 5 1001 <包> --audit=1 → tools/audit-rare-context.mjs
+# ⚠ 条款照旧：跨键的 condRate 不可比（谓词宽度不同），只有**同一键自己的 condRate vs outRate** 有意义。
+mine-base	armor	18290	0	0.0%	15468	0	0.0%	0.0%
+mine-belief	armor	23740	2426	10.2%	20525	2126	10.4%	9.3%
+mine-base	tank	5370	0	0.0%	4566	0	0.0%	0.0%
+mine-belief	tank	10090	271	2.7%	8775	244	2.8%	2.1%
+mine-base	proto	18290	6	0.0%	11370	3	0.0%	0.0%
+mine-belief	proto	23740	3	0.0%	15752	3	0.0%	0.0%
+mine-base	mine	700	287	41.0%	316	102	32.3%	48.2%
+mine-belief	mine	3837	2400	62.5%	599	183	30.6%	68.5%
+mine-belief	cannon	10090	4	0.0%	10090	4	0.0%	-
+mine-belief	holo	21517	91	0.4%	13739	39	0.3%	0.7%
+#
+# 三个样本放一起（armor 键，同一把尺、各自对母本）：
+#   P18a 线（P18AW64-ARM-TANK-PPO，D-46 两剂通用回血）  用率 30.5% ‖ condRate 31.2% vs outRate 23.1% = 1.35×
+#   V2 线（V2-ARM-CLEAN，白班 wastePen 温和剂量 + 强母本） 用率 —（白班账）‖ condRatio 1.74×
+#   mine 线（本件，armor 注入 + wastePen 0.12 + 齐刷桌）   用率 10.2% ‖ condRate 10.4% vs outRate 9.3% = 1.10×
+# ⇒ 结论收紧：**注入买到的是出现，条件化的量取决于回血腿的配方，不是注入本身**。
+#   三枚的 armor 用率差 3 倍（30.5% / — / 10.2%）而 condRatio 只有 1.10–1.74×，全部远低于"会看局面"应有的量。
+#   本件是三个样本里最弱的（1.10×）：它带 `--wastePen=0.12` 却仍然近乎无条件 ⇒ 白班 1.74× 的差别应在
+#   母本与剂量组合（他们用"已过 G4 的强母本 + anchorKlW 0.06–0.08"），本班没复现 ⇒ 这是一条**未解**的处方差异，
+#   不是"wastePen 无效"的证据（只有 1 粒、且母本不同 = 两个变量同时变了，不能归因）。

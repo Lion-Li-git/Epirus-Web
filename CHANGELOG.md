@@ -4,6 +4,41 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.18 — 12-07（再进两枚 armor 原地升级件：`armor 7→9`、`tank 9→11`、`天火闭环 5→6` + 阶梯连测三批 + 条件化第三样本）
+
+**第二枚 `V2-ARMFS-P2`（soft ‖ h64 ‖ fam 29）顶掉 `RGMNW64-SOFT-KIT`**：`PFSP-A1-LES2` 注 armor 60 步 + 齐刷桌 0.3 回血 6000 局。
+2P `92.50% 20/20`（最差基准 62.5）‖ Stage-1 win `0.365`（soft 带区间 0.33–0.51）‖ 键 `armor:72 / tank:6 / firestorm:15` ‖ **天火闭环 98.8%** ⇒ 池天火闭环 5→6。
+顶掉的 `RGMNW64-SOFT-KIT` 只有 `mine:27` 一个目标键且**不是闭环包**（`charge` 6.9%）⇒ `mine 6→5` 仍达线、闭环不赔。
+⚠ 这枚**不能顶它的母本** `PFSP-A1-LES2`：注入把母本的 `laserEye:25` 洗成了 0，顶上去 `laserEye` 会从 5 掉到 4 跌破线 ⇒ 母本留池。
+
+**第三枚 `V2-MINE-ARM-PPO`（hard ‖ h64 ‖ fam 29）＝母本 `V2-MINE-CLEAN` 的原地升级**：注 armor 60 步 + 齐刷桌 0.3 回血，seed 9202。
+2P `97.75% 20/20`（最差基准 62.5）——**另一粒 seed 9201 同配方也过门（97.13 / 最差 65.0）** ⇒ 两粒独立 seed 同向，不是单粒运气。
+键 `armor:79 / tank:20 / cannon:2 / proto:5 / mine:38` ‖ Stage-1 win `0.4417`（hard 带区间 0.40–0.63）‖ 人席 multi 最大格 2.5、long 最大格 6.0。
+顶掉母本 `V2-MINE-CLEAN`（唯一目标键 `mine:10`、`charge` 6.9% 非闭环包）⇒ `mine` 一票由新枚的 38 格接住，`armor 8→9 ‖ tank 10→11 ‖ proto 11→12`，`N` 与 `13/13` 都不动。
+
+**池账（三笔一进一退之后）**：`N=26`（`hard 13 / soft 13`）‖ **§155 硬线十项全达标** ‖ `armor 9/13`、`tank 11/13`（半池方向，缺口 6/4 → **4/2**）‖ 每枚平均 **2.96** 个目标键（开局 2.58）‖ **`hid2=24` 旧件 5→4**（剩 `PG-CN`、`DG-PG2-SOFT-A3`、`MT-TAC-B2K`、`TK-FIELD-H2`）‖ 珠闭环 8 不变 ‖ 天火闭环 5→6 ‖ `coverage-whatif` 三次都是 `倒退键数 = 0`。
+
+**难度阶梯连测三批（进 1 / 2 / 3 枚三个池状态，各 8 seed）**：正序稳定，方向在三批里完全一致 ——
+2P 困难→普通 `+12.75 → +13.91 → +15.09`、普通→简单 `+9.06 → +9.22 → +10.46`；multi `+6.12 → +6.81 → +6.33`；long `+5.73 → +6.31 → +5.48`；
+最终批（v2.2.18）`2P 43.6/58.6/69.1`、`multi 3.6/9.9/17.2`、`long 6.1/11.6/22.8`，**6 对每对都是 0/8 粒负号**。
+`tools/diff-ladder-claims.mjs` 的 `sig` 每批都随池改期（`roster=26` 三次三个值），`ship-pool` 腿⑮每次当场红、续完账即 `1/1` ⇒ **"池一改就要求重测"这条机制被本班跑了三遍实测**。
+⚠ 一条自查教训：**验牙要跑对零件**——第一次我把 `sig` 改错跑 `ship-promote`（19/19）和 `engine-fuzz`（13/13）都没红，第三次才找到签名比对住在 `ship-pool` 腿⑮。门有牙，是我没跑到。
+
+**条件化的第三个样本（`m2-cond.tsv`）**：armor 键同一把尺（`eval-5p --audit=1` → `audit-rare-context`）量三枚线：
+`P18a 线 condRatio 1.35×（用率 30.5%）‖ V2-ARM-CLEAN 1.74×（白班账）‖ 本件 1.10×（用率 10.2%）`
+⇒ 收紧成一句：**注入买到的是出现，条件化多少取决于回血腿的配方，不是注入本身**；三枚全都远低于"会看局面"应有的量。
+⚠ 但这条**不能归因给 `--wastePen`**：本件也开了 `wastePen=0.12` 却只有 1.10×，与白班 1.74× 的差别同时动了母本与剂量两个变量 ⇒ 记为**未解的处方差异**，不是"wastePen 无效"的证据。
+
+**B 组判死与一处纠错（写在训练账上）**：炮线 `V2-CAN-FREE → 5 臂续训`（`frac=0`×2 seed ‖ `frac=0.3`×3 seed）**全部** `reflectmix 50.0%` ⇒ 2P 过门=否。
+50.0% = 40 局 20 胜，跨 5 个不同 wid 完全相同 ⇒ 这是**结构性五五开**，不是剂量不够；键面反而都好（`cannon:111~113 ‖ miniT:3~5`）。
+另纠正白班一句：`V2-CAN-FREE2` 撞 `selftest3 腿F`（`bagua logit[0]` 解析 −1.000 vs 数值 −1.034）**与 seed 无关**（四粒 seed 全挡）——那是起点件自己的并列态，"换 seed 重训即可"不成立；逐枚预检后改用 `V2-CAN-FREE` 才跑得动（`FREE/P2/R2/COND/PGW64-FIRE` 预检均 ✔）。
+
+**一次瞬时失败留痕**：第三枚的第 7 步 `build-pool-bundle --split` 当场崩（日志尾行是 Node 栈），但同一条命令立刻重跑成功并写出 26 枚清单/分片 ⇒ 判为瞬时（退役刚移走文件时的争用），**没有**当成"已写好"；出货面以重跑后的产物为准，`ship-pool` 腿①～⑮随后 `1/1` 绿。
+
+**缓存戳**：`epirus236 → epirus237`（`index.html` 22 处 ‖ `pages.yml --ver=`）‖ 程序串 `v2.2.17 → v2.2.18`。
+
+**门**：`map-selfcheck` 四视图 `105 PASS / 0 FAIL`（**三笔入池各跑一次 bake，每次都过** ⇒ D-50 的改钉法在真实入池上验过三遍）‖ `ship-pool 1/1` ‖ `check-canonical-seat ✅26` ‖ `pool-add --audit bad=[]` ‖ `audit-register-coverage 全绿` ‖ `coverage-whatif 倒退 0`。
+
 ## v2.2.17 — 12-07（cannon 补到 5/5 ⇒ §155 十项硬线全达标 + 新增 `--pfspTeamFrac` + 两处读数账的陈旧病）
 
 **入池（一进一退，池仍 26 枚 `hard 13 / soft 13`）**：`V2-CAN-COMBO-PPO`（soft ‖ `hid2=64` ‖ fam 29）顶掉 `TA-H1-S600`（`hid2=24` ‖ 只带 armor/tank ⇒ 一票不丢）。
