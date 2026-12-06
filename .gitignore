@@ -173,3 +173,10 @@ scratch/
 #   Pages 构建时由 tools/build-pool-bundle.mjs --split 生成；本地 file:// 回退 js/bundled-champion-pool.js 整表。
 #   清单 js/pool-manifest.js（约 5KB）要入库；分片不进库。
 js/pool-packs/
+
+# 2026-12-06：已归档材料不再跟踪（文件仍保留本地；见 AGENTS #24 的“挪出仓外/保留”原则）。
+#   docs/research/archive 的 CHANGELOG 是 D205 的输入，保留这一份 tracked；其余归档只留盘。
+docs/research/archive/*
+!docs/research/archive/CHANGELOG-v1.5.320-v1.6.69-full.md
+champion-map/archive/
+docs/CHANGELOG-archive-2026-11-08.md

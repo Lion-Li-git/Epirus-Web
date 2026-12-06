@@ -535,6 +535,9 @@ t('D230 §E357 活引用面里的 `docs/**.md` 指针必须真在盘上（docs �
   const isDead = function (f, ref) {
     if (/[<>*{}]/.test(ref)) return false;                    // `docs/OVERNIGHT-<日期>-qoder.md` 这种是**写法**，不是路径
     if (ref.indexOf('docs/artifacts/') === 0) return false;   // 产物面归 D82（那里有它自己的两套检索范围）
+    /* 2026-12-06：归档面已按用户要求 untracked（文件保留本地/仓外），活代码注释仍会引用它们；
+     * 这些是历史锚，不是活文档，不能因为 clean checkout 没有归档就判 D230 红。 */
+    if (ref.indexOf('docs/research/archive/') === 0 || ref.indexOf('champion-map/archive/') === 0 || ref === 'docs/CHANGELOG-archive-2026-11-08.md') return false;
     if (existsSync(ref)) return false;
     return (KNOWN_OLD_ANCHORS[f] || []).indexOf(ref) < 0;
   };
