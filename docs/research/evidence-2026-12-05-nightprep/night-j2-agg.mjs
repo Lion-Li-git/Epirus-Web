@@ -10,7 +10,9 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const DIR = join(ROOT, 'scratch/ladder8');
+const flag = (n, d) => { const h = process.argv.find((x) => x.startsWith('--' + n + '=')); return h ? h.split('=').slice(1).join('=') : d; };
+/* 12-07 加 --dir/--out：同一把尺要跑第二批 seed 复测时不能靠'复制一份脚本改路径'（那正是本仓栽过的第二份实现病） */
+const DIR = join(ROOT, flag('dir', 'scratch/ladder8'));
 const MAP = { p2: 'pool:2p', pmulti: 'pool:multi', plong: 'pool:long' };
 const files = readdirSync(DIR).filter((f) => f.endsWith('.log'));
 if (files.length !== 24) console.log('⚠ 日志 ' + files.length + ' 份（预期 24）⇒ 有粒没跑完，聚合只按现有数');
@@ -54,7 +56,7 @@ for (const key of Object.keys(per)) {
   for (const s of seeds) for (const [n, v] of per[key][s].lv) (lvAcc[n] = lvAcc[n] || []).push(v);
   out[key] = { seeds: seeds.length, levels: Object.keys(lvAcc).map((n) => [n, +(lvAcc[n].reduce((a, b) => a + b, 0) / lvAcc[n].length).toFixed(1)]), pairs: rows };
 }
-writeFileSync(join(ROOT, 'scratch/ladder8-agg.json'), JSON.stringify(out, null, 1) + '\n', 'utf8');
+writeFileSync(join(ROOT, flag('out', 'scratch/ladder8-agg.json')), JSON.stringify(out, null, 1) + '\n', 'utf8');
 console.log('\n=== 8-seed 阶梯复测（跨 seed 聚合；se = seed 间标准差/√n） ===');
 for (const key of Object.keys(out)) {
   console.log('\n' + key + ' ‖ 替身夺冠电平 ' + out[key].levels.map((x) => x[0] + ' ' + x[1] + '%').join(' / ') + ' ‖ n=' + out[key].seeds + ' 粒 seed');
@@ -65,4 +67,4 @@ for (const key of Object.keys(out)) {
       + ' ‖ 8 粒：负号 ' + p.negSeeds + '/' + p.n + ' ‖ 极差 [' + p.minD + ', ' + p.maxD + '] ‖ seed 间 SEM=' + p.se.toFixed(2));
   }
 }
-console.log('\n落盘 ⇒ scratch/ladder8-agg.json');
+console.log('\n落盘 ⇒ ' + flag('out', 'scratch/ladder8-agg.json'));
