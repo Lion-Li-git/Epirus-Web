@@ -4,6 +4,18 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.15 — 12-06（分带重排 13/13：两带都覆盖全部 10 个 §155 键 + skill-report 补测 + 缓存戳）
+
+**分带重排（池成员不变，仍 26 枚，hard 13 / soft 13）**：
+- hard→soft：`COMBO2P-TRANS-PPO`、`RGMNW64-MINE3-PPO`、`V2-ARM-CLEAN`、`V2-COMBO5K-P2`；soft→hard：`PGW64-FIRE-C3-PPO`。
+- 重排前 soft 的 `proto` 为 0；重排后两带都覆盖全部 10 个 §155 键，最小覆盖计数和 21→30。池总覆盖仍 9/10（cannon 4/5，成员缺口）。
+- 强度均值（`arenaB-conditions` shortR）hard 0.694 / soft 0.453，仍 hard>soft。
+- 阶梯（1 seed × 1000 局/档，配对）：2P 41.6/55.1/69.1（+13.50±2.21 / +14.00±2.12）；5P multi 2.4/7.8/15.2（+5.40±0.98 / +7.40±1.42）；5P long 4.8/10.7/23.0（+5.90±1.18 / +12.30±1.63），6 个相邻台阶均 ≥5.0σ。
+
+**skill-report 补测**：`COMBO5K-MULTI-PPO` 原先 Stage 2 未测，已补跑并重烘页面；当前 `强度层未测`=0，26 枚齐全。
+
+**缓存戳**：`epirus233` → `epirus234`（index/workflow/pool-manifest 同步）。
+
 ## v2.2.14 — 12-06（条件化与去浪费 `--wastePen` 训练修复 + 4 枚异风格无浪费包入池顶替同轴/盲出件 + 全梯阶 6 步 ≥4.3σ）
 
 **问题响应（承 DS/Qoder `behavior-profile` 与 `audit-rare-context` 复核结论）**：
