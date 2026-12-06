@@ -21,6 +21,22 @@
    绿：`node tools/np-test.mjs --group=meta` 16/16 ‖ `node training/train.mjs --selftest` rc=0 ‖ `gate-all` 默认四道（spec/smoke/battle/map）全绿。
 5. **复核白班对 `E3b` 的人席判决**：`long 只枪压制 38.0%`（100 局，seed 90210）⇒ 白班那句站得住。本班 FINDING 补 §六（含根因与配方限定），读数转录进 `m4-dayshift-arm-readings.tsv`（逐行标「复算 / 未复核」）。
 
+## DONE（续 · 00:3x）
+
+6. **修掉一处量具串扰**（`383c260c`）：`probe-human-seat.mjs` 一次传多枚时，上一枚留下的 `Bots` 内部记忆会进下一枚的第一格
+   （实测第二枚「全程只防御」0.0 → 1.0）。只在**枚边界**清 ⇒ 两条都验：单枚调用修复前后逐字相同（在册行不受影响）‖ 两枚并传修复后与单枚一致。
+7. **A 组落账 + G4 判决（`m3-teamfrac.tsv`）**：`--pfspTeamFrac` 只修好 `只枪` 那一侧（`E3b` 线：人席 38.0 → 4.0 ‖ G4 long 只枪 30.7 → 4.0），
+   **修不好 `G4[multi] 珠爆发`**（armor 线 73.0 → 72.7 → 70.7 平；E3b 线 37.7 → 52.0 → 56.7 反而涨）。
+   且这个取舍**对照臂 A1a 也有**（裸 PFSP 一剂就走 只枪 −12.4 ‖ 珠爆发 +14.3）⇒ 主驱动是"继续吃 PFSP 剂量"，不是齐刷桌——
+   差点把相关写成因果，靠对照臂拦住了。`V2-ARMOR-P3` 起点复算 = **73.0**，与白班记的逐位相同 ⇒ 两台尺对齐。
+8. **发现并修正一处在册账的静默错位**：`champion-map/pool-seat-90210/90211.tsv` **没有规则指纹列**，
+   而今天 14:03 的 v2.2.13 改过规则侧文件（今天只此一次）⇒ 14:03 前写的行与之后的行是两把尺，`check-canonical-seat` 看不见。
+   用 `night-e-seat-rerun.sh`（走 `seat-append --dry`，调用形状与写表一致）在当前指纹下整池复测 27 枚 × 两 seed × 两模式 = 108 行：
+   - **51 行逐格相同、105 行变了数值**；方向一边倒：**5 枚最大格上升 ≥5pt，0 枚下降**（`LEW64-BEAM-C2-PPO` 14.0 → **33.5**、`LEW64-SOFT-KIT` 13.0 → 26.5、`COMBO5K-MULTI-PPO` 18.0 → 28.0、`PGW64-FIRE-C3-PPO` 8.5 → 18.5、`TA-H1-S600` 11.0 → 19.5）。
+   - 并表**前**先预演：用同一份实现跑 `check-canonical-seat --seat=<副本>` ⇒ **✅ 26 枚对账通过**（没人被翻成非 0）⇒ 并表是免费的真值修正，已 `--write` 落盘（原件备份 `scratch/seat-backup-2026-12-07/`）。
+   - 复测后的带内分布（最大格）：`hard` 中位 6.0 ‖ P90 18.5 ‖ 最坏 28.0；`soft` 中位 12.0 ‖ P90 27.5 ‖ 最坏 33.5。
+   - ⚠ **没做**的一件事：给两张表加 `fingerprint` 列。那是动在册表结构（`seat-rule.mjs` / `pool-add` / `ship-pool` 腿⑧ / `seat-append` 都读它），属 AGENTS §10 的"改在册锚"，留给你点头；不做的话下一次规则改动还会静默复发。
+
 ## DOING
 
 - **A 组已出齐（`m3-teamfrac.tsv`）**：唯一变量 = `--pfspTeamFrac`（同 seed、同 3600 局、同 `wastePen=0.12/anchorKlW=0.06/klCand=0.03/桌形`）。
