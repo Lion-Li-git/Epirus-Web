@@ -981,7 +981,7 @@
     state._roundAlive = [];
     for (let i = 0; i < playerCount(state); i++) {
       const p = state.p[i], a = state.actions[i];
-      state._roundAlive[i] = !!(p && (p.hp > 0 || (a && a.outcome === 'ok')));
+      state._roundAlive[i] = !!(p && (p.hp > 0 || (a && (a.outcome === 'ok' || a._aliveAtPick))));
     }
     state._mirrorResolved = {};
     state._mirrorHidden = {};
@@ -1544,7 +1544,7 @@
         const mutualCancel = !!(a && a.voided && a.voidReason === '相抵');
         const ok = impossible || !!(a && a.outcome === 'ok' && (!a.voided || mutualCancel) && R.TAUNT_SATISFY.indexOf(effKey) >= 0
           && (p.tauntBy.indexOf(effTgt) >= 0 || (effTgt2 != null && p.tauntBy.indexOf(effTgt2) >= 0)));
-        if (!ok) rawDamage(state, i, 1, '挑衅违约', 'taunt', { type: R.DMG.NORMAL, allowDead: true });
+        if (!ok) rawDamage(state, i, 1, '挑衅违约', 'taunt', { type: R.DMG.NORMAL, allowDead: true, chain: p.hp > 0 });
         p.tauntActive = false; p.tauntBy = [];
         ev(state, { type: 'tauntCheck', pid: i, ok });
       }

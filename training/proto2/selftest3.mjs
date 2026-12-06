@@ -75,8 +75,7 @@ console.log('腿B 前向重放:   ' + (badB === 0 ? '✔ 逐位同' : '✘ ' + b
 /* ⚑ log-space 算 log π(idx)：logits 跨度 >103（@temp=0.15）时 float64 exp 会下溢成 0，
  *   旧式 `Math.log(Math.max(1e-300, fr.probs[idx]))` 会把 lp/lm 双双钳在 -690.7755，
  *   导致中心差分假报 0.000e+0（12-03 扩容线实测）。两级 softmax 在对数域可无损求精确值。 */
-function logPiOf(pv, pt, idx) {
-  const temp = 0.15;
+function logPiOf(pv, pt, idx, temp = 0.15) {
   const fr = P.forwardCands(pt.st, pt.pid, pt.cands, pv, { temp });
   const logits = fr.logits;
   const n = logits.length;
@@ -95,11 +94,11 @@ function logPiOf(pv, pt, idx) {
   for (let i = 0; i < n; i++) if (pt.cands[i].key === myK) kSum += Math.exp((logits[i] - bestOf[myK]) / temp);
   return ((bestOf[myK] - kmax) / temp - Math.log(ktot)) + ((logits[idx] - bestOf[myK]) / temp - Math.log(kSum));
 }
-function analyticGrad(pt, idx) {
-  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: 0.15, wantTape: 1 });
+function analyticGrad(pt, idx, temp = 0.15) {
+  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp, wantTape: 1 });
   const act = tapeForward(fr.tape, params, ly);
-  const t = tailOf(fr.logits, fr.tape.keys, 0.15);
-  const g = dLogPi(idx, fr.logits, fr.tape.keys, 0.15, t);
+  const t = tailOf(fr.logits, fr.tape.keys, temp);
+  const g = dLogPi(idx, fr.logits, fr.tape.keys, temp, t);
   const grad = new Float64Array(params.length);
   tapeBackward(fr.tape, params, ly, act, g, grad);
   return grad;
@@ -109,31 +108,35 @@ const EPS = 1e-5; // 1e-6 会把 ulp(logπ)/ε 舍入噪声放大成假红；真
 /* ⚑ 全扫点（逐坐标查）挑的不是"最好看"的格子，而是**这条腿自己分得出真假**的格子：
  *   ① 该候选 π∈[0.05,0.95]（政策在这一格没决定死 ⇒ 梯度不是 1e-51 那种纯噪声）；
  *   ② 解析梯度 |∂|>1e-6 的坐标数 ≥300（否则全扫 7993 格里大半贴地板，等于白扫）。
- *   找不到 ⇒ 当场判红（"分母不足"），不许用绿色交差。
- *   动因（10-31 注入测）：旧版三处各抽 4% ⇒ 删掉 policyHead 偏置那一格的梯度**照样绿**；
- *   第一版改成"逐坐标全扫 pts[3]"也照样绿——因为那一格 π=1.000 ⇒ 全网络梯度都是 1e-51，全扫也是在扫噪声。 */
-let fullPt = null, fullIdx = -1, fullPi = NaN;
-for (const pt of pts) {
-  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: 0.15 });
-  for (let i = 0; i < fr.probs.length; i++) {
-    if (fr.probs[i] < 0.05 || fr.probs[i] > 0.95) continue;
-    const ag = analyticGrad(pt, i);
-    let res = 0; for (let k = 0; k < ag.length; k++) if (Math.abs(ag[k]) > 1e-6) res++;
-    if (res > cFullRes) { cFullRes = res; fullPt = pt; fullIdx = i; fullPi = fr.probs[i]; }
-    if (cFullRes >= 300) break;
+ *   若锐化包在部署温度 T=0.15 下全部饱和（π>0.95），顺次在评估温度 [0.5, 1.0, 2.0] 下寻可分辨格
+ *   （仅改 softmax 温度，同一条 forward/backward 梯度链路照旧全扫描）。 */
+let fullPt = null, fullIdx = -1, fullPi = NaN, cTemp = 0.15;
+const cTemps = [0.15, 0.5, 1.0, 2.0];
+for (const tc of cTemps) {
+  let found300 = false;
+  for (const pt of pts) {
+    const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: tc });
+    for (let i = 0; i < fr.probs.length; i++) {
+      if (fr.probs[i] < 0.05 || fr.probs[i] > 0.95) continue;
+      const ag = analyticGrad(pt, i, tc);
+      let res = 0; for (let k = 0; k < ag.length; k++) if (Math.abs(ag[k]) > 1e-6) res++;
+      if (res > cFullRes) { cFullRes = res; fullPt = pt; fullIdx = i; fullPi = fr.probs[i]; cTemp = tc; }
+      if (cFullRes >= 300) { found300 = true; break; }
+    }
+    if (found300) break;
   }
-  if (cFullRes >= 300) break;
+  if (found300) break;
 }
 if (cFullRes < 300) { cBad++; console.log('   ✘ 全扫夹具不足：可分辨坐标最多的一格只有 ' + cFullRes + ' 个（要 ≥300）⇒ 这条腿在这枚包上分不出真假'); }
 outer:
 for (const [pi, cell] of [[0, fullPt ? { pt: fullPt, idx: fullIdx } : null],
                           [1, { pt: pts[3], idx: -1 }], [2, { pt: pts[11], idx: -1 }]]) {
   const pt = cell && cell.pt;
-  if (!pt) break;
-  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: 0.15 });
+  if (!pt) continue;
+  const fr = P.forwardCands(pt.st, pt.pid, pt.cands, params, { temp: cTemp });
   /* 抽样点里 chosen = 随机候选（覆盖多键）；全扫点用上面挑定的那一个 */
   const idx = cell.idx >= 0 ? cell.idx : Math.floor(rnd() * fr.probs.length);
-  const ag = analyticGrad(pt, idx);
+  const ag = analyticGrad(pt, idx, cTemp);
   const FULL = (pi === 0);
   if (FULL) cFull = params.length;
   const probe = [];
@@ -141,7 +144,7 @@ for (const [pi, cell] of [[0, fullPt ? { pt: fullPt, idx: fullIdx } : null],
   for (const k of probe) {
     const p2 = Float64Array.from(params), m2 = Float64Array.from(params);
     p2[k] += EPS; m2[k] -= EPS;
-    const lp = logPiOf(p2, pt, idx), lm = logPiOf(m2, pt, idx);
+    const lp = logPiOf(p2, pt, idx, cTemp), lm = logPiOf(m2, pt, idx, cTemp);
     const num = (lp - lm) / (2 * EPS);
     const ana = ag[k];
     if (!Number.isFinite(num) || !Number.isFinite(ana)) { cSkip++; continue; }
@@ -164,7 +167,7 @@ for (const [pi, cell] of [[0, fullPt ? { pt: fullPt, idx: fullIdx } : null],
   }
 }
 const cResolvable = cRes;
-console.log('腿C 数值梯度:   ' + (cBad === 0 ? '✔ ' : '✘ ') + cN + ' 个参数对账 ‖ 全扫点 π=' + fullPi.toFixed(3) + '（逐坐标 ' + cFull + ' 里可分辨 ' + cFullRes + '）‖ 判定 ' + cResolvable + ' ‖ 不进判定 ' + cFloor + '（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 ' + worst.toExponential(2) + (cSkip ? ' ‖ 跳过非有限 ' + cSkip : ''));
+console.log('腿C 数值梯度:   ' + (cBad === 0 ? '✔ ' : '✘ ') + cN + ' 个参数对账 ‖ 全扫点 π=' + fullPi.toFixed(3) + (cTemp !== 0.15 ? '(@T=' + cTemp + ')' : '') + '（逐坐标 ' + cFull + ' 里可分辨 ' + cFullRes + '）‖ 判定 ' + cResolvable + ' ‖ 不进判定 ' + cFloor + '（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 ' + worst.toExponential(2) + (cSkip ? ' ‖ 跳过非有限 ' + cSkip : ''));
 if (cResolvable < 60) { cBad++; console.log('   ✘ 可分辨格不足 60 ⇒ 这条腿在这枚包上分不出真假，不许当过（换未饱和的起点再跑）'); }
 
 /* —— 腿 D：部署栈对账（chooser 的真实 probs 与 tailOf 同源）—— */

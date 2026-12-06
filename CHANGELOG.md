@@ -4,6 +4,22 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.13 — 12-06（核心规则与奇偶对齐修复 + PFSP 抗脚本训练升级 + 冠军池 6 进 20 退瘦身至 27 包）
+
+**核心规则与推理一致修复**：
+- 修正 `js/core/state.js` / `js/core/resolve.js` / `docs/RULES-2P.md` / `docs/RULES-NP.md` 中的结算与边界问题（聚能环消耗、蓄能珠、地雷/大雷/挑衅/全息/转移等奇偶对齐与规则覆盖）。
+- `obs3.mjs` / `arch2.mjs` / `policy2.js` 门控并对齐 `seqOutV2`（浏览器与 `selftest3` 同源一致）；更新 `js/bundled-champion.js` 与 `js/bundled-champion-3p.js` 规则指纹至 `91d52371`。
+- 补充 `index.html`、`training/server/train-server.mjs`、`js/ui/ui.js` 的训练场参数透传。
+
+**训练方法升级（无架构改动，默认路径逐位不变）**：
+- `training/proto2/ppo-worker.mjs`、`training/proto2/ppo-train.mjs`、`training/proto2/supfit-gd.mjs` 新增 opt-in 旗标：`--pfsp=1`（针对 A 轴弱项自适应采样对手）、`--mother=<path>`（双锚 KL 保真）、`--isFix=1`、`--payoffDecay=1`、`--shapeNorm=1`、`--seqOutV2=1`；同 seed 双跑与 `selftest3` / `knobs --check` 全过。
+
+**6 枚多技能 PFSP 强化包入池 + 20 枚旧/弱包退役（41 → 27 包，`hard 16 / soft 11`）**：
+- 入池 hard（4 枚）：`docs/artifacts/PFSP-A1-LES2.bak`（2P 98.69% 20/20 · Arena B +64.93pt · `laserEye+firestorm`）、`docs/artifacts/PFSP-B1-DUAL.bak`（2P 98.63% 20/20 · Arena B +44.85pt · `proto+armor`）、`docs/artifacts/PFSP-C4-LEARM.bak`（2P 98.81% 20/20 · Arena B +52.93pt · `proto+laserEye+firestorm+armor`）、`docs/artifacts/PFSP-E1-TFCOMBO.bak`（2P 97.50% 20/20 · Arena B +68.68pt · `proto+taunt+transfer`）。
+- 入池 soft（2 枚）：`docs/artifacts/PFSP-C1-CANMINE.bak`（2P 96.00% 20/20 · Arena B +28.95pt · `cannon+mine+miniT+firestorm`）、`docs/artifacts/PFSP-C2-CHAIN-P4.bak`（2P 91.63% 20/20 · Arena B +25.15pt · `taunt+miniT+transfer+laserEye`）。
+- 退役 20 枚旧 `hid2=24`、2P 大面积失分或功能冗余包（`DGW64-PPO`, `RING-PPO-P2`, `LES2W64-BEAM-C4-PPO`, `LES2-PPO-6K`, `TN-PPO-P2`, `TMW64-CHAIN-B2-PPO`, `PGCNW64-FIRE-C1-PPO`, `TFW64-COMBO-PPO`, `FS-PPO-6K`, `EXP21-PROTH2-THREAT-2P`, `DR-R3E`, `TM-S5-a40`, `PROTW64-H2-SOFT`, `PROTW64-X1-SOFT2`, `LES2-PROTO-SOFT`, `TK-TAC-C16`, `FS2-LE26`, `RGMN-SOFT-A1`, `TF-DEWASTE-A1`, `EXP2-JNDR64-RING`），其 `skill-report/*.json` 依规整体迁至仓外隔离区。
+- **出厂实测账（27 枚池，`hard 16 / soft 11`）**：§155 稀有技能覆盖 `9/10` 达标（`/5=5`、`armor/tank=8`：`armor 8/tank 8/firestorm 7/laserEye 5/mine 5/miniT 5/proto 10/taunt 6/transfer 5`，`cannon 4` 差 1）；`railgun 21/27`、`bigT 23/27`、`ring 23/27` 全保持 ≥77%；Arena B 分层均值 `hard +57.50pt / soft +23.32pt`；`probe-diff-ladder` 2P `1500g` `49.1% / 62.7% / 64.3%`、5P `400g` `7.8% / 9.8% / 13.5%` 均保持严格单调；`pool-add --audit` 報 `untracked=0 ‖ dupWid=0 ‖ blockedAuto=0 ‖ seatKilledAuto=0 ‖ seatUnknown=0`。
+
 ## v2.2.12 — 12-06（通宵班第五批：`P18AW64-MINI-PPO` 纯加入 + **修回一处被我 own 的 `git checkout` 抹掉的 v2.2.11 名册改动**）
 
 **这一版是什么**：`P18AW64-MINI-PPO` 入池（hard），**不顶掉任何人**（`N` 40→41）。它是本夜考卷质量最好的一枚：

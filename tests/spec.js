@@ -2101,6 +2101,79 @@
     eq(st.winner, 1, '自伤不计入累计造成伤害，真实伤敌 1 点的 P1 获胜');
   });
 
+  t('R42/N3 2P 1血过载炮第3发扣血后，同回合后手枪仍正常指向并反制过载炮', function () {
+    const st = S.createState('multi', noJudge(), 2);
+    X.startTurn(st);
+    st.p[0].hp = 1; st.p[0].ep = 2; st.p[0].cannonCount = 2;
+    st.p[1].hp = 3; st.p[1].ep = 2;
+    S.attemptAction(st, 0, SK.CANNON, { target: 1 });
+    const a1 = S.attemptAction(st, 1, SK.GUN, { target: 0 });
+    eq(a1.outcome, 'ok', '后手出枪应合法');
+    eq(st.actions[1].target, 0, 'P1 的枪目标必须是 P0（不能因 P0 先扣血变 null）');
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 3, 'P1 用枪成功反制过载炮，P1 保持 3 血');
+    eq(st.p[1].ep, 1, '过载炮被反制，不得清空 P1 的剩余 1 ジ');
+    eq(st.p[0].hp, -1, 'P0 血债扣到 0 后再中 P1 的反制枪到 -1');
+  });
+
+  t('N3 3P 1血过载炮第3发扣血后，同回合 P1 指名枪 P0 不得被篡改指到 P2', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    X.startTurn(st);
+    st.p[0].hp = 1; st.p[0].ep = 2; st.p[0].cannonCount = 2;
+    st.p[1].hp = 3; st.p[1].ep = 2;
+    st.p[2].hp = 3; st.p[2].ep = 0;
+    S.attemptAction(st, 0, SK.CANNON, { target: 1 });
+    S.attemptAction(st, 1, SK.GUN, { target: 0 });
+    S.attemptAction(st, 2, SK.JI, {});
+    eq(st.actions[1].target, 0, 'P1 明确指向 P0 不得因血债扣血而改指 P2');
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 3, 'P1 枪指 P0 反制过载炮，P1 满血');
+    eq(st.p[2].hp, 3, '无辜的 P2 不应被误伤');
+  });
+
+  t('R64/N3 2P 1血过载炮第3发同回合，对手出天火仍应合法且可引爆符咒', function () {
+    const st = S.createState('multi', noJudge(), 2);
+    X.startTurn(st);
+    st.p[0].hp = 1; st.p[0].ep = 2; st.p[0].cannonCount = 2;
+    st.p[0].stickers.push({ owner: 1, age: 1 });
+    st.p[1].hp = 3; st.p[1].ep = 2;
+    S.attemptAction(st, 0, SK.CANNON, { target: 1 });
+    const a1 = S.attemptAction(st, 1, SK.FIRESTORM, {});
+    eq(a1.outcome, 'ok', '同时提交窗口内 P0 仍视为存活，P1 合法引爆符咒');
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, -1, 'P0 承受天火 1 点火焰伤害');
+  });
+
+  t('N3/MULTI_ONLY 3P 1血过载炮第3发同回合，另两席双枪射手与全息屏障仍可用', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    X.startTurn(st);
+    st.p[0].hp = 1; st.p[0].ep = 2; st.p[0].cannonCount = 2;
+    st.p[1].hp = 3; st.p[1].ep = 5;
+    st.p[2].hp = 3; st.p[2].ep = 5;
+    S.attemptAction(st, 0, SK.CANNON, { target: 1 });
+    const a1 = S.attemptAction(st, 1, SK.DUAL_GUN, { target: 0, target2: 2 });
+    const a2 = S.attemptAction(st, 2, SK.HOLO, { target: 1 });
+    eq(a1.outcome, 'ok', '同时出招窗口存活人数仍为 3，双枪射手不可被误禁');
+    eq(a2.outcome, 'ok', '同时出招窗口存活人数仍为 3，全息屏障不可被误禁');
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 3, 'P2 套给 P1 的全息原型制御应挡下 P0 过载炮与 P1 双枪');
+  });
+
+  t('R65/N9 终局收缩击杀被挑衅且连着铁索的角色后，挑衅违约不再触发残留铁索连环', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    st.round = 44;
+    X.startTurn(st); // round 45 = sudden death
+    st.p[0].hp = 1; st.p[0].tauntActive = true; st.p[0].tauntBy = [1];
+    st.p[0].chains = [2]; st.p[2].chains = [0];
+    st.p[1].hp = 3; st.p[2].hp = 3;
+    S.attemptAction(st, 0, SK.JI, {});
+    S.attemptAction(st, 1, SK.JI, {});
+    S.attemptAction(st, 2, SK.JI, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].hp, -1, 'P0 吃收缩 1 伤 + 挑衅违约 1 伤至 -1');
+    eq(st.p[2].hp, 2, 'P2 只吃终局收缩 1 伤，不得被死尸挑衅违约的铁索连带扣到 1');
+  });
+
   /* ============ 输出 ============ */
   const pass = results.filter(r => r.ok).length;
   const html = '<div class="sum">通过 ' + pass + ' / ' + results.length + '</div><ol>' +

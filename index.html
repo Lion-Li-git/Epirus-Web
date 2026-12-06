@@ -10,7 +10,7 @@
 <div id="app">
   <header class="top">
     <h1>拍手游戏 <span class="jp">ジ Epirus</span></h1>
-    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.2.12 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
+    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.2.13 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
   </header>
 
   <nav class="tabs">
@@ -112,20 +112,21 @@
   <!-- ============ 训练场（2.0 obs6 统一训练） ============ -->
   <section id="page-train" class="panel train hidden">
     <div class="row">
-      <fieldset><legend>2.0 (obs6) 统一训练服务（pg-train / supfit-gd）</legend>
+      <fieldset><legend>2.0 (obs6) 统一训练服务（ppo-train / pg-train / supfit-gd）</legend>
         <label>训练模式
           <select id="tr-mode">
             <option value="pg" selected>2.0 PG 强化塑形（pg-train）</option>
+            <option value="ppo">2.0 PPO 强化训练（ppo-train）</option>
             <option value="supfit">2.0 教师蒸馏 DAgger（supfit-gd）</option>
           </select>
         </label>
         <label>起点基座包
           <select id="tr-up">
-            <option value="docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak" selected>obs6 · MX8-R6C-KL</option>
-            <option value="docs/artifacts/obs6-coldstart/EQ-S4-E9.bak">obs6 · EQ-S4-E9</option>
-            <option value="docs/artifacts/obs6-coldstart/TZT2D.bak">obs6 · TZT2D</option>
-            <option value="docs/artifacts/night2-X2b-fuse.bak">obs6 · night2-X2b-fuse</option>
-            <option value="docs/artifacts/night2-S6.bak">obs6 · night2-S6</option>
+            <option value="docs/artifacts/PGW64-ECO3.bak" selected>obs6/w64 · PGW64-ECO3</option>
+            <option value="docs/artifacts/PROTW64-ECO3-PPO.bak">obs6/w64 · PROTW64-ECO3-PPO</option>
+            <option value="docs/artifacts/DGW64-PPO.bak">obs6/w64 · DGW64-PPO</option>
+            <option value="docs/artifacts/COMBO5K-MULTI-PPO.bak">obs6/w64 · COMBO5K-MULTI-PPO</option>
+            <option value="docs/artifacts/P18AW64-MINI-PPO.bak">obs6/w64 · P18AW64-MINI-PPO</option>
           </select>
         </label>
         <label>局数 / 步数 <input type="number" id="tr-remote-gens" value="1000" min="10" style="width:76px"></label>
@@ -172,7 +173,7 @@
     </div>
     <div id="chartWrap"><canvas id="chart" style="width:100%;height:220px"></canvas></div>
     <div id="tr-evalbox"></div>
-    <p class="hint">连接本地 2.0 (obs6) 训练服务：<code>pg-train</code> 支持行为塑形与键频锚，<code>supfit-gd</code> 支持多技能/专职教师蒸馏（落盘 <code>scratch/arms/ui-train-latest.bak</code> 并同步载入本机多人槽）。</p>
+    <p class="hint">连接本地 2.0 (obs6) 训练服务：<code>ppo-train</code> 支持多核 PPO 强化，<code>pg-train</code> 支持行为塑形与键频锚，<code>supfit-gd</code> 支持多技能/专职教师蒸馏（落盘 <code>scratch/arms/ui-train-latest.bak</code> 并同步载入本机多人槽）。</p>
   </section>
 
   <!-- ============ 规则说明 ============ -->

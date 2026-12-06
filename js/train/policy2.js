@@ -215,7 +215,7 @@
   }
 
   /* ---- 局面侧（与候选无关 ⇒ 一次决策只算一遍；ver='obs3b'|'obs4'|'obs5'|'obs6'）---- */
-  function scene(W, state, pid, ver) {
+  function scene(W, state, pid, ver, seqOutV2) {
     const R = W.EpirusRules;
     const b = ver === 'obs3b';
     const is6 = ver === 'obs6';
@@ -270,46 +270,96 @@
       let cdMax = 0; if (me.cooldown) for (const k in me.cooldown) if (me.cooldown[k] > cdMax) cdMax = me.cooldown[k];
       selfPhase = [cp === 0 ? 1 : 0, cp === 1 ? 1 : 0, cp === 2 ? 1 : 0, Math.min(cdMax, 3) / 3, sums[0], Math.min(ownActSt, 4) / 4, Math.min(ownExpSt, 4) / 4];
     }
-    return { R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver) };
+    return { R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2) };
   }
 
   /* 自己最近 K=4 次出手：类别 ‖ 语义家族 ‖（obs3b：键身份 30，块连续）‖ 结果类 */
-  function selfSeq(state, pid, R, ver) {
+  function selfSeq(state, pid, R, ver, seqOutV2) {
     const BLOCK_TYPES = ['blocked', 'curseBlock', 'cancel', 'clash'];
     const NULL_TYPES = ['voided', 'voidedBy', 'rodBlock', 'cannonCountered', 'thunderRing', 'bigTChain'];
     const EFFECT_TYPES = ['damage', 'heal', 'ep', 'bead', 'curse', 'mineArm', 'guardSet', 'holoSet', 'taunt', 'revive', 'vampire', 'headshot', 'hidden', 'purify', 'transfer', 'reflect'];
     const ev = state.events || [];
-    function outcomeBits(key) {
+    function outcomeBits(keyOrIdx) {
       let actAt = -1;
-      for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key === key) { actAt = i; break; } }
-      if (actAt < 0) return null;
+      if (seqOutV2) {
+        actAt = typeof keyOrIdx === 'number' ? keyOrIdx : -1;
+      } else {
+        for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key === keyOrIdx) { actAt = i; break; } }
+      }
+      if (actAt < 0 || actAt >= ev.length) return null;
       const a = ev[actAt];
       const b = [0, 0, 0, 0, 0, 0];
       if (a.outcome && a.outcome !== 'ok') { b[5] = 1; return b; }
+      if (!seqOutV2) {
+        for (let i = actAt + 1; i < ev.length; i++) {
+          const e = ev[i];
+          const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid);
+          if (!mine && e.type !== 'action') continue;
+          if (e.type === 'reflect') { b[2] = 1; b[0] = 1; }
+          else if (e.type === 'transfer') b[3] = 1;
+          else if (BLOCK_TYPES.indexOf(e.type) >= 0) b[1] = 1;
+          else if (NULL_TYPES.indexOf(e.type) >= 0) b[4] = 1;
+          else if (EFFECT_TYPES.indexOf(e.type) >= 0) b[0] = 1;
+        }
+        return b;
+      }
+      const subPids = new Set();
+      if (a.pid != null) subPids.add(a.pid);
+      for (let j = actAt - 1; j >= 0; j--) {
+        const pe = ev[j];
+        const isSub = pe.type === 'action' || (pe.type === 'damage' && (pe.via === 'ban' || pe.via === 'cost')) || (pe.type === 'bead' && pe.delta < 0);
+        if (!isSub) break;
+        if (pe.type === 'action' && pe.pid != null) {
+          if (subPids.has(pe.pid)) break;
+          subPids.add(pe.pid);
+        }
+      }
+      let inSubmit = true;
       for (let i = actAt + 1; i < ev.length; i++) {
         const e = ev[i];
-        const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid);
-        if (!mine && e.type !== 'action') continue;
-        if (e.type === 'reflect') { b[2] = 1; b[0] = 1; }
-        else if (e.type === 'transfer') b[3] = 1;
-        else if (BLOCK_TYPES.indexOf(e.type) >= 0) b[1] = 1;
-        else if (NULL_TYPES.indexOf(e.type) >= 0) b[4] = 1;
-        else if (EFFECT_TYPES.indexOf(e.type) >= 0) b[0] = 1;
+        const isSub = e.type === 'action' || (e.type === 'damage' && (e.via === 'ban' || e.via === 'cost')) || (e.type === 'bead' && e.delta < 0);
+        if (inSubmit) {
+          if (isSub) {
+            const ep = e.type === 'damage' ? e.to : e.pid;
+            if (ep != null && subPids.has(ep)) break;
+            if (e.type === 'action' && e.pid != null) subPids.add(e.pid);
+            continue;
+          }
+          inSubmit = false;
+        }
+        if (isSub || e.type === 'revive' || (e.type === 'damage' && e.via === 'dream') || (e.type === 'ep' && e.reason === '每回合回能')) break;
+        if (e.type === 'reflect') { if (e.from === pid || e.to === pid) { b[2] = 1; b[0] = 1; } }
+        else if (e.type === 'transfer') { if (e.from === pid || e.dest === pid || e.to === pid) b[3] = 1; }
+        else if (e.type === 'blocked') {
+          if (e.to === pid || e.source === pid || e.from === pid || (a.target != null && e.to === a.target) || (a.target2 != null && e.to === a.target2)) b[1] = 1;
+        }
+        else if (e.type === 'cancel') { if (Array.isArray(e.pids) && e.pids.indexOf(pid) >= 0) b[1] = 1; }
+        else if (e.type === 'clash') { if (e.loser === pid) b[1] = 1; }
+        else if (e.type === 'curseBlock') { if (e.pid === pid || e.to === pid || e.from === pid || e.source === pid) b[1] = 1; }
+        else if (e.type === 'thunderRing') { if ((Array.isArray(e.pids) && e.pids.indexOf(pid) >= 0) || e.pid === pid) b[4] = 1; }
+        else if (e.type === 'bigTChain') { if (e.from === pid || e.to === pid) b[4] = 1; }
+        else if (NULL_TYPES.indexOf(e.type) >= 0) { if (e.pid === pid || e.to === pid) b[4] = 1; }
+        else if (e.type === 'damage') { if (e.source === pid || e.attributedTo === pid) b[0] = 1; }
+        else if (e.type === 'curse') { if (e.owner === pid || e.pid === pid) b[0] = 1; }
+        else if (EFFECT_TYPES.indexOf(e.type) >= 0) {
+          if (e.pid === pid || e.source === pid || e.attributedTo === pid || e.byPid === pid || e.owner === pid) b[0] = 1;
+        }
       }
       return b;
     }
     const is6 = ver === 'obs6';
     const K = is6 ? 3 : 4;
     const acts = [];
-    for (let i = ev.length - 1; i >= 0 && acts.length < K; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key) acts.push(e); }
+    for (let i = ev.length - 1; i >= 0 && acts.length < K; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key) acts.push({ e, idx: i }); }
     const b = ver === 'obs3b';
     const per = [];
     for (let k = 0; k < K; k++) {
-      const a = acts[k];
+      const item = acts[k];
+      const a = item ? item.e : null;
       if (!a) { per.push([[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1]]); continue; }
       const def = R.byKey[a.key] || {};
       const ci = SKILL_CLASS.indexOf(def.cat);
-      const ob = outcomeBits(a.key);
+      const ob = outcomeBits(seqOutV2 ? item.idx : a.key);
       const landed = ob ? ob[0] : 0, blocked = ob ? (ob[1] || ob[2] || ob[3] || ob[4]) : 0;
       per.push([[ci === 0 ? 1 : 0, ci === 1 ? 1 : 0, ci === 2 ? 1 : 0, ci === 3 ? 1 : 0,
         R.ATK_EFFECT.indexOf(a.key) >= 0 ? 1 : 0, R.GUARD_FAMILY.indexOf(a.key) >= 0 ? 1 : 0,
@@ -403,7 +453,7 @@
     const is5 = d.input === 'obs5';
     const is6 = d.input === 'obs6';
     const keySplit = (d.keySplit == null) ? 1 : (Number(d.keySplit) > 0 ? 1 : 0);
-    const L = { keySplit,
+    const L = { keySplit, seqOutV2: Number(d.seqOutV2 || 0) > 0 ? 1 : 0,
       input: d.input, seatH: d.seatH, actH: d.actH, hid: d.hid, hid2: d.hid2, interK: d.inter || 0, tinterK: d.tinter || 0, keyHeadOn: d.keyHead || 0, skills,
       seatIn: is6 ? (51 + 2 * skills) : (is4 || is5) ? SEAT_IN_4 : isB ? SEAT_IN_B : SEAT_IN,
       actIn: CAND_BASE + skills,
@@ -521,6 +571,7 @@
     const dims = { seatH: L.seatH, actH: L.actH, hid: L.hid, hid2: L.hid2, input: L.input, inter: L.interK, tinter: L.tinterK || 0, keyHead: L.keyHeadOn || 0, gen: GEN, keySplit: L.keySplit, dof };
     if (L.modeBiasOn) { dims.modeBias = 1; dims.modeKeys = L.modeKeys.slice(); }   // 11-16 obs6.5：模式偏置段随包走
     if (L.tacBiasOn) dims.tacBias = 1;                                              // 11-29 obs6.5：通用战术偏置段随包走
+    if (L.seqOutV2) dims.seqOutV2 = 1;
     if (L.norm) dims.norm = L.norm;
     return {
       v: V_GEN3, arch: 'S1o', n: L.n, dims,
@@ -611,7 +662,7 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
     const L = params.p2, R = W.EpirusRules;
     const CHARGE_KEY = (R.SK && R.SK.CHARGE) || 'charge';
     const DK = (c) => (c && L.keySplit && c.key === CHARGE_KEY && c.bead) ? (c.key + '#' + c.bead) : (c ? c.key : null);
-    const sc = scene(W, state, pid, 'obs6');
+    const sc = scene(W, state, pid, 'obs6', L.seqOutV2);
     const segOff = (nm) => L.seg.find((sg) => sg.name === nm).off;
     const H6 = L.seatH, FFH = 2 * H6;
     const oSelf = segOff('selfEnc'), oSeat = segOff('seatEnc');
@@ -795,7 +846,7 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
     /* Stage A：决策键的唯一实现（与 arch2 的 DK 同式）——键层分组决定"目标函数与门看得见什么" */
     const CHARGE_KEY = (R.SK && R.SK.CHARGE) || 'charge';
     const DK = (c) => (c && L.keySplit && c.key === CHARGE_KEY && c.bead) ? (c.key + '#' + c.bead) : (c ? c.key : null);
-    const sc = scene(W, state, pid, L.input);
+    const sc = scene(W, state, pid, L.input, L.seqOutV2);
     /* 11-10：一律按段名查——obs5 在 seatEnc 后插了 attn/pma 两段，seg[1..4] 的下标假设已不成立
      *   （obs3 族名字与下标恰好同值，逐位不变）。 */
     const segOff = (nm) => L.seg.find((sg) => sg.name === nm).off;

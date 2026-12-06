@@ -23,10 +23,11 @@ import { scanChargeRounds, GUARD_FAMILY } from './skill-mastery.mjs';   // 预�
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   // 对手表/桌形的单一来源（见该文件头注）
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher', 'allowLegacyWidth', 'allowDeadWidth'], 'supfit-gd');
+rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher', 'allowLegacyWidth', 'allowDeadWidth', 'seqOutV2'], 'supfit-gd');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('upstream', arg('up', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
+const SEQ_OUT_V2 = arg('seqOutV2', '0') === '1';
 const NGRP = Math.max(60, Number(arg('groups', 800)) || 800);
 const LR = Number(arg('lr', 0.02)) || 0.02;
 const STEPS = Math.max(10, Number(arg('steps', 400)) || 400);
@@ -81,7 +82,7 @@ const got = srcSegQ
   : packCfgExit(raw, UP);
 assertObsArch(got.cfg, OBS_SPEC, 'supfit-gd', UP);
 const W = sandbox();
-installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, (KS ? { gen: 3, keySplit: 1 } : {})));
+installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, (KS ? { gen: 3, keySplit: 1 } : {}), (SEQ_OUT_V2 || Number(got.cfg.seqOutV2 || 0) > 0) ? { seqOutV2: 1 } : {}));
 const P = W.EpirusPolicy, T = W.EpirusTrainer, S = W.EpirusState, R = W.EpirusRules;
 const up = (() => {
   if (got.carried) {

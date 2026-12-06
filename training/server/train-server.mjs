@@ -24,7 +24,7 @@ const PORT = Math.max(1024, Math.min(65535, Number(portFlag ? portFlag.slice(7) 
 const TOKEN = tokenFlag ? tokenFlag.slice(8) : randomBytes(24).toString('hex');
 if (!TOKEN) throw new Error('--token 不能为空');
 
-const DEFAULT_UP = 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak';
+const DEFAULT_UP = 'docs/artifacts/PGW64-ECO3.bak';
 const LATEST_OUT_REL = 'scratch/arms/ui-train-latest.bak';
 
 let activeChild = null;
@@ -169,8 +169,8 @@ function killActive() {
 }
 
 function parseStepLine(mode, line, stepsPerRound, totalAll) {
-  if (mode === 'pg') {
-    const m = /局\s+(\d+)\s+‖\s+步\s+(\d+)\s+‖\s+平均净分\s+([-\d.]+)/.exec(line);
+  if (mode === 'pg' || mode === 'ppo') {
+    const m = /局\s+(\d+)\s+‖\s+步\s+(\d+)\s+‖\s+平?均净分\s+([-\d.]+)/.exec(line);
     if (m) {
       return {
         step: Number(m[1]),
@@ -212,7 +212,7 @@ async function handleTrain(req, res, q) {
   };
 
   const modeRaw = String(q.get('mode') || 'pg').trim();
-  const mode = (modeRaw === 'supfit' || modeRaw === 'distill') ? 'supfit' : 'pg';
+  const mode = modeRaw === 'ppo' ? 'ppo' : (modeRaw === 'supfit' || modeRaw === 'distill') ? 'supfit' : 'pg';
   const upRaw = String(q.get('up') || q.get('upstream') || DEFAULT_UP).trim();
   const upAbs = resolveInsideRoot(upRaw);
   if (!upAbs || !existsSync(upAbs)) {
@@ -223,7 +223,7 @@ async function handleTrain(req, res, q) {
   const outAbs = resolve(ROOT, LATEST_OUT_REL);
   mkdirSync(dirname(outAbs), { recursive: true });
 
-  const seed = numParam(q, 'seed', mode === 'pg' ? 7 : 20261031);
+  const seed = numParam(q, 'seed', mode === 'supfit' ? 20261031 : 7);
   const cmdArgs = ['training/train.mjs', '--mode=' + mode, '--out=' + LATEST_OUT_REL, '--tag=ui-server', '--seed=' + seed];
   let stepsPerRound = 0;
   let total = 0;
@@ -240,6 +240,21 @@ async function handleTrain(req, res, q) {
     if (shapeKey) cmdArgs.push('--shapeKey=' + shapeKey);
     if (Number.isFinite(klW) && klW > 0) cmdArgs.push('--klW=' + klW);
     if (klTilt) cmdArgs.push('--klTilt=' + klTilt);
+  } else if (mode === 'ppo') {
+    const games = Math.max(48, numParam(q, 'games', numParam(q, 'gens', 1000)));
+    const batch = Math.max(8, numParam(q, 'batch', 96));
+    const lr = numParam(q, 'lr', 0.0004);
+    const workers = Math.max(1, numParam(q, 'workers', 4));
+    const payoffW = numParam(q, 'payoffW', 0.35);
+    const shapeKey = String(q.get('shapeKey') || '').trim();
+    const ecoMix = numParam(q, 'ecoMix', 0);
+    const unlock = String(q.get('unlock') || '').trim();
+    const unlockProb = numParam(q, 'unlockProb', 0);
+    total = games;
+    cmdArgs.push('--up=' + upRaw, '--games=' + games, '--batch=' + batch, '--lr=' + lr, '--workers=' + workers, '--payoffW=' + payoffW);
+    if (shapeKey) cmdArgs.push('--shapeKey=' + shapeKey);
+    if (Number.isFinite(ecoMix) && ecoMix > 0) cmdArgs.push('--ecoMix=' + ecoMix);
+    if (unlock && Number.isFinite(unlockProb) && unlockProb > 0) cmdArgs.push('--unlock=' + unlock, '--unlockProb=' + unlockProb);
   } else {
     const steps = Math.max(10, numParam(q, 'steps', numParam(q, 'gens', 60)));
     const groups = Math.max(60, numParam(q, 'groups', numParam(q, 'batch', 600)));
@@ -272,7 +287,8 @@ async function handleTrain(req, res, q) {
       '--lr=' + lr,
       '--teacher=' + teacher,
       '--objective=' + obj,
-      '--dagger=' + dagger
+      '--dagger=' + dagger,
+      '--shapeBal=1'
     );
     if (teacher2) cmdArgs.push('--teacher2=' + teacher2, '--teacher2frac=' + teacher2frac);
     if (winOnly === 1 || winOnly === 2) cmdArgs.push('--winOnly=' + winOnly);

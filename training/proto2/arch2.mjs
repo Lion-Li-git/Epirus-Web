@@ -221,6 +221,7 @@ export function layout(opts) {
   /* 11-29（obs6.5 第二刀）：tacBias = skills × 6 通用规则上下文交互偏置（零初始化 = 老包偏移逐位不变）。 */
   const tacBiasOn = is6 && Number(o.tacBias || 0) > 0;
   if (Number(o.tacBias || 0) > 0 && !is6) throw new Error('layout: tacBias 只接 obs6 输入面（input=' + input + '）');
+  const seqOutV2 = Number(o.seqOutV2 || 0) > 0 ? 1 : 0;
   const seg = is6 ? [
     { name: 'selfEnc', off: 0, len: hid * selfDim + hid },
     { name: 'seatEnc', off: 0, len: seatH * seatIn + seatH },
@@ -271,7 +272,7 @@ export function layout(opts) {
     /* 11-16：modeBias 元数据（训练/评分按 modeKeys 查下标；pg-lib layoutOf 从这里透传） */
     modeBiasOn, modeKeys: modeBiasOn ? o.modeKeys.slice() : null,
     modeIdx: modeBiasOn ? Object.fromEntries(o.modeKeys.map((k, i) => [k, i])) : null,
-    tacBiasOn: tacBiasOn ? 1 : 0, tacK: tacBiasOn ? 6 : 0,
+    tacBiasOn: tacBiasOn ? 1 : 0, tacK: tacBiasOn ? 6 : 0, seqOutV2,
     /* 每段的"扇入"—— 段感知变异要用它给 σ 定标（扇入越大、同样 σ 造成的输出扰动越大） */
     fanIn: {
       selfEnc: selfDim, seatEnc: seatIn,
@@ -490,7 +491,7 @@ export function install(W, opts) {
    */
   function forwardObs3(state, pid, cands, params, opts2) {
     CNT.forwards++; CNT.cands += cands.length;
-    const sc = obs3Scene(W, state, pid, L.input);     /* ⚑ obs3b：面版本随布局走（席位 81/序列 168） */
+    const sc = obs3Scene(W, state, pid, L.input, L.seqOutV2);     /* ⚑ obs3b：面版本随布局走（席位 81/序列 168） */
     /* 11-10：bias/headOff 一律按段名（obs5 在 seatEnc 后插了 attn/pma，seg[1..4] 下标假设不成立；obs3 族名字=下标，逐位不变） */
     const seatBias = segOff('seatEnc') + L.seatH * L.seatIn;
     const actBias = segOff('actEnc') + L.actH * L.actIn;
@@ -781,7 +782,7 @@ function mbRowOf(L, state) {
 }
 function forwardObs6(state, pid, cands, params, opts2) {
     CNT.forwards++; CNT.cands += cands.length;
-    const sc = obs3Scene(W, state, pid, 'obs6');
+    const sc = obs3Scene(W, state, pid, 'obs6', L.seqOutV2);
     const H6 = L.seatH, FFH = 2 * H6;
     const oSelf = segOff('selfEnc'), oSeat = segOff('seatEnc');
     const oAQ = segOff('attnQ'), oAK = segOff('attnK'), oAV = segOff('attnV'), oAO = segOff('attnO');
@@ -1152,6 +1153,7 @@ function forwardObs6(state, pid, cands, params, opts2) {
     const d = { seatH: L.seatH, actH: L.actH, hid: L.hid, hid2: L.hid2, input: L.input, inter: L.interK || 0, tinter: L.tinterK || 0, keyHead: L.keyHeadOn || 0, gen: L.gen, keySplit: L.keySplit };
     if (L.modeBiasOn) { d.modeBias = 1; d.modeKeys = L.modeKeys.slice(); }   /* 11-16（obs6.5）：模式偏置段随包走（漏了 ⇒ checkPack 按 16411 拒 16531） */
     if (L.tacBiasOn) d.tacBias = 1;                                          /* 11-29（obs6.5）：通用战术偏置段随包走 */
+    if (L.seqOutV2) d.seqOutV2 = 1;
     if (L.input === 'obs4' || L.input === 'obs5') d.dof = 292;   /* obs4/obs5：同一张特征 manifest（8×29 公开 + 60 自块，见 obs3.mjs dims） */
     else if (isO3Input(L.input)) d.dof = obs3Dims(R, L.input);
     if (L.norm) d.norm = L.norm;     /* 观测面维数由引擎卡表算，不让调用方手填（obs3b=505）*/

@@ -88,11 +88,11 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=18#3bf42cc23b68;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=41#83ece9dd5cf7;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=23#8368fcb1558f',
-  source: '2026-12-06 v2.2.12 池（41 枚：hard 23 ‖ soft 18；`P18AW64-MINI-PPO` 纯加入，另回补 v2.2.11 被 git checkout 抹掉的 `P18AW64-ARM-TANK-PPO` 行，D-48）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 2.5% / 普通 5.7% / 简单 12.6%，相邻差 +3.13±0.73pt 4.3σ / +6.93±1.03pt 6.7σ；long 困难 4.7% / 普通 7.9% / 简单 20.6%，相邻差 +3.20±0.87pt 3.7σ / +12.73±1.25pt 10.2σ）' +
-    ' ‖ `pool:2p` 列族（8 seed × 1000 局/档 · 逐局配对 · rule 替身 · 当前 40 枚池）：' +
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=11#f4db89edf9df;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#95180563211b;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=16#66c715963d67',
+  source: '2026-12-06 v2.2.13 池（27 枚：hard 16 ‖ soft 11；PFSP 6 枚多技包入池，退役 20 枚旧/弱包）1500g 实测：node tools/probe-diff-ladder.mjs --pool=1 --surrogate=rule --pairs=1 --games=1500 --seed=77000 --mode=multi|long（multi 困难 7.8% / 普通 9.1% / 简单 12.5%，相邻差 +1.33±1.02pt 1.3σ / +3.33±1.14pt 2.9σ；long 困难 8.5% / 普通 10.2% / 简单 17.8%，相邻差 +1.73±1.06pt 1.6σ / +7.60±1.24pt 6.1σ）' +
+    ' ‖ `pool:2p` 列族（8 seed × 1000 局/档 · 逐局配对 · rule 替身 · 当前 27 枚池）：' +
     'node tools/probe-diff-ladder.mjs --tiers=lv:hard,lv:regular,lv:sparring --n=2 --mode=multi --pool=1 --surrogate=rule --pairs=1 --games=1000 --seed=77000..77007（逐个 seed 跑，SE 取跨 seed 的 SD/√8）' +
-    ' ⇒ 困难 37.66% / 普通 42.16% / 简单 47.38%；相邻差 困难→普通 +4.50±0.98pt（4.6σ）‖ 普通→简单 +5.21±0.77pt（6.7σ），**两步都分得开**（本夜 8 粒全部计入，无翻序粒）。⚠ seed 77000 那一粒把「困难↔普通」实测**翻了序**（−0.70pt），按 `rule` 口径仍计入配对均值（翻序不是抄错，是记账）。' +
+    ' ⇒ 困难 50.14% / 普通 58.67% / 简单 62.94%；相邻差 困难→普通 +8.54±0.94pt（9.1σ）‖ 普通→简单 +4.26±0.73pt（5.8σ），**两步全部显著正序且 8 粒零翻序**。' +
     ' ⚠ 与 FINDING-2026-12-03 那组（38.71/45.31/52.80）**不可直接比**：那组在换池（4 枚新包入池）之前量的。' +
     ' 困难↔普通台阶沿革：6.60pt（换池前）→ 3.94 → 5.40（v2.2.8）→ 5.35（v2.2.9）→ **5.61**（v2.2.10，COMBO5K 入 hard 带）。' +
     ' ⚠ 签名同时补上 `eps2`（此前排除，理由是"这张账量的是 5 人桌"）—— 2026-12-03 给 lv:hard 加 eps2:0 时在册账一个都没过期，而 README 引用的 2P 读数正是那一笔量的。' +
@@ -193,16 +193,16 @@ export const LADDER_CLAIM = {
      *   那组是在**换池之前**（4 枚新包入池前）量的，本组随池滚动（当前 40 枚）。台阶沿革：6.60pt（换池前）→ 3.94 → 5.40（v2.2.8）→ 5.35（v2.2.9）→ 5.61（v2.2.10）→ 3.26（v2.2.11）→ **4.50**（v2.2.12：`P18AW64-MINI-PPO` 进 hard 带把台阶重新拉开）
      *   （各档仍 ≥2σ，分得开）；普通↔简单 7.49 → 6.51 → 7.33 → 7.50 → 4.99 → **5.21**。 */
     'pool:2p': [
-      { from: "lv:regular", to: "lv:sparring", d: 5.21, se: 0.77, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 4.50, se: 0.98, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 4.26, se: 0.73, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 8.54, se: 0.94, sep: true }
     ],
     'pool:multi': [
-      { from: "lv:regular", to: "lv:sparring", d: 6.93, se: 1.03, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.13, se: 0.73, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 3.33, se: 1.14, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 1.33, se: 1.02, sep: false }
     ],
     'pool:long': [
-      { from: "lv:regular", to: "lv:sparring", d: 12.73, se: 1.25, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.20, se: 0.87, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 7.60, se: 1.24, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 1.73, se: 1.06, sep: false }
     ],
     'single:multi': [
       { from: "lv:regular", to: "lv:sparring", d: 0.06, se: 0.36, sep: false },

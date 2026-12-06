@@ -1803,6 +1803,7 @@
     const modeEl = $('tr-mode');
     if (!modeEl) return;
     const isSup = modeEl.value === 'supfit';
+    const isPpo = modeEl.value === 'ppo';
     const setWrapHidden = function (id, hide) {
       const el = $(id);
       const wrap = el && el.closest ? el.closest('label') : (el && el.parentElement);
@@ -1811,7 +1812,7 @@
     setWrapHidden('tr-teacher', !isSup);
     setWrapHidden('tr-winonly', !isSup);
     setWrapHidden('tr-shape', isSup);
-    if ($('tr-remote-gens')) $('tr-remote-gens').min = isSup ? '10' : '1000';
+    if ($('tr-remote-gens')) $('tr-remote-gens').min = isSup ? '10' : isPpo ? '48' : '1000';
     if ($('tr-batch')) $('tr-batch').min = isSup ? '60' : '8';
   }
   function showTab(which) {
@@ -1986,10 +1987,13 @@
   }
   function trainParams() {
     const mode = ($('tr-mode') && $('tr-mode').value) || 'pg';
-    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak';
-    const gens = Math.max(10, Number(($('tr-remote-gens') && $('tr-remote-gens').value) || (mode === 'pg' ? 1000 : 60)));
-    const batch = Math.max(8, Number(($('tr-batch') && $('tr-batch').value) || (mode === 'pg' ? 48 : 600)));
-    const lr = Number(($('tr-lr') && $('tr-lr').value) || (mode === 'pg' ? 0.0003 : 0.0004)) || (mode === 'pg' ? 0.0003 : 0.0004);
+    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/PGW64-ECO3.bak';
+    const defGens = mode === 'supfit' ? 60 : 1000;
+    const defBatch = mode === 'ppo' ? 96 : mode === 'pg' ? 48 : 600;
+    const defLr = mode === 'pg' ? 0.0003 : 0.0004;
+    const gens = Math.max(10, Number(($('tr-remote-gens') && $('tr-remote-gens').value) || defGens));
+    const batch = Math.max(8, Number(($('tr-batch') && $('tr-batch').value) || defBatch));
+    const lr = Number(($('tr-lr') && $('tr-lr').value) || defLr) || defLr;
     const seed = Number(($('tr-seed') && $('tr-seed').value) || 7) || 7;
     const teacher = ($('tr-teacher') && $('tr-teacher').value) || 'toolkit';
     const shapeKey = ($('tr-shape') && $('tr-shape').value || '').trim();
@@ -2041,7 +2045,7 @@
       lr: String(cfg.lr),
       seed: String(cfg.seed),
     });
-    if (cfg.mode === 'pg') {
+    if (cfg.mode === 'pg' || cfg.mode === 'ppo') {
       qs.set('games', String(cfg.gens));
       qs.set('batch', String(cfg.batch));
       if (cfg.shapeKey) qs.set('shapeKey', cfg.shapeKey);
@@ -2061,7 +2065,7 @@
       if (generation !== remoteGeneration || remoteAbort !== ctl) return;
       if (d.type === 'start') {
         remoteTotal = d.total || cfg.gens;
-        if ($('tr-state')) $('tr-state').textContent = '已启动 ' + d.mode + ' 2.0 训练（总计 ' + remoteTotal + (d.mode === 'pg' ? ' 局' : ' 步') + '）';
+        if ($('tr-state')) $('tr-state').textContent = '已启动 ' + d.mode + ' 2.0 训练（总计 ' + remoteTotal + (d.mode === 'pg' || d.mode === 'ppo' ? ' 局' : ' 步') + '）';
         if ($('tr-seeds-status')) $('tr-seeds-status').textContent = d.cmd || '';
       } else if (d.type === 'step') {
         const gen = Number(d.step || 0);
@@ -2510,6 +2514,10 @@
         if (m === 'supfit') {
           if ($('tr-remote-gens')) $('tr-remote-gens').value = '60';
           if ($('tr-batch')) $('tr-batch').value = '600';
+          if ($('tr-lr')) $('tr-lr').value = '0.0004';
+        } else if (m === 'ppo') {
+          if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';
+          if ($('tr-batch')) $('tr-batch').value = '96';
           if ($('tr-lr')) $('tr-lr').value = '0.0004';
         } else {
           if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';

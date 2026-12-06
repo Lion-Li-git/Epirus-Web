@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.2.12** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`，含 `hid2=24/64` 两档），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.2.13** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（2.0 包版本 `v:92` ‖ arch `S1o` ‖ `obs3b` / `obs5` / `obs6`，含 `hid2=24/64` 两档），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -28,13 +28,12 @@
   ② **桌上是谁**：2–8 人统一从冠军池清单 `js/pool-manifest.js` 逐席抽取对应带位成员（允许同席型重复、不许整桌全同；装配与降级规则见 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md)）。HTTP 下只懒加载本局抽到的 N−1 枚分片（`js/pool-packs/<id>.js`，Pages 构建时生成）；本地双击 `file://` 回退整表 `js/bundled-champion-pool.js`。
 - **脚本掺席与风格**：简单档按桌概率掺脚本席（`p=0.35`、逐席最多 1 席：`st:mix` / `st:toolkit`）；普通档 `p=0.1`、逐席最多 1 席（`st:toolkit`），推导仅在 `js/pool-draw.js` 的 `scriptSeats` 一处。脚本风格共 6 种（`EpirusBots.STYLES`），其中「杂货铺」带显式计划层。
 - **对局信息与辅助**：HP（含 0.5 血）、ジ、电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见；支持首局新手引导、Web Audio 合成音效与回合复盘回放；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
-- **当前边界**：6–8 人已有**建局 + 池供 N−1 席 + 回合推进**的浏览器回归（`tools/smoke.mjs`；8 人那格是全员 HP 拉高后连打 3 回合ジ）——**没有打到终局的完整实战**（`tools/battle-test.mjs` 只跑 2/3/5 人）；冠军池 41 枚（`hard 23 / soft 18`，均已通过 `90210/90211` 标准人席 `seatKill=0` 与全表覆盖核验；最近两批入池的是 `P18AW64-ARM-TANK-PPO`（`armor:96 / tank:40 / proto:73`）与 `P18AW64-MINI-PPO`（2P `98.87% 20/20`、最差基准 87.5 ‖ win 58.50），沿革见 `CHANGELOG.md`）；`§155` 是**按比例**判定（`round(N/5)` = 8 枚，`armor/tank` 按 10/36 ≈ 11 枚）：`proto 12/41`、`taunt 8/41`、`firestorm 10/41` 达标，其余七键差 1–4 枚（`tank 9/41` 差 2；`transfer 7/41`、`laserEye 7/41` 各差 1；`miniT 6/41`、`mine 6/41` 各差 2；`armor 7/41` 差 4；`cannon 4/41` 差 4）——`miniT` 那票是 `2 格/120` 的薄票，见 `docs/research/HANDOFF-2026-12-06-overnight-close.md` 第五节（见 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §155.2），`TK-FIELD-H2` 按 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §154 定为仅作对手使用。`hard`（Stage 1 均胜率 `50.81%`，夹具 `fx-pool1206b`）与 `soft`（`41.93%`）保持清晰分级与丰富稀技生态（按线 `/5=8`、`armor/tank=11` 记：`proto 12/41` ✔、`taunt 8/41` ✔、`firestorm 10/41` ✔、`tank 9/41`、`armor 7/41`、`miniT 6/41`、`mine 6/41`、`transfer 7/41`、`laserEye 7/41`、`cannon 4/41`；口径见 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §155.2），难度阶梯实测单调（`multi` `2.5% / 5.7% / 12.6%`，相邻差 `+3.13±0.73pt 4.3σ` / `+6.93±1.03pt 6.7σ`；`long` `4.7% / 7.9% / 20.6%`，相邻差 `+3.20±0.87pt 3.7σ` / `+12.73±1.25pt 10.2σ`；2P 困难 `eps2:0` 下为 `37.66% / 42.16% / 47.38%`，见下面 ⚠ 的口径与在册列族）。
-  ⚠ 阶梯读数的口径（`tools/probe-diff-ladder.mjs` 头注要求引用时必带四样）：**装配** = 1 席"规则理解型人类替身"（`makeRuleHuman`，**模型不是真人**）vs N−1 席同档 AI；**用哪颗包** = 页面同一份 `pool-draw`；**这是绝对电平不是配对差**。2P 那组现已在 `tools/diff-ladder-claims.mjs` 的 `pool:2p` 列族**在册**（8 seed × 1000 局/档 · 逐局配对 · 当前 40 枚池）：困难 `37.66%` / 普通 `42.16%` / 简单 `47.38%`，相邻差 `+4.50±0.98pt 4.6σ` / `+5.21±0.77pt 6.7σ`，**两步都分得开**（与 `docs/research/FINDING-2026-12-03-2p-ladder-post-standard.md` 那组 38.71/45.31/52.80 不可直接比 —— 那组在换池之前量的；困难↔普通的台阶现为 4.50pt（历次沿革记在 `tools/diff-ladder-claims.mjs`））。签名同时补上 `eps2`，改 2P 剂量会让这张账当场过期。
+- **当前边界**：6–8 人已有**建局 + 池供 N−1 席 + 回合推进**的浏览器回归（`tools/smoke.mjs`；8 人那格是全员 HP 拉高后连打 3 回合ジ）——**没有打到终局的完整实战**（`tools/battle-test.mjs` 只跑 2/3/5 人）；冠军池 **27 枚**（`hard 16 / soft 11`，均已通过 `90210/90211` 标准人席 `seatKill=0` 与上槽体检核验），`§155` 按比例判定（`round(N/5)=5` 枚，`armor/tank=round(N×10/36)=8` 枚）**9/10 项达标**：`armor 8/27`、`tank 8/27`、`firestorm 7/27`、`laserEye 5/27`、`mine 5/27`、`miniT 5/27`、`proto 10/27`、`taunt 6/27`、`transfer 5/27` 全过，仅 `cannon 4/27` 差 1；常用基石卡保持高于半池覆盖（`railgun 21/27`、`bigT 23/27`、`ring 23/27`），`TK-FIELD-H2` 按 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §154 定为仅作对手使用。`hard`（Arena B 均值 `+57.50pt`）与 `soft`（`+23.32pt`）拉开 `34.18pt` 分层；`27` 包池下 `probe-diff-ladder` 实测全部单调正序（`pool:2p` 8-seed × 1000g `50.14% / 58.67% / 62.94%`，相邻差 `+8.54±0.94pt 9.1σ` / `+4.26±0.73pt 5.8σ`；`5P multi` 1500g `7.8% / 9.1% / 12.5%`；`5P long` 1500g `8.5% / 10.2% / 17.8%`；详见 `tools/diff-ladder-claims.mjs` 与 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §155.2）。
 
 ### 训练场
 
 - **唯一产线 = 2.0 (`v:92 / obs6 / S1o`)**：统一由 `training/train.mjs` 调度 `proto2/ppo-train.mjs`（Clipped PPO + GAE + MLP Critic + AnchorBuf + `--ecoMix`/`--unlock`/`--payoffW` 跨环境多技能训练 + Net2WiderNet `hid2: 24→64` 无损扩容）、`proto2/pg-train.mjs`（REINFORCE + `--shapeKey` / `--klW`）、`proto2/supfit-gd.mjs`（DAgger 教师蒸馏与双教师键道轮替）及 `tools/pack-fuse.mjs`（同形状融合）。
-- 浏览器「🧪 训练场」tab 对接本地 `training/server/train-server.mjs`（HTTP + SSE 实时进度与曲线绘制，支持 `pg` 与 `supfit` 双模式）；启动服务后把控制台打印的令牌填入训练页，完训包自动写入本机多人槽即时试打。
+- 浏览器「🧪 训练场」tab 对接本地 `training/server/train-server.mjs`（HTTP + SSE 实时进度与曲线绘制，支持 `ppo` / `pg` / `supfit` 三模式）；启动服务后把控制台打印的令牌填入训练页，完训包自动写入本机多人槽即时试打。
 - 训练历史支持标准长表 CSV 导出、本机 2P 冠军基准快速评测与跨线导入/导出。
 
 ### 规则与结算机制
@@ -136,13 +135,13 @@ node training/train.mjs --selftest             # 训练栈手动自查；pg/supf
 
 ```bash
 # ① 2.0 包的 Clipped PPO 强化（现役主力：多生态轮换 + 条件解锁 + 事件真实收益 + 多核并行）
-node training/train.mjs --mode=ppo --up=docs/artifacts/PGW64-ECO3.bak --games=6000 --workers=8 --ecoMix=1 --unlock=0.15 --payoffW=0.3 --out=scratch/arms/<臂>.bak
+node training/train.mjs --mode=ppo --up=docs/artifacts/PGW64-ECO3.bak --games=6000 --workers=8 --ecoMix=0.45 --unlock=proto,cannon,mine --unlockProb=0.15 --payoffW=0.32 --out=scratch/arms/<臂>.bak
 
 # ② 2.0 包的 REINFORCE 塑形后训练（行为塑形 + 键频锚 + 多节点快照）
-node training/train.mjs --mode=pg --up=docs/artifacts/FS-PPO-6K.bak --games=6000 --shapeKey=tank:0.25 --out=scratch/arms/<臂>.bak
+node training/train.mjs --mode=pg --up=docs/artifacts/PGW64-ECO3.bak --games=6000 --shapeKey=tank:0.25 --out=scratch/arms/<臂>.bak
 
 # ③ 2.0 教师蒸馏 / DAgger（toolkit 多技能教师；pack:<v7/2.0包> = 跨线或跨代蒸馏）
-node training/train.mjs --mode=supfit --upstream=docs/artifacts/FS-PPO-6K.bak --teacher=toolkit --objective=cand --dagger=1 --lr=0.0004 --steps=180 --groups=3300 --out=scratch/arms/<臂>.bak
+node training/train.mjs --mode=supfit --upstream=docs/artifacts/PGW64-ECO3.bak --teacher=toolkit --objective=cand --dagger=1 --shapeBal=1 --lr=0.0004 --steps=180 --groups=3300 --out=scratch/arms/<臂>.bak
 
 # ④ 同形状包权重融合（产物只当教师或复测起点）
 node training/train.mjs --mode=fuse --a=<包A> --b=<包B> --t=0.5 --out=scratch/arms/<融合>.bak

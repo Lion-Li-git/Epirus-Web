@@ -84,10 +84,19 @@
     };
   }
 
+  /* 回合初是否存活：同时出招窗口内，先提交过载炮第3发血债或禁用扣血至HP<=0的席位仍视为本回合存活 */
+  function isAliveAtPick(state, pid) {
+    const p = state.p[pid];
+    if (!p) return false;
+    if (p.hp > 0) return true;
+    const a = state.actions && state.actions[pid];
+    return !!(a && a._aliveAtPick);
+  }
+
   /* 存活对手列表（N人通用；2人=1个）。 */
   function opponentsOf(state, pid) {
     const out = [];
-    for (let i = 0; i < state.p.length; i++) if (i !== pid && state.p[i].hp > 0) out.push(i);
+    for (let i = 0; i < state.p.length; i++) if (i !== pid && isAliveAtPick(state, i)) out.push(i);
     return out;
   }
 
@@ -99,7 +108,7 @@
     if (!opp.length) return null;
     if (state.p.length === 2) return opp[0];
     const t = opt && opt.target;
-    if (typeof t === 'number' && t !== pid && state.p[t] && state.p[t].hp > 0) return t;
+    if (typeof t === 'number' && t !== pid && isAliveAtPick(state, t)) return t;
     /* v1.5.138：兜底从 `opp[0]`（最小索引）改 saltPick —— v1.5.54 已在 oppOf/wrapBotN 等处
      * 明令禁止"恒定取最小对手"的座位偏置（D108 同族），这里是漏网的一处。
      * `saltPick` 单一真源在 resolve（避免两处公式漂移）；resolveTarget 只在**对局运行期**被调，
@@ -119,7 +128,7 @@
      * 冠军 0-120 的账里这一条占多少，重训臂 v7u1 拆）。回魂把人数抬回 3+ ⇒ 本判定动态恢复可用。 */
     if (R.MULTI_ONLY.indexOf(key) >= 0) {
       let alive = 0;
-      for (let i = 0; i < state.p.length; i++) if (state.p[i].hp > 0) alive++;
+      for (let i = 0; i < state.p.length; i++) if (isAliveAtPick(state, i)) alive++;
       if (alive <= 2) return false;
     }
     return true;
@@ -178,7 +187,7 @@
       for (let v = 0; v < state.p.length; v++) {
         if (v === pid) continue;
         const h = state.p[v];
-        if (!h || h.hp <= 0) continue;
+        if (!h || !isAliveAtPick(state, v)) continue;
         for (const st of h.stickers) if (st.owner === pid && st.age <= 3) live++;
       }
       if (live < 1) return { ok: false, reason: '天火需有自己贴出的符咒可引爆' };
@@ -202,6 +211,7 @@
    * 返回 {skill, outcome:'ok'|'invalid'|'banned'|'insufficient'} */
   function attemptAction(state, pid, key, opt, emit) {
     const p = state.p[pid];
+    const wasAlive = p.hp > 0;
     const events = [];
     const ev2 = function (e) { events.push(e); if (state.events) state.events.push(e); if (emit) emit(e); };
     const def = R.byKey[key];
@@ -209,7 +219,7 @@
     let tg2 = null;
     if (opt && opt.target2 != null) {
       const cand = opt.target2;
-      if (typeof cand === 'number' && cand !== pid && cand !== tg && state.p[cand] && state.p[cand].hp > 0) tg2 = cand;
+      if (typeof cand === 'number' && cand !== pid && cand !== tg && isAliveAtPick(state, cand)) tg2 = cand;
       else if (key === R.SK.DUAL_GUN) {
         const rest = opponentsOf(state, pid).filter(function (o) { return o !== tg; });
         if (rest.length) tg2 = global.EpirusResolve.saltPick(state, rest, 2);
@@ -226,10 +236,10 @@
     p.lastTarget2 = tg2;
 
     // N12：已淘汰玩家不能行动（防止死人出招 / 回能量）
-    if (p.hp <= 0) return fail('invalid', '已淘汰（无法行动）');
+    if (!wasAlive) return fail('invalid', '已淘汰（无法行动）');
 
     function fail(outcome, reason) {
-      state.actions[pid] = { key, voided: true, outcome, reason, target: tg, target2: tg2 };
+      state.actions[pid] = { key, voided: true, outcome, reason, target: tg, target2: tg2, _aliveAtPick: wasAlive };
       /* ⚑ 10-31 凌晨（ZCode，obs3b 面配套）：事件补 `target/target2`——手势是公开信息，但此前事件流
        *   不带目标 ⇒ "过去几回合谁把目标指向谁"在局后重建不出来（state.actions 每回合清空、
        *   p.lastTarget 只剩上一手）。纯增字段，现有读者都按字段名取值 ⇒ 不受影响；D16 指纹会变（预期内）。 */
@@ -268,7 +278,7 @@
     if (key === R.SK.RING) p.ringStreak++;               // 连击计数（resolve 里 +1/+2/+3）
     state.actions[pid] = {
       key, voided: false, outcome: 'ok', opt: opt || null, target: tg, target2: tg2,
-      phase: cost.cannonPhase || null
+      phase: cost.cannonPhase || null, _aliveAtPick: true
     };
     ev2({ type: 'action', pid, key, outcome: 'ok', target: tg, target2: tg2 });
     return { skill: key, outcome: 'ok' };

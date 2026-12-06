@@ -14,6 +14,7 @@ import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy } from './pg-lib.mjs';
 import { variantSandbox } from './rule-variants.mjs';
 import { OPP_SPECS } from '../server/opp-pool.mjs';
+import { P2_FNAME, P2_NAMES } from '../../tools/p2-baselines.mjs';
 import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
 
 export const DEFAULT_POOL_OPPS = [
@@ -166,9 +167,50 @@ export function createRolloutEnv(opts) {
   const payoffW = Math.max(0, Number(o.payoffW || 0));
   const pv0Buf = o.pv0 ? Float64Array.from(o.pv0) : null;
   const needProbs0 = Boolean(pv0Buf && Number(o.klCand || 0) > 0);
+  const pfspOn = Boolean(o.pfsp);
+  const isFixOn = Boolean(o.isFix);
 
-  function playMixedGame(sel, slotIdx, gameSeq, spChoosers, spFrac, poolFrac, seed) {
-    if (spFrac <= 0 && poolFrac <= 0 && ecoMix <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
+  const pfspBank = [];
+  const pfspNames2p = [];
+  const pfspNamesN = [];
+  if (pfspOn) {
+    const asCh = makeAsChooser({ T, R });
+    const seen = new Set();
+    for (const nm of P2_NAMES) {
+      const fnName = P2_FNAME[nm];
+      if (!fnName || typeof Bots[fnName] !== 'function') throw new Error('ppo-worker: unknown p2 baseline "' + nm + '"');
+      pfspBank.push({ name: nm, in2p: true, sel: asCh(Bots[fnName]) });
+      pfspNames2p.push(nm);
+      pfspNamesN.push(nm);
+      seen.add(nm);
+    }
+    const EXTRA_PFSP = ['gunspam', 'gunfocus', 'swordspam', 'earlypressure', 'antidef', 'deepsaver',
+      'ringspam', 'bigtfocus', 'deadlineburst', 'killsecure', 'piercemix', 'targeter',
+      'snipespam', 'mirrorspam', 'dualspam', 'cursestorm', 'cautious', 'prototransfer'];
+    const specMap = new Map(OPP_SPECS.map((s) => [s.name, s.fn]));
+    for (const nm of EXTRA_PFSP) {
+      if (seen.has(nm)) continue;
+      const fnName = specMap.get(nm);
+      if (!fnName || typeof Bots[fnName] !== 'function') throw new Error('ppo-worker: unknown pfsp script "' + nm + '"');
+      pfspBank.push({ name: nm, in2p: false, sel: asCh(Bots[fnName]) });
+      pfspNamesN.push(nm);
+      seen.add(nm);
+    }
+  }
+  const pfsp2pBank = pfspBank.filter((x) => x.in2p);
+  function sampleWeighted(rng, arr, weights) {
+    let tot = 0;
+    for (let i = 0; i < arr.length; i++) tot += (weights && weights[i] > 0 ? weights[i] : 1);
+    let u = rng() * tot;
+    for (let i = 0; i < arr.length; i++) {
+      u -= (weights && weights[i] > 0 ? weights[i] : 1);
+      if (u <= 0) return i;
+    }
+    return arr.length - 1;
+  }
+
+  function playMixedGame(sel, slotIdx, gameSeq, spChoosers, spFrac, poolFrac, seed, pfspW2p, pfspWN) {
+    if (!pfspOn && spFrac <= 0 && poolFrac <= 0 && ecoMix <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
     Bots.resetBotMem();
     const shape = A2.shapes[slotIdx];
     const n = shape.n;
@@ -179,6 +221,7 @@ export function createRolloutEnv(opts) {
     choosers[seat] = sel;
     const oppPids = [];
     for (let pid = 0; pid < n; pid++) if (pid !== seat) oppPids.push(pid);
+    const oppNames = [];
 
     let useEco = false;
     let ecoPreset = null;
@@ -197,36 +240,69 @@ export function createRolloutEnv(opts) {
     const predN = stratHere ? Math.min(oppPids.length, A2.stratCap) : 0;
     const predStart = gameSeq % Math.max(1, A2.predators.length);
 
-    for (let pi = 0; pi < oppPids.length; pi++) {
-      const pid = oppPids[pi];
-      if (useEco && ecoPreset) {
-        if (spChoosers.length > 0 && ecoRng() < spFrac * 0.4) {
-          choosers[pid] = spChoosers[Math.floor(ecoRng() * spChoosers.length)];
+    if (pfspOn) {
+      if (n === 2) {
+        const u = oppRng();
+        if (spChoosers.length > 0 && u < spFrac * 0.5) {
+          choosers[oppPids[0]] = spChoosers[Math.floor(oppRng() * spChoosers.length)];
+        } else if (poolOpps.length > 0 && u < spFrac * 0.5 + poolFrac * 0.5) {
+          choosers[oppPids[0]] = poolOpps[Math.floor(oppRng() * poolOpps.length)].sel;
         } else {
-          const bn = ecoPreset.bots[(Math.floor(ecoRng() * ecoPreset.bots.length) + pi) % ecoPreset.bots.length];
-          choosers[pid] = ecoChoosers[bn];
+          const wi = sampleWeighted(oppRng, pfsp2pBank, pfspW2p);
+          choosers[oppPids[0]] = pfsp2pBank[wi].sel;
+          oppNames.push(pfsp2pBank[wi].name);
         }
-        /* ⚠ 这个 continue 的真实语义（12-05 白班实测 EXP15/EXP16/EXP22；账见 docs/MEASUREMENTS.md §7 第 11 条）：
-         *   useEco 生效的局里，下面那条采样链——自对局 spChoosers、冠军池 poolOpps、arena2.roster 固定天敌——
-         *   **一个都不喂**。于是 heavyfire / tankline / reflectspam / reflectmix / beadburst 这些基准
-         *   在这批臂里是「整程没遇过」，不是「测出来不动」；抛光 2P 时 --ecoMix 必须按母本调（PG-CN 类要 0，
-         *   否则 2P 规则替身会松垮：EXP22 实测 1.3% → 45.9%）。 */
-        continue;
-      }
-      const u = oppRng();
-      if (spChoosers.length > 0 && u < spFrac) {
-        const sidx = Math.floor(oppRng() * spChoosers.length);
-        choosers[pid] = spChoosers[sidx];
-      } else if (poolOpps.length > 0 && u < spFrac + poolFrac) {
-        const pidx = Math.floor(oppRng() * poolOpps.length);
-        choosers[pid] = poolOpps[pidx].sel;
-      } else if (pi < predN) {
-        const k = A2.predators[(predStart + pi) % A2.predators.length];
-        choosers[pid] = A2.fixed(k);
       } else {
-        const ri = (gameSeq * 7 + pid * 11 + slotIdx * 13 + 101) % A2.roster.length;
-        const e = A2.roster[ri];
-        choosers[pid] = e.kind === 'random' ? randChooser(P, T, (gameSeed ^ (pid * 2654435761)) >>> 0, R.SK.JI) : e.sel;
+        for (let pi = 0; pi < oppPids.length; pi++) {
+          const pid = oppPids[pi];
+          if (useEco && ecoPreset && pi < oppPids.length - 1) {
+            if (spChoosers.length > 0 && ecoRng() < spFrac * 0.4) {
+              choosers[pid] = spChoosers[Math.floor(ecoRng() * spChoosers.length)];
+            } else {
+              const bn = ecoPreset.bots[(Math.floor(ecoRng() * ecoPreset.bots.length) + pi) % ecoPreset.bots.length];
+              choosers[pid] = ecoChoosers[bn];
+            }
+            continue;
+          }
+          const u = oppRng();
+          if (spChoosers.length > 0 && u < spFrac) {
+            choosers[pid] = spChoosers[Math.floor(oppRng() * spChoosers.length)];
+          } else if (poolOpps.length > 0 && u < spFrac + poolFrac) {
+            choosers[pid] = poolOpps[Math.floor(oppRng() * poolOpps.length)].sel;
+          } else {
+            const wi = sampleWeighted(oppRng, pfspBank, pfspWN);
+            choosers[pid] = pfspBank[wi].sel;
+            oppNames.push(pfspBank[wi].name);
+          }
+        }
+      }
+    } else {
+      for (let pi = 0; pi < oppPids.length; pi++) {
+        const pid = oppPids[pi];
+        if (useEco && ecoPreset) {
+          if (spChoosers.length > 0 && ecoRng() < spFrac * 0.4) {
+            choosers[pid] = spChoosers[Math.floor(ecoRng() * spChoosers.length)];
+          } else {
+            const bn = ecoPreset.bots[(Math.floor(ecoRng() * ecoPreset.bots.length) + pi) % ecoPreset.bots.length];
+            choosers[pid] = ecoChoosers[bn];
+          }
+          continue;
+        }
+        const u = oppRng();
+        if (spChoosers.length > 0 && u < spFrac) {
+          const sidx = Math.floor(oppRng() * spChoosers.length);
+          choosers[pid] = spChoosers[sidx];
+        } else if (poolOpps.length > 0 && u < spFrac + poolFrac) {
+          const pidx = Math.floor(oppRng() * poolOpps.length);
+          choosers[pid] = poolOpps[pidx].sel;
+        } else if (pi < predN) {
+          const k = A2.predators[(predStart + pi) % A2.predators.length];
+          choosers[pid] = A2.fixed(k);
+        } else {
+          const ri = (gameSeq * 7 + pid * 11 + slotIdx * 13 + 101) % A2.roster.length;
+          const e = A2.roster[ri];
+          choosers[pid] = e.kind === 'random' ? randChooser(P, T, (gameSeed ^ (pid * 2654435761)) >>> 0, R.SK.JI) : e.sel;
+        }
       }
     }
 
@@ -236,13 +312,16 @@ export function createRolloutEnv(opts) {
     const draw = rm.winner === 'draw';
     const wv = win ? 1 : (draw ? 0.5 : 0);
     const scoreNet = (wv - 1 / n) / (1 - 1 / n);
-    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, evs: st.events || [] };
+    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, oppNames, evs: st.events || [] };
   }
 
   function runBatch(req) {
     const pv = Float64Array.from(req.pv);
     const spFrac = Number(req.spFrac || 0);
     const poolFrac = Number(req.poolFrac || 0);
+    const pfspW2p = req.pfspW2p || null;
+    const pfspWN = req.pfspWN || null;
+    const effPayoffW = payoffW * (req.payoffMult == null ? 1 : Number(req.payoffMult));
     const temp = Number(req.temp || 0.5);
     const seed = req.seed | 0;
     const startSeq = req.startSeq | 0;
@@ -375,6 +454,7 @@ export function createRolloutEnv(opts) {
         Math.min(oppStickers, 3) / 3,
       ]);
       const oldLogPi = Math.log(Math.max(1e-300, fr.probs[idx]));
+      const behaviorLogPi = (isFixOn && unlockLifted) ? Math.log(Math.max(1e-300, sampleProbs[idx])) : null;
       let probs0 = null;
       if (needProbs0) {
         const act0 = tapeForward(fr.tape, pv0Buf, ly);
@@ -385,6 +465,7 @@ export function createRolloutEnv(opts) {
         tape: fr.tape,
         idx,
         oldLogPi,
+        behaviorLogPi,
         explored: isExplored,
         probs0,
         key: cands[idx].key,
@@ -421,7 +502,7 @@ export function createRolloutEnv(opts) {
       const slot = A2.loopShapes[gameSeq % A2.loopShapes.length];
       const seat = gameSeq % slot.n;
       curGame = { decs: [], gid: gameSeq, rng: mulberry32((seed * 2654435761 ^ gameSeq * 40503) >>> 0) };
-      const row = playMixedGame(collector, slot.idx, gameSeq, spChoosers, spFrac, poolFrac, seed);
+      const row = playMixedGame(collector, slot.idx, gameSeq, spChoosers, spFrac, poolFrac, seed, pfspW2p, pfspWN);
       const ds = curGame.decs;
       curGame = null;
       batchStat.score += row.scoreNet;
@@ -471,66 +552,66 @@ export function createRolloutEnv(opts) {
         }
         if (!d.push) { batchStat.ent += d.H; batchStat.decs++; }
       }
-      if (lamExp > 0 || (allowPosShape && (payoffW > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
+      if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
         let ai = -1;
         let activeMineAi = -1, minePaid = 0, protoPaid = 0, armorPaid = 0, transferPaid = 0;
         const lastChg = { elec: -1, boom: -1 };
         for (const e of (row.evs || [])) {
-          if (allowPosShape && payoffW > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          if (allowPosShape && effPayoffW > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.type === 'taunt' && e.pid === seat && ds[ai].key === R.SK.TAUNT) {
               if ((ds[ai].targetEp || 0) <= 1 || (ds[ai].ep || 0) >= 4) {
-                shape[ai] += payoffW * 0.35; batchStat.payoffHits.taunt++;
+                shape[ai] += effPayoffW * 0.35; batchStat.payoffHits.taunt++;
               }
             } else if (e.type === 'transfer' && e.to === seat && (e.amt || 0) > 0 && ds[ai].key === R.SK.TRANSFER) {
-              const inc = Math.min(2.0 * payoffW - transferPaid, payoffW * 0.9 * Math.min(2, e.amt));
+              const inc = Math.min(2.0 * effPayoffW - transferPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
               if (inc > 0) { shape[ai] += inc; transferPaid += inc; batchStat.payoffHits.transfer++; }
             } else if (e.type === 'voided' && e.byPid === seat && e.by === R.SK.MINI_T && ds[ai].key === R.SK.MINI_T && e.voids !== R.SK.JI) {
-              shape[ai] += payoffW * 0.7; batchStat.payoffHits.miniT++;
+              shape[ai] += effPayoffW * 0.7; batchStat.payoffHits.miniT++;
             } else if (e.type === 'voided' && e.byPid === seat && e.by === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
-              shape[ai] += payoffW * 0.8; batchStat.payoffHits.laserEye++;
+              shape[ai] += effPayoffW * 0.8; batchStat.payoffHits.laserEye++;
             }
           }
           if (e.type === 'damage') {
             if (allowPosShape && e.source === seat && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
               if (dmgW > 0) { shape[ai] += dmgW * Math.min(2, e.amt); batchStat.dmgAmt += e.amt; }
-              if (payoffW > 0 && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
+              if (effPayoffW > 0 && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
                 const mult = TANK_SHIELD.has(ds[ai].targetLastSkill) ? 1.2 : 0.4;
-                shape[ai] += payoffW * mult;
+                shape[ai] += effPayoffW * mult;
                 batchStat.payoffHits.tank++;
-              } else if (payoffW > 0 && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
-                shape[ai] += payoffW * 0.4;
-              } else if (payoffW > 0 && e.via === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
-                shape[ai] += payoffW * 0.8 * Math.min(2, e.amt);
+              } else if (effPayoffW > 0 && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
+                shape[ai] += effPayoffW * 0.4;
+              } else if (effPayoffW > 0 && e.via === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
+                shape[ai] += effPayoffW * 0.8 * Math.min(2, e.amt);
                 batchStat.payoffHits.laserEye++;
               }
-            } else if (allowPosShape && payoffW > 0 && e.via === 'mine' && e.attributedTo === seat && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
+            } else if (allowPosShape && effPayoffW > 0 && e.via === 'mine' && e.attributedTo === seat && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
               const mAlive = ds[activeMineAi].alive || 0;
               if (mAlive >= 4) {
                 const mult = mAlive >= 5 ? 0.9 : 0.6;
-                const inc = Math.min(2.0 * payoffW - minePaid, payoffW * mult * Math.min(2, e.amt));
+                const inc = Math.min(2.0 * effPayoffW - minePaid, effPayoffW * mult * Math.min(2, e.amt));
                 if (inc > 0) { shape[activeMineAi] += inc; minePaid += inc; batchStat.payoffHits.mine++; }
               }
             }
-          } else if (allowPosShape && payoffW > 0 && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          } else if (allowPosShape && effPayoffW > 0 && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.by === '藤甲' && ds[ai].key === R.SK.ARMOR) {
-              const inc = Math.min(2.0 * payoffW - armorPaid, payoffW * 0.9 * Math.min(2, e.amt));
+              const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
               if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
             } else if (e.by === '原型制御' && ds[ai].key === R.SK.PROTO) {
-              const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 0.9 * Math.min(2, e.amt));
+              const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
               if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
             }
-          } else if (allowPosShape && payoffW > 0 && e.type === 'reflect' && e.to === seat && e.by === 'proto' && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PROTO) {
-            const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * Math.min(2, e.amt || 1));
+          } else if (allowPosShape && effPayoffW > 0 && e.type === 'reflect' && e.to === seat && e.by === 'proto' && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PROTO) {
+            const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * Math.min(2, e.amt || 1));
             if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
-          } else if (allowPosShape && payoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
-            shape[ai] += payoffW * (0.8 + 0.25 * Math.min(4, Math.abs(e.delta)));
+          } else if (allowPosShape && effPayoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
+            shape[ai] += effPayoffW * (0.8 + 0.25 * Math.min(4, Math.abs(e.delta)));
             batchStat.payoffHits.cannon++;
-          } else if (allowPosShape && payoffW > 0 && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          } else if (allowPosShape && effPayoffW > 0 && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.by === 'armor' && ds[ai].key === R.SK.ARMOR) {
-              const inc = Math.min(2.0 * payoffW - armorPaid, payoffW * 0.5);
+              const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.5);
               if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
             } else if (e.by === 'proto' && ds[ai].key === R.SK.PROTO) {
-              const inc = Math.min(2.0 * payoffW - protoPaid, payoffW * 0.5);
+              const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.5);
               if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
             }
           }
@@ -541,16 +622,16 @@ export function createRolloutEnv(opts) {
             if (ai < ds.length && !ds[ai].push) {
               if (ds[ai].key === R.SK.MINE && e.outcome === 'ok') {
                 activeMineAi = ai; minePaid = 0;
-                if (payoffW > 0 && (ds[ai].alive || 0) <= 3) shape[ai] -= payoffW * 0.8;
+                if (effPayoffW > 0 && (ds[ai].alive || 0) <= 3) shape[ai] -= effPayoffW * 0.8;
               }
-              if (allowPosShape && payoffW > 0 && (ds[ai].tauntedOppEp ?? -1) >= 1 && e.outcome === 'ok') {
+              if (allowPosShape && effPayoffW > 0 && (ds[ai].tauntedOppEp ?? -1) >= 1 && e.outcome === 'ok') {
                 const tep = ds[ai].tauntedOppEp, k = ds[ai].key, sep = ds[ai].ep || 0;
                 if (tep === 1 && k === R.SK.REFLECT) {
-                  shape[ai] += payoffW * 0.35; batchStat.payoffHits.combo++;
+                  shape[ai] += effPayoffW * 0.35; batchStat.payoffHits.combo++;
                 } else if (tep >= 2 && (k === R.SK.TRANSFER || k === R.SK.MINI_T) && sep >= 2) {
-                  shape[ai] += payoffW * 0.7; batchStat.payoffHits.combo++;
+                  shape[ai] += effPayoffW * 0.7; batchStat.payoffHits.combo++;
                 } else if (tep >= 2 && k === R.SK.PROTO && sep < 2) {
-                  shape[ai] += payoffW * 0.25; batchStat.payoffHits.combo++;
+                  shape[ai] += effPayoffW * 0.25; batchStat.payoffHits.combo++;
                 }
               }
             }
@@ -597,6 +678,7 @@ export function createRolloutEnv(opts) {
             tape: ds[i].tape,
             idx: ds[i].idx,
             oldLogPi: ds[i].oldLogPi,
+            behaviorLogPi: ds[i].behaviorLogPi,
             explored: ds[i].explored,
             probs0: ds[i].probs0,
             hctx: ds[i].hctx,
@@ -608,7 +690,7 @@ export function createRolloutEnv(opts) {
       }
       if (epSteps.length > 0) {
         epSteps[epSteps.length - 1].reward += row.scoreNet;
-        episodes.push({ gameSeq, scoreNet: row.scoreNet, mode: slot.mode, steps: epSteps });
+        episodes.push({ gameSeq, n: slot.n, win: row.win, draw: row.draw, scoreNet: row.scoreNet, mode: slot.mode, oppNames: row.oppNames || [], steps: epSteps });
       }
     }
     return { episodes, batchStat };
@@ -637,13 +719,21 @@ export function createRolloutEnv(opts) {
       const klApprox = (ratio - 1) - logRatio;
       if (!it.explored) { klSum += klApprox; klCnt++; }
       const A = it.A;
-      const clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
-      if (clipped) clipCnt++;
+      let clipped = false;
+      let effRatio = ratio;
+      if (isFixOn && it.explored && it.behaviorLogPi != null) {
+        const isLogRatio = Math.max(-20, Math.min(20, logPi - it.behaviorLogPi));
+        const isRatio = Math.exp(isLogRatio);
+        effRatio = A < 0 ? Math.min(1, isRatio) : Math.min(1 + clipEps, Math.max(0.25, isRatio));
+      } else {
+        clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
+        if (clipped) clipCnt++;
+      }
 
       const up = new Float64Array(act.logits.length);
       if (!clipped) {
         const gPi = dLogPi(it.idx, act.logits, it.tape.keys, temp, t);
-        const w = -ratio * A;
+        const w = -effRatio * A;
         for (let j = 0; j < up.length; j++) up[j] += w * gPi[j];
       }
       if (entW > 0) {
@@ -682,7 +772,7 @@ export function createRolloutEnv(opts) {
     return { grad, klSum, klCnt, clipCnt };
   }
 
-  return { W, P, T, R, ly, A2, runBatch, computeGradShard };
+  return { W, P, T, R, ly, A2, pfspNames2p, pfspNamesN, runBatch, computeGradShard };
 }
 
 if (!isMainThread && parentPort) {

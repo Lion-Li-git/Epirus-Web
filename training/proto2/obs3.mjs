@@ -401,23 +401,73 @@ function recentAll(state, R, ids, mePid, K) {
 const BLOCK_TYPES = ['blocked', 'curseBlock', 'cancel', 'clash'];
 const NULL_TYPES = ['voided', 'voidedBy', 'rodBlock', 'cannonCountered', 'thunderRing', 'bigTChain'];
 const EFFECT_TYPES = ['damage', 'heal', 'ep', 'bead', 'curse', 'mineArm', 'guardSet', 'holoSet', 'taunt', 'revive', 'vampire', 'headshot', 'hidden', 'purify', 'transfer', 'reflect'];
-function outcomeBits(state, pid, key) {
+function outcomeBits(state, pid, keyOrIdx, v2) {
   const ev = state.events || [];
   let actAt = -1;
-  for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key === key) { actAt = i; break; } }
+  if (v2) {
+    actAt = typeof keyOrIdx === 'number' ? keyOrIdx : -1;
+  } else {
+    for (let i = ev.length - 1; i >= 0; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key === keyOrIdx) { actAt = i; break; } }
+  }
   const b = [0, 0, 0, 0, 0, 0];        /* landed blocked reflected redirected nullified prevented */
-  if (actAt < 0) return null;
+  if (actAt < 0 || actAt >= ev.length) return null;
   const a = ev[actAt];
   if (a.outcome && a.outcome !== 'ok') { b[5] = 1; return b; }
+  if (!v2) {
+    for (let i = actAt + 1; i < ev.length; i++) {
+      const e = ev[i];
+      const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid);
+      if (!mine && e.type !== 'action') continue;
+      if (e.type === 'reflect') { b[2] = 1; b[0] = 1; }
+      else if (e.type === 'transfer') b[3] = 1;
+      else if (BLOCK_TYPES.indexOf(e.type) >= 0) b[1] = 1;
+      else if (NULL_TYPES.indexOf(e.type) >= 0) b[4] = 1;
+      else if (EFFECT_TYPES.indexOf(e.type) >= 0) b[0] = 1;
+    }
+    return b;
+  }
+  /* seqOutV2：仅统计 actAt 所属这一回合的结算事件，不跨越到后续回合 */
+  const subPids = new Set();
+  if (a.pid != null) subPids.add(a.pid);
+  for (let j = actAt - 1; j >= 0; j--) {
+    const pe = ev[j];
+    const isSub = pe.type === 'action' || (pe.type === 'damage' && (pe.via === 'ban' || pe.via === 'cost')) || (pe.type === 'bead' && pe.delta < 0);
+    if (!isSub) break;
+    if (pe.type === 'action' && pe.pid != null) {
+      if (subPids.has(pe.pid)) break;
+      subPids.add(pe.pid);
+    }
+  }
+  let inSubmit = true;
   for (let i = actAt + 1; i < ev.length; i++) {
     const e = ev[i];
-    const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid);
-    if (!mine && e.type !== 'action') continue;
-    if (e.type === 'reflect') { b[2] = 1; b[0] = 1; }
-    else if (e.type === 'transfer') b[3] = 1;
-    else if (BLOCK_TYPES.indexOf(e.type) >= 0) b[1] = 1;
-    else if (NULL_TYPES.indexOf(e.type) >= 0) b[4] = 1;
-    else if (EFFECT_TYPES.indexOf(e.type) >= 0) b[0] = 1;
+    const isSub = e.type === 'action' || (e.type === 'damage' && (e.via === 'ban' || e.via === 'cost')) || (e.type === 'bead' && e.delta < 0);
+    if (inSubmit) {
+      if (isSub) {
+        const ep = e.type === 'damage' ? e.to : e.pid;
+        if (ep != null && subPids.has(ep)) break;
+        if (e.type === 'action' && e.pid != null) subPids.add(e.pid);
+        continue;
+      }
+      inSubmit = false;
+    }
+    if (isSub || e.type === 'revive' || (e.type === 'damage' && e.via === 'dream') || (e.type === 'ep' && e.reason === '每回合回能')) break;
+    if (e.type === 'reflect') { if (e.from === pid || e.to === pid) { b[2] = 1; b[0] = 1; } }
+    else if (e.type === 'transfer') { if (e.from === pid || e.dest === pid || e.to === pid) b[3] = 1; }
+    else if (e.type === 'blocked') {
+      if (e.to === pid || e.source === pid || e.from === pid || (a.target != null && e.to === a.target) || (a.target2 != null && e.to === a.target2)) b[1] = 1;
+    }
+    else if (e.type === 'cancel') { if (Array.isArray(e.pids) && e.pids.indexOf(pid) >= 0) b[1] = 1; }
+    else if (e.type === 'clash') { if (e.loser === pid) b[1] = 1; }
+    else if (e.type === 'curseBlock') { if (e.pid === pid || e.to === pid || e.from === pid || e.source === pid) b[1] = 1; }
+    else if (e.type === 'thunderRing') { if ((Array.isArray(e.pids) && e.pids.indexOf(pid) >= 0) || e.pid === pid) b[4] = 1; }
+    else if (e.type === 'bigTChain') { if (e.from === pid || e.to === pid) b[4] = 1; }
+    else if (NULL_TYPES.indexOf(e.type) >= 0) { if (e.pid === pid || e.to === pid) b[4] = 1; }
+    else if (e.type === 'damage') { if (e.source === pid || e.attributedTo === pid) b[0] = 1; }
+    else if (e.type === 'curse') { if (e.owner === pid || e.pid === pid) b[0] = 1; }
+    else if (EFFECT_TYPES.indexOf(e.type) >= 0) {
+      if (e.pid === pid || e.source === pid || e.attributedTo === pid || e.byPid === pid || e.owner === pid) b[0] = 1;
+    }
   }
   return b;
 }
@@ -426,20 +476,21 @@ function outcomeBits(state, pid, key) {
  *   Q.seq|Q.out 连续块声明不对齐，那是在册消融读数的语义，动它 = 破坏可比性，账记在 10-31 回执）。
  *  obs3b：**块连续**发射 [cat4 fam4]×4 ‖ 自身键 bag 30（2^-age 衰减，与席位 bag 同公式）‖ [out4]×4
  *   ⇒ 与 manifest 的 Q.seq|Q.bag|Q.out 严格对齐（Q.id 120 全量身份被 bag 替换——用户 07:2x 拍板瘦身）。 */
-function selfSeq(state, pid, R, ver) {
+function selfSeq(state, pid, R, ver, seqOutV2) {
   const is6 = ver === 'obs6';
   const b = ver === 'obs3b' || ver === 'obs3c';
   const ev = state.events || [];
   const K = is6 ? 3 : 4;
   const acts = [];
-  for (let i = ev.length - 1; i >= 0 && acts.length < K; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key) acts.push(e); }
+  for (let i = ev.length - 1; i >= 0 && acts.length < K; i--) { const e = ev[i]; if (e.type === 'action' && e.pid === pid && e.key) acts.push({ e, idx: i }); }
   const per = [];   /* 每回合的三段 */
   for (let k = 0; k < K; k++) {
-    const a = acts[k];
+    const item = acts[k];
+    const a = item ? item.e : null;
     if (!a) { per.push([[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1]]); continue; }
     const def = R.byKey[a.key] || {};
     const ci = SKILL_CLASS.indexOf(def.cat);
-    const ob = outcomeBits(state, pid, a.key);
+    const ob = outcomeBits(state, pid, seqOutV2 ? item.idx : a.key, seqOutV2);
     const landed = ob ? ob[0] : 0, blocked = ob ? (ob[1] || ob[2] || ob[3] || ob[4]) : 0;
     per.push([
       [ci === 0 ? 1 : 0, ci === 1 ? 1 : 0, ci === 2 ? 1 : 0, ci === 3 ? 1 : 0,
@@ -479,7 +530,7 @@ function selfSeq(state, pid, R, ver) {
 
 /** 局面侧部件（与候选无关 ⇒ 一次决策只算一遍；arch2 的逐席集合编码与池化都从这里取）
  *  ver：'obs3'（缺省，逐字旧路）| 'obs3b'（席位 81 + 序列 168 + 键/目标 bag）| 'obs6' */
-export function scene(W, state, pid, ver) {
+export function scene(W, state, pid, ver, seqOutV2) {
   const R = W.EpirusRules;
   const me = state.p[pid];
   const modeHp = (state.mode && state.mode.hp) || 3;
@@ -536,7 +587,7 @@ export function scene(W, state, pid, ver) {
     selfPhase = [cp === 0 ? 1 : 0, cp === 1 ? 1 : 0, cp === 2 ? 1 : 0, Math.min(cdMax, 3) / 3, sums[0], Math.min(ownActSt, 4) / 4, Math.min(ownExpSt, 4) / 4];
   }
   const seatN = is6 ? (44 + 2 * R.skills.length) : (ver === 'obs3c' ? SEAT_NC : (b ? SEAT_NB : (ver === 'obs4' || ver === 'obs5') ? 29 : SEAT_N));
-  return { W, R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver), SEAT_W: seatN + (is6 ? 7 : 6), seatN, ver };
+  return { W, R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2), SEAT_W: seatN + (is6 ? 7 : 6), seatN, ver };
 }
 /** 由 scene 派生一个候选的部件（目标走 h_t ⇒ 这里**不再**给目标标量，除非装配平面向量） */
 export function candOf(sc, cand) {
