@@ -4,6 +4,37 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.20 — 12-07（第五枚入池：`tank 13/13 = §155 半池方向达标`、`armor 11`、`cannon 8`、`mine 6` ‖ h24 旧件 3→2 ‖ 第二剂通用回血把只差一格的注入件救回）
+
+**入池 `V2-CMINE-ARM6-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `MT-TAC-B2K`**：母本是 `PFSP-C1-CANMINE`，走 armor 注入 60 步 → 一剂回血（`C-PFSP-C1-CANMINE-R9101`，六键但死在 `reflectmix 0.0%`）→ **第二剂通用回血 6000 局**
+⇒ 2P `97.88% 20/20`（最差基准 60.0）‖ Stage-1 win `0.395`（soft 带）‖ 键 `cannon:95 / miniT:2 / mine:14 / armor:32 / tank:8` ‖ 并集 22。
+**在册结论「注入后的正解是第二剂通用回血」这第五粒起点也命中**（12-06 是 5 粒里中 4 粒，本枚是把"只差一格"的那粒救回来的直接复用例）。
+⚠ 但按 S 组的新账，**同旗标跨 seed 本来就能摆 ±13pt** ⇒ 这枚的"救回"里有多少归给第二剂、多少归给换 seed，**现在分不开**（要分就得同 seed 再跑一臂对照）。
+
+**跨一家顶人，账面严格更好（这是"顶谁按 键账 + 闭环账 现算"的第三个实例）**：`coverage-whatif --swap` 两个目标都跑过——
+顶母本 `PFSP-C1-CANMINE` ⇒ `armor 10→11 ‖ tank 12→13` 但**母本是天火闭环载体，退它 天火 6→5**（把本班第二枚刚赚的闭环票还回去）；
+顶 `MT-TAC-B2K`（soft ‖ **hid2=24** ‖ 唯一键 `miniT:4`）⇒ **`tank 12→13 = 半池达标` ‖ `armor 10→11`（缺口 3→2）‖ `cannon 7→8` ‖ `mine 5→6` ‖ `miniT 5` 不变（新枚 `miniT:2` 接住）‖ 闭环不倒退（珠 8→9 ‖ 天火 6→6）‖ h24 3→2 ‖ 倒退键数 0**。
+⇒ 三枚"可以顶母本"里第一次主动**不顶**：能不能顶母本不只看键，还要看母本身上有没有别的票。
+
+**门抓住了一次我自己的自伤**：为了不把产物混进文档提交，我把 `V2-CMINE-ARM6-PPO.bak(.meta.json)` 从索引里摘了出来 ⇒ `pool-add` 当场拒写（`包文件不在 git 里 ⇒ CI 与干净克隆看不见这枚`，rc=2）。
+这道判据有牙且红得对；断点状态现查过（registry 1 行 ‖ 人席 2×2 行 ‖ 池仍 26 枚未动），`night-v-resume.sh` 只补第 5 步往后、前四步不重跑。
+
+**池终账（五笔一进一退）**：`N=26`（`hard 13 / soft 13`）‖ **§155 硬线十项全达标** ‖ **`tank 13/13` = 半池方向达标**、`armor 11/13`（差 2）‖ `cannon 8`、`proto 13`、`firestorm 8`、`taunt 9`、`transfer 8`、`mine 6`、`miniT 5`、`laserEye 5` ‖ 每枚平均 **3.31** 个目标键（本班开局 2.58）‖ **`hid2=24` 旧件 5→2**（剩 `PG-CN`、`TK-FIELD-H2`）‖ 珠闭环 **9** ‖ 天火闭环 **6**。
+
+**旗标册改口（S 组配对把本班自己写的"代价"否掉了）**：`--pfspTeamFrac` 对 2P 的影响在**同 seed 配对**下四对里三对加分、唯一那记负号（`V2-COMBO5K-COND` 的 `breakdef` 22.5）在第二粒 seed 上**不复现**
+⇒ 撤回"齐刷桌会打挂考卷"，改成"**frac 对考卷效应 ≈ 0，主导 2P 的是训练本身（seed 摆动 ±13pt 量级）**"；操作要求不变但**理由换了**：仍必须重跑 2P，是防 seed 摆动而不是防旗标。
+
+**一次量具新账**：`probe-human-seat` 七格里的 `全程刷反弹 / 攒钱+反弹(会玩) / 重火力+反弹` 在 `tools/audit-lib.mjs:55-66` 定义成"先按反弹、无牌才转别的"⇒ 反弹常有牌时三格塌成同一个数 ⇒ **三格同值是一次读数，不是三次复现**（本班四次臂日志里每行都出现三格同值）。
+`night-o-roster.mjs`（在册 26 枚的 tier/hid2/键明细/闭环一览，口径全复用在册实现）与 `night-r-arena-exposure.mjs`（Arena 账暴露量，按 `at` 逐枚对）新增为量具。
+
+
+**难度阶梯第五批（池第五次变动 ⇒ 签名第五次过期，8 seed × 77000..77007）**：六对仍全正序、每对 **0/8 负号**
+——`2P 43.6 / 58.9 / 66.2`（`+15.32±2.23pt 6.9σ` / `+7.35±1.25pt 5.9σ`）‖ `multi 3.7 / 10.7 / 17.6`（`+7.03±0.95pt 7.4σ` / `+6.92±1.25pt 5.5σ`）‖ `long 6.5 / 13.0 / 25.2`（`+6.46±1.04pt 6.2σ` / `+12.25±1.56pt 7.9σ`）。
+⚠ **第一批出现"覆盖换梯度"的信号**：`2P 普通→简单` 从上一批 `+10.67` 掉到 `+7.35`（5P 两档无此现象），而本批只动了 soft 带 ⇒ 正序仍在（5.9σ ‖ 0/8），但**低档位已经在变难**；再掉就该动档位划分，而不是继续加覆盖。
+⚑ 签名账：hard 档那段 `roster=13#6267bb8e0286` **从第二批起逐字未变**（五笔全在 soft 带里换），只有 sparring/regular 两段每批改期。
+
+**门与账**：`map-selfcheck` 四视图 `0 FAIL` ‖ `check-canonical-seat ✅ 26 枚 × 1 对` ‖ `pool-add --audit bad=[]`（`seatKilledAuto=0 ‖ seatUnknown=0 ‖ arenaUnknown=0 ‖ arenaFloor=1` = 地板表在且已进 git）‖ `coverage-whatif 倒退键数=0` ‖ `ship-pool 1/1`。
+
 ## v2.2.19 — 12-07（第四枚 `V2-E3B-F60-PPO` 入池：`armor 10/13`、`tank 12/13`、`cannon 7` ‖ h24 旧件 4→3 ‖ P 组：h24 必须先扩容才能注）
 
 **入池 `V2-E3B-F60-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `DG-PG2-SOFT-A3`**：它不是注入件，而是本班 A3 剂量腿里最好的一粒
