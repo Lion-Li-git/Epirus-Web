@@ -1,0 +1,26 @@
+# m4-dayshift-arm-readings.tsv — 12-06 白班 V2 批臂的读数转录（夜班 23:4x 落盘）
+#
+# 为什么要这张表：白班 HANDOFF-2026-12-06-night-qoder.md §二B 那四条"踩出的坑"给了一堆具体读数
+#   （2P 通过率、G4 珠爆发、人席格、reflectmix），但**只在散文里**，而 `scratch/logs/*.log` 不进 git
+#   ⇒ 干净克隆里这些主张不可核。本表把它们原样转录成在册 TSV，并逐行标 `来源` 与 `夜班是否复核`。
+# 读法：`复核=复算` 的行是夜班自己跑过同一把尺得到的数（可能与白班不完全相等，因为尺是配对单 seed 的 40 局/基准）；
+#   `复核=未复核` 的行只是转录，不许当独立证据引用。
+# 尺：2P = tools/promote-champion2p.mjs --games=40（固定 EPIRUS_SEED=1 ⇒ 跨臂配对）‖
+#     人席 = tools/probe-human-seat.mjs --seed=90210 --modes=multi,long --games=200（与 G4 八格同一份装配实现）
+pack	status	start	recipe_note	as_2p_avg	as_2p_worst	as_gate_fail_cell	recheck_cell	recheck_value	来源	复核
+V2-ARMOR-COND	retired-arm	P18AW64-ARM-TANK-PPO	wastePen=0.30（过重）	96.4	-	G4[multi] 珠爆发 72.3	-	-	HANDOFF §二B-1	未复核
+V2-ARMOR-P2	retired-arm	P18AW64-ARM-TANK-PPO	wastePen=0.20	98.0	-	G4[multi] 珠爆发 70.3	-	-	HANDOFF §二B-1	未复核
+V2-ARMOR-P3	retired-arm	P18AW64-ARM-TANK-PPO	wastePen=0.12 + 5:multi@8	98.4	-	G4[multi] 珠爆发 73.0	A2a/A2b 对照中	-	HANDOFF §二B-1	进行中
+V2-ARM-CLEAN	IN-POOL	via P18AW64-ARM-TANK-PPO	wastePen 温和 + anchorKlW 0.06-0.08 + 强母本	93.13	-	无（G4=14.3/22.7）	-	-	HANDOFF v2.2.14	未复核
+V2-CAN-CLEAN	retired-arm	PGW64-FIRE-C3-PPO	--mother=自身 + anchorKlW=0.06	-	-	reflectmix 2.5（死格）	-	-	HANDOFF §二B-2	未复核
+V2-CAN-FREE	retired-arm	V2-CAN-CLEAN	去掉 --mother + anchorKlW=0.01	-	-	reflectmix 50.0	-	-	HANDOFF §二B-2	未复核
+V2-CAN-FREE2	gate-blocked(selftest3 腿F)	V2-CAN-CLEAN	同上，另一 seed	19/20	-	reflectmix 50.0	-	-	HANDOFF §二B-2/-4	未复核
+V2-PGCN-P2	retired-arm	PG-CN	PFSP 回血	96-98	-	5:long 4 席齐刷族	-	-	HANDOFF §二B-3	未复核
+V2-COMBO5K-COND	retired-arm	COMBO5K-MULTI-PPO	PFSP 回血	96-98	-	5:long 4 席齐刷族	-	-	HANDOFF §二B-3	未复核
+E3b-GEN-THEN-PFSP	gate-blocked(human-seat)	M2b-G2D3-GEN	通用打底 + PFSP 收尾（qoder 夜班产物）	98.25	77.50	long 只枪压制 38-42.5	long 只枪压制	38.0	HANDOFF §二B-3 + 本会话 qoder 复跑	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	probe-human-seat --seed=90210 --modes=long --games=100	-	-	-	全程刷反弹	4.0	qoder 12-06 23:3x	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	同上	-	-	-	全程只防御	3.0	qoder 12-06 23:3x	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	同上	-	-	-	只攒不打(农民)	0.0	qoder 12-06 23:3x	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	同上	-	-	-	规则理解·自适应	9.0	qoder 12-06 23:3x	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	同上	-	-	-	攒钱+反弹(会玩)	4.0	qoder 12-06 23:3x	复算
+E3b-GEN-THEN-PFSP	seat-repro-detail	-	同上	-	-	-	重火力+反弹	4.0	qoder 12-06 23:3x	复算

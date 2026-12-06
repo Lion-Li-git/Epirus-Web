@@ -36,6 +36,11 @@ console.log('# 人类那一席（1 席"人" vs 4 席被测冠军 · 与 G4 同�
 console.log('# 读法：印的是**那一席"人"的夺冠率**（越高 = 被测冠军越拿它没办法）；括号里 = 和棋率。\n');
 const missing = [];
 for (const f of PACKS) {
+  /* 枚与枚之间清一次脚本席内部记忆：`duelAssembly` 不重置 `Bots` 的状态，上一枚跑完留下的内存会带进下一枚的第一格
+   *   （12-06 实测：`--packs=COMBO5K-MULTI-PPO,V2-COMBO5K-P2` 让第二枚「全程只防御」从 0.0% 变 1.0%，
+   *    而单枚调用与 canonical 表逐格相同 ⇒ 读数**随调用形状变**）。
+   *   只在**枚边界**清、不在格边界清 ⇒ 单枚调用（canonical 表的写法，`seat-append.mjs` 就是这么调的）逐位不变。 */
+  if (typeof B.resetBotMem === 'function') B.resetBotMem();
   let params = null;
   try { params = loadPack(f); } catch (e) { console.log('⛔ ' + f + ' 读不出：' + String(e.message || e).split('\n')[0].slice(0, 80)); missing.push(f); continue; }
   console.log('== ' + f);

@@ -1,0 +1,16 @@
+# m3-teamfrac.tsv — 单一变量对照：`--pfspTeamFrac` 是不是「2P 过卷却被人席/G4 否」那一批的正解
+#
+# 尺（同一台机器、同一批、逐臂只差一个旗标）：
+#   2P    = tools/promote-champion2p.mjs --games=40（固定 EPIRUS_SEED=1 ⇒ 跨臂逐格配对；只有 1 粒 seed，幅度只作本批）
+#   人席  = tools/probe-human-seat.mjs --seed=90210 --modes=multi,long --games=200（与 G4 同一份装配实现；印的是"人席夺冠率"，越低越好）
+#   G4    = tools/gate-drafts.mjs <包>（八格含「珠爆发」；人席探针那七格里没有这一列，所以 A2 的判决必须走 G4）
+# 训练配置逐字相同：--games=3600 --lr=2e-4 --pfsp=1 --isFix=1 --seqOutV2=1 --ecoMix=0 --payoffW=0.42
+#                  --wastePen=0.12 --anchorKlW=0.06 --klCand=0.03 --arenaShapes=2:multi@3,5:multi@3,5:long@4 --workers=8
+# 剂量自证：0.3 档实际出 768/3600 与 765/3600 局齐刷桌 ≈ 多人桌 2520 × 0.3 ⇒ 旗标确实生效，不是空转。
+pair	arm	start	teamFrac	seed	2p_avg	2p_worst	2p_gate	seat_max_pct	seat_long_gunfocus	seat_multi_gunfocus	g4_multi_beadburst	wid	note
+E3b	A1a	E3b-GEN-THEN-PFSP	0	1261	93.25	25.00(combocounter)	否	22.0	22.0	0.0		G4 待跑	2000a1b3d21c4c91	再吃一剂裸 PFSP：把 long 只枪压制从起点 38.0 压到 22.0，但把 combocounter 打到 25 ⇒ 过门翻「否」
+E3b	A1b	E3b-GEN-THEN-PFSP	0.3	1261	97.63	72.50	是	10.5	4.0	0.5		G4 待跑	daca1bfc9fbd8fc0	同 seed 同剂量，只多 30% 齐刷桌：2P 与人席**同时**变好（唯一变量成立）
+V2-ARMOR-P3	A2a	V2-ARMOR-P3	0	1262	98.50	77.50	是	18.0	0.5	4.5	待 G4 批	36c1033bfa888319	起点白班读数：G4[multi] 珠爆发 73.0（线 ≤60）
+V2-ARMOR-P3	A2b	V2-ARMOR-P3	0.3	1262	97.00	70.00	是	22.5	0.0	0.0（整行 0 ⇒ 无判别力）	待 G4 批	b3ddfe5d9a38d5da	齐刷桌 765/3600；**这一对没有复现 A1 的收益**：2P −1.5、long 刷反弹 18.0→22.5
+起点对照	E3b-orig	E3b-GEN-THEN-PFSP	-	1249	98.25	77.50	是	38.0	38.0			复算于 12-06 23:3x		m1-pfsp-vs-gen.tsv 的第六行；人席 long 只枪压制 38.0 由本班复算（100 局单 seed）
+起点对照	V2-ARMOR-P3-orig	V2-ARMOR-P3	-	-	98.4	-	是			73.0(白班)			白班 HANDOFF §二B-1 转录，本班未复算
