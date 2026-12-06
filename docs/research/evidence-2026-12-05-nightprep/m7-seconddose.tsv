@@ -1,0 +1,21 @@
+# m7-seconddose.tsv — 第二剂通用回血把"只差一格"的注入件救回过门，并换到一枚**跨家顶人**的入池
+#
+# 背景：C 组三枚 armor 注入件里 `C-PFSP-C1-CANMINE-R9101` 键面最好（六键 ‖ 并集 22）却死在**一格** `reflectmix 0.0%`
+#   ⇒ 按在册结论「注入后的正解是第二剂通用回血」（12-06，5 起点命中 4）补一剂，而不是重训、也不是再加负压处方。
+# 尺：2P = tools/promote-champion2p.mjs --games=40（固定 EPIRUS_SEED=1，严格 >50% 每条基准）
+#     Stage-1 = tools/pool-skill-report.mjs --stage=1 --candidate（报告落 scratch/skill-report，不进在册目录）
+arm	start	seed	2p_avg	2p_worst	2p_gate	stage1_win	stage1_keys	wid	note
+C-PFSP-C1-CANMINE-R9101	PFSP-C1-CANMINE	9101	90.56	0.00(reflectmix)	否	0.4217	armor:71/tank:9/cannon:81/miniT:4/mine:18/firestorm:1	63d3798a5ea28f71	第一剂：只死 reflectmix 一格，其余基准全 100
+T-CANMINE-D2-9401	C-PFSP-C1-CANMINE-R9101	9401	97.88	60.00	**是**	0.395	cannon:95/miniT:2/mine:14/armor:32/tank:8	8e7d93c60198e6f5	第二剂 6000 局 ‖ 齐刷桌 1270/6000 ‖ reflectmix 从 0.0 回到过线
+#
+# ── 顶谁：两本账都跑过 `coverage-whatif --swap`，选了跨家那个 ────────────────────────────
+#   顶母本 `PFSP-C1-CANMINE`：armor 10→11 ‖ tank 12→13 ‖ firestorm 8→7 ‖ **但母本是天火闭环载体 ⇒ 天火 6→5**（把本班第二枚赚的票还回去）
+#   顶 `MT-TAC-B2K`（soft ‖ **hid2=24** ‖ 唯一键 miniT:4）：
+#     armor 10→11（半池缺口 3→2）‖ **tank 12→13 = §155 半池方向达标** ‖ cannon 7→8 ‖ mine 5→6 ‖ miniT 5 不变（新枚 miniT:2 接住）
+#     ‖ firestorm 8 不变 ‖ **闭环不倒退：珠 8→9 ‖ 天火 6→6** ‖ h24 3→2 ‖ 倒退键数 0
+#   ⇒ 结论：**跨一家顶人反而账面严格更好**——这是"顶谁必须按 键账 + 闭环账 现算，不能默认顶母本"的第三个实例
+#     （第一个：`V2-ARMFS-P2` 因注入洗掉母本 laserEye 而不能顶母本；第二个：`V2-MINE-ARM-PPO` 可以顶母本；
+#      第三个：本枚**明明可以**顶母本，却因为母本身上一票天火闭环而改顶别人）。
+#   ⚠ 一处账目不整齐要留痕：`night-u-admit-t.sh` 的第 0 步预演写的是 `--swap=PFSP-C1-CANMINE:…`（我改了退役目标却没同步预演目标），
+#     所以 `scratch/logs/night-u.log` 里那张 what-if 表对应的是**母本方案**，而实际执行的是 `MT-TAC-B2K` 方案（数据以上行为准）。
+#   ⚠ 夹具窗口没动：`MT-TAC-B2K` 与 `PFSP-C1-CANMINE` 都不在窗口（hard 前四 + soft 首枚 `COMBO2P-TRANS-PPO`）⇒ 不需要全池 Stage-1 重扫。
