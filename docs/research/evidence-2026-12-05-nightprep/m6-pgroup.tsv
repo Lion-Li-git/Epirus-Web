@@ -1,0 +1,23 @@
+# m6-pgroup.tsv — P 组（h24 旧件 widen-pack 扩容后注 armor 再回血）：键面成了，考卷没过
+#
+# 链：widen-pack（默认 --noise=0.05）→ supfit-gd 注 armor 60 步（D-46 配方，teacher2=armor frac 0.55）
+#     → ppo-train 回血 6000 局（--pfspTeamFrac=0.3 --wastePen=0.12 --anchorKlW=0.06 --klCand=0.03，同 C 组逐字）
+# 尺：2P = tools/promote-champion2p.mjs --games=40（固定 EPIRUS_SEED=1，逐格配对；判据=每条基准严格 >50%）
+#     Stage-1 = tools/pool-skill-report.mjs --stage=1 --candidate=（scratch 出报告，不进在册目录）
+# 为什么要走扩容：requireWidened（training/proto2/net-banner.mjs:71）挡住 hid2<64 的起点，
+#     --allowLegacyWidth=1 的产物按旗标册"只作研究，禁止入池" ⇒ h24 四枚不能直接注。
+pair	arm	start	seed	widen	注入armor	2p_avg	2p_worst	2p_gate	stage1_win	stage1_keys	wid	note
+DG-PG2-SOFT-A3	P-DG-PG2-SOFT-A3-R9301	DG-PG2-SOFT-A3	9301	24→64 活行40/40	60步	87.00	40.00(reflectspam)	否	0.4117	cannon:5 armor:63 tank:35	—	死两格：aggro 47.5 ‖ reflectspam 40.0；其余基准全 100
+PG-CN	P-PG-CN-R9302	PG-CN	9302	24→64 活行40/40	60步	89.94	27.50(beadburst)	否	0.3808	cannon:55 armor:66 tank:4	—	死一格 beadburst 27.5（defreflectgun 55.0 勉强过）；cannon 保住了 55 格
+#
+# ── 读法与判决 ──────────────────────────────────────────────────────────────
+#   ① **注入这一腿是成功的**：两枚都拿到 armor（63 / 66 格），PG-CN 连自己的 cannon:55 都没被洗掉
+#      （对比 C 组：PFSP-A1-LES2 的 laserEye:25 被洗成 0）⇒ 母本自身强键在注入后保住与否**不是必然**，要逐枚看。
+#   ② **考卷没过，但失败格完全不同**（一枚死 aggro+reflectspam，一枚死 beadburst）
+#      ⇒ 不像"某能力普遍缺失"，更像"这一剂剂量不够 / 起点底子在扩容件上偏弱"。
+#      扩容件的功能宽度其实仍是 24（新增 40 行是随机初始化，12-04 那批 -w64 副本同一病），6000 局要把新行喂活本来就吃力。
+#   ③ **两条解释现在分不开**（桌形剂量伤了考卷 vs 起点太弱）⇒ 已开 **P2 镜像对照**：同一枚注入件、同一 seed，只摘掉 --pfspTeamFrac。
+#      摘掉就过门 ⇒ 归给桌形；摘掉还挂 ⇒ 归给起点，且这条线要的是"更长回血/更高 lr"，不是改旗标。
+#   ④ 强度侧顺带记一笔：PG-CN 扩容+回血后 win 从母本 0.4525 掉到 0.3808 ⇒ **就算考卷过了也只能进 soft 带**，
+#      "hard 带 h24 清零"这个算盘在这条线上不成立（要保 hard 就得另找母本或加剂量）。
+#   ⑤ 本班**不入池**这两枚：2P 是硬门，键面好不能替代（D-38 六环顺序，第一环就红）。
