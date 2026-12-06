@@ -4273,17 +4273,33 @@ function camPivotClient() {
   }
   return [cx, cy];
 }
+var ROT_DEAD = 24;   /* 枢纽死区（client px）：进入这个半径只停 yaw，不做角度积分 */
 function makeRotState(x0, y0) {
-  return { px: x0, py: y0 };
+  var piv = camPivotClient();
+  var r = Math.hypot(x0 - piv[0], y0 - piv[1]);
+  return { px: x0, py: y0, ang: r > ROT_DEAD ? Math.atan2(y0 - piv[1], x0 - piv[0]) : null };
 }
 function rotStep3D(rotSt, x, y, sign) {
+  /* 2026-12-06：围绕枢纽做**角度积分**，而不是旧式的“中点切向力矩”。
+   * 旧式 dYaw=(mx*sin(pit)*sy-my*sx)/denom 在中点跨过枢纽时 mx/my 变号，
+   * 同一方向拖动会先减后加；denom 的 80px 地板又把近中心角速度放大 ⇒ 中心附近乱转。
+   * 现在只在指针离枢纽 > ROT_DEAD 时取角度差；进入死区就停 yaw（不 flip、不跳变）。
+   * 保留上下半区/画圆的方向语义（角度积分天然同向），pitch 仍直接跟手。 */
   var piv = camPivotClient();
   var sx = x - rotSt.px, sy = y - rotSt.py;
-  var mx = (x + rotSt.px) * 0.5 - piv[0], my = (y + rotSt.py) * 0.5 - piv[1];
-  var denom = Math.max(80, Math.hypot(mx, my)) * 160;
-  /* 连续微元切向力矩：按当前指针相对枢纽 (mx,my) 的切向分量求 dYaw，跨上下半区连续划动/画圈时方向恒连贯不反向 */
-  var dYaw = sign * (mx * Math.sin(st.pit) * sy - my * sx) / denom;
-  rotSt.px = x; rotSt.py = y;
+  var r0 = Math.hypot(rotSt.px - piv[0], rotSt.py - piv[1]);
+  var r1 = Math.hypot(x - piv[0], y - piv[1]);
+  var dYaw = 0, ang = null;
+  if (r0 > ROT_DEAD && r1 > ROT_DEAD) {
+    var a1 = Math.atan2(y - piv[1], x - piv[0]);
+    if (rotSt.ang !== null && rotSt.ang !== undefined) {
+      var d = a1 - rotSt.ang;
+      if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
+      dYaw = sign * d;
+    }
+    ang = a1;
+  }
+  rotSt.px = x; rotSt.py = y; rotSt.ang = ang;
   return [dYaw, sy / 200];
 }
 function dragKind(btn, altKey, shiftKey) {
@@ -5187,6 +5203,12 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   T('三维态左键默认旋转（上下半区均跟手）、Alt+左键平移与 #bdrag 按钮切换必须生效',
     rotLowOk && rotTopOk && altPanOk && pinPanOk,
     'rotLow=' + rotLowOk + ' rotTop=' + rotTopOk + ' altPanOk=' + altPanOk + ' pinPanOk=' + pinPanOk);
+  /* ②b-2 2026-12-06：穿过枢纽死区不许出现符号翻转/跳变（用户报的“经过中心附近乱转”）*/
+  st.dragAct = 'rot'; st.dragPin = 0; st.mode = '3db'; st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
+  var piv4 = camPivotClient();
+  mdown(0, piv4[0] + 90, piv4[1]); mmove(piv4[0], piv4[1]); mmove(piv4[0] - 90, piv4[1]); mup();
+  var centerOk = isFinite(st.yaw) && Math.abs(st.yaw - 0.62) < 0.20;
+  T('三维态穿过枢纽：yaw 有限且不在死区翻转', centerOk, '实测 yaw=' + st.yaw.toFixed(4));
   /* ②c 触屏单指拖（含连续划过上下半区不反向）+ 双指捏合缩放 */
   if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;

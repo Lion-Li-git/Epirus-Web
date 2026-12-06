@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.16 — 12-06（查看器：新方法包独立家族 + 三维旋转过中心修复 + 缓存戳）
+
+**训练方法新家族**：12-06 早间的 V2 四包（`V2-FS-CLEAN`、`V2-MINE-CLEAN`、`V2-ARM-CLEAN`、`V2-COMBO5K-P2`）使用 `--wastePen` 条件塑形 + PFSP 回血，已从旧族 28 拆到 **fam 29 `2.0 obs6 条件 wastePen + PFSP 回血清洁线（12-06）`**；`registry.tsv` / `lineage.tsv` 同步。
+
+**三维旋转**：旧 `rotStep3D` 用指针相对枢纽的切向力矩，跨枢纽时 `mx/my` 变号且近中心分母触底 ⇒ 经过中心方向翻转/突跳。改为**离枢纽 >24px 才做角度积分**，进入死区只停 yaw、不翻转；pitch 保持跟手。页内自检新增穿枢纽用例，3db 视图 **105 PASS / 0 FAIL**。
+
+**缓存戳**：`epirus234` → `epirus235`（index/workflow/pool-manifest 同步）。
+
 ## v2.2.15 — 12-06（分带重排 13/13：两带都覆盖全部 10 个 §155 键 + skill-report 补测 + 缓存戳）
 
 **分带重排（池成员不变，仍 26 枚，hard 13 / soft 13）**：
