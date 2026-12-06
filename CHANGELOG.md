@@ -4,6 +4,34 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.21 — 12-07（第六枚 `V2-ECO3-ARM-PPO`：`armor 12`、`tank 14`、`cannon 9` ‖ 机制结论：贴着五五开的挂格吃**废珠罚**，不吃剂量也不吃桌形）
+
+**入池 `V2-ECO3-ARM-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `RGMNW64-MINE3-PPO`**：母本 `PGW64-ECO3` 注 armor 60 步 → 回血后只挂一格 `beadburst 50.0%` → **同 seed 只把 `--wastePen` 0.12 抬到 0.30**
+⇒ 2P `98.00% 20/20`（最差基准 80.0，本班六枚里最高）‖ Stage-1 win `0.4608`（强度只比母本低 0.03，是唯一一枚"注入后强度几乎没掉"的产物）‖ 键 `cannon:6 / armor:70 / tank:61`。
+覆盖账：**`armor 11→12`（半池缺口只剩 1）‖ `tank 13→14` ‖ `cannon 8→9` ‖ `proto 13→12` ‖ `mine 6→5`（仍 = 线）‖ 平均目标键 3.31→3.35 ‖ `N=26`、`13/13` 不动** ‖ **闭环一票不赔（珠 9 ‖ 天火 6）**。
+
+**这枚真正的价值是把 m9 那条推论当场验成机制（`m10-beadreward.tsv`，同起点同 seed 四臂）**：
+| 变量 | 2P 平均 | `beadburst` 格 | 过门 |
+|---|---|---|---|
+| 对照（`beadSpendW 0.30 / wastePen 0.12`） | 95.13 | 50.0% | 否 |
+| **同 seed 续训 6000 局**（剂量翻倍） | 95.50 | **50.0%（不动）** | 否 |
+| `--beadSpendW` 0.30→**0.60**（花珠奖翻倍） | 95.25 | **50.0%（不动）** | 否 |
+| `--wastePen` 0.12→**0.30**（废珠罚 2.5×） | **98.00** | **92.5%** | **是** |
+⇒ 同一个挂格，加剂量不动、加"花珠奖"不动、**加"囤珠的罚"直接把它推过线** ⇒ 这格考的不是"会不会花珠"，是"敢不敢在对手爆珠的语境里把珠花掉"——`beadburst` 那个脚本正是靠玩家囤珠空转赢的。
+⇒ 与 m9 的处方表接上：**整格归零（`reflectmix 0.0` 那种）→ 加剂量**（同 seed 已证）‖ **贴着五五开 → 改奖励面**（这格具体是 `wastePen`）。两类不要混着开方。
+⚠ 样本边界：只有 `PGW64-ECO3` 一粒起点，且该线换 seed 时曾把 `wall` 打到 12.5 ⇒ 只记"这一格上有效"，**不记"wastePen=0.30 是更好的默认值"**。
+
+**顶人仍是跨家（第四个实例）**：`coverage-whatif --swap` 两个目标都跑过——顶母本 `PGW64-ECO3` 也能到 `armor 12`，**但母本是珠闭环载体（退它 珠 9→8）**；改顶 `RGMNW64-MINE3-PPO`（键 `proto:1 / mine:16`，都不是线载的唯一者）⇒ 反而多拿一票 tank 且闭环不动。
+
+**撤回一条本班自己写进 README 的话（留痕不删）**：第五批我看到 `2P 普通→简单` 从 `+10.67` 掉到 `+7.35`，写成"覆盖换难度梯度的第一个信号、低档位已在变难"，并据此建议下一班重排分带；
+随后**同一份池只换 seed 批（`77010..77017`）复测回到 `+10.35`** ⇒ 该差值（3.0pt）与我试图归因的池变化（3.3pt）同量级 ⇒ **那句已撤回**，交接账的第一优先级改回"阶梯仍然立得住"。
+⇒ 顺带量出这把尺的量程：`night-j2-agg.mjs` 报的 `seed 间 SEM`（0.30~0.59）只是同批 8 粒内部散布，**跨 seed 批另有 ~3pt**（每粒还要重抽池成员与桌形）⇒ **配对读数判得了方向，判不了 3pt 以下的幅度变化**；因此本批 `+7.45` 与第五批 `+7.35`（同 seed 集）相差 0.1，判为**没有进一步压缩**。
+
+**第六批阶梯（24 粒，0 失败）**：`2P 44.5 / 59.9 / 67.3`（`+15.39±2.17 7.1σ` / `+7.45±1.24 6.0σ`）‖ `multi 3.8 / 10.7 / 17.8`（`+6.90±0.90 7.7σ` / `+7.17±1.28 5.6σ`）‖ `long 6.4 / 12.4 / 24.4`（`+6.01±1.03 5.8σ` / `+12.02±1.44 8.4σ`）；**六对全正序、每对 0/8 负号**。
+六批趋势（固定 seed 集）：2P 困难→普通 `+12.75 → +13.91 → +15.09 → +15.16 → +15.32 → +15.39` ‖ multi `+6.12 → … → +6.90` ‖ long `+5.73 → … → +6.01`。
+
+**门与账**：`gate-all` 默认四道全绿 ‖ `ship-pool 1/1`（sig 续账后复绿）‖ `map-selfcheck 0 FAIL` ‖ `check-canonical-seat ✅ 26` ‖ `pool-add --audit bad=[]` ‖ `coverage-whatif 倒退键数=0` ‖ 复尺锚逐格 ≤0.05。
+
 ## v2.2.20 — 12-07（第五枚入池：`tank 13/13 = §155 半池方向达标`、`armor 11`、`cannon 8`、`mine 6` ‖ h24 旧件 3→2 ‖ 第二剂通用回血把只差一格的注入件救回）
 
 **入池 `V2-CMINE-ARM6-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `MT-TAC-B2K`**：母本是 `PFSP-C1-CANMINE`，走 armor 注入 60 步 → 一剂回血（`C-PFSP-C1-CANMINE-R9101`，六键但死在 `reflectmix 0.0%`）→ **第二剂通用回血 6000 局**
