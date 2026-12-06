@@ -33,7 +33,7 @@ rejectUnknownFlags(argv, [
   'gamma', 'gaeLambda', 'criticLr', 'criticHid', 'criticEpochs', 'criticWarmup',
   'anchorBuf', 'anchorKlW', 'klCand', 'freezeBaseCand', 'onlySeg',
   'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
-  'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes',
+  'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'pfsp', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
@@ -80,6 +80,7 @@ const DMG_W = Math.max(0, Number(arg('dmgW', 0)));
 const CLEAR_W = Math.max(0, Number(arg('clearW', 0)));
 const BEAD_SPEND_W = Math.max(0, Number(arg('beadSpendW', 0)));
 const DEF_TAX = Math.max(0, Number(arg('defTax', 0)));
+const WASTE_PEN = Math.max(0, Number(arg('wastePen', 0)));
 
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
 const SHAPE_W = Number(arg('shapeW', 0)) || 0;
@@ -315,7 +316,7 @@ const envOpts = {
   arenaPool: ARENA_POOL,
   arenaShapes: ARENA_SHAPES,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
-  dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX,
+  dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, wastePen: WASTE_PEN,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS,
@@ -334,7 +335,7 @@ const mainEnv = createRolloutEnv(envOpts);
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
 const SNAP_KEYS = ['tacBias', 'pfsp', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
-  'dmgW', 'clearW', 'beadSpendW', 'defTax',
+  'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'poolOppFrac', 'poolOppPaths', 'klCand'];
@@ -520,6 +521,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   TRAIN_CONFIG.arenaShapesResolved.join(',') + ' [' + Object.keys(TRAIN_CONFIG.arenaShare).map((k) => k + ' ' + TRAIN_CONFIG.arenaShare[k] + '%').join(' ') + ']#' +
   TRAIN_CONFIG.arenaSlots +
   ' ‖ dmg=' + DMG_W + ' clear=' + CLEAR_W + ' defTax=' + DEF_TAX +
+  (WASTE_PEN > 0 ? ' wastePen=' + WASTE_PEN : '') +
   ' ‖ freezeCand=' + FREEZE_BASE_CAND +
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') +
   (PFSP ? ' ‖ pfsp=1' : '') + (MOTHER ? ' ‖ mother=' + MOTHER.replace(/^.*[\\/]/, '') : '') +

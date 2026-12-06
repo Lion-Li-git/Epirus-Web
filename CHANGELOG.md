@@ -4,6 +4,22 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.14 — 12-06（条件化与去浪费 `--wastePen` 训练修复 + 4 枚异风格无浪费包入池顶替同轴/盲出件 + 全梯阶 6 步 ≥4.3σ）
+
+**问题响应（承 DS/Qoder `behavior-profile` 与 `audit-rare-context` 复核结论）**：
+- `training/proto2/ppo-train.mjs`、`training/proto2/ppo-worker.mjs` 新增 opt-in 旗标 `--wastePen=<0+>`（默认 `0`，默认路径逐位不变）：仅当条件防御/反制/引爆（`armor`/`proto`/`transfer`/`laserEye`/`miniT`/`mine`/`firestorm` 含空爆/`taunt`/`tank`/过载 `cannon`）真打出实际收益或免伤效果时予免罚，对空转出牌给予显式负塑形，配合 `--pfsp=1`、`--lamExp`、`--beadSpendW`、`--shapeKey=charge,curse,curse#blocked` 同时解决“珠浪费/贴贴浪费/六包同轴抱团”三大问题；`selftest3` 与 `knobs --check` 全绿。
+
+**4 枚风格拉开、低浪费且通过全套体检的 V2 条件化新包入池（`hard`）并一对一退役同轴/盲出件 + 清理旧 `h24` `TF2-RD`（27 → 26 包，`hard 16 / soft 10`）**：
+- `docs/artifacts/V2-FS-CLEAN.bak` 顶替 `PFSP-C4-LEARM`（控制闭环轴：`防御 46.7% / 攻击 22.0% / ジ 29.7%`）：2P **98.50%**（20/20，最差 `mix 80.0%`）、Arena B **+84.19pt**（6 粒中位；单点 `+86.25pt`）、Stage-1 `firestorm:15 / laserEye:14 / railgun:20`，天火局闭环 **131/136（96.3%，0 空爆）**、花珠闭环 **87.5%**、`laserEye condRate 100%`、90210/90211 人席 `seatKill=0`、5P `1st=64.6%`。
+- `docs/artifacts/V2-MINE-CLEAN.bak` 顶替 `PFSP-B1-DUAL`（高攻快拳轴：`攻击 28.4% / 防御 36.0% / ジ 35.4% / 集火 30.8%`）：2P **99.13%**（20/20，最差 `mix 82.5%`）、Arena B **+67.69pt**、Stage-1 `mine:10 / ring:15 / bigT:9 / railgun:2`，5P `1st=69.9%`、90210/90211 人席双模式全 ≤1.0%（`seatKill=0`）、珠经济闭环 `66.7%`、`0` 贴贴浪费。
+- `docs/artifacts/V2-ARM-CLEAN.bak` 顶替 `P18AW64-ARM-TANK-PPO`（中速条件防御轴：`防御 29.2% / 攻击 18.3% / 环 3.8% / ジ 47.7% / 集火 29.1%`）：2P **93.13%**（20/20）、Arena B **+28.10pt**、广度 `G(multi)=8.62 / G(long)=10.77`（`S_norm=0.713`、`7/8` 功能角色）、Stage-1 `armor:77 / tank:61 / proto:53 / taunt:1`；相对母本 `P18AW64` 同口径上下文审计将 `armor` 盲出率 **`23.8% → 8.5%`**（选择比 `1.33× → 1.74×`）、`holo` 提升至 `3.63×`、`tank` 用量 `383 → 903`。
+- `docs/artifacts/V2-COMBO5K-P2.bak` 顶替 `PFSP-E1-TFCOMBO`（极低防聚能反制轴：`防御 20.6% / 攻击 7.7% / 环 5.6% / ジ 50.7%`）：2P **96.63%**（20/20）、Stage-1 共存五稀技 `taunt:105 / armor:39 / proto:38 / tank:28 / transfer:17` ＋ `ring:74 / bigT:32`、`ring@有ep·安全 43.8%`、大雷 `163/1400 局`、`0` 珠浪费、`0` 空贴。
+- 并按 §24 退役归档 `PFSP-C4-LEARM`、`PFSP-B1-DUAL`、`P18AW64-ARM-TANK-PPO`、`PFSP-E1-TFCOMBO` 与旧 `h24` 包 `TF2-RD` 至仓外隔离区。
+- **出厂实测账（26 枚池，`hard 16 / soft 10`）**：
+  - 行为轴分布由原先 `v2.2.13` 六包挤在 `防御 39.4–53.3% / 攻击 14.0–24.6%` 拉开为 **`防御 20.6–46.7% / 攻击 7.7–28.4% / 环 0–5.6%`**。
+  - §155 稀有技能覆盖 **9/10 项达标**（`round(26/5)=5` ‖ `armor/tank=round(26×10/36)=7`）：`armor 7 / tank 9 / firestorm 8 / laserEye 5 / mine 6 / miniT 5 / proto 10 / taunt 7 / transfer 6` 全过，仅 `cannon 4` 差 1；`railgun 19 / bigT 22 / ring 22`（≥73%）。
+  - 难度阶梯实测（`probe-diff-ladder` 全 6 个相邻台阶 ≥4.3σ）：`pool:2p`（8-seed × 1000g）**`50.71% / 60.31% / 66.31%`**（`+9.60±0.70pt 13.7σ` / `+6.00±0.69pt 8.7σ`）；`5P multi`（1500g）**`3.5% / 8.9% / 13.9%`**（`+5.40±0.90pt 6.0σ` / `+5.00±1.15pt 4.3σ`）；`5P long`（1500g）**`5.8% / 10.5% / 20.3%`**（`+4.67±1.00pt 4.6σ` / `+9.80±1.29pt 7.6σ`）；Arena B 分层均值 `hard +56.76pt / soft +23.27pt`。
+
 ## v2.2.13 — 12-06（核心规则与奇偶对齐修复 + PFSP 抗脚本训练升级 + 冠军池 6 进 20 退瘦身至 27 包）
 
 **核心规则与推理一致修复**：
