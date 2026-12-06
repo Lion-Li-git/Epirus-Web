@@ -4,6 +4,41 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.19 — 12-07（第四枚 `V2-E3B-F60-PPO` 入池：`armor 10/13`、`tank 12/13`、`cannon 7` ‖ h24 旧件 4→3 ‖ P 组：h24 必须先扩容才能注）
+
+**入池 `V2-E3B-F60-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `DG-PG2-SOFT-A3`**：它不是注入件，而是本班 A3 剂量腿里最好的一粒
+（起点 `E3b` ‖ seed 1261 ‖ `--pfspTeamFrac=0.6`）——2P `97.88% 20/20`（最差基准 `77.5`）‖ 人席两批最大格 `11.0%` ‖ Stage-1 win `0.4717`（soft 带）‖ 六键 `cannon:12 / proto:88 / transfer:44 / taunt:49 / armor:77 / tank:29`。
+覆盖账（现算两把尺互相核对：`coverage-whatif` 与 `night-o-roster`）：**`armor 9→10`（半池方向缺口 4→3）‖ `tank 11→12`（缺口 2→1）‖ `cannon 6→7` ‖ `proto 12→13` ‖ `taunt 8→9` ‖ `transfer 7→8`**
+‖ `firestorm 9→8`（被顶那枚唯一键就是薄票 `firestorm:1`）‖ `mine/miniT/laserEye` 一格没动仍 = 线 ‖ `N=26`、`13/13` 都不动 ‖ **`hid2=24` 旧件 4→3** ‖ 平均目标键 **2.96→3.15**/枚 ‖ 珠闭环 8 / 天火闭环 6 不变。
+⚠ 三条如实标注：① 它与现役 `V2-CAN-COMBO-PPO` **同线同 seed 只差剂量**（0.6 vs 0.3）⇒ 覆盖 +1 但风格多样性不增；② 反退化尺 `long` 单卡占比 **60.7%**（该腿今天只记录不阻断；现役 `V2-CAN-COMBO-PPO` 是 **70.9%** ⇒ 这条尺上现役更差）；③ 它**珠经济未闭环**（花珠率 0.0%、浪费率 100%）⇒ 不加闭环票。
+
+**P 组（h24 旧件能不能直接注）判在剂量上，而且我自己把自己否了一半**：`requireWidened` 挡 hid2<64 的起点、`--allowLegacyWidth=1` 的产物禁止入池
+⇒ 唯一合法路子是 `widen-pack`（两枚都拿到"活的新增行 40/40 ‖ max|Δlogit|=0"）→ 注 armor 60 步 → 回血 6000 局。
+键面四臂全成（`armor 63~73`，且 `PG-CN` 线的 `cannon:52~55` 没被注入洗掉），考卷却两向都有：
+`DG-PG2-SOFT-A3` 线 `frac=0.3` 87.00（死 `aggro 47.5` + `reflectspam 40.0`）‖ 摘掉 frac 的 9303 臂 **77.44**（死 `tankline 5.0`）；
+`PG-CN` 线 `frac=0.3` 89.94（死 `beadburst 27.5`）‖ 摘掉 frac 的 9304 臂 **93.69 / 最差 60.0 / 过门=是**。
+⇒ **两条线方向相反**，与 A4 同一结论：桌形剂量对考卷的影响**按起点翻、不可预测** ⇒ 用完必须重跑 2P。
+⇒ 但**归因还差一步**：P2 我把 seed 也一起换了（9301/9302 对 9303/9304），四臂只构成 2×2 的两个**对角**，没有任何一格只差旗标
+   ⇒ 本班不写"是 frac 压垮了考卷"，改跑 S 组补 `(9302, 0)` 与 `(9304, 0.3)` 两角。
+⇒ 顺带一条被否的算盘：`PG-CN` 扩容回血后 win 从母本 0.4525 掉到 **0.3675** ⇒ 就算过门也只能进 soft 带，**"清 hard 带 h24"这条路不成立**（要清得先重排带划分）。
+
+**一条结构性账（写给下一班，别再把时间花在换包上）**：剩下的一/两键成员**全都卡在"线载"**上——`miniT 5`、`mine 5`、`laserEye 5` 恰好等于硬线 `round(26/5)=5`，
+而它们的载体（`MT-TAC-B2K` miniT:4 ‖ `RGMNW64-MINE3-PPO` mine:16 ‖ `LEW64-BEAM-C2-PPO`/`LEW64-SOFT-KIT` laserEye）**唯一的目标键就是这三个之一**
+⇒ 退任意一枚就跌破线。**"顶掉弱包换 armor/tank"这条路已经跑到边际**；要继续推半池方向只剩两招：给带内多键成员续训一列，或重排 band 划分。
+
+**Arena-B 留痕腿的真实口子（现算，别再抄我上一笔的错数）**：条件表身份列存的是**路径**（`docs/artifacts/<id>.bak`）而不是池 id——按 id 直接对表会得"26 枚全缺"的假结论（本班错过一次，`night-r-arena-exposure.mjs` 已改成取基名）。
+按 `at` 逐枚对现役 26 枚：**两表都有记录、没有缺枚**，陈旧是 **exam 档 20 枚 / page 档 17 枚**（对齐后写的只有 6 / 9 枚，全是本班那几枚 V2 件）。
+`exam4n-arena-1118.tsv`（1118 枚）**没有 `at` 列**，那张表只能整表重跑 ⇒ 修复面不必从 1118 枚起。
+另记 `pool-add --audit` 的两个信息位：`arenaUnknown=0`（人人有账）但 **`arenaOverBand=25`**（批间 σ 超当选判决窗口 5.8pt 的枚数）
+⇒ **Arena-B 轴今天只能当留痕、不能当排序键**，这正是它"只记录不阻断"的实际后果。
+
+**难度阶梯第四批复测（池第四次变动 ⇒ 签名再次过期，8 seed × 77000..77007）**：六对相邻台阶仍全正序、**每对 0/8 粒负号**
+——`2P 43.6 / 58.7 / 69.4`（`+15.16±2.21pt 6.9σ` / `+10.67±2.11pt 5.1σ`）‖ `multi 3.6 / 10.8 / 18.6`（`+7.15±0.93pt 7.7σ` / `+7.82±1.28pt 6.1σ`）‖ `long 6.1 / 12.8 / 24.9`（`+6.67±1.05pt 6.4σ` / `+12.08±1.41pt 8.5σ`）。
+四批连测方向完全一致：2P 困难→普通 `+12.75 → +13.91 → +15.09 → +15.16` ‖ 普通→简单 `+9.06 → +9.22 → +10.46 → +10.67` ‖ multi `+6.12 → +6.81 → +6.33 → +7.15` ‖ long `+5.73 → +6.31 → +5.48 → +6.67`。
+⚑ 顺手拿到一条签名自证：本班**只换了 soft 成员**，而 `LADDER_CLAIM.sig` 里 hard 档那段 `roster=13#6267bb8e0286` **逐字未变**、只有 sparring/regular 两段改期 ⇒ 签名确实是按带位分算的，不是整池一把哈希。
+
+**门与账**：`map-selfcheck` 四视图 `0 FAIL`（第四笔入池的 bake 依旧 `105 PASS / 0 FAIL`）‖ `check-canonical-seat ✅ 26 枚 × 1 对` ‖ `pool-add --audit bad=[]` ‖ `coverage-whatif 倒退键数=0` ‖ `audit-register-coverage 全绿`（含归档退役件在盘校验）‖ 复尺锚 `V2-COMBO5K-P2` 两模式 ×7 格逐格 ≤0.05 通过。
+
 ## v2.2.18 — 12-07（再进两枚 armor 原地升级件：`armor 7→9`、`tank 9→11`、`天火闭环 5→6` + 阶梯连测三批 + 条件化第三样本）
 
 **第二枚 `V2-ARMFS-P2`（soft ‖ h64 ‖ fam 29）顶掉 `RGMNW64-SOFT-KIT`**：`PFSP-A1-LES2` 注 armor 60 步 + 齐刷桌 0.3 回血 6000 局。
