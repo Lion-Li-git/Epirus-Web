@@ -88,10 +88,10 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#7ac172a243c7;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#11f8d05d4a9e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#98bb0f9725ba',
-  source: '2026-12-06 v2.2.15 池（26 枚：hard 13 ‖ soft 13；分带重排，池成员不变）· 1 seed × 1000 局/档 · 逐局配对 · rule 替身：2P 41.6/55.1/69.1（困难→普通 +13.50±2.21pt 6.1σ / 普通→简单 +14.00±2.12pt 6.6σ）；5P multi 2.4/7.8/15.2（+5.40±0.98pt 5.5σ / +7.40±1.42pt 5.2σ）；5P long 4.8/10.7/23.0（+5.90±1.18pt 5.0σ / +12.30±1.63pt 7.5σ）。⚠ 本笔只有 1 seed，幅度只作本批；方向与 6 个相邻台阶可用。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#e3419d80ca86;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#aa6b98c91dde;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#98bb0f9725ba',
+  source: '2026-12-07 v2.2.17 池（26 枚：hard 13 ‖ soft 13；进 V2-CAN-COMBO-PPO 顶掉 TA-H1-S600）· **8 seed × 77000..77007**（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 46.0/58.7/67.8（困难→普通 +12.75±2.16pt 5.9σ / 普通→简单 +9.06±2.14pt 4.2σ）；5P multi 2.6/8.7/15.5（+6.12±0.84pt 7.3σ / +6.73±1.19pt 5.7σ）；5P long 4.9/10.6/21.7（+5.73±0.96pt 6.0σ / +11.07±1.33pt 8.3σ）。`se` 沿用本账原含义 = **单粒内部配对差的 1σ 跨 8 粒取均值**（不换列名，AGENTS §8）。复现证据（seed 间，不属于本账列名）：6 对相邻档**每对都是 0/8 粒负号**，极差分别是 [10.7,15.9] / [7.1,10.7] / [4.33,7.07] / [5.33,8.4] / [4.8,7.4] / [9.33,12.13]，seed 间 SEM 0.31–0.53 ⇒ 方向不是单粒抽出来的。⚠ 上一笔（v2.2.15，1 seed）报 2P 困难→普通 +13.50 与 普通→简单 +14.00；本批 8 粒均值是 +12.75 与 +9.06 —— 后者差了 4.9pt，正是"单粒会抽极值"的现场（AGENTS §7）；本批取代之。原始 24 份日志与聚合见 scratch/ladder8*/（不进 git），量具 `docs/research/evidence-2026-12-05-nightprep/night-j2-ladder.sh` ‖ `night-j2-agg.mjs`。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-06',
+  measuredAt: '2026-12-07',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
    * 形状（逐席独立、按声明 seats 封顶）：简单 p=0.7/s2（ids mix+toolkit，一席时给 mix）‖ 普通 p=0.1/s1（toolkit）。
    * 读数（n=5 · 8 seed × 1000 局/档 · 逐局配对）：multi 17.85/15.95/13.89；long 17.57/14.65/13.05。
@@ -183,15 +183,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 14,
-        "se": 2.12,
+        "d": 9.06,
+        "se": 2.14,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 13.5,
-        "se": 2.21,
+        "d": 12.75,
+        "se": 2.16,
         "sep": true
       }
     ],
@@ -199,15 +199,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 7.4,
-        "se": 1.42,
+        "d": 6.73,
+        "se": 1.19,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 5.4,
-        "se": 0.98,
+        "d": 6.12,
+        "se": 0.84,
         "sep": true
       }
     ],
@@ -215,15 +215,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 12.3,
-        "se": 1.63,
+        "d": 11.07,
+        "se": 1.33,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 5.9,
-        "se": 1.18,
+        "d": 5.73,
+        "se": 0.96,
         "sep": true
       }
     ],

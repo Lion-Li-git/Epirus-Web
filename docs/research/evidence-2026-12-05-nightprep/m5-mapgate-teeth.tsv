@@ -1,0 +1,17 @@
+# m5-mapgate-teeth.tsv — D-50 改判据的变异验牙记录（12-07 01:0x–01:2x，本机 mode=tree 页内自检）
+#
+# 尺：node champion-map/shot.mjs --hash=mode=tree&check=1 --dump  ‖  node tools/map-selfcheck.mjs（四视图）
+# 规矩（memory: 判腿冗余要摘腿后变异 / 门有没有牙要变异）：改判据必须**跑变异**证明它能红，而不是论证。
+case	viewer 改动	期望	实测	判读
+基线（改判据后）	现役池 missPool===0 ‖ 全库 miss ≤ max(1, ceil(nOk×2%))	绿	105 PASS / 0 FAIL（四视图）‖ 明细：漏 1（v7big1-91(0.366)）‖ 其中现役池 0 枚 ‖ 全库界 ≤7	✔ 通过
+变异 A	把 missPool 的计数条件去掉（所有漏点都算成"池内"）	红	104 PASS / 1 FAIL ⇒ 「壳：带宽真的改场」	✔ 池那一半单独能红 ⇒ 有牙
+变异 B	把全库界强制成 `BW2.miss <= 0`（missPool 仍按池判，实测 0）	红	104 PASS / 1 FAIL，明细仍印「现役池 0 枚（要 0）」⇒ 红只因全库界	✔ 界那一半单独能红 ⇒ 有牙
+还原	cp scratch/viewer-good.mjs 回 champion-map/viewer.mjs + 重烘	绿	MAP SELFCHECK OK · 四视图 0 FAIL ‖ gate-all：spec 109/109 ‖ smoke OK ‖ battle OK ‖ map OK	✔ 交付态
+
+# 为什么原判据是"点云长得巧"而不是产品承诺（三条证据，全部实测）：
+#   1) miss = nOk − cov，cov 数的是"这枚自己所在点的场值 ≥ 阈值"（`gfield(a,b,c,-1) >= thr`，含自身）
+#      ⇒ 一枚过线包若周围过线密度不够，自己的场就到不了 0.40 ⇒ 与"壳画得对不对"无关。
+#   2) 出厂默认 c=0.2 实测漏 17/313 = 5.4%；c=1 端漏 180/313 = 58%。⇒ 注释里"c=0.2 是漏画归零那档"是
+#      在 10-21 那批点云上标定的，今天的云已经不满足；只有 0.05 恰好为 0（改动前）。
+#   3) 触发者是 v7big1-91（v7 线退役包，非现役池），位移来自 measure-point --bake 的整表重投影：
+#      1134/1135 行坐标变化，其中最大 2.05；同一条重算连跑两次 0 格不同 ⇒ 确定性，不是抖动。

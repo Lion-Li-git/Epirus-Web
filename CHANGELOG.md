@@ -4,6 +4,41 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.17 — 12-07（cannon 补到 5/5 ⇒ §155 十项硬线全达标 + 新增 `--pfspTeamFrac` + 两处读数账的陈旧病）
+
+**入池（一进一退，池仍 26 枚 `hard 13 / soft 13`）**：`V2-CAN-COMBO-PPO`（soft ‖ `hid2=64` ‖ fam 29）顶掉 `TA-H1-S600`（`hid2=24` ‖ 只带 armor/tank ⇒ 一票不丢）。
+它是 TFW64-COMBO 线 `P45b-g2D2 → M2b 通用回血 → E3b PFSP 收尾 → 本班 A1b 续训 3600 局（`--pfspTeamFrac=0.3` ‖ `--wastePen=0.12` ‖ `--anchorKlW=0.06` ‖ seed 1261）`。
+读数：**2P 97.63% 20/20（最差基准 72.5）** ‖ 人席两批最大格 **11.0%**（soft 带中位 12.0）‖ `promote --dry` 五道地板 + G4/G5 + 行为门通过 ‖ Stage-1 并集 22/30、Stage-2 22/30 ‖ 六键 `armor:81 / tank:38 / cannon:9 / proto:87 / transfer:48 / taunt:54`。
+⇒ **`cannon` 4→5，`§155` 的硬线（`round(N/5)=5`）十项全达标**；`hid2=24` 旧件 **5→4 枚**（`PG-CN, DG-PG2-SOFT-A3, MT-TAC-B2K, TK-FIELD-H2`）。
+⚠ `cannon:9` 是**薄票**（本班判线：注入键 ≥30 格才算练成，同 D-48 对 `miniT:2` 的处理）——写成"过载炮在池里可见"，不写成"炮已练到家"。
+⚠ 这枚的 **Arena B 留痕缺失**：`arena-noise-floor` 的接线自证今天必然红（见下"陈旧病"第 2 条），而 `--arena` 只是留痕不阻断 ⇒ 记为 `arenaFloor` 少一枚，不是量过了没数。
+
+**训练侧新增 `--pfspTeamFrac=<0..1>`（默认 0）**：`n>2` 时按该概率把**全部脚本对手席**填成同一个 PFSP 抽中的脚本。
+根因（在代码里核过）：`ppo-worker.mjs` 的齐刷桌开关 `predN`（`arena2.stratified`）只接在非 `pfspOn` 分支（`:246` 算、`:311` 取），而 PFSP 的 `n>2` 是逐席独立抽样 ⇒ **开了 PFSP 就永远遇不到考卷那种 4 席同脚本**。
+默认路径不变性按 AGENTS §17 证完：改动前同命令两跑同 `wid=bc3858ab6f4e8370`（先证这台尺有牙）⇒ 改动后"不加旗标"与"`=0`"各跑一仍是它 ⇒ 只有 `0.25` 变成别的 wid。剂量自证：批次日志 `齐刷桌 k/局数`，实测 0.15/0.3/0.6 落在 15.9%/30.5%/60.5%（多人桌占比）。
+**它的适用边界由 A 组 + A3 剂量腿定（`m3-teamfrac.tsv`）**：修得好 `只枪`（`E3b` 线人席 `38.0 → 4.0`、G4 long 只枪 `30.7 → 4.0`、2P `93.25 否 → 97.63 是`），**修不动 `G4[multi] 珠爆发`**（armor 线 `73.0 → 72.7 → 70.7` 平、E3b 线 `37.7 → 52.0 → 56.7` 反升）；
+且该取舍**对照臂（裸 PFSP 同剂量）也有** ⇒ 主驱动是"继续吃 PFSP 剂量"，不是齐刷桌。第二粒起点（`V2-ARMOR-P3`）没有复现收益 ⇒ 只写"1/2 粒起点复现"，不写通则。
+
+**修一处量具串扰**：`tools/probe-human-seat.mjs` 一次传多枚时，上一枚留下的 `Bots` 记忆会进下一枚的第一格（实测第二枚「全程只防御」`0.0 → 1.0`）。改为只在**枚边界**清 ⇒ 单枚调用修复前后逐字相同（在册 26×2×2 行不受影响）‖ 多枚并传修复后与单枚一致。
+
+**两处读数账的"陈旧病"（同一个根：12-06 14:03 的 v2.2.13 改过规则侧文件，而读数表不带规则指纹）**：
+1. **canonical 人席账**（`champion-map/pool-seat-90210/90211.tsv`）22/26 枚成员的行写在对齐前 ⇒ 带内 `seatKill` 是两把尺混着比。本班用 `seat-append --dry` 在当前指纹 `91d52371` 下整池复测 108 行并回（每批 17 行逐格相同、35 行变数值、2 行新增；原件备份仓外 `scratch/seat-backup-2026-12-07/`）。**并表前先用同一份实现预演**（`check-canonical-seat --seat=<副本>` ✅ 没人被翻非 0）才落盘。方向一边倒：**5 枚最大格上升 ≥5pt、0 枚下降**（`LEW64-BEAM-C2-PPO` 14.0→33.5 ‖ `LEW64-SOFT-KIT` 13.0→26.5 ‖ `COMBO5K-MULTI-PPO` 18.0→28.0 ‖ `PGW64-FIRE-C3-PPO` 8.5→18.5 ‖ `TA-H1-S600` 11.0→19.5）。
+2. **Arena B 轴**（`exam4n-arena-page-1118.tsv`）同病，且它**自己会红**：默认锚复算偏差 `17.7 / 20.9 / 36.9pt`，而换成对齐后的锚（`V2-*`）偏差 `0.0034pt` ⇒ 是账陈旧不是接线坏。修复要 `arena-eval --all --dose=page` 全库重跑（980 枚，中断会截断在册账）⇒ **本班没做**，列为待裁。后果：入池链的 `--arena` 留痕腿对所有后续班次都是死的。
+   ⚠ 没做的是给这两族表加 `fingerprint` 列——那是动在册表结构（`seat-rule.mjs` / `pool-add` / `ship-pool` 腿⑧ / `seat-append` 都读它），属 AGENTS §10 的"改在册锚"，留给用户点头；不加则下次规则改动还会静默复发。
+
+**`map` 页内自检的一条判据改钉法（D-50，请复核）**：「壳：带宽真的改场」原要求 `c=0.05` 下**全库**漏画归零。本次入池 bake 确定性地重算了 1134/1135 行投影，把一枚**已退役 v7 线包** `v7big1-91`（自己那点场值 0.366 vs 阈值 0.40）挤出壳外 ⇒ 红。查明 `miss = nOk − cov` 数的是"这枚自己位置的场值够不够"，是**点云分布**性质而非"画得对不对"；出厂档 `c=0.2` 实测漏 `17/313 = 5.4%`、`c=1` 端漏 `180/313 = 58%` ⇒ "归零"只在 0.05 恰好成立。改成：**现役池 `missPool === 0`（比原来更强，原版不区分池与退役线）‖ 全库 `miss ≤ max(1, ceil(nOk×2%))`**；判据条数不变，并补了"被漏的是谁"的点名（原来只报数，定位多花 20 分钟）。**牙用两次变异验过**（A：把所有漏点算成池 ⇒ 红；B：把全库界强制成 0 而 `missPool` 仍 0 ⇒ 仍红），读数见 `docs/research/evidence-2026-12-05-nightprep/m5-mapgate-teeth.tsv`。
+
+**判线口径更正（D-49，本笔同步）**：`armor`/`tank` 的覆盖目标回到**半池**且明写**不作入池硬门**；被作废的 `round(N×10/36)` 是 12-06 夜班把 12-04 的绝对目标「≥10/36 枚」直接除以 36 造的，用户从未指定过。同时 D-41 的推论"一替一 > 纯加入"降级为"按键算账"（纯加入允许，条件是后续包真带上目标键）。
+
+**缓存戳**：`epirus235` → `epirus236`（`index.html` 22 处 ‖ `.github/workflows/pages.yml --ver=`）。程序版本串 `v2.2.16` → `v2.2.17`。
+
+**难度阶梯 8-seed 复测（替换在册账里的 1-seed 读数）**：`probe-diff-ladder --pairs=1 --pool=1`，seed `77000..77007`（2P 1000 局/档 ‖ 5P 1500 局/档），24 粒全成 0 失败 ⇒ 6 个相邻台阶全正序，且**每一对都是 0/8 粒负号**：2P `+12.75±2.16pt 5.9σ` / `+9.06±2.14pt 4.2σ` ‖ multi `+6.12±0.84 7.3σ` / `+6.73±1.19 5.7σ` ‖ long `+5.73±0.96 6.0σ` / `+11.07±1.33 8.3σ`。
+`tools/diff-ladder-claims.mjs` 的 `sig` 同步到现算值（`roster=13#7ac172a243c7 → e3419d80ca86` ‖ `roster=26#11f8d05d4a9e → aa6b98c91dde`）——**签名本来就被设计成"池一改就过期"**（D227④ 拿 `sigOf(Bots.DIFF_TIERS)` 现算比对），所以这笔入池必须重测才许再声称。
+⚠ 口径守住：`se` 沿用本账原含义 = **单粒内部配对差的 1σ 跨 8 粒取均值**，没有换成 seed 间 SEM（同列名换含义 = 换尺，AGENTS §8）；seed 间 SEM（0.31–0.53pt）与极差只写进 `source` 当复现证据。
+另纠一条：上一笔 1-seed 报的"普通→简单 `+14.00`"，8 粒均值是 `+9.06` ⇒ 单粒确实会抽极值（AGENTS §7）。
+
+**门**：`gate-all` 默认四道全绿（spec 109/109 ‖ smoke ‖ battle ‖ map）‖ `MAP SELFCHECK OK · 四视图 0 FAIL` ‖ `np-test --group=probe` 无红（45 条 ✔，exit 0；**只跑分组，不是整轮认证**）‖ `knobs --check` ✅（全集 35 ‖ 在用 33 ‖ 暗键 0）‖ `training/train.mjs --selftest` rc=0 ‖ `audit-register-coverage` 全绿 ‖ `check-canonical-seat` ✅ 26 枚 ‖ `pool-add --audit` `bad=[]`。
+
 ## v2.2.16 — 12-06（查看器：新方法包独立家族 + 三维旋转过中心修复 + 缓存戳）
 
 **训练方法新家族**：12-06 早间的 V2 四包（`V2-FS-CLEAN`、`V2-MINE-CLEAN`、`V2-ARM-CLEAN`、`V2-COMBO5K-P2`）使用 `--wastePen` 条件塑形 + PFSP 回血，已从旧族 28 拆到 **fam 29 `2.0 obs6 条件 wastePen + PFSP 回血清洁线（12-06）`**；`registry.tsv` / `lineage.tsv` 同步。
