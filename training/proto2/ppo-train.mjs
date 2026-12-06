@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -108,6 +108,7 @@ const SEG_EVERY = Math.max(0, Number(arg('segEvery', arg('snapEvery', 0))) || 0)
 const TAC_BIAS = arg('tacBias', '0') === '1';
 const RULE_VARIANT = String(arg('ruleVariant', 'V0')).trim() || 'V0';
 const PFSP = arg('pfsp', '0') === '1';
+const PFSP_TEAM_FRAC = Math.max(0, Math.min(1, Number(arg('pfspTeamFrac', 0)) || 0));
 const MOTHER = String(arg('mother', '') || '').trim();
 const IS_FIX = arg('isFix', '0') === '1';
 const PAYOFF_DECAY = arg('payoffDecay', '0') === '1';
@@ -307,6 +308,7 @@ const envOpts = {
   cfg: Object.assign({}, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}, seqOutV2Cfg),
   tacBias: TAC_BIAS,
   pfsp: PFSP,
+  pfspTeamFrac: PFSP_TEAM_FRAC,
   mother: MOTHER,
   isFix: IS_FIX,
   payoffDecay: PAYOFF_DECAY,
@@ -333,7 +335,7 @@ const mainEnv = createRolloutEnv(envOpts);
  * 只能靠人回忆 —— 与 `state.js` 的 `drainHpMax`、`resolve.js` 的 `maxRounds` 同一族 `||` 病，长在记录层。
  * ⇒ 两处落盘都从 `envOpts` 派生；`undefined` 显式写成 `null`（键必须在，0 必须还是 0）。
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
-const SNAP_KEYS = ['tacBias', 'pfsp', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
+const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes',
@@ -524,7 +526,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (WASTE_PEN > 0 ? ' wastePen=' + WASTE_PEN : '') +
   ' ‖ freezeCand=' + FREEZE_BASE_CAND +
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') +
-  (PFSP ? ' ‖ pfsp=1' : '') + (MOTHER ? ' ‖ mother=' + MOTHER.replace(/^.*[\\/]/, '') : '') +
+  (PFSP ? ' ‖ pfsp=1' + (PFSP_TEAM_FRAC > 0 ? '(齐刷 ' + PFSP_TEAM_FRAC + ')' : '') : '') + (MOTHER ? ' ‖ mother=' + MOTHER.replace(/^.*[\\/]/, '') : '') +
   (IS_FIX ? ' ‖ isFix=1' : '') + (PAYOFF_DECAY ? ' ‖ payoffDecay=1' : '') + (SHAPE_NORM ? ' ‖ shapeNorm=1' : '') +
   (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + ' ‖ seed=' + SEED);
 
@@ -558,6 +560,8 @@ while (games < GAMES) {
      * 而 `batchStat.shapeHits` 此前只在 worker 里累加、从不外露（与 G0-1 同一族：记的正好是复盘要的） */
     if (bs.shapeHits) for (const k in bs.shapeHits) totStat.shapeHits[k] = (totStat.shapeHits[k] || 0) + bs.shapeHits[k];
     totStat.beadSpendBonus += bs.beadSpendBonus || 0; totStat.beadSpendEvents += bs.beadSpendEvents || 0; totStat.beadExpireEvents += bs.beadExpireEvents || 0;
+    if (PFSP_TEAM_FRAC > 0 && bs.teamGames === undefined) { console.error('⛔ 开了 --pfspTeamFrac 但 worker 没回传 teamGames ⇒ 计数接线断了（宁可红，不许把"齐刷桌 0"读成"没触发"）'); process.exit(2); }
+    totStat.teamGames = (totStat.teamGames || 0) + (bs.teamGames || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -771,6 +775,7 @@ while (games < GAMES) {
         '）⇒ beadSpendW 实际发奖 ' + totStat.beadSpendBonus + ' 次' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       (PFSP ? ' ‖ pfsp2pLow=' + Object.entries(pfspWr2p).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k, v]) => k + ':' + (v * 100).toFixed(0) + '%').join(',') : '') +
+      (PFSP_TEAM_FRAC > 0 ? ' ‖ 齐刷桌 ' + (totStat.teamGames || 0) + '/' + games : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
     );
   }

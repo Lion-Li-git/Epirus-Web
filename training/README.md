@@ -69,6 +69,12 @@
 | `tools/pack-fuse.mjs` | 同形状包权重线性融合（产物 META 记 fusedFrom/ratio）；**只当教师/候选**，当起点要双父系教师（§148.6） | fuse-S3S1 系 |
 | `proto2/game-availability.mjs` | **对局内可得性**尺（只读，12-05 新列族 `gk*`/`av_*`）：整池 × 单包 × **逐局**数非ジ出手，出 `gkMed`（每局种类中位）/`av_<key>`（这一手出现在多少比例的桌面上）+ 每格胜率；桌形/局号与 `arena2` 冻结桌同批，三条自证（同批对账 / verifyWired / 重跑逐字同） | `docs/research/evidence-2026-12-05-game-breadth/`（基线：每局中位 **4** vs 并集中位 **14** = 3.5×） |
 
+**PPO 侧旗标册（`proto2/ppo-train.mjs` · 全部 opt-in · 默认值下逐位不变）**
+
+- `--wastePen=<0…>`（12-06 白班加，随 v2.2.14 出厂）：给"空转出牌"记一笔显式负塑形——`armor`/`proto`/`transfer`/`laserEye`/`miniT`/`mine`/`firestorm`（含空爆）/`taunt`/`tank`/过载 `cannon` 只有在**真打出收益或免伤**时才免罚（`ppo-worker.mjs` 的 `payHit` 账），过载炮按 `0.65×`。剂量账与坑：`0.20–0.30` 会打穿 `G4[multi] 珠爆发`（三臂复现，`HANDOFF-2026-12-06-night-qoder.md` §二B-1），安全区是 `0.10–0.15` 配 `--anchorKlW=0.06–0.08` 与**已过 G4 的母本**。
+- `--pfspTeamFrac=<0…1>`（12-06 夜班加，本笔）：`n>2` 时按该概率把**全部脚本对手席**填成同一个 PFSP 抽中的脚本。为什么要它：PFSP 分支是**逐席独立抽样**，而 `arena2.stratified` 的齐刷桌（`predN`）只接在非 `pfspOn` 那条 `else` 里 ⇒ 开了 PFSP 就永远练不到 G4/人席考卷那种 4 席同脚本（4×`reflectspam` / 4×`beadburst` / 4×`gunfocus`，全在 38 项 `pfspBank` 里）——这正是 12-06 一批"2P 96–98% 却被人席否决"的结构性根因。批次日志印 `齐刷桌 k/局数` 自证真被触发：`0.25` 在 `[n2 33.3% n5 66.7%]` 的 240 局里出 **42** 局（≈ 160×0.25，剂量对得上）。
+- **默认路径不变性（AGENTS §17 的"同 seed 双跑"）已实测**：改动前同一命令两跑同 `wid=bc3858ab6f4e8370`（先证这台尺有牙），改动后"不加旗标"与"`--pfspTeamFrac=0`"各跑一仍是 `bc3858ab6f4e8370`，只有 `0.25` 变成别的 wid ⇒ 既没漂也有牙。原始日志 `scratch/ftbase1.log` ‖ `scratch/ftbase2.log` ‖ `scratch/ft[abc].log`。
+
 ### 本地服务与共用仪器（`server/`）
 
 | 文件 | 消费方 / 用途 |

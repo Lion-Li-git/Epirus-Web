@@ -168,6 +168,12 @@ export function createRolloutEnv(opts) {
   const pv0Buf = o.pv0 ? Float64Array.from(o.pv0) : null;
   const needProbs0 = Boolean(pv0Buf && Number(o.klCand || 0) > 0);
   const pfspOn = Boolean(o.pfsp);
+  /* `--pfspTeamFrac`：`n>2` 时按该概率把**全部脚本对手席**填成同一个 PFSP 抽中的脚本。
+   *   为什么要它：`arena2.stratified` 的齐刷桌只在 `pfspOn=false` 分支接（`predN` 只在那条 `else` 里被用），
+   *   而 G4 / 人席考卷量的正是 4 席同脚本（4×`reflectspam` / 4×`beadburst` / 4×`gunfocus`）
+   *   ⇒ 开了 PFSP 就永远练不到考卷那一格（12-06 实测：`V2-PGCN-P2`/`E3b`/`V2-COMBO5K-COND`/`V2-ARMOR-P3` 全部 2P 96–98% 却被人席否）。
+   *   默认 0 时**一次 RNG 都不消耗** ⇒ 默认路径逐位不变（`scratch/arms/FTBASE.bak` 同 seed 双跑钉住）。 */
+  const pfspTeamFrac = pfspOn ? Math.max(0, Math.min(1, Number(o.pfspTeamFrac || 0))) : 0;
   const isFixOn = Boolean(o.isFix);
 
   const pfspBank = [];
@@ -239,6 +245,7 @@ export function createRolloutEnv(opts) {
     const stratHere = A2.stratified && ((gameSeq * 2654435761 ^ slotIdx * 40503 ^ 101) >>> 0) % 1000 < Math.round(A2.stratMix * 1000);
     const predN = stratHere ? Math.min(oppPids.length, A2.stratCap) : 0;
     const predStart = gameSeq % Math.max(1, A2.predators.length);
+    let teamSel = null;   // 提到分支外：游戏记录要带它，好让批次统计能证明"齐刷桌真开过"
 
     if (pfspOn) {
       if (n === 2) {
@@ -253,8 +260,14 @@ export function createRolloutEnv(opts) {
           oppNames.push(pfsp2pBank[wi].name);
         }
       } else {
+        if (pfspTeamFrac > 0 && oppRng() < pfspTeamFrac) {
+          const wi = sampleWeighted(oppRng, pfspBank, pfspWN);
+          teamSel = pfspBank[wi];
+          oppNames.push(teamSel.name);   // 一局只记一次：oppNames 是 PFSP 胜率的 EMA 记账单位（ppo-train:568），按席记会把这一局的权重乘 n−1
+        }
         for (let pi = 0; pi < oppPids.length; pi++) {
           const pid = oppPids[pi];
+          if (teamSel) { choosers[pid] = teamSel.sel; continue; }
           if (useEco && ecoPreset && pi < oppPids.length - 1) {
             if (spChoosers.length > 0 && ecoRng() < spFrac * 0.4) {
               choosers[pid] = spChoosers[Math.floor(ecoRng() * spChoosers.length)];
@@ -312,7 +325,7 @@ export function createRolloutEnv(opts) {
     const draw = rm.winner === 'draw';
     const wv = win ? 1 : (draw ? 0.5 : 0);
     const scoreNet = (wv - 1 / n) / (1 - 1 / n);
-    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, oppNames, evs: st.events || [] };
+    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, oppNames, team: teamSel ? teamSel.name : null, evs: st.events || [] };
   }
 
   function runBatch(req) {
@@ -494,6 +507,7 @@ export function createRolloutEnv(opts) {
     const batchStat = {
       score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
       clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
+      teamGames: 0,
       beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0,
       payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, combo: 0 },
     };
@@ -507,6 +521,7 @@ export function createRolloutEnv(opts) {
       const ds = curGame.decs;
       curGame = null;
       batchStat.score += row.scoreNet;
+      if (row.team) batchStat.teamGames++;
 
       const evs = (row.evs || []).filter((e) => e.type === 'action' && e.pid === seat);
       batchStat.zipGames++;
