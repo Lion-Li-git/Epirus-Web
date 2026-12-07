@@ -41,13 +41,20 @@
 
 ## 四、接下来做什么（按性价比，含成本）
 
-**P0 加厚三条压线键**（`mine`/`miniT`/`laserEye` 各 5 = 线，载体 1 格）。教师名已核（`supfit-gd.mjs:1217` 的 `TEACHER_KNOWN`，注意是**小写教师名**不是 `R.SK` 键名）：
+**P0 一条就能同时打三本账的现成臂**（本班盘点的收获，都在盘上不用重训）：`scratch/arms/L-V2-MINE-CLEAN-R9201.bak`（母本 `V2-MINE-CLEAN`，12-07 02:17）——
+**2P 已过门 `97.13%（最差 65.0）`** ‖ 现行指纹 `91d52371` 下的 Stage-1：`mine:48`（全池最厚的 mine，现池 mine 载体只有 5 枚且最厚 38）‖ `armor:72 ‖ tank:10 ‖ proto:6 ‖ cannon:1`，并集 21 ‖ win `0.4383`。
+- **但它现在不能入池**：`closure.charge` 只有 **17%**，且 135 得珠里 **111 颗过期** ⇒ 它是**囤珠件**，入池等于把白班刚清掉的废珠问题换一枚带回来（这正是 §一.3 那条"两套口径"容易看漏的方向）。
+- ⇒ **建议只补一剂 `--wastePen=0.30` 的 6000 局续训**（本班已证的处方：同 seed 把 `beadburst 50.0→92.5` ‖ win `0.3983→0.4608`），一臂同时买三样：**`mine` 脱离零余量 ‖ 珠闭环票 +1（7→8）‖ win 抬进 hard 带**。时长账：训练 ≈3 分钟（S 组实测 6000 局 3 分钟/枚），整条 D-38 六环 ≈25 分钟。
+- ⚠ 处方只在**一粒起点**上证过，别当默认值；跑完要按 §155.2 现算三本账 + **手工算闭环**。同批可顺手拿 `R9202`（2P `97.75`，`mine:38`）做第二粒起点复现。
+
+**P0-b 加厚另外两条压线键**（`miniT`/`laserEye` 各 5 = 线，载体 1 格）。教师名已核（`supfit-gd.mjs:1217` 的 `TEACHER_KNOWN`，注意是**小写教师名**不是 `R.SK` 键名）：
 - `laserEye` ⇒ `--teacher2=lasereye`（有现成脚本教师）；`miniT` ⇒ `--teacher2=minit`；
 - **`mine` 没有独立教师名**（`detonate` 是"贴符引爆"族，打的是 `SK.FIRESTORM`，见 `supfit-gd.mjs:410`）⇒ 只能走 `--teacher=pack:<mine 载体>`（在册载体：`A6W64-MINE-PPO` / `DG-PG2-ECO-A6` / `PFSP-C1-CANMINE` / `V2-MINE-ARM-PPO` / `V2-CMINE-CLEAN4`）。
 - 剂量按本班已证的配方：**注入 + 高 `wastePen`（0.30）**，别沿用默认 0.12——armor 注入必掉 Stage-1 win，而抬 `wastePen` 是唯一看到能把 win 回抬的路（12-07 一粒起点证过，未普适）。
 - ⚠ 顶人前记得算三本账 + **闭环账要手工算**（它不在门上，见§一.3）。
 
-**P1 把珠闭环票还回去（7 → ≥9）**：需要"得珠多 + 花得动"的包，而不是"不囤珠"的包——后者分母只有 2–19 颗，`readable` 直接不成立。现成的厚票母本：`PFSP-A1-LES2 98%`、`V2-FS-CLEAN 88%`、`LEW64-* 86–98%`、`P18AW64-MINI-PPO 64%`。
+**P1 把珠闭环票还回去（7 → ≥9）只有两条路**：① **原地升级已有票的母本**（票不赔）——现成的厚票母本（就是 §一.3 那 7 枚）：`PFSP-A1-LES2 98%` ‖ `LEW64-BEAM-C2-PPO 98%` ‖ `V2-FS-CLEAN 88%` ‖ `LEW64-SOFT-KIT 86%` ‖ `P18AW64-MINI-PPO 64%` ‖ `V2-ARM-CLEAN 54%` ‖ `PGW64-ECO3 51%`；② 把囤珠件练成会花珠的（就是 P0 那剂 `wastePen=0.30`）。
+- ⛔ **别从"不囤珠"的新件里找票**：白班三枚新件的珠分母只有 2–19 颗，`readable` 直接不成立 ⇒ 它们对闭环票的贡献恒为 0（§一.3）。顶掉一个载体而新枚是这种"干净但不玩珠"的包，就是这次掉票的确切机制。
 
 **P2 Arena 全库表整表重跑：成本已量出来了**——`27 包 / 35.6s @ 12 线程` ⇒ 936 枚活跃包 ≈ **21 分钟**（不是我原先以为的"整轮很贵"）。跑法 = `node tools/arena-eval.mjs --all --dose=page --jobs=12`（裸跑会先清空整表，先 commit 再跑，崩了 `git checkout` 回）。**属 AGENTS §10 在册锚，等用户点头**；只重测在册 26 枚已完成。
 - **另一半没做**：人席那**四张**表（`champion-map/pool-seat-90210.tsv` ‖ `-90211.tsv` ‖ `pool-seat-ml2-90210.tsv` ‖ `-ml2-90211.tsv`，表头是 `id/path/mode/games/seed0/七格/六格均值/最大格/最大格是谁/和棋均值`，**既没有 `at` 也没有 `fp`**）仍未加指纹列——读者有 `champion-map/seat-rule.mjs` ‖ `tools/pool-add.mjs` ‖ `tools/gates/ship-pool.mjs`（含读 `pool-seat-ml2-*` 的那条）‖ `tools/check-canonical-seat.mjs`，外加量具 `docs/research/evidence-2026-12-05-nightprep/seat-append.mjs`，动列要四处一起改（12-06 那次人席是"整池复测并回"救的，不是靠列）。要加就先给这四处做一次"按表头取列"的收敛，别只改一半。
