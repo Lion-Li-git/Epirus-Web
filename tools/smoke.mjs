@@ -300,10 +300,17 @@ async function main() {
     /* 2P 与多人桌共用统一池；验证两格都由池供给，并保持本机包与单包回退关闭。 */
     check('统一池：2 人与多人两格同走池供给，本机包与单包回退关闭',
       lad.at2.pack2.indexOf('池') === 0 && lad.at5.pack2.indexOf('池') === 0);
-    /* 风格档去重按映射后的 `{v,t}` 列表比较，确保每个脚本只占一个可选席位。 */
-    check('下拉里每个脚本只占一个席位',
+    /* 形状契约从「每只风格在下拉里占一席」改成「三条难度档 + 恰好一条玩法档」（用户 12-07 夜令：
+       「6 个风格脚本，数量偏多……缩减成一个脚本混桌」）。牙留在原位，四格各自独立会红：
+       ① 值重复 ② 少一档难度 ③ 单列的风格条目数 ≠ 1 ④ 那一条不是混桌。
+       （旧写法 `list.length === tierIds + styleN − claimed` 的等价物现在由 ③④ 承担；
+        `styleN` 仍进载荷，用来证明"引擎里那八只没被删"，只是不再逐条摆给玩家选。） */
+    check('下拉 = 三条难度档 + 恰好一条「玩法 · 脚本混桌」，且没有别的风格被单列成选项',
       new Set(lad.at5.list).size === lad.at5.list.length &&
-      lad.at5.list.length === lad.tierIds.length + lad.styleN - lad.claimed);
+      lad.tierIds.every(id => lad.at5.list.indexOf(id) >= 0) &&
+      lad.at5.list.filter(v => String(v).indexOf('st:') === 0).length === 1 &&
+      lad.at5.list.filter(v => String(v).indexOf('st:') === 0)[0] === 'st:mixtable' &&
+      lad.styleN >= 6);
     console.log('  ladder rows =', JSON.stringify(lad.rows.map(r => r.id + ':' + (r.champ ? 'champ' : 'style') + ':' + r.src2)));
     console.log('  ladder 2人 =', JSON.stringify(lad.at2), ' 5人 =', JSON.stringify(lad.at5));
     await shot(join(tmpdir(), 'screenshot-ladder.png'));

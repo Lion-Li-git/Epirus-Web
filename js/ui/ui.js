@@ -191,7 +191,7 @@
       addLog('div', 'ev dim', '⚠ 冠军池还没就绪（' + (pst === 'not-yet' ? 'bundle 还没执行到，脚本顺序问题' : pst === 'no-bundle' ? 'bundle 未加载/形状不对' : pst) +
         '）⇒ 本局对手是回退装配（' + esc(B.oppInfo) + '）。池就绪后新开一局即恢复池装配。');
     })();
-    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）' : ('请选择技能出招 —— ' + (n > 2 ? '全员' : '双方') + '同时出手，按优先级结算。'));
+    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）' : promptHint(oppInfo, n));
   }
 
   function diffName(d) {
@@ -797,7 +797,7 @@
       if (L.fellBack && L.fellBack()) addLog('div', 'ev dim', '⚠ 冠军包分片加载失败，本局已回退整表；详情见浏览器 console');
       buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       if (POOL.bad.length) addLog('div', 'ev dim', '⚠ 冠军包分片解不开：' + POOL.bad.join('、') + ' ⇒ 对应席位回退单包');
-      if (B.state && !B.state.over && !B.locked) hint('请选择技能出招 —— ' + (B.state.p.length > 2 ? '全员' : '双方') + '同时出手，按优先级结算。');
+      if (B.state && !B.state.over && !B.locked) hint(promptHint(oi, B.state.p.length));
     }).catch(function (e) {
       if (B.packToken !== token) return;
       B.packsReady = true;
@@ -951,17 +951,15 @@
     return ['一席', '两席', '三席', '四席', '五席', '六席', '七席'][k - 1] || (k + '席');
   }
   /* 难度下拉：**全人数同一张阶梯**（v1.6.6 起不再按人数换列表；旧"简单/中等/困难"三档按用户裁定作废）。
-   * 组一 = 剂量档（含"极限·猎队"那一档脚本）；组二 = 其余风格，明确标"强度随桌形漂，不是难度档"。 */
+   * ⚑ 2026-12-07 夜班（用户令「6 个风格脚本数量偏多，缩减成一个脚本混桌」）：**不再逐条列风格**，
+   *   只留一条「玩法 · 脚本混桌」——六只套路全在 `Bots.MIX_POOL` 里按席位分配（每席不同只），
+   *   而不是整桌同一只。哪一席是哪只，开局那行日志与导出头部都会逐席标出来（`aiInfo` 的 mixtable 分支）。 */
   function syncDiffOptions() {
     const sel = $('sel-diff'); if (!sel) return;
     const raw = Bots.DIFF_TIERS || [];
     const want = raw.map(function (x) { return { v: x.id, t: x.name }; });
-    /* ⚠ 去重必须拿**原始档位对象**比（第一版在这里比的是已经映射成 `{v,t}` 的列表，`.style` 恒 undefined ⇒
-     *   「极限 · 读招」和「风格 · 读招反制」同时出现 = 同一个脚本占两个格子，玩家以为是两档）。 */
-    const claimed = {};
-    raw.forEach(function (t) { if (t.kind === 'style' && t.style) claimed[t.style] = 1; });
     (Bots.STYLES || []).forEach(function (s) {
-      if (!claimed[s.id]) want.push({ v: s.id, t: '风格 · ' + s.name });
+      if (s.id === 'st:mixtable') want.push({ v: s.id, t: '玩法 · ' + s.name });
     });
     const valid = want.some(function (o) { return o.v === B.diff; });
     if (!valid) B.diff = Bots.DIFF_DEFAULT || (want[0] && want[0].v) || 'lv:regular';
@@ -996,6 +994,39 @@
       (d.allSame && !one ? ' ⚠各席全同：该档成员不足' : '');
   }
 
+  /* 开局首屏那行状态位补一句「本桌对手是谁」（用户 12-07：「在对局开始时标明」）。
+   *   日志区那行逐席写法太长、要往下滚才看见，所以这里给**压缩版**：同名合并成 ×N。
+   *   ⚠ 数据取自与决策同源的 `aiInfo()` 结果（`poolDraw.seats` / `mixSeats`），不在这里重推一遍 ——
+   *     重推就会有两个答案（`ship-pool` ⑨ 那条腿钉的就是这件事）。 */
+  function oppRosterShort(info) {
+    if (!info) return '';
+    let names = null;
+    if (info.mixSeats && info.mixSeats.length) {
+      names = info.mixSeats.map(function (s) { const i = String(s).indexOf('=脚本·'); return i < 0 ? s : s.slice(i + 4); });
+    } else {
+      const d = info.poolDraw;
+      if (d && d.seats && d.seats.length) {
+        names = d.seats.map(function (s) {
+          if (s.kind === 'script') { const q = styleOf(s.id); return '脚本·' + ((q && q.name) || s.id); }
+          return s.id;
+        });
+      }
+    }
+    if (!names || !names.length) return '';
+    const order = [], cnt = {};
+    names.forEach(function (x) { if (cnt[x] === undefined) { cnt[x] = 0; order.push(x); } cnt[x]++; });
+    return ' 本桌对手：' + order.map(function (x) { return cnt[x] > 1 ? x + ' ×' + cnt[x] : x; }).join(' ‖ ');
+  }
+
+  /* 首屏提示的唯一拼法（12-07）：出招提示 + 「本桌对手是谁」。
+   *   原来 194 与 800 两处各拼一遍文案，而**池档那条异步加载完成的路径会把开局刚写的对手名单覆盖掉**
+   *   ⇒ 玩家在下拉里选池档时永远看不到"本桌对手"，只有选玩法档才看得到（12-07 实机截图抓到）。
+   *   拼一次、两处调，就不存在"哪条路带名单"的分叉。 */
+  function promptHint(info, nSeats) {
+    const n = nSeats || (B.state && B.state.p && B.state.p.length) || (B.players || 2);
+    return '请选择技能出招 —— ' + (n > 2 ? '全员' : '双方') + '同时出手，按优先级结算。' + oppRosterShort(info);
+  }
+
   function noteOppChange(label) {
     const at = B.roundStarted ? (B.resolvePending ? B.state.round + 1 : B.state.round) : B.state.round + 1;
     B.oppMid = (B.oppMid || []).concat(['第 ' + at + ' 回合起改 ' + label]);
@@ -1005,7 +1036,20 @@
     /* v1.6.6：一条阶梯、一种写法。原来这里是两分支（2 人看 `Champ.store`、多人看 `multiChampFrom`），
      * 因为页面有两条 AI 路；现在路只有一条，"用的是哪颗包"当场问 `champForCount()`（它才是判定处，这里只回显）。 */
     const tier = tierOf(B.diff);
-    if (!tier) { const st = styleOf(B.diff); return { source: '风格·' + (st ? st.name : B.diff), champ: false }; }
+    if (!tier) {
+      const st = styleOf(B.diff);
+      /* 混桌必须**逐席**说得出谁在打什么（用户 12-07：「在对局开始时标明」）——
+         推导走 `Bots.mixTableStyleFor`（与决策同一份），这里只回显，不自己再算一次。 */
+      if (st && st.id === 'st:mixtable' && B.state && Bots.mixTableStyleFor) {
+        const MF = (B.state.p || []).slice(1).map(function (p, i) {
+          const sid = Bots.mixTableStyleFor(B.state, i + 1);
+          const q = styleOf(sid);
+          return p.name + '=脚本·' + ((q && q.name) || sid || '未定');
+        });
+        return { source: '风格·脚本混桌（每席不同套路） 本桌=' + MF.join(' '), champ: false, mix: true, mixSeats: MF };
+      }
+      return { source: '风格·' + (st ? st.name : B.diff), champ: false };
+    }
     if (tier.kind === 'style') {
       const st = styleOf(tier.style);
       return { source: '风格·' + (st ? st.name : tier.style) + '（' + tier.name + '）', champ: false, tier: tier.id };

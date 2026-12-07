@@ -4,6 +4,39 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.25 — 12-08（玩法「脚本混桌」上线：六条风格选项收成一条 ‖ 人类替身进产品 ‖ 开局逐席标明对手）
+
+**页面形状（用户 12-07 夜令：「6 个风格脚本，数量偏多，而且多人局全场只有一种脚本打起来会很怪」）**
+- 难度下拉从 7 项收成 4 项：`简单 · 陪练 ‖ 普通（默认）‖ 困难 · 冠军 ‖ 玩法 · 脚本混桌`。原来那六条「风格 · X」是**整桌同一只套路**，所以"全场只有一种脚本"是真的；而三条冠军档里脚本席又极少（普通 `p=0.1`、最多 1 席 ⇒ 实测大多数桌子一个脚本都见不到）。
+- 「脚本混桌」= 每席领**不同**套路：`js/train/bots.js` 的 `MIX_POOL`（5 只）按 `(slotSalt + 席位 − 1) % 5` 分配。推导只有一份（`mixTableStyleFor`），**决策与标签共用它**，所以"3 号席是杂货铺"不会与实际打的东西分叉。
+- 开局在状态行逐席标明：`本桌对手：全能型 ‖ 激进快攻 ‖ 人类路数 ‖ 节奏型`；池档同样报，同桌重复的包合并成 `×2`（这件事原来只有往下滚日志才看得到）。
+  顺带修掉一处真缺陷：`js/ui/ui.js` 里提示文案在 194 与 800 两处各拼一遍，而**池档的分片加载完成**那条路会把开局刚写的名单覆盖掉 ⇒ 选池档的玩家永远看不到名单，只有选玩法档才看得到（实机截图抓到）。收成 `promptHint()` 一处。
+- 新增风格 `st:rulehuman`「人类路数」= 量具那台规则理解型人类替身进产品（用户令「我们现在的人席模拟脚本也可以放进去」）。**唯一真源搬到 `js/train/bots.js`**，`tools/human-pool.mjs` 改成一层的转发（沙箱里没有 `EpirusBots` 就响亮 `exit 2`，不许退回本地副本 —— AGENTS §3 禁静默兜底、§4 同一规则只许一份实现）。
+  **搬运证明（AGENTS §17）**：同 seed 同装配、改前后各跑 `probe-diff-ladder --pool=1`（n=5 multi 与 n=2，各 600 局/档）⇒ 在册三档读数**逐位相同**（`scratch/logs/ladder-before-{multi,2p}.txt` vs `ladder-after-mixchange-*.txt`）。
+
+**混桌到底有多硬（`probe-diff-ladder --stylearm=` · n=5 · 600 局/档 · seed 77000 · 池装配 · 人类替身夺冠率，越低=这一桌越强）**
+
+| 形状 | multi | long |
+|---|---:|---:|
+| 困难 · 冠军（在册档） | 8.0 | 9.5 |
+| 整桌读招反制 | 12.2 | — |
+| 普通（默认，在册档） | 15.5 | 15.2 |
+| 混桌 · 池含读招反制（6 只） | 17.0 | — |
+| **混桌 · 上线配置（池 5 只）** | **18.3** | **21.7** |
+| 简单 · 陪练（在册档） | 24.2 | 24.5 |
+| 整桌杂货铺 | 25.7 | — |
+| 整桌憋大招 | 59.2 | — |
+
+⇒ **混桌坐在普通与简单之间，并不比简单软**：它与普通的配对差 `+2.83 ±4.14pt = 1.3σ`（分不开），比简单还硬 5.9pt。所以用户那句「也可以作为比简单档更容易学习一个档位」在**强度**上不成立——它买到的是**可读性**（每席套路不同、且开局就告诉你谁在打什么）。据此**没有把它写进 `DIFF_TIERS`**，只当一条玩法档 ⇒ 在册阶梯账与 `LADDER_CLAIM.sig` 一格未动（上面那两次逐位对账就是这件事的证据）。
+⇒ `st:combocounter`（读招反制）暂不进混池：它整桌时 12.2%（比困难还硬），一席就够把"看得懂的桌"变成"猜不透的桌"。要加回来是 `MIX_POOL` 里一行，代价已量：multi 18.3 → 17.0。
+
+**新增量具两条**
+- `tools/probe-diff-ladder.mjs --stylearm=<st:id>[,…]`：把"整桌都是这一只风格"临时当一档来量（研究视图，表头印 `# ⚑` 自证，**不落盘、不进在册账**，`sigOf` 也看不见它）。为什么要它：`--mixadd` 的席数被 `(N-1)-1` 封顶（永远留一席包），纯脚本桌在原旗标下拼不出来。
+- `tools/play-feel.mjs`：真 Chrome 打开页面按档位实打，落「开局标注 / 逐席席位 / 状态行 / 终局名次 / 截图」。⚠ 不用应用内浏览器——隐藏标签页会节流 timer（实测点 45 次只走 2 拍），判"玩家看到什么"必须真 Chrome。
+
+**实机试打**：2 / 5 / 8 人 × multi / long × {简单 ‖ 普通 ‖ 困难 ‖ 混桌} 全跑通，**JS 错误 0**；开局截图在 `scratch/play-feel/*-start.png`。
+**如实标注**：六只风格在页面上不再能被单选（仍在 `EpirusBots.STYLES` 与训练/考卷侧在册）；混桌在 2 人桌只有 1 席 AI ⇒ 退化成单套路（状态行如实写 `本桌对手：全能型`，不假装是混桌）。
+
 ## v2.2.24 — 12-07（替换 3 枚高浪费池包 + `fam=29` 补 8 枚失败/退化对照点 + 强化模拟人替身与 `8-seed` 全量阶梯重测）
 
 **高浪费池包清理（Rule 20 完整入池/退池，池 26 枚 `hard 13 / soft 13`，§155 十项 0 倒退且 `cannon=8 / taunt=11`）**：

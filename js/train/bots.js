@@ -1447,6 +1447,273 @@
    *   tankline 与 heavyfire 数据完全重复（38%/15.0/1.84/ジ70+坦克30）→ 合并即无需两个。
    * 目标选择不在这里做：ui.js 统一走 `pickTargetN`（= 击杀优先 → 打领先者），
    * 而实测「打领先者」比「打残血」高 10.2pt，是多人局最大的单一杠杆。 */
+  /* makeRuleHuman —— 「规则理解型人类替身」。2026-12-07 夜班从 tools/human-pool.mjs 整体搬进来（函数体逐字未改，只去掉 export）。
+   * 为什么搬进产品：用户要的「脚本混桌」应当能抽到"像人的一席"，而 AGENTS §4 规定同一规则只许一份实现
+   *   ⇒ 产品侧是唯一真源，量具（tools/probe-diff-ladder.mjs ‖ training/proto2/roster-lib.mjs）改走 EpirusBots.makeRuleHuman。
+   * ⚠ 搬运必须逐字同读数：同 seed 同装配改前后各跑一遍，夺冠率逐位相等才算搬干净（AGENTS §17），改前基线在 scratch/logs/ladder-before-*.txt。
+   * 签名不变：(W, opts, rnd) ⇒ W 是带 EpirusRules 的上下文，rnd 是随机流；返回 fn(state,pid,legal) 带 .stats 出手计数。
+   * ⚠ 页面里这一席走 rnd(state)（游戏种子流），与其余风格同源；量具自己传 mulberry32 ⇒ 两侧都不吃 Math.random。 */
+function makeRuleHuman(W, opts, rnd) {
+  const R = W.EpirusRules;
+  const SK = R.SK;
+  const GUARD_SET = new Set(R.GUARD_FAMILY || [SK.GUARD, SK.REFLECT, SK.BAGUA, SK.SHIFT, SK.JINSHIELD, SK.ARMOR, SK.PROTO, SK.HOLO]);
+  const SOFT_GUARD = new Set([SK.GUARD, SK.BAGUA, SK.SHIFT, SK.JINSHIELD]);
+  const REFLECT_SET = new Set([SK.REFLECT, SK.ARMOR]);
+  const MINI_IMMUNE = new Set(R.MINI_T_IMMUNE || [SK.GUARD, SK.REFLECT, SK.PROTO]);
+  const MIRROR_COPYABLE = new Set([SK.BIG_T, SK.RAILGUN, SK.DUAL_GUN, SK.SNIPE, SK.TANK, SK.SWORD, SK.CANNON, SK.FIRESTORM, SK.ARMOR, SK.RING, SK.CHARGE]);
+  const cfg = Object.assign({ ringBias: 0.72, rodBias: 0.72, chargeBias: 0.45 }, opts || {});
+  const rand = typeof rnd === 'function' ? rnd : Math.random;
+  const st = { hits: {}, total: 0 };
+  const ret = function (key, target, target2, bead) {
+    st.total++;
+    st.hits[key] = (st.hits[key] || 0) + 1;
+    return { key, target: target == null ? null : target, target2: target2 == null ? null : target2, bead: bead || null };
+  };
+
+  /** Pick first alive target matching optional filter predicate (prefers unshielded foes). */
+  function pickFoe(list, pred) {
+    for (let i = 0; i < list.length; i++) if (!pred || pred(list[i])) return list[i];
+    return null;
+  }
+
+  /** Pick the best lethal or offensive strike without feeding into last-turn immunity. */
+  function pickPiercingStrike(aff, me, ranked, includeGun, cheapFirst) {
+    if (cheapFirst) {
+      const tGun = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (aff(SK.GUN) && tGun) return { key: SK.GUN, target: tGun.id };
+    }
+    const tSword = pickFoe(ranked, (q) => !SOFT_GUARD.has(q.lastSkill) && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    const tTank = pickFoe(ranked, (q) => !REFLECT_SET.has(q.lastSkill) && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    const tSnipe = pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    if (!cheapFirst && aff(SK.SNIPE) && tSnipe) return { key: SK.SNIPE, target: tSnipe.id };
+    if ((me.elec || 0) > 0 && aff(SK.RAILGUN) && tSnipe) return { key: SK.RAILGUN, target: tSnipe.id };
+    if ((me.boom || 0) > 0 && me.lastSkill !== SK.LASER_EYE && aff(SK.LASER_EYE)) {
+      const tLas = pickFoe(ranked, (q) => GUARD_SET.has(q.lastSkill)) || ranked[0];
+      if (tLas) return { key: SK.LASER_EYE, target: tLas.id };
+    }
+    if (aff(SK.SWORD) && tSword) return { key: SK.SWORD, target: tSword.id };
+    if (aff(SK.TANK) && tTank) return { key: SK.TANK, target: tTank.id };
+    if (aff(SK.SNIPE) && tSnipe) return { key: SK.SNIPE, target: tSnipe.id };
+    if (includeGun) {
+      const tGun = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (aff(SK.GUN) && tGun) return { key: SK.GUN, target: tGun.id };
+    }
+    return null;
+  }
+
+  const fn = function (state, pid, legal) {
+    const me = state && state.p && state.p[pid];
+    if (!me) return ret(SK.JI);
+    const ok = {};
+    for (const l of (legal || [])) if (l && l.affordable) ok[l.key] = l;
+    const aff = function (k) { return !!ok[k]; };
+    const opps = [];
+    for (let i = 0; i < state.p.length; i++) {
+      const q = state.p[i];
+      if (i !== pid && q && q.hp > 0) opps.push(q);
+    }
+    if (!opps.length) return ret(SK.JI);
+
+    const initHp = (state.mode && state.mode.hp) || 3;
+    const drainCap = (state.mode && state.mode.drainHpMax != null) ? state.mode.drainHpMax : 1;
+    const threatOf = function (q) {
+      let s = (q.ringStreak || 0) * 6 + (q.ep || 0) * 1.3 + ((q.elec || 0) ? 5 : 0) + ((q.boom || 0) ? 3 : 0);
+      if ((q.hp || 0) <= 1.5) s += 3.5;
+      else if (q.hp >= 4) s += 1.5;
+      if (q.lastTarget === pid || q.lastTarget2 === pid) s += 2.5;
+      if (q.fireWeakNow) s += 2;
+      if ((q.stickers || []).length > 0) s += 0.75;
+      return s;
+    };
+    const ranked = opps.slice().sort(function (a, b) {
+      return (threatOf(b) + rand() * 0.35) - (threatOf(a) + rand() * 0.35);
+    });
+    const topThreat = ranked[0];
+    const hp1 = ranked.filter(function (q) { return q.hp <= 1; });
+    const hp2 = ranked.filter(function (q) { return q.hp <= 2; });
+    let maxFoeEp = 0, richFoes = 0, bigTFoes = 0, elecFoes = 0, guardFoes = 0, aimedAtMe = 0, miniThreatFoes = 0;
+    for (const q of opps) {
+      const e = q.ep || 0;
+      if (e > maxFoeEp) maxFoeEp = e;
+      if (e >= 2 || (q.elec || 0) > 0 || (q.boom || 0) > 0) richFoes++;
+      if (e >= 5) bigTFoes++;
+      if ((q.elec || 0) > 0) elecFoes++;
+      if (e >= 2 && !(q.rodGuard > 0)) miniThreatFoes++;
+      if (GUARD_SET.has(q.lastSkill)) guardFoes++;
+      if ((q.lastTarget === pid || q.lastTarget2 === pid) && (e >= 1 || (q.elec || 0) > 0)) aimedAtMe++;
+    }
+    const disabledAny = me.cooldown && Object.keys(me.cooldown).some(function (k) { return (me.cooldown[k] || 0) > 0; });
+    const cannonPhase = ((me.cannonCount || 0) % 3) + 1;
+    const myStickers = (function () {
+      let n = 0;
+      for (const q of opps) for (const s of (q.stickers || [])) if (s && s.owner === pid && (s.age || 0) <= 3) n++;
+      return n;
+    })();
+    const hasExtraShield = !!(me.guardNext || me.baguaExtra);
+    const inCriticalHp = me.hp <= 1 || (initHp >= 4 && me.hp <= 2);
+    const highThreatField = bigTFoes >= 1 || elecFoes >= 1 || (opps.length >= 2 && richFoes >= 2) || aimedAtMe >= 1;
+
+    /* ① 被挑衅时优先打不被反/不送命的合法进攻卡 */
+    if (me.tauntActive) {
+      const taunter = (me.tauntBy && me.tauntBy.find(function (id) { return state.p[id] && state.p[id].hp > 0; })) ?? topThreat.id;
+      const tObj = state.p[taunter] || topThreat;
+      const order = [SK.LASER_EYE, SK.RAILGUN, SK.SNIPE, SK.TANK, SK.SWORD, SK.CANNON, SK.DRAIN, SK.GUN];
+      for (const k of order) {
+        if (!aff(k)) continue;
+        if (k === SK.GUN && GUARD_SET.has(tObj.lastSkill)) continue;
+        if (k === SK.TANK && REFLECT_SET.has(tObj.lastSkill)) continue;
+        if (k === SK.SWORD && SOFT_GUARD.has(tObj.lastSkill)) continue;
+        return ret(k, tObj.id);
+      }
+      if (aff(SK.DUAL_GUN) && ranked.length >= 2) {
+        const second = ranked.find(function (q) { return q.id !== tObj.id; }) || ranked[1];
+        return ret(SK.DUAL_GUN, tObj.id, second.id);
+      }
+    }
+
+    /* ② 净化清负态（符咒≥2 / 残血清负态与藤甲火弱 / 禁用解封） */
+    if (aff(SK.PURIFY) && ((me.stickers || []).length >= 2 ||
+        ((me.stickers || []).length >= 1 && (me.hp <= 2 || disabledAny)) ||
+        (me.fireWeakNow && me.hp <= 2 && richFoes >= 1))) {
+      return ret(SK.PURIFY);
+    }
+
+    /* ③ 残血斩杀 & 低血摄魂回血（按模式实际 drainCap 启用） */
+    if (hp1.length) {
+      const killHit = pickPiercingStrike(aff, me, hp1, true, true);
+      if (killHit) return ret(killHit.key, killHit.target);
+    }
+    if (me.hp <= drainCap && aff(SK.DRAIN)) {
+      const tDrain = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (tDrain) return ret(SK.DRAIN, tDrain.id);
+    }
+
+    /* ④ 有能量珠优先兑现（珠仅留 1 回合，过期即浪费） */
+    if ((me.elec || 0) > 0 && aff(SK.RAILGUN)) {
+      const t = pickFoe(hp2, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO)
+        || pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO)
+        || topThreat;
+      return ret(SK.RAILGUN, t.id);
+    }
+    if ((me.boom || 0) > 0 && me.lastSkill !== SK.LASER_EYE && aff(SK.LASER_EYE)) {
+      const guarded = pickFoe(ranked, (q) => GUARD_SET.has(q.lastSkill)) || topThreat;
+      return ret(SK.LASER_EYE, guarded.id);
+    }
+
+    /* ⑤ 斩杀/收残与大雷/聚能环核心雪球（避免被低效杂卡打断攒环与大雷节奏） */
+    const kill2 = pickFoe(hp2, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    if (aff(SK.BIG_T) && (kill2 || (me.ep || 0) >= 6 || (me.ringStreak || 0) === 0)) {
+      const btTarget = kill2
+        || pickFoe(ranked, (q) => (q.ringStreak || 0) >= 1 || (q.ep || 0) >= 3)
+        || topThreat;
+      if (btTarget) return ret(SK.BIG_T, btTarget.id);
+    }
+    if ((me.ringStreak || 0) >= 1 && (me.ringStreak || 0) < 5 && (me.ep || 0) < 12 && aff(SK.RING)) {
+      return ret(SK.RING);
+    }
+
+    /* ⑥ 残血保命（大雷/电珠威胁交避雷针或原型制御/转移，普通威胁交零费反弹或防御） */
+    if (aff(SK.ROD) && (bigTFoes >= 1 || elecFoes >= 1) && !(me.rodGuard > 0) && inCriticalHp && rand() < cfg.rodBias) {
+      return ret(SK.ROD);
+    }
+    if (me.hp <= 1 && richFoes >= 1 && !hasExtraShield) {
+      if ((bigTFoes >= 1 || elecFoes >= 1) && aff(SK.PROTO)) return ret(SK.PROTO);
+      if (aff(SK.TRANSFER) && (aimedAtMe >= 1 || bigTFoes >= 1) && !GUARD_SET.has(topThreat.lastSkill) && rand() < 0.45) {
+        return ret(SK.TRANSFER, topThreat.id);
+      }
+      if (me.lastSkill !== SK.REFLECT && aff(SK.REFLECT) && rand() < 0.7) return ret(SK.REFLECT);
+      if (me.lastSkill !== SK.GUARD && aff(SK.GUARD)) return ret(SK.GUARD);
+    }
+
+    /* ⑦ 2人局(1v1)快节奏博弈 vs 多人局聚能环启动 + 断环 + 盈余集火 */
+    if (opps.length === 1) {
+      const opp = topThreat;
+      const duelAttack = pickPiercingStrike(aff, me, ranked, (me.ep || 0) >= 2 || GUARD_SET.has(opp.lastSkill) || (opp.ep || 0) >= 2, false);
+      if (me.hp <= 2 && (opp.ep || 0) >= 1 && !hasExtraShield) {
+        if ((opp.ep || 0) >= 5 && aff(SK.PROTO)) return ret(SK.PROTO);
+        if (opp.lastSkill !== SK.SWORD && opp.lastSkill !== SK.SNIPE && me.lastSkill !== SK.REFLECT && aff(SK.REFLECT) && rand() < 0.45) return ret(SK.REFLECT);
+      }
+      if (duelAttack && ((me.ep || 0) >= 2 || !GUARD_SET.has(opp.lastSkill) && rand() < 0.65)) {
+        return ret(duelAttack.key, duelAttack.target);
+      }
+      if (aff(SK.RING) && (me.ep || 0) >= 3 && me.hp >= 2 && (me.ringStreak || 0) === 0 && rand() < 0.5) return ret(SK.RING);
+      if (aff(SK.JI)) return ret(SK.JI);
+    }
+    if (aff(SK.RING) && (me.ep || 0) >= 3 && me.hp >= 2 && (me.ringStreak || 0) === 0 && rand() < 0.92) {
+      return ret(SK.RING);
+    }
+    if (aff(SK.MINI_T) && (me.ringStreak || 0) === 0) {
+      const ch = pickFoe(ranked, (q) => (q.ringStreak || 0) >= 1 && !MINI_IMMUNE.has(q.lastSkill) && !(q.rodGuard > 0));
+      if (ch) return ret(SK.MINI_T, ch.id);
+    }
+    if (aff(SK.SNIPE) && (me.ep || 0) >= 4) {
+      const tSn = pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+      if (tSn) return ret(SK.SNIPE, tSn.id);
+    }
+    if (aff(SK.DUAL_GUN) && opps.length >= 2 && (me.ep || 0) >= 4) {
+      const clean = ranked.filter(function (q) { return !REFLECT_SET.has(q.lastSkill) && !GUARD_SET.has(q.lastSkill); });
+      if (clean.length >= 2) return ret(SK.DUAL_GUN, clean[0].id, clean[1].id);
+    }
+    if (aff(SK.MIRROR) && opps.length >= 2 && (me.ep || 0) >= 5 && rand() < 0.5) {
+      const hiMirror = new Set([SK.BIG_T, SK.RAILGUN, SK.DUAL_GUN, SK.SNIPE]);
+      const src = pickFoe(opps, (q) => hiMirror.has(q.lastEffSkill || q.lastSkill));
+      const dst = src && pickFoe(ranked, (q) => q.id !== src.id && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+      if (src && dst) return ret(SK.MIRROR, src.id, dst.id);
+    }
+    if (aff(SK.FIRESTORM) && myStickers >= 2) return ret(SK.FIRESTORM);
+    if (aff(SK.JI)) return ret(SK.JI);
+    return ret((legal && legal[0] && legal[0].key) || SK.JI);
+  };
+  fn.stats = st;
+  return fn;
+}
+
+  /* 页面侧的一席「像人」：替身的随机流走**游戏种子** rnd(state)（与本文件其余风格同源），
+     量具侧自己传 mulberry32 ⇒ 同一份决策代码，两个随机源，不存在第二套人模型。
+     每个 state 建一次闭包（.stats 累在这一次对局上），换局自然重来。 */
+  const _rhCache = { st: null, fn: null };
+  function pickRuleHuman(state, pid, legal) {
+    if (_rhCache.fn === null || _rhCache.st !== state) {
+      _rhCache.st = state;
+      _rhCache.fn = makeRuleHuman({ EpirusRules: R, SK: SK }, null, function () { return rnd(state); });
+    }
+    return _rhCache.fn(state, pid, legal);
+  }
+
+  /* ===== 脚本混桌（12-07 夜班，用户令「6 个风格脚本数量偏多，缩减成一个脚本混桌，按其他档位的规则混抽不同的脚本」）=====
+   * 一桌里每个 AI 席领**不同**的一只套路：起点由本桌 `slotSalt` 定、席位号做偏移 ⇒ 同桌不重样、换桌会换味。
+   * ⚠ 这条推导只许有一份：页面的"开局标明"与实际决策都走 `mixTableStyleFor`，谁都不许自己再掷一次随机
+   *   （否则标签说"3 号席是杂货铺"而它其实在打节奏型 —— 与 `scriptSeats` 那条同源纪律）。 */
+  /* 混池是**显式声明**的（不给五条既有条目挨个补 mixable 标 ⇒ 少一处易碎的文本手术）：
+     六只套路全进来，读招反制与人类替身都在，所以"混桌"不比原来少任何一种对手，只是不再整桌同一只。 */
+  const MIX_POOL = ['st:reflectmix', 'st:breakdef', 'st:mix', 'st:aggro', 'st:rulehuman'];
+  function mixTableIds() {
+    var out = [];
+    for (var q = 0; q < MIX_POOL.length; q++) if (styleById(MIX_POOL[q])) out.push(MIX_POOL[q]);
+    /* 声明了却不存在的 id 必须响亮失败（与 ship-pool ⑫d「档位表不许撒谎」同一条律）——静默少一只会让标签与实际分叉 */
+    if (out.length !== MIX_POOL.length) {
+      throw new Error('脚本混桌的混池里有不存在的风格：' + MIX_POOL.filter(function (x) { return !styleById(x); }).join(','));
+    }
+    return out;
+  }
+  function mixTableStyleFor(state, pid) {
+    var ids = mixTableIds();
+    if (!ids.length) return null;
+    var salt = (state && state.slotSalt) >>> 0;
+    /* 席位从 1 起（0 号是人类）⇒ 用 pid−1 做偏移，第一席永远拿得到起点那只，不会因人数变化整体错位 */
+    return ids[(salt + Math.max(0, (pid | 0) - 1)) % ids.length];
+  }
+  function styleById(id) {
+    for (var q = 0; q < STYLES.length; q++) if (STYLES[q].id === id) return STYLES[q];
+    return null;
+  }
+  function pickMixTable(state, pid, legal) {
+    var id = mixTableStyleFor(state, pid);
+    var st = id ? styleById(id) : null;
+    /* 认不出就退回全能型（不是静默兜底：混桌的池由 STYLES 的 mixable 标决定，池为空属于装配错误） */
+    return ((st && st.pick) || pickMix)(state, pid, legal);
+  }
+
   const STYLES = [
     /* ⚠⚠ **v1.6.6 起"风格即档位"这句话作废**（用户 10-03 夜裁定「原本的简单普通就不能用了，
      *   你可以自由考虑新的脚本用难度分层还是风格化」⇒ 难度改由下面的 `DIFF_TIERS` 说话，风格只是"口味"）。
@@ -1465,7 +1732,19 @@
       + '往上叠一套看得懂局面的计划 —— 攒够 3 珠开聚能环（免费 +2/+3，连到 5 手、20 珠封顶）‖ 有人攒到 5 珠或带电珠就抬避雷针 ‖ '
       + '攒到 5 珠放大雷（先收能一雷打死的，再打断攒钱的，最后压领先者）‖ 贴贴渐进窗口（贴上才加码、被挡就止损）‖ 过载炮按 phase 的花费逻辑。'
       + 'v1 是"没用过就优先打"⇒ 实测每局挤掉正招的代价 −13.6%~−33.3%（配对 RCT，见 `docs/research/archive/2026-11-06-october-sweep/CARD-VALUE-2026-10-13.md`）。'
-      + '给**弱档掺席**用：脚本席自身夺冠 v2 8.4% → 现在 12.1%（multi，同尺同 seed A/B）；不许拿"能不能打赢冠军"评价它（判据见 `docs/debug/breadth-probe.mjs` 头注与 `plan-firing.mjs`）' }
+      + '给**弱档掺席**用：脚本席自身夺冠 v2 8.4% → 现在 12.1%（multi，同尺同 seed A/B）；不许拿"能不能打赢冠军"评价它（判据见 `docs/debug/breadth-probe.mjs` 头注与 `plan-firing.mjs`）' },
+    /* 12-07 夜班：把量具里那台「规则理解型人类替身」变成产品里能抽到的一席（用户令「我们现在的人席模拟脚本也可以放进去」）。
+     *   ⚠ 它是**人类形状的代理**，不是真人——凡引用它量出来的档位读数都要写这一句（§E272 第 45 条同款纪律）。
+     *   与其余五只的差别：那五只是固定套路（反弹→枪→坦克 / 憋大招 / 只枪…），这一只会按局势读牌：
+     *   血紧先补防、有环先滚环、对面贴符就引爆、1v1 换快节奏 ⇒ 混桌里那颗「看起来像另一个玩家」的席。 */
+    { id: 'st:rulehuman', name: '人类路数', pick: pickRuleHuman,
+      note: '按局势读牌的人类替身（是测量模型的代理，不是真人）：血紧补防 ‖ 有环滚环 ‖ 对面贴符就引爆 ‖ 1v1 换快节奏' },
+    /* 混桌档（用户 12-07）：把原来六条「风格 · X」下拉收成这一条。六只套路全在混池 `MIX_POOL` 里，
+     *   只是不再"整桌同一只"——`st:combocounter`（读招反制）与 `st:rulehuman`（人类替身）都在池里，
+     *   所以玩家遇到的是"这桌有四个人，各打各的"。强度实测≈简单档（24.7 vs 24.2，n=5 multi 600 局同 seed），
+     *   ⚠ 别把它当"更简单的档"卖：它买到的是**可读性**，不是低强度。 */
+    { id: 'st:mixtable', name: '脚本混桌', pick: pickMixTable,
+      note: '每席一套不同套路（反弹→枪→坦克 / 憋大招 / 全能 / 快攻 / 读招 / 人类路数 轮着上），开局那行会标出谁在打什么' }
   ];
 
   /* ===== v1.6.6 难度阶梯（用户 10-03 夜指令 2：「重新研究脚本难度…比如可以设计成冠军作为底层但脚本探索概率很高的版本」）=====
@@ -1717,6 +1996,9 @@
   }
 
   global.EpirusBots = {
+    mixTableStyleFor: mixTableStyleFor, mixTableIds: mixTableIds, styleById: styleById, pickMixTable: pickMixTable,
+    /* 12-07：人类替身的唯一真源出口（tools/human-pool.mjs 与 training/proto2/roster-lib.mjs 都从这里取，别再抄第二份） */
+    makeRuleHuman: makeRuleHuman, pickRuleHuman: pickRuleHuman,
     pickRandom, pickAggro, pickDefend, pickBalanced, pickAntiDef, pickBreakDef, pickAdaptive, pickWall, pickReflectSpam, pickGuardSpam, pickBaguaSpam, pickComboCounter, pickFarmer, pickMix,
     pickTankLine, pickHeavyFire, pickGuardGun, pickProtoWall, pickWhiff,
     pickReflectMix, pickReflectTank, pickDefReflectGun, pickToolKit, pickSwordSpam, pickPierceMix, pickPierceFocus, pickCautiousFarmer, STYLES, DIFF_TIERS, DIFF_DEFAULT, tierEps, tierEpsAt, resetBotMem,

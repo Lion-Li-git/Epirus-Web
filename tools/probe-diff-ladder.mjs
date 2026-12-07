@@ -34,7 +34,7 @@ import { loadChampParams } from '../training/server/opp-champs.mjs';
 /* 仓规（门 D218）：不认识的 `--` 旗标必须**响亮失败** —— 静默忽略会让"我以为控制住了这个变量"变成假读数。 */
 rejectUnknownFlags(process.argv.slice(2), ['tiers', 'games', 'n', 'mode', 'pack', 'seed', 'surrogate', 'extra',
   'quiet', 'machine', 'minGap', 'except', 'exceptMin', 'pool', 'poolomit', 'pooltier', 'pairs', 'banddef',
-  'mixseats', 'mixids', 'mixadd', 'epsover', 'livedose', 'breakbank', 'breakfirst'], 'probe-diff-ladder');
+  'mixseats', 'mixids', 'mixadd', 'stylearm', 'epsover', 'livedose', 'breakbank', 'breakfirst'], 'probe-diff-ladder');
 
 const flag = (n, d) => { const h = process.argv.find(a => a.indexOf('--' + n + '=') === 0); return h ? h.split('=')[1] : d; };
 const GAMES = Math.max(1, Number(flag('games', 1500)) || 1500);
@@ -85,6 +85,18 @@ try {
 let LEVELS = (Bots.DIFF_TIERS || []).slice();
 if (ONLY.length) LEVELS = LEVELS.filter(t => ONLY.indexOf(t.id) >= 0);
 if (ONLY.length && !LEVELS.length) { console.error('⛔ --tiers 一个都没匹配上（在册：' + (Bots.DIFF_TIERS || []).map(t => t.id).join(',') + '）'); process.exit(2); }
+/* §E—（12-07 夜班）研究旗标 `--stylearm=<st:id>[,<st:id>…]`：把若干**整桌脚本**的形状临时当成一档来量。
+ *   为什么要它：`玩法 · 脚本混桌` 故意不进 `DIFF_TIERS`（实测 3 席混桌 ≈ 简单档，剂量再推也分不出台阶 ⇒ 它是玩法形状，
+ *   不是第三根难度台阶），而这把尺只读 `DIFF_TIERS`；`--mixadd` 的席数被 (N-1)-1 封顶（永远留一席包）⇒ 纯脚本桌拼不出来。
+ *   ⚠ 同 `--mixadd/--epsover` 一族：**只在这把尺的进程里生效、不落盘、读数不许进在册账**（`sigOf` 也看不见它）。 */
+const STYLEARM = String(flag('stylearm', '') || '').split(',').map(s => s.trim()).filter(Boolean);
+if (STYLEARM.length) {
+  const known = {}; (Bots.STYLES || []).forEach(s => { known[s.id] = s; });
+  const bad = STYLEARM.filter(id => !known[id]);
+  if (bad.length) { console.error('⛔ --stylearm 里有不认识的风格 id：' + bad.join(',') + '（在册：' + Object.keys(known).join(' ') + '）'); process.exit(2); }
+  STYLEARM.forEach(id => LEVELS.push({ id: 'style:' + id, name: known[id].name + '（整桌脚本·研究）', kind: 'style', style: id }));
+  console.log('# ⚑ 研究臂 --stylearm = ' + STYLEARM.join(',') + '（整桌都是这一只风格；产品档位表没动，这一臂不是产品口径）');
+}
 /* §E611 研究旗标 `--epsover=<id>><值>[;<id>><值>…]`：**不落盘**地量一档的剂量（与 `--banddef=` 同族，只在这把尺的进程里生效）。
  *   为什么要它而不是改 `bots.js`：改源码做变异会同时踩两条现成的线（`D153` 钉斜坡字面 ‖ `D227`②c 钉默认档口径），
  *   而且 10-12 那条"变异实验不许与同机批量并发"的账还在（那次把 113/121 臂记废）。⇒ 剂量这种"给待裁附数据"的量法应该在量具侧。
