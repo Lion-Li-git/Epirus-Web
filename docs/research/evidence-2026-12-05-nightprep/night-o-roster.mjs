@@ -41,11 +41,21 @@ const tierOf = (t) => rows.filter((r) => r.tier === t).sort((a, b) => a.n - b.n 
 for (const t of ['hard', 'soft']) {
   console.log('\n== ' + t + ' 带（按目标键数升序，前段=顶替性价比高的候选）==');
   for (const r of tierOf(t)) {
-    const cl = ['charge', 'firestorm'].filter((k) => (Number(r.cl[k]) || 0) >= (k === 'charge' ? 0.5 : 0.75)).map((k) => k === 'charge' ? '珠' : '天火').join('');
+    /* ⚠ 12-07 修：`closure.<key>` 是**对象**（`{uses,paid,rate,readable}`），第一版写成 `Number(r.cl[k])` ⇒ 恒为 NaN ⇒
+     *   这一列永远空，而"没印东西"看着像"这些包都没有闭环票"——尺子把漏判说成了事实。判线见 §155.2 与 `tools/audit-lib.mjs:630`。 */
+    const okCl = (k, min) => { const v = r.cl[k]; return !!v && v.readable === true && Number(v.rate) >= min; };
+    const cl = ['charge', 'firestorm'].filter((k) => okCl(k, k === 'charge' ? 0.5 : 0.75)).map((k) => k === 'charge' ? '珠' : '天火').join('');
     console.log('  h' + String(r.hid2).padEnd(3) + ' ' + String(r.n).padStart(2) + '键 ' + r.id.padEnd(24) + ' win ' + String(r.win).padEnd(6) + (cl ? ' 闭环:' + cl : '') + '  ' + r.keys);
   }
 }
 const cnt = {};
 for (const r of rows) for (const k of KEYS) if (r.keys.includes(k + ':')) cnt[k] = (cnt[k] || 0) + 1;
 console.log('\n覆盖计数：' + KEYS.map((k) => k + ' ' + (cnt[k] || 0)).join(' ‖ '));
+/* 闭环票总数也在这里给出来：§155.2 那句「珠 N ‖ 天火 M」以前是另一处手算的，两处不同径就会各说各话。 */
+const okCl2 = (r, k, min) => { const v = r.cl[k]; return !!v && v.readable === true && Number(v.rate) >= min; };
+const bead = rows.filter((r) => okCl2(r, 'charge', 0.5)), fsd = rows.filter((r) => okCl2(r, 'firestorm', 0.75));
+const unread = rows.filter((r) => !r.cl.charge || r.cl.charge.readable !== true).length;
+console.log('闭环票：珠 ' + bead.length + ' 枚（' + bead.map((r) => r.id).join(' ') + '）‖ 天火 ' + fsd.length + ' 枚（' +
+  fsd.map((r) => r.id).join(' ') + '）');
+console.log('  ⚠ 另有 ' + unread + ' 枚的 `closure.charge` 不可读（分母太小）⇒ 记 0 票而不是"没测"；promote 探针的密度口径是另一把尺，见 §155.2');
 console.log('h24 成员：' + rows.filter((r) => String(r.hid2) === '24').map((r) => r.id + '(' + r.tier + ' ' + r.n + '键)').join(' '));

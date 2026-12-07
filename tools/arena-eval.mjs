@@ -4,6 +4,7 @@
  *   node tools/arena-eval.mjs --calibrate [--jobs=14]          # 标定 24 枚多样化锚点联盟 → champion-map/data/arena-league-1118.tsv
  *   node tools/arena-eval.mjs --validate [--jobs=14]           # 在 GLM 24 代表点上核验对 1v1/5席真值相关性
  *   node tools/arena-eval.mjs --all [--jobs=14] [--resume]     # 全库在册包并行评估 → champion-map/data/exam4n-arena-1118.tsv
+ *   node tools/arena-eval.mjs --all --only-ids=<a,b,c>         # 只重测点名的几枚、就地换掉它们的行（12-07 加；不带 --resume，自动按 resume 走）
  *   node tools/arena-eval.mjs --pack=<path> --id=<id>          # 测单枚新包（JSON / TSV 输出）
  */
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { fileURLToPath } from 'node:url';
 import { ROOT, sandbox, loadChamp, mulberry32 } from './audit-lib.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 import {
   LEAGUE_ANCHORS,
   HORIZONS,
@@ -27,7 +29,7 @@ import {
 } from './arena-lib.mjs';
 
 if (isMainThread) {
-  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'pack', 'id', 'jobs', 'seed', 'dose', 'eps-tier'], 'arena-eval');
+  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'only-ids', 'pack', 'id', 'jobs', 'seed', 'dose', 'eps-tier'], 'arena-eval');
 }
 
 const arg = (k, d) => {
@@ -252,9 +254,31 @@ if (isMainThread) {
     for (const [id, info] of regMap) {
       if (info.status !== 'archived' && existsSync(join(ROOT, info.path))) allItems.push({ id, path: info.path });
     }
+    /* 尾列 `fp`（12-07 夜班加，与 `arenaB-conditions-*`/`arena-noise-floor-1118` 同一形状）：这张全库表以前**既没有时间列也没有指纹列**，
+     *   所以 12-06 14:03 改规则之后无人能回答"这 1135 行还对不对得上现行规则"。旧行留空 = 未知，重测到的行才回填。 */
+    const HEADER = ['pack_id', 'x2s', 'x3s', 'x5s', 'x8s', 'arS', 'x2l', 'x3l', 'x5l', 'x8l', 'arL', 'arR', 'rShort', 'rLong', 'fp'].join('\t');
     const doneSet = new Set();
-    const RESUME = hasFlag('resume') && existsSync(OUT_ALL);
-    const HEADER = ['pack_id', 'x2s', 'x3s', 'x5s', 'x8s', 'arS', 'x2l', 'x3l', 'x5l', 'x8l', 'arL', 'arR', 'rShort', 'rLong'].join('\t');
+    /* `--only-ids=<a,b,c>`（12-07 夜班加）：**只重测点名的几枚并就地换掉它们的行**，其余原样保留。
+     *   为什么要这条：`--all` 不带 `--resume` 是"先清空整表再灌"（1135 行赌一次崩盘），
+     *   带 `--resume` 又只补"表里从没出现过的 id"⇒ 想按现行规则刷新在册 26 枚，两条路都不对。
+     *   做法：把点名的行先从表里摘掉（写回），它们就变成 `--resume` 眼里的"缺行"，由同一条灌表路径补回来。 */
+    const ONLY = arg('only-ids', '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (ONLY.length) {
+      if (!existsSync(OUT_ALL)) { console.error('⛔ --only-ids 要在已有全库表上就地替换，但 ' + OUT_ALL + ' 不存在'); process.exit(2); }
+      const L = readFileSync(OUT_ALL, 'utf8').replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+      if (L[0].split('\t').length !== HEADER.split('\t').length) {
+        console.error('⛔ ' + OUT_ALL + ' 表头是 ' + L[0].split('\t').length + ' 列，本工具写 ' + HEADER.split('\t').length + ' 列 ⇒ 口径不合，不许混灌');
+        process.exit(2);
+      }
+      const set = new Set(ONLY);
+      const kept = [L[0]].concat(L.slice(1).filter((l) => l.trim() && !set.has(l.split('\t')[0])));
+      const gone = (L.length - 1) - (kept.length - 1);
+      writeFileSync(OUT_ALL, kept.join('\n') + '\n', 'utf8');
+      console.log('[--only-ids] 先从表里摘掉 ' + gone + '/' + ONLY.length + ' 行（没在表里的算新行）' +
+        (gone !== ONLY.length ? ' ⚠ 差额：' + ONLY.filter((x) => !L.slice(1).some((l) => l.split('\t')[0] === x)).join(' ') : ''));
+    }
+    const RESUME = (hasFlag('resume') || ONLY.length > 0) && existsSync(OUT_ALL);
+    /* HEADER 的声明在 `doneSet` 之前（`--only-ids` 摘行时就要拿它核对列数，放后面是 TDZ 空引用）。 */
     if (RESUME) {
       for (const l of readFileSync(OUT_ALL, 'utf8').trim().split('\n').slice(1)) {
         const id = l.split('\t')[0];
@@ -274,7 +298,7 @@ if (isMainThread) {
           r.id,
           r.short.cells[2].x.toFixed(4), r.short.cells[3].x.toFixed(4), r.short.cells[5].x.toFixed(4), r.short.cells[8].x.toFixed(4), r.short.x4.toFixed(4),
           r.long.cells[2].x.toFixed(4), r.long.cells[3].x.toFixed(4), r.long.cells[5].x.toFixed(4), r.long.cells[8].x.toFixed(4), r.long.x4.toFixed(4),
-          r.rAll.toFixed(4), r.short.r.toFixed(4), r.long.r.toFixed(4),
+          r.rAll.toFixed(4), r.short.r.toFixed(4), r.long.r.toFixed(4), rulesFingerprint(),
         ].join('\t'));
       }
       if (rows.length) appendFileSync(OUT_ALL, rows.join('\n') + '\n', 'utf8');
@@ -298,9 +322,12 @@ if (isMainThread) {
     console.log(JSON.stringify(r));
     /* 条件留痕：写完必须读回对账（写坏/写漏都直接 exit 3，不静默）——这是"表不许落后于件"的同一形状。 */
     const packSha = createHash('sha256').update(readFileSync(packPath)).digest('hex').slice(0, 16);
-    const CHDR = ['at', 'id', 'pack', 'packSha256_16', 'seedBase', 'dose', 'leagueTable', 'shortR', 'shortX4'];
+    /* `fp` 列（12-07 夜班加）：12-06 14:03 那次改规则把 26 枚在册读数静默变旧，而这张表当时只有 `at`，
+     *   判"哪一行还对得上现行规则"得先去 git 里翻是哪一笔改的。⇒ 新行一律带上规则指纹，旧行留空=「指纹未知」。 */
+    const CHDR = ['at', 'id', 'pack', 'packSha256_16', 'seedBase', 'dose', 'leagueTable', 'shortR', 'shortX4', 'fp'];
     const row = [new Date().toISOString(), id, packPath.replace(/\\/g, '/'), packSha, String(SEED), DOSE,
-      LEAGUE_FILE.replace(/\\/g, '/').split('/').slice(-2).join('/'), String(r.short.r.toFixed(6)), String(r.short.x4.toFixed(6))].join('\t');
+      LEAGUE_FILE.replace(/\\/g, '/').split('/').slice(-2).join('/'), String(r.short.r.toFixed(6)), String(r.short.x4.toFixed(6)),
+      rulesFingerprint()].join('\t');
     if (!existsSync(CONDS)) {
       try { writeFileSync(CONDS, CHDR.join('\t') + '\n', { encoding: 'utf8', flag: 'wx' }); }
       catch (e) { if (e.code !== 'EEXIST') throw e; }

@@ -5,20 +5,32 @@
  *   `arenaB=+15.89pt`，但 `arenaB-conditions-1118*.tsv` 里 `R-GD12` **一行都没有**。
  *   这类"有宣称无读数"靠人肉翻表抓不住，而且每换一次池就会新增一次机会。
  *
- * 判什么（三件事，每件都能指到具体文件）：
+ * 判什么（五件事，每件都能指到具体文件）：
  *   ① 覆盖：每枚池成员在每张在册读数表里至少有一行（缺 = 该枚在这把尺上从没测过）
  *   ② 出处：`path` 列指向的 `.bak` 必须在盘上存在，且文件的权重数组哈希 == `wid` 列
  *   ③ 唯一性：一枚 `.bak` 里只许出现**一个** `EPIRUS_CHAMPION_3P =` 载荷（两个 = 装配面歧义）
+ *   ④ 墓碑：`status=archived` 且不在盘的行必须在 `archived-pack-meta.tsv` 留一行
+ *   ⑤ Arena 读数的规则指纹（12-07 夜班加，只认 `fp` 列）：**分两档，只有第一档计分**——
+ *        行里带 `fp` 且 != 当前指纹 ⇒ 缺口（有牙，`--selftest` 变异三验过）
+ *        旧行没有 `fp` ⇒ 退到 `at` 与「当前指纹诞生的那次提交」比，**只报数不计分**
+ *      为什么这么切：12-06 14:03（v2.2.13）改规则之后，在册 26 枚里 13 枚的 Arena 中位早已对不上现行规则，
+ *      而当时没有任何一张表记"这是在哪套规则下测的"——本班是人肉 `git log` 才发现的。用时间推断出来的陈旧
+ *      不能当缺陷判红（AGENTS §3：兜底不许冒充证据），它的作用是把"该重测几枚"变成一行机器读数。
+ *      ⚠ 推断档的**量程实测过**（12-07 夜，26 枚逐枚重测对账）：按 `at` 判 9 枚陈旧，实际漂移 10 枚，
+ *      交集只有 7 —— 漏了 `COMBO5K-MULTI`/`COMBO2P-TRANS`/`A6W64-MINE`（漂 17–39pt），误报了
+ *      `PFSP-C1-CANMINE`/`PFSP-C2-CHAIN-P4`（其实没漂）。⇒ `at` 只配当提示，判据只能是 `fp` 本身。
  *
- * 用法：node tools/audit-register-coverage.mjs [--quiet] [--json=<落盘路径>] [--selftest]
+ * 用法：node tools/audit-register-coverage.mjs [--quiet] [--json=<落盘路径>] [--floor=<读数表>] [--selftest]
  *   exit 0 = 全绿；exit 7 = 有缺口（点名到包 × 表）；exit 2 = 参数写错（响亮失败，不静默兜底）
  */
 import { readFileSync, existsSync, writeFileSync, unlinkSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
+import { rulesFingerprint, FINGERPRINT_FILES } from './rules-fingerprint.mjs';
 
 if (process.argv[1] && process.argv[1].endsWith('audit-register-coverage.mjs')) {
-  rejectUnknownFlags(process.argv.slice(2), ['pool', 'json', 'quiet', 'selftest'], 'audit-register-coverage');
+  rejectUnknownFlags(process.argv.slice(2), ['pool', 'json', 'quiet', 'selftest', 'floor'], 'audit-register-coverage');
 }
 const arg = (k, d) => { const a = process.argv.find((x) => x.indexOf('--' + k + '=') === 0); return a ? a.slice(k.length + 3) : d; };
 const QUIET = process.argv.includes('--quiet');
@@ -49,6 +61,48 @@ function loadTable(file, col) {
     if (c[col]) set.add(c[col].trim());
   }
   return set;
+}
+
+/* ---------- ⑤ 的实现 ---------- */
+const CONDS = ['champion-map/data/arenaB-conditions-1118.tsv', 'champion-map/data/arenaB-conditions-1118-page.tsv'];
+/** 按表头取列（这几张表都是"追加在尾部"演进的，按位置取迟早错一列）。 */
+function loadNamed(file) {
+  if (!existsSync(file)) return null;
+  const L = readFileSync(file, 'utf8').replace(/\r/g, '').split('\n').filter((x) => x.trim());
+  const head = L[0].split('\t');
+  const h = Object.fromEntries(head.map((c, i) => [c, i]));
+  return { h, rows: L.slice(1).map((l) => l.split('\t')) };
+}
+/** 当前这套规则指纹是哪一笔提交带来的（拿不到就返回 null ⇒ ⑤ 的推断档不跑，只跑 `fp` 档）。 */
+function fpBirth() {
+  try { return String(execFileSync('git', ['log', '-1', '--format=%cI', '--'].concat(FINGERPRINT_FILES), { encoding: 'utf8' })).trim() || null; }
+  catch (e) { return null; }
+}
+function arenaFingerprint(ids, floorFile) {
+  const cur = rulesFingerprint();
+  const fl = loadNamed(floorFile);
+  const fp = new Map();
+  if (fl && fl.h.fp !== undefined) for (const r of fl.rows) if (r[fl.h.pack_id] && r[fl.h.fp]) fp.set(r[fl.h.pack_id], r[fl.h.fp]);
+  const lastAt = new Map();
+  for (const f of CONDS) {
+    const t = loadNamed(f);
+    if (!t || t.h.at === undefined || t.h.id === undefined) continue;
+    for (const r of t.rows) { const id = r[t.h.id]; if (!id) continue; if (!lastAt.has(id) || String(r[t.h.at]) > lastAt.get(id)) lastAt.set(id, String(r[t.h.at])); }
+  }
+  const birthRaw = fpBirth();
+  const birthTs = birthRaw ? Date.parse(birthRaw) : NaN;
+  const birth = Number.isFinite(birthTs) ? birthRaw : null;
+  const mismatch = [], inferred = [], noBasis = [];
+  for (const id of ids) {
+    if (fp.has(id)) { if (fp.get(id) !== cur) mismatch.push(id + '(表里 ' + fp.get(id) + ' vs 现行 ' + cur + ')'); continue; }
+    /* ⚠ 比的是**时刻**不是字符串：`at` 存的是 `...Z`（UTC），`git log %cI` 给的是 `+08:00`，
+     *   逐字符比会把「12-06 14:46 CST 测的」判成早于「12-06 14:03 +08:00」——第一版就是这么少数了 2 枚。 */
+    const at = lastAt.get(id);
+    const atTs = at ? Date.parse(at) : NaN;
+    if (!Number.isFinite(atTs) || !birth) { noBasis.push(id); continue; }
+    if (atTs < birthTs) inferred.push(id + '(' + at.slice(0, 10) + ')');
+  }
+  return { cur, birth, mismatch, inferred, noBasis, fpRows: fp.size };
 }
 
 function audit(poolText) {
@@ -98,13 +152,15 @@ function audit(poolText) {
       if (!tomb.has(c[0])) lostArchived.push(c[0] + '(wid=' + c[ri.wid] + ')');
     }
   }
-  return { packs: rows.length, gaps, badSrc, dupPayload, lostArchived, missingTables };
+  return { packs: rows.length, gaps, badSrc, dupPayload, lostArchived, missingTables,
+    arena: arenaFingerprint(rows.map((r) => r.split('\t')[ix.id]).filter(Boolean), arg('floor', 'champion-map/data/arena-noise-floor-1118.tsv')) };
 }
 
-/* 缺口计数只在一处定义（①②③④ 都算缺陷，缺一枚就不许报"全绿"）
+/* 缺口计数只在一处定义（①②③④⑤ 都算缺陷，缺一枚就不许报"全绿"）
  *   12-01 事故：③ `dupPayload` 只 print 不进 `bad` ⇒ `TK-FIELD-H2.bak` 叠两块载荷时仍报 exit 0，
- *   而且下面那句成功文案还写着"载荷唯一"——**尺子自己把漏判说成通过**。⇒ 计数与文案必须同源。 */
-function defectCount(A) { return A.gaps.length + A.badSrc.length + A.dupPayload.length + A.lostArchived.length; }
+ *   而且下面那句成功文案还写着"载荷唯一"——**尺子自己把漏判说成通过**。⇒ 计数与文案必须同源。
+ *   ⑤ 只把**能证明**的那一档（`fp` 列不符）计分；按 `at` 推断出来的陈旧只报不计分（见头注⑤）。 */
+function defectCount(A) { return A.gaps.length + A.badSrc.length + A.dupPayload.length + A.lostArchived.length + (A.arena ? A.arena.mismatch.length : 0); }
 
 if (SELFTEST) {
   /* 判别力自证：两条独立变异，各自必须让"总分"上升（只打印不计分 = 装饰，12-01 就是这么漏掉 TK-FIELD-H2 的）。
@@ -139,12 +195,43 @@ if (SELFTEST) {
   try { unlinkSync(DUP); dupClean = '样本已清'; }
   catch (e) { dupClean = '⛔ 样本清理失败(' + e.code + ')：' + DUP + ' 仍在，需手工挪去仓外'; }
 
+  /* 变异三（⑤）：把一枚在册件的 `fp` 写成假指纹 ⇒ 必须进"不符"清单（有牙）；原表必须仍是 0（不误报）。
+   *   只验"有 fp 却错"这一档——旧行没有 fp 那一档靠 `at` 推断，本来就设计成不计分，拿它验牙等于自证。 */
+  const FLR = arg('floor', 'champion-map/data/arena-noise-floor-1118.tsv');
+  let teeth5 = false, fpNote = '⛔ 读不到 ' + FLR;
+  if (existsSync(FLR)) {
+    const FL = readFileSync(FLR, 'utf8').replace(/\r/g, '').split('\n');
+    const fh = FL[0].split('\t'), iFp = fh.indexOf('fp'), iPid = fh.indexOf('pack_id');
+    const id0 = row[iId];
+    if (iFp < 0 || iPid < 0) fpNote = '⛔ 表头缺 fp/pack_id 列 ⇒ ⑤ 那档判不了';
+    else {
+      const out = FL.map((l, i) => {
+        if (i === 0 || !l.trim()) return l;
+        const c = l.split('\t');
+        if (c[iPid] !== id0) return l;
+        while (c.length <= iFp) c.push('');
+        c[iFp] = 'dead0000';
+        return c.join('\t');
+      });
+      const TMP = 'scratch/audit-selftest-fp.tsv';
+      writeFileSync(TMP, out.join('\n'));
+      const a5 = arenaFingerprint([id0], TMP), a0 = arenaFingerprint([id0], FLR);
+      teeth5 = a5.mismatch.length === 1 && String(a5.mismatch[0]).indexOf(id0) === 0 && a0.mismatch.length === 0;
+      fpNote = '样本枚 ' + id0 + ' ‖ 变异后 mismatch=' + a5.mismatch.length + ' ‖ 原表 mismatch=' + a0.mismatch.length +
+        ' ‖ 原表带 fp 的行 ' + a0.fpRows + ' 条';
+      try { unlinkSync(TMP); } catch (e) { fpNote += ' ‖ ⛔ 样本没清掉：' + TMP; }
+    }
+  }
+
   say('selftest ‖ 原表总分=' + defectCount(r) + ' ‖ 改名后=' + defectCount(r2) +
     '（缺口 ' + r.gaps.length + '→' + r2.gaps.length + '） ‖ 叠块样本 dupPayload=' + r3.dupPayload.length +
     ' 总分=' + defectCount(r3) + ' ‖ ' + dupClean);
-  const ok = teeth1 && teeth3;
-  say(ok ? '✔ 有牙：改名与叠块两条变异都进了总分（不是恒真尺）'
-    : '⛔ 无牙：' + (teeth1 ? '叠两块载荷不计分 ⇒ ③ 是装饰不是门' : '改名后总分没变 ⇒ ① 判不出缺失'));
+  say('selftest ⑤ ‖ ' + fpNote);
+  const ok = teeth1 && teeth3 && teeth5;
+  say(ok ? '✔ 有牙：改名、叠块、假指纹三条变异都进了总分（不是恒真尺）'
+    : '⛔ 无牙：' + (!teeth1 ? '改名后总分没变 ⇒ ① 判不出缺失 ' : '') +
+      (!teeth3 ? '叠两块载荷不计分 ⇒ ③ 是装饰不是门 ' : '') +
+      (!teeth5 ? '假指纹不计分或不误报失败 ⇒ ⑤ 判不出规则错配（' + fpNote + '）' : ''));
   process.exit(ok ? 0 : 7);
 }
 
@@ -161,7 +248,13 @@ if (A.gaps.length) {
   say('⛔ 缺读数的池成员 ' + Object.keys(byPack).length + ' 枚：');
   for (const [id, fs2] of Object.entries(byPack)) say('  ' + id + ' 缺：' + fs2.join(' ‖ '));
 }
-if (defectCount(A) === 0) say('✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑');
+if (defectCount(A) === 0) say('✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑、Arena 读数没有带旧指纹的');
+/* ⑤ 的两档都在这里说话：计分的那档进上面的总分，只报的那档单独一行（别混进"全绿"里冒充已验）。 */
+if (A.arena.mismatch.length) say('⛔ Arena 读数的 `fp` 与现行规则指纹不符（这些行不能引用）：' + A.arena.mismatch.join(' ‖ '));
+say('⑤ Arena 指纹账（现行 ' + A.arena.cur + ' ‖ 由 ' + (A.arena.birth || '未知') + ' 这笔提交带来）：表里带 `fp` 的 ' +
+  A.arena.fpRows + ' 枚 ‖ 无 `fp` 且最后一次测量早于该提交（**只报不计分**）' + A.arena.inferred.length + ' 枚' +
+  (A.arena.inferred.length ? '：' + A.arena.inferred.join(' ') : '') +
+  (A.arena.noBasis.length ? ' ‖ 连 `at` 都对不上、陈旧度无从判定的 ' + A.arena.noBasis.length + ' 枚：' + A.arena.noBasis.join(' ') : ''));
 if (arg('json', '')) writeFileSync(arg('json'), JSON.stringify(A, null, 1) + '\n');
 const bad = defectCount(A);
 say(bad ? '结论：' + bad + ' 项缺口 ⇒ exit 7（点名到包 × 表，不阻断只报）' : '结论：全绿');

@@ -1,0 +1,75 @@
+# HANDOFF · 2026-12-07 夜班（qoder · 起跑 22:1x ‖ 基线 `e8c556a0` = `v2.2.24`）
+
+> 接续三份白班文书：[`HANDOFF-2026-12-07-day-mirror.md`](HANDOFF-2026-12-07-day-mirror.md) ‖ [`HANDOFF-2026-12-07-audit-fixes.md`](HANDOFF-2026-12-07-audit-fixes.md) ‖ [`HANDOFF-2026-12-07-pool-cleanup.md`](HANDOFF-2026-12-07-pool-cleanup.md)。
+> 本班**没有新包入池**（无训练臂在跑），做的是"把白班那三笔的账算准 + 让 Arena 读数账自己说得出陈旧"。
+> 下面每一条数字都是现算的（脚本名在括号里），凡与白班文书不一致的地方，**不一致本身就是记下来的结论**。
+
+## 一、复核结论：白班三笔是对的，但那句话不是
+
+1. **§155 十项确实 0 倒退**（`coverage-whatif.mjs` 现算）：`armor 13 ‖ tank 14 ‖ proto 12 ‖ taunt 11 ‖ cannon 8 ‖ transfer 8 ‖ firestorm 7 ‖ mine 5 ‖ miniT 5 ‖ laserEye 5`，每枚平均 **3.38** 个目标键（我上一班收工是 3.31）。
+2. **"消废珠"是真的**：全池 Stage-1 珠账从「得 9988 ‖ 花 7218（72.3%）‖ 过期 **2710**」到「得 8625 ‖ 花 7024（81.4%）‖ 过期 **1552**」，过期 −43% ‖ 孤儿符从「贴 871 / 废 342」到「贴 751 / 废 263」。
+3. ⚠ **但闭环票掉了两张，而那句话写的是"闭环票一枚没赔"**（`night-o-roster.mjs` + `night-m-arena-vintage.cjs` 两处独立实现复算）：按 §155.2 自己声明的口径（`closure.charge.readable && rate ≥ 0.5`），现池**珠 7 枚**（不是 9）。丢的是 `TK-FIELD-H2`（50%，v2.2.22 退）与 `V2-CMINE-ARM6-PPO`（60%，v2.2.24 退），六枚新件一票没接上。天火那侧**票还上了**（`V2-ARMFS-P2 99% → V2-ARMFS-CLEAN 98%`），所以只有珠这一半漏了。
+   - 为什么会漏：**闭环不住在 §155 十项里**——`coverage-whatif` 不读它，也没有任何门读闭环数（12-06 实测确认）。⇒「十项 0 倒退」不等于"三本账都过了"。已写进 §155.2。
+   - 口径必须点名：CHANGELOG 里「花珠 71.4%」是 **promote 探针 40+40 局的密度口径**（线在 `tools/audit-lib.mjs:630`），Stage-1 口径下同一枚 `V2-ARMFS-CLEAN` 是 **得 261 / 花 51 = 20%**。两个数都对，但不是同一把尺。
+   - 机制看清一点：过期数下降有**一多半来自"得珠变少"**（`V2-ARMFS-P2` 得 1154 → `V2-ARMFS-CLEAN` 得 261），不是"学会了花珠"。这类"不囤珠"的包在闭环账里就是 **0 票**（12/26 枚的 `closure.charge` 因分母太小而 `readable=false`）。
+4. **三条压线键的余量现在是 0**：`mine 5 ‖ miniT 5 ‖ laserEye 5` 恰好等于 `round(26/5)`，且各有极薄载体（`PFSP-C2-CHAIN-P4` 的 `laserEye` **1 格** ‖ `P18AW64-MINI-PPO` 的 `miniT` **1 格**）⇒ 下一笔一进一退若顶掉这些载体而新枚不带该键，那条线当场破。
+5. **带位与 Stage-1 win 已经不同序**（`night-o-roster.mjs`）：hard 带 win `0.40–0.63`，soft 带 `0.33–0.57`，交叠一大段（`V2-ECO3-MIR-BAL3` soft 0.5650 vs `A6W64-MINE-PPO` hard 0.6300）⇒ 重排带之前别拿 win 判带。
+
+## 二、本班动了什么（工具与账，产品 JS 一格未动）
+
+1. **五张在册读数表加了尾列 `fp`**（`arena-noise-floor-1118.tsv` ‖ `arenaB-conditions-1118.tsv` ‖ `-page.tsv` ‖ `exam4n-arena-1118.tsv` ‖ `-page.tsv`）：新行由 `tools/arena-eval.mjs` / `tools/arena-noise-floor.mjs` 写 `rulesFingerprint()`，**旧行留空 = 指纹未知**（不回填成今天的值冒充证据）。列一律加在尾部——这几张表按位置读的只有 `audit-register-coverage` 的包名列（第 0/1 列），其余读者都按表头取列。
+2. **`tools/audit-register-coverage.mjs` 新腿⑤**：两档判法——带 `fp` 且与现行不符 ⇒ **计分成缺口**；没有 `fp` ⇒ 用 `at` 与"当前指纹由哪笔提交带来"（`git log -1 --format=%cI -- <FINGERPRINT_FILES>`，本机推出 `2026-12-06T14:03:53+08:00`，正是 v2.2.13）比，**只报数不计分**。
+   `--selftest` 加了第三条变异（把一枚的 `fp` 写成 `dead0000` ⇒ 必须进清单且原表仍 0），已验牙；`D237` 四腿仍绿。
+3. **抓掉一个真 bug（`arena-noise-floor.mjs` 的 CLI）**：原来 `--packs=` 走的是**整表 `writeFileSync(rows)`** ⇒ 只点名 9 枚就把 149 行的在册表截成 9 行，且文档里没写。改成 `appendFloor` 按 id 就地替换、其余行保留；同时把"剂量口径"检查提到跑之前（原来跑完整批才抛，白烧算力）。两处都有实测：`--seeds=2` 打 6 粒表 ⇒ 秒退并点名；行数保持 150。
+4. **`tools/arena-eval.mjs` 新增 `--all --only-ids=`**：只重测点名的几枚并就地换行（`--all` 裸跑是清空整表再灌，`--resume` 又只补"从没出现过的 id"，两条都刷不了旧行）。
+5. **修了本班自己那件量具的瞎眼**（`night-o-roster.mjs`）：闭环列原来写 `Number(r.cl.charge)`，而 `closure.<key>` 是对象 ⇒ 恒 `NaN` ⇒ **那一列永远空**，看着像"这些包都没闭环票"。现已按 §155.2 的判线重写，并把总数直接印出来（珠 7 ‖ 天火 6 ‖ 另有 12 枚不可读）——两处独立实现给出的数一致，才敢写进 METHODOLOGY。
+6. ⚠ **一条既有行为要说在前面**（不是本班引入）：`arena-noise-floor` 每跑一枚六粒地板，会通过 `arenaOnce → arena-eval --pack` **往条件表追加 6 行**（同 `pack` 同 `seedBase` 不同 `at`）。所以本次重测让 `arenaB-conditions-1118-page.tsv` 长了 ~170 行——它是 append-only 的测量流水，读者要么取 `max(at)` 要么自己按 (pack,seed) 归并，别当成"一行一枚"。
+
+## 三、本班最硬的一条数据：Arena 账在 12-06 14:03 之后漂了多少
+
+拿 `--only-ids` 重测在册 26 枚的 page 剂量 `arR`（27 包 35.6s，`--jobs=12`），与 `HEAD` 版逐枚对账：
+
+- **10 枚动了 >0.01pt**，最大 **39pt**：`P12a2-TANK-2P −39.1` ‖ `COMBO5K-MULTI −36.9` ‖ `COMBO2P-TRANS +20.9` ‖ `PGW64-ECO3 −19.1` ‖ `DG-PG2-ECO-A6 +17.8` ‖ `A6W64-MINE −17.7` ‖ `TAR9W64-FIX +16.0` ‖ `LEW64-BEAM −14.7` ‖ `LEW64-SOFT-KIT +14.4` ‖ `P18AW64-MINI −11.0`（pt，正=重测后更高）。
+- ⇒ **后果**：凡"新枚 Arena B 相对某同伴有优势"的判语，只要那枚同伴的读数是 12-06 14:03 之前测的，就是**跨 vintage 比数**——漂移量级（±39pt）比带内判决窗口 **5.8pt** 大一个数量级。白班三笔的优势面论证里 `V2-MINI-CAN-ARM8 +44.73` 对 `PGW64-FIRE-C3 −1.8` 这一类参照，方向大概率没错（差距远大于漂移），但 `V2-MINE-ARM-PPO 4.3` vs `V2-COMBO2P-ARM-PPO 2.2` 这种 2pt 的比较**不能引用**。
+- 修之前 `arena-noise-floor` 的接线自证**直接红**（复算 vs 在册差 17.8 / 39.1 / 11.0pt），修之后 **0.0045pt** ✔ ⇒ 这条链条现在是通的；`--only-ids` 只重测了在册 26 枚，其余 910 枚在册行仍是旧规则口径（不影响现役判决，影响历史对照）。
+- **地板表 26 枚全部重测完**（六粒 seed，`9 枚 173s + 17 枚 348s`）：中位动了 **10 枚**，最大 **17.1pt**：`COMBO2P-TRANS +17.1` ‖ `LEW64-SOFT-KIT +16.3` ‖ `PGW64-ECO3 −16.7` ‖ `LEW64-BEAM-C2-PPO +10.5` ‖ `P12a2-TANK-2P −10.8` ‖ `P18AW64-MINI +6.5` ‖ `TAR9W64-FIX −5.1` ‖ `COMBO5K-MULTI −5.9` ‖ `DG-PG2-ECO-A6 −4.8` ‖ `A6W64-MINE +3.6`。
+  **其余 16 枚逐位复现**白班文书里的数（`V2-ARMFS-CLEAN 11.98` ‖ `V2-MINI-CAN-ARM8 44.73` ‖ `V2-MINE-ARM-PPO 4.33` ‖ `V2-CMINE-CLEAN4 −34.2` 全等）⇒ 动的那 10 枚就是 vintage，不是噪声。
+  重测后的带表：hard `+2.2`（`V2-COMBO2P-ARM-PPO`）… `+103.0`（`A6W64-MINE-PPO`）‖ soft `−34.2`（`V2-CMINE-CLEAN4`）… ，**下沿那两席没变**（都是 12-07 新测）。
+  现在 26 枚全部带 `fp=91d52371` ⇒ 这张表**第一次**能被机器判陈旧（腿⑤报 `带 fp 的 26 枚 ‖ 只报档 0 枚`，`pool-add --audit` 仍 `bad=[]`，`arenaOverBand` 26/26 ⇒ Arena B 依旧只能看不能排序）。
+  ⇒ **能引用什么，说清楚**：白班带表里的 pt 数住在**地板表**，而地板表**从来没有 `at` 列**（只有 `pack_id/arenaB/arenaSpread/seeds/s82200…`）⇒ 那 17 枚没被我今天重测的行，**至今无法判断是哪个 vintage**——这正是 `fp` 列要解决的问题（本班起新行才带）。至于 `exam4n-arena-page` 的 `arR`：10 枚漂 11–39pt 是实测，其中 `A6W64-MINE-PPO −17.7`、`COMBO5K-MULTI −36.9` 都在旧行里 ⇒ 任何拿"旧 arR"当参照的推论要重算。
+- **`at` 推断档的量程也实测了**：按时间判 9 枚陈旧 ∩ 实际漂移 10 枚 = **7** ⇒ 漏 3 枚（`COMBO5K-MULTI`/`COMBO2P-TRANS`/`A6W64-MINE`，漂 17–39pt）、误报 2 枚（`PFSP-C1-CANMINE`/`PFSP-C2-CHAIN-P4`，其实没漂）。⇒ 所以腿⑤"只报不计分"是对的量程，判据只能是 `fp` 本身。这条已写回量具注释。
+
+## 四、接下来做什么（按性价比，含成本）
+
+**P0 加厚三条压线键**（`mine`/`miniT`/`laserEye` 各 5 = 线，载体 1 格）。教师名已核（`supfit-gd.mjs:1217` 的 `TEACHER_KNOWN`，注意是**小写教师名**不是 `R.SK` 键名）：
+- `laserEye` ⇒ `--teacher2=lasereye`（有现成脚本教师）；`miniT` ⇒ `--teacher2=minit`；
+- **`mine` 没有独立教师名**（`detonate` 是"贴符引爆"族，打的是 `SK.FIRESTORM`，见 `supfit-gd.mjs:410`）⇒ 只能走 `--teacher=pack:<mine 载体>`（在册载体：`A6W64-MINE-PPO` / `DG-PG2-ECO-A6` / `PFSP-C1-CANMINE` / `V2-MINE-ARM-PPO` / `V2-CMINE-CLEAN4`）。
+- 剂量按本班已证的配方：**注入 + 高 `wastePen`（0.30）**，别沿用默认 0.12——armor 注入必掉 Stage-1 win，而抬 `wastePen` 是唯一看到能把 win 回抬的路（12-07 一粒起点证过，未普适）。
+- ⚠ 顶人前记得算三本账 + **闭环账要手工算**（它不在门上，见§一.3）。
+
+**P1 把珠闭环票还回去（7 → ≥9）**：需要"得珠多 + 花得动"的包，而不是"不囤珠"的包——后者分母只有 2–19 颗，`readable` 直接不成立。现成的厚票母本：`PFSP-A1-LES2 98%`、`V2-FS-CLEAN 88%`、`LEW64-* 86–98%`、`P18AW64-MINI-PPO 64%`。
+
+**P2 Arena 全库表整表重跑：成本已量出来了**——`27 包 / 35.6s @ 12 线程` ⇒ 936 枚活跃包 ≈ **21 分钟**（不是我原先以为的"整轮很贵"）。跑法 = `node tools/arena-eval.mjs --all --dose=page --jobs=12`（裸跑会先清空整表，先 commit 再跑，崩了 `git checkout` 回）。**属 AGENTS §10 在册锚，等用户点头**；只重测在册 26 枚已完成。
+- **另一半没做**：人席那**四张**表（`champion-map/pool-seat-90210.tsv` ‖ `-90211.tsv` ‖ `pool-seat-ml2-90210.tsv` ‖ `-ml2-90211.tsv`，表头是 `id/path/mode/games/seed0/七格/六格均值/最大格/最大格是谁/和棋均值`，**既没有 `at` 也没有 `fp`**）仍未加指纹列——读者有 `champion-map/seat-rule.mjs` ‖ `tools/pool-add.mjs` ‖ `tools/gates/ship-pool.mjs`（含读 `pool-seat-ml2-*` 的那条）‖ `tools/check-canonical-seat.mjs`，外加量具 `docs/research/evidence-2026-12-05-nightprep/seat-append.mjs`，动列要四处一起改（12-06 那次人席是"整池复测并回"救的，不是靠列）。要加就先给这四处做一次"按表头取列"的收敛，别只改一半。
+
+**P3 阶梯最紧的一格在 2P**：`8 seed` 两批对比——`v2.2.22` 池 + 旧替身：2P `41.9 / 58.3 / 69.8`（台阶 `+16.40 7.5σ` / `+11.49 5.5σ`）→ `v2.2.24` 池 + 强化替身：`35.7 / 41.0 / 46.5`（`+5.33 2.5σ` / `+5.42 2.5σ`）。判线是 ≥2σ ⇒ **只剩 0.5σ 余量**，且三档绝对电平下移 `6.2 / 17.3 / 23.3pt`（越简单掉得越多）。
+- ⚠ **这个下移现在不能归给单一原因**：三笔换包与换尺**同时**发生（白班没留"同池 × 新旧替身"的对照）⇒ "替身变强把三档压向中间"目前是**假说，不是结论**。
+- ⇒ 下一班再动 `makeRuleHuman` 时**同池双跑** separability（AGENTS §17 那句"声称默认不变必须同 seed 双跑证实"在这里同样适用），否则"阶梯变窄"永远分不清是池还是尺。
+- ⇒ 下一笔入池**必须**重跑 `probe-diff-ladder --pool=1`（2P 那两对现在贴着线）。
+
+**P4 产品面遗留**（不在本班授权内，只登记）：移动端触控目标 23–25px 与 ARIA ‖ `file://` 10.4MB 整表拆分 ‖ LICENSE 选型（要用户挑）。
+
+## 五、别再做的（在册结论，别重证）
+
+- 人席那三格反弹（`全程刷反弹`/`攒钱+反弹`/`重火力+反弹`）在 `tools/audit-lib.mjs:55-66` 是同一次读数，**三格同值 ≠ 三次复现**。
+- 点名挂掉的格 = 打地鼠（三条同路径复现）；串行注入是**覆盖**不是累加；`--pfspTeamFrac` 对 2P 效应 ≈ 0，主导考卷的是 seed（摆 ±13pt）。
+- 第二剂通用回血治"从零到会"，不治"已会但不占优"（后者吃 `--wastePen`，不吃 `--beadSpendW`）。
+- `armor` 注入必然掉 Stage-1 win（五点实测 −0.025…−0.157）⇒ 默认只补 soft 带。
+- 引用闭环必须点名口径（`closure.rate` vs promote 密度），两套数混用会造出"闭环倒退"的假账。
+
+## 六、收工账（2026-12-07 22:4x）
+
+- **产品 JS 一格未动** ⇒ 不升版本号（照 `00d423c3` 那笔 `chore(map/docs)` 的先例），线上仍是 `v2.2.24 / epirus243`。
+- 跑过的判定（都**不是整轮**，AGENTS §9）：`--only=D237` 1/1 ✔ ‖ `--part=ship-pool` 1/1 ✔ ‖ `--part=ship-promote` 19/19 ✔ ‖ `--part=meta-repo` 13/13 ✔ ‖ `tools/audit-register-coverage.mjs --selftest` 三条变异全"有牙" ✔ ‖ `pool-add --audit` `bad=[]` ✔ ‖ `coverage-whatif` 倒退键数 0 ✔。
+- 改动清单：`tools/arena-eval.mjs`（`fp` 列 + `--only-ids`）‖ `tools/arena-noise-floor.mjs`（`fp` 列 + 就地替换 + 剂量预检）‖ `tools/audit-register-coverage.mjs`（腿⑤ + 变异三）‖ 五张在册表表头/数据（26 枚行重测回填）‖ `champion-map/data/README.md`（列说明）‖ `docs/METHODOLOGY.md` §155.2（快照 + 闭环更正）‖ `docs/research/ANALYSIS-2026-12-07-pool-and-next.md`（三处复核）‖ 新量具 `night-m-arena-vintage.cjs` ‖ 修 `night-o-roster.mjs`。
+- 没有臂在跑、没有后台任务残留；本班自建的 scratch 件已按 Rule 24 挪去 `Epirus-Web-artifacts-quarantine/cleanup-20261207-night-scratch/`（未物理删除）。

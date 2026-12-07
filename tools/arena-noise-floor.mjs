@@ -17,7 +17,8 @@
  *        偏差 > 0.01pt（表本身 4 位小数的舍入位）⇒ exit 2 并点名。
  *   node tools/arena-noise-floor.mjs [--packs=<id1,id2>] [--seeds=6] [--out=champion-map/data/arena-noise-floor-1118.tsv]
  *        量地板：默认包集=冠军池全体成员（`pool-members.tsv`），默认 6 粒 seedBase（82200 起步、步长 1000）。
- *        ⚠ 时长账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s/枚；22 枚全池 ≈ 9 分钟（先报时长再开跑）。
+ *        ⚑ 落盘按 id **就地替换**，没点名的行原样保留（12-07 之前是整表重写：`--packs=` 跑 9 枚就把 149 行截成 9 行）。
+ *        时长账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s/枚，自证 3 枚 ≈ 12s ⇒ 现池 26 枚 ≈ 11 分钟（先报时长再开跑）。
  *   node tools/arena-noise-floor.mjs --json --id=<id> --pack=<path>
  *        给 pool-add.mjs 调用：印一枚的 {med,spread,values,n}，不落任何文件。
  * 退出码：0=跑完 ‖ 2=输入/口径不齐（宁可红也不许假绿）。
@@ -27,6 +28,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
@@ -36,8 +38,11 @@ const OFFICIAL = join(DATA, 'exam4n-arena-page-1118.tsv');
 const POOL = join(DATA, 'page', 'pool-members.tsv');
 const SEED0 = 82200, SEED_STRIDE = 1000;
 const TOL_PT = 0.01;   /* 在册表存 4 位小数 ⇒ 小于半个末位的差是舍入，不是分歧 */
-/** 表头只有这一份定义（写表和追加必须同一次生成，否则 `appendFloor` 的"表头不符"会红在自己身上）。 */
-const floorHead = (k) => ['pack_id', 'arenaB', 'arenaSpread', 'seeds'].concat(Array.from({ length: k }, (_, i) => 's' + (SEED0 + i * SEED_STRIDE)));
+/** 表头只有这一份定义（写表和追加必须同一次生成，否则 `appendFloor` 的"表头不符"会红在自己身上）。
+ *   ⚑ `fp`（12-07 夜班加）：12-06 14:03 改规则之后，在册 26 枚里 13 枚的 Arena 读数其实早已对不上现行规则，
+ *   而这张表当时只记数值不记"在哪套规则下测的"⇒ 判陈旧得先去 git 翻是哪一笔改了规则。
+ *   新行一律带 `rulesFingerprint()`；**旧行留空**（= 指纹未知，不许回填成今天的值冒充证据）。 */
+const floorHead = (k) => ['pack_id', 'arenaB', 'arenaSpread', 'seeds'].concat(Array.from({ length: k }, (_, i) => 's' + (SEED0 + i * SEED_STRIDE)), ['fp']);
 
 const arg = (k, d) => { const a = process.argv.find(x => x.indexOf('--' + k + '=') === 0); return a ? a.slice(('--' + k + '=').length) : d; };
 const has = (k) => process.argv.includes('--' + k);
@@ -109,7 +114,8 @@ export function readFloor(p) {
       sd = Math.sqrt(vs.reduce((a, b) => a + (b - m) * (b - m), 0) / (vs.length - 1));
     }
     out.set(c[h.pack_id], { med: Number(c[h.arenaB]), spread: Number(c[h.arenaSpread]),
-      sd: Number.isFinite(sd) ? Number(sd.toFixed(4)) : NaN, seeds: Number(c[h.seeds]), values: vs.map(String) });
+      sd: Number.isFinite(sd) ? Number(sd.toFixed(4)) : NaN, seeds: Number(c[h.seeds]), values: vs.map(String),
+      fp: h.fp === undefined ? '' : (c[h.fp] || '') });
   }
   return out;
 }
@@ -126,10 +132,10 @@ export function appendFloor(rec, p) {
   }
   const want = floorHead(rec.values.length);
   if (head && head.join('\t') !== want.join('\t')) {
-    throw new Error('表头与本次剂量不符（表里 ' + Math.max(0, head.length - 4) + ' 粒 vs 本次 ' + rec.n +
+    throw new Error('表头与本次剂量不符（表里 ' + Math.max(0, head.length - 5) + ' 粒 vs 本次 ' + rec.n +
       ' 粒）⇒ 换 --out= 另开一张，不许混进同一列');
   }
-  rows.push([rec.id, String(rec.med), String(rec.spread), String(rec.n)].concat(rec.values.map(String)));
+  rows.push([rec.id, String(rec.med), String(rec.spread), String(rec.n)].concat(rec.values.map(String), [rec.fp || rulesFingerprint()]));
   writeFileSync(file, [want.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n') + '\n');
   return rows.length;
 }
@@ -160,6 +166,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(f.err ? 2 : 0);
   }
 
+  const k = Number(arg('seeds', 6));
+  const OUT = resolve(arg('out', 'champion-map/data/arena-noise-floor-1118.tsv'));
+  /* 口径先于算力：`appendFloor` 到**写盘时**才抛"剂量不符"，那时整批 seed 已经跑完（12-07 实测白等 24s）。
+     放在接线自证**之前**——自证本身要跑 3 枚 ≈ 12s，也不该为必败的口径花掉。 */
+  if (existsSync(OUT)) {
+    const eh = readFileSync(OUT, 'utf8').replace(/\r/g, '').split('\n')[0].split('\t');
+    if (eh.length - 5 !== k) {
+      console.error('⛔ ' + OUT + ' 表里是 ' + Math.max(0, eh.length - 5) + ' 粒 seed，本次要跑 ' + k + ' 粒 ⇒ 同名列不许两种口径，换 --out= 另开一张');
+      process.exit(2);
+    }
+  }
+
   /* 先自证接线，再谈地板：顺序不能反（反了就是把口径错配报成噪声） */
   const probe = pairs.slice(0, Number(arg('selfcheck-n', 3)));
   const sc = selfCheck(probe);
@@ -167,20 +185,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (sc.bad.length || sc.n === 0) { console.error('⛔ 接线对不上 ⇒ 地板不可引用：\n   · ' + sc.bad.join('\n   · ')); process.exit(2); }
   if (has('selfcheck')) { console.log('✅ 仅自证模式，未跑地板'); process.exit(0); }
 
-  const k = Number(arg('seeds', 6));
-  const OUT = resolve(arg('out', 'champion-map/data/arena-noise-floor-1118.tsv'));
   const t0 = Date.now();
   const rows = [];
   for (const [id, path] of pairs) {
     if (!existsSync(resolve(ROOT, path))) { console.error('⛔ ' + id + ' 的权重不在盘上：' + path + '（记录腿不许写"没量过=0"，但也不许假装算过 ⇒ 整批停）'); process.exit(2); }
     const f = arenaFloorOf(path, id, k);
     if (f.err) { console.error('⛔ ' + id + ' 跑失败：' + f.err); process.exit(2); }
-    rows.push([id, String(f.med), String(f.spread), String(f.n)].concat(f.values.map(String)));
+    rows.push([id, String(f.med), String(f.spread), String(f.n)].concat(f.values.map(String), [f.fp || rulesFingerprint()]));
+    /* 一枚一枚就地落表（12-07 夜班改）：原来是**整表 writeFileSync(rows)**，
+     *   用 `--packs=` 只跑几枚时会把这张 149 行的在册表截成那几行——而 `--out=` 指回默认路径时无人提醒。
+     *   `appendFloor` 按 id 替换本枚、其余行保留，并且表头不符直接抛 ⇒ 截表这条路被堵死。 */
+    appendFloor(Object.assign({}, f, { fp: rulesFingerprint() }), OUT);
     console.log('  ' + id + ' ‖ 中位 ' + f.med.toFixed(2) + ' ‖ 极差 ' + f.spread.toFixed(2) + 'pt ‖ 已用 ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
-  const head = floorHead(k);
-  writeFileSync(OUT, [head.join('\t')].concat(rows.map(r => r.join('\t'))).join('\n') + '\n');
   const sp = rows.map(r => Number(r[2])).sort((a, b) => a - b);
-  console.log('✅ 已写 ' + OUT + '（' + rows.length + ' 枚 × ' + k + ' 粒 seed ‖ ' + ((Date.now() - t0) / 1000).toFixed(0) + 's）');
+  console.log('✅ 已写 ' + OUT + '（' + rows.length + ' 枚 × ' + k + ' 粒 seed ‖ 其余行保留 ‖ ' + ((Date.now() - t0) / 1000).toFixed(0) + 's）');
   console.log('   地板（极差 pt）：min ' + sp[0].toFixed(2) + ' ‖ 中位 ' + sp[Math.floor(sp.length / 2)].toFixed(2) + ' ‖ max ' + sp[sp.length - 1].toFixed(2));
 }
