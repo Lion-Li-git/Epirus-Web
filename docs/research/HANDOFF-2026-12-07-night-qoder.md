@@ -142,7 +142,11 @@
 仓根反复出现一个 **0 字节**未跟踪文件，文件名正好是 `tools/behavior-profile.mjs:6` 注释里那段 `ε=0（浏览器实际口径）**，`
 ⇒ 形状是"某处把源码文本喂进 shell 的双引号串，被一个 `>` 当重定向截走"。观察到的创建时刻：01:30:00 ‖ 01:52:37 ‖ 03:08:04（都和我发起一批工具调用同批）。
 已排除的嫌疑：直接跑 `node tools/behavior-profile.mjs`（不产生它）‖ `.git/hooks/post-commit`/`post-checkout`（只有 `#!/bin/sh` 一行，空的）‖
-`probe-instruments`/`ship-promote`/`engine-rules` 里那六处 `readFileSync('tools/behavior-profile.mjs')`（只做正则，不落盘）。
+`probe-instruments`/`ship-promote`/`engine-rules` 里那六处 `readFileSync('tools/behavior-profile.mjs')`（只做正则，不落盘）‖ 单跑 `--part=meta-repo`（不产生）。
+**03:20 收窄到一条确定复现**：`node tools/np-test.mjs --part=probe-instruments` 跑完必产生（03:17:32 ‖ 03:20:43 两次），
+但拆到单条门就不产生（`--only=D207`/`D209`/`D211` 三跑都干净）⇒ 创建者在 `probe-instruments` 的**别处**，且
+用 `NODE_OPTIONS="-r scratch/hook-fs.cjs"` 预载钩子（拦 `fs.writeFileSync/appendFileSync/openSync` 与 `execSync/spawnSync/exec/spawn/fork`）**没抓到它**
+⇒ 剩下三种形状：`fs.createWriteStream` ‖ `fs.promises.*` ‖ 不带钩子的孙进程里一条 bash 重定向。钩子脚本留在 `scratch/hook-fs.cjs`（未跟踪），白班接这条先补这两个口子。
 本夜按 AGENTS §24 已把 5 份挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-20261208-night-scratch\`（没有物理删除）。
 **它不影响任何判定**（0 字节、未跟踪、没进过 commit——第 4 次我是在 `git add -A` 之后才发现并 `git rm --cached` 撤下的），
 但下次再看到，先 `ls --time-style=+%H:%M:%S` 对一下当刻我跑了什么，别顺手 `rm`。
