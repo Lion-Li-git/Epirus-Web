@@ -17,12 +17,13 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const flag = (n, d) => { const h = process.argv.find((a) => a.indexOf('--' + n + '=') === 0); return h ? h.slice(n.length + 3) : d; };
-rejectUnknownFlags(process.argv.slice(2), ['cases', 'max-ms', 'out', 'cdp-wait', 'port'], 'play-feel');
+rejectUnknownFlags(process.argv.slice(2), ['cases', 'max-ms', 'out', 'cdp-wait', 'port', 'url'], 'play-feel');
 const PORT = Number(flag('port', 9347));
 const MAX_MS = Number(flag('max-ms', 240000));
 const OUT = join(ROOT, flag('out', 'scratch/play-feel'));
 mkdirSync(OUT, { recursive: true });
-const URL = 'file:///' + join(ROOT, 'index.html').replace(/\\/g, '/');
+/* 默认打本地文件；`--url=https://…` 用来验**已部署的那一份**（池分片是懒加载的，清单戳/分片对不上只在站点上才暴露） */
+const URL = flag('url', '') || 'file:///' + join(ROOT, 'index.html').replace(/\\/g, '/');
 
 const CASES = {
   hard5: { diff: 'lv:hard', n: 5 }, regular5: { diff: 'lv:regular', n: 5 }, sparring5: { diff: 'lv:sparring', n: 5 },
