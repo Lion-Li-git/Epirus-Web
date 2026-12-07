@@ -4,6 +4,22 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.27 — 12-08（修 `ppo-train` 预检腿D 的兜底键表假红 ‖ 更正 §155.2 里我写错的"仪器盲区"归因 ‖ AA 组判负入账）
+
+- **`training/proto2/selftest3.mjs` 腿D「尾同源」不再用 `cands.map(c=>c.key)` 兜底**：这条腿原先在**没开 `wantTape`** 的前向结果上，用候选表自己的键序列去重算 `tailOf`，
+  而部署栈的 tape 把蓄能拆成 `charge#elec` / `charge#boom` 两个键 ⇒ 兜底把两键并成一键，两级 softmax 的键分组变了，实测 32 个候选里 **7 格对不上**，
+  `ppo-train` 于是报「⛔ 上游梯度预检未过」直接拒开。现象是**换一枚起点就莫名起不来**（AB1 的注入产物红、它的母本绿），排查一次 ≈20 分钟。
+  改法与腿 A/B/C 对齐：`wantTape: 1` + `fr.tape.keys` 对账；**兜底删掉**（AGENTS §3 禁静默兜底），拿不到 tape 记红并说明原因。
+  牙与不回退都验过：把重算温度变异成 0.3 ⇒ `腿D ✘ 22` 且整条预检红；改回 ⇒ 原先绿的三枚（`V2-COMBO5K-P2` ‖ `AB2-E60-MINE-INJ` ‖ `P18AW64-MINI-PPO`）逐位仍绿，`AB1-C5K-LE-INJ` 由红转绿。
+- **更正 `docs/METHODOLOGY.md` §155.2 我自己写错的归因**：原文写「`coverage-whatif.mjs` 看不见闭环」——**错**。该量具自 12-06 00:12（`a56f296e`）就在输出**末两行**印
+  `闭环枚数：珠≥50% … ‖ 天火≥75% …`，白班三笔漏票是因为**只读了「倒退键数 = 0」那一行**，不是仪器没有这一维。可执行形状改成一句话：**跑这把量具必须把末两行一起抄进账**。
+  「闭环不住在任何门上」那半句仍然成立（12-08 现查 `grep -l closure tools/gates/*.mjs` 零命中），两处措辞都已按此收窄。
+- **AA 组（`wastePen` 处方）判负入档**：抬 `wastePen` 在两粒起点上都没把珠闭环推过线（25%→26%、21%→12%）且把 `mine` 厚度腰斩；四臂与现役 `V2-MINE-ARM-PPO` 的 JSD 0.0116–0.0300 ⇒ 入池等于新增近重复，**四枚都不入池**。
+  同批查明 **`--teacher2=mine` 从来不存在**（12-06 的 `arms57.sh` P48c 被教师名单响亮闸拒了，日志尾行在案），且 mine 标签要求 `aliveN≥4` ⇒ supfit 默认 3 人桌形下一颗地雷标签都采不到。
+  全部证据、成因与复现命令：`docs/research/FINDING-2026-12-08-mine-teaching-and-legD-false-red.md`。
+- 顺带登记既存事实：在册池成员 `V2-FS-CLEAN` 的**腿C 数值梯度本来就红**（最坏相对误差 2.08e-1，与本次改动无关）⇒ 它不能当梯度续训起点；26 枚全表扫描见 `scratch/logs/pool-selftest3-scan.log`。
+- 版本 `v2.2.27`（**未动缓存戳**：`training/` 与 `docs/` 不进浏览器包，页面产物逐字节不变）。
+
 ## v2.2.26 — 12-08（阶梯加「替身锚」：换尺必须说话 ‖ 修掉 v2.2.25 自己引入的规则说明空行 ‖ Arena 整表重跑并堵掉静默截断 ‖ 行为距离量具复用 `jsDiv`）
 
 - **替身锚（`tools/diff-ladder-claims.mjs:humanAnchor` ‖ `tools/gates/ship-pool.mjs` ⑮b）**：12-07 白天强化过一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、1v1 与攒环节奏），三档绝对电平随之掉 **6.2 / 17.3 / 23.3pt**，而这件事当时只有 `source` 里一句话记着 ⇒ 没有任何东西能自动发现"这把尺的替身换了"。这与 12-06 那次"Arena 账不带规则指纹"是同一类病。

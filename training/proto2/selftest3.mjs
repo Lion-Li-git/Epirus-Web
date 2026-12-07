@@ -175,9 +175,9 @@ let dBad = 0;
 {
   const p = pts[7];
   if (p) {
-    const fr = P.forwardCands(p.st, p.pid, p.cands, params, { temp: 0.15 });
-    const t = tailOf(fr.logits, fr.tape ? fr.tape.keys : p.cands.map((c) => c.key), 0.15);
-    for (let i = 0; i < fr.probs.length; i++) if (Math.abs(t.probs[i] - fr.probs[i]) > 1e-15) dBad++;
+    const fr = P.forwardCands(p.st, p.pid, p.cands, params, { temp: 0.15, wantTape: 1 });
+    const t = fr.tape ? tailOf(fr.logits, fr.tape.keys, 0.15) : null; if (!t) console.log('   ✘ 拿不到 tape.keys ⇒ 腿D 无从对账，不许当过（12-08 起不再用 `cands.map(c=>c.key)` 兜底：tape 把 charge 拆成 charge#elec/charge#boom 两键，兜底并成一键 ⇒ 7 格假红）');
+    if (!t) dBad++; else for (let i = 0; i < fr.probs.length; i++) if (Math.abs(t.probs[i] - fr.probs[i]) > 1e-15) dBad++;
   }
 }
 console.log('腿D 尾同源:     ' + (dBad === 0 ? '✔' : '✘ ' + dBad));
