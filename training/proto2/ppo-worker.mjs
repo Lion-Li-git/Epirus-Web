@@ -74,6 +74,8 @@ export function createRolloutEnv(opts) {
 
   const TANK_SHIELD = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.SHIFT, R.SK.TRANSFER]);
   const TANK_BAD = new Set([R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO]);
+  const MIRROR_GOOD = new Set([R.SK.BIG_T, R.SK.RAILGUN, R.SK.CANNON, R.SK.TANK, R.SK.SNIPE, R.SK.GUN, R.SK.SWORD, R.SK.DUAL_GUN, R.SK.FIRESTORM, R.SK.LASER_EYE, R.SK.TAUNT, R.SK.TRANSFER, R.SK.MINI_T, R.SK.HOLO]);
+  const MIRROR_SELF = new Set([R.SK.RING, R.SK.ARMOR, R.SK.PROTO, R.SK.MINE, R.SK.ROD]);
 
   function protoThreat(state, pid) {
     let incoming = 0, attackers = 0;
@@ -154,12 +156,13 @@ export function createRolloutEnv(opts) {
     }
   }
   const UNLOCK_ALL = [R.SK.TANK, R.SK.ARMOR, R.SK.PROTO, R.SK.CANNON, R.SK.MINE, R.SK.TAUNT, R.SK.TRANSFER, R.SK.MINI_T, R.SK.LASER_EYE];
+  const UNLOCK_OPT = new Set([...UNLOCK_ALL, R.SK.MIRROR]);
   const UNLOCK_KEYS = new Set();
   if (o.unlock) {
     for (const rawTok of String(o.unlock).split(',').map((s) => s.trim()).filter(Boolean)) {
       if (rawTok === 'all') { for (const k of UNLOCK_ALL) UNLOCK_KEYS.add(k); continue; }
       const rk = resolveSk(rawTok, 'unlock');
-      if (UNLOCK_ALL.indexOf(rk) < 0) throw new Error('--unlock 暂仅支持 tank,armor,proto,cannon,mine,taunt,transfer,miniT,laserEye,all，收到 "' + rawTok + '"');
+      if (!UNLOCK_OPT.has(rk)) throw new Error('--unlock 暂仅支持 tank,armor,proto,cannon,mine,taunt,transfer,miniT,laserEye,mirror,all，收到 "' + rawTok + '"');
       UNLOCK_KEYS.add(rk);
     }
   }
@@ -411,6 +414,9 @@ export function createRolloutEnv(opts) {
           } else if (c.key === R.SK.LASER_EYE && c.target != null) {
             const o = state.p[c.target];
             if (o && o.hp > 0 && ((o.ep || 0) >= 1 || (me?.lastSkill === R.SK.LASER_EYE))) unlockIdxs.push(i);
+          } else if (c.key === R.SK.MIRROR && aliveLen >= 3 && c.target != null && c.target2 != null && c.target !== c.target2) {
+            const o = state.p[c.target];
+            if (o && o.hp > 0 && (o.lastSkill === R.SK.CHARGE || MIRROR_GOOD.has(o.lastSkill) || (o.ep || 0) >= 2)) unlockIdxs.push(i);
           }
         }
         if (unlockIdxs.length > 0) {
@@ -509,7 +515,7 @@ export function createRolloutEnv(opts) {
       clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
       teamGames: 0,
       beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0,
-      payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, combo: 0 },
+      payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, mirror: 0, combo: 0 },
     };
 
     for (let g = 0; g < count; g++) {
@@ -578,6 +584,15 @@ export function createRolloutEnv(opts) {
             if ((e.n || 0) > 0) {
               payHit[ai] = 1;
               if (effPayoffW > 0) shape[ai] += effPayoffW * 0.4 * Math.min(3, e.n);
+            }
+          }
+          if (allowPosShape && (payHit || effPayoffW > 0) && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.MIRROR && e.pid === seat) {
+            if (e.type === 'mirror' && MIRROR_GOOD.has(e.key)) {
+              if (payHit) payHit[ai] = 1;
+              if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.85; batchStat.payoffHits.mirror++; }
+            } else if (e.type === 'mirrorCopySelf' && MIRROR_SELF.has(e.key)) {
+              if (payHit) payHit[ai] = 1;
+              if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.45; batchStat.payoffHits.mirror++; }
             }
           }
           if (allowPosShape && effPayoffW > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
@@ -702,7 +717,7 @@ export function createRolloutEnv(opts) {
             if (dk.push || !evs[k] || evs[k].outcome !== 'ok' || payHit[k]) continue;
             if (dk.key === R.SK.ARMOR || dk.key === R.SK.PROTO || dk.key === R.SK.TRANSFER ||
                 dk.key === R.SK.LASER_EYE || dk.key === R.SK.MINI_T || dk.key === R.SK.MINE ||
-                dk.key === R.SK.FIRESTORM) {
+                dk.key === R.SK.FIRESTORM || dk.key === R.SK.MIRROR) {
               shape[k] -= wastePen;
             } else if (dk.key === R.SK.TAUNT || dk.key === R.SK.TANK ||
                 (dk.key === R.SK.CANNON && (dk.cannonCount % 3) === 2)) {

@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#9b337075ead4;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#74f140030f4a;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#6267bb8e0286',
-  source: '2026-12-07 v2.2.21 池（26 枚：hard 13 ‖ soft 13；本班六笔一进一退——V2-CAN-COMBO-PPO 顶 TA-H1-S600 ‖ V2-ARMFS-P2 顶 RGMNW64-SOFT-KIT ‖ V2-MINE-ARM-PPO 顶母本 V2-MINE-CLEAN ‖ V2-E3B-F60-PPO 顶 DG-PG2-SOFT-A3 ‖ V2-CMINE-ARM6-PPO 顶 MT-TAC-B2K ‖ V2-ECO3-ARM-PPO 顶 RGMNW64-MINE3-PPO）· **8 seed × 77000..77007**（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 44.5 / 59.9 / 67.3（困难→普通 +15.39±2.17pt 7.1σ ‖ 普通→简单 +7.45±1.24pt 6.0σ）；5P multi 3.8 / 10.7 / 17.8（+6.90±0.90pt 7.7σ ‖ +7.17±1.28pt 5.6σ）；5P long 6.4 / 12.4 / 24.4（+6.01±1.03pt 5.8σ ‖ +12.02±1.44pt 8.4σ）。se 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：六对相邻档**每对都是 0/8 粒负号**；另用第二批 seed（77010..77017）在第五批池状态上复测过一轮（2P +14.80 / +10.35 ‖ multi +7.13 / +6.93 ‖ long +6.05 / +11.19），六对同样全正序、0/8 负号。跨批趋势（固定 seed 集 77000..77007，六个池状态）：2P 困难→普通 +12.75 → +13.91 → +15.09 → +15.16 → +15.32 → +15.39 ‖ multi +6.12 → +6.81 → +6.33 → +7.15 → +7.03 → +6.90 ‖ long +5.73 → +6.31 → +5.48 → +6.67 → +6.46 → +6.01。⚠ 量程账（本班最重要的一条自我更正）：第五批曾出现 2P 普通→简单 +10.67 → +7.35，我当场读成「覆盖换难度梯度的信号」并写进 README，**随后同池换 seed 批复测回到 +10.35 ⇒ 撤回**——本尺报的 seed 间 SEM（0.30~0.59）只是同批 8 粒内部散布，**跨 seed 批另有 ~3pt**（每粒还要重抽池成员与桌形），与我试图归因的池变化同量级。⇒ 配对读数判得了方向（正序、0/8 负号），判不了 3pt 以下的幅度变化；第六批该档 +7.45 与第五批 +7.35 同 seed 集相差 0.1 ⇒ 没有进一步压缩。签名账：hard 段 roster=13#6267bb8e0286 自第三批起逐字未变（第三批是本班唯一一笔换 hard 成员的动作，第四批起都在 soft 带里换人）⇒ 签名确实按带位分算，不是整池一把哈希。 历史：v2.2.15 那批只有 1 seed（普通→简单报 +14.00），已被 8 粒均值取代（单粒抽极值，AGENTS §7）。量具 docs/research/evidence-2026-12-05-nightprep/night-j2-ladder.sh ‖ night-j2-agg.mjs（12-07 加 --dir/--out）‖ 各批归档 scratch/ladder8-archive/batch-*/。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#2e5ce470845a;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#41af018a2863;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#b22e8039bc96',
+  source: '2026-12-07 v2.2.22 池（26 枚全 h64：hard 13 ‖ soft 13；本班两笔一进一退补回镜面反射 0→2 兼退尽最后两枚 h24——V2-DG-MIR4-PPO 进 hard 顶 PG-CN ‖ V2-ECO3-MIR-BAL3 进 soft 顶 TK-FIELD-H2）· 8 seed × 77000..77007（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 41.9 / 58.3 / 69.8（困难→普通 +16.40±2.19pt 7.5σ ‖ 普通→简单 +11.49±2.10pt 5.5σ）；5P multi 3.8 / 11.9 / 19.9（+8.17±0.98pt 8.4σ ‖ +7.91±1.32pt 6.0σ）；5P long 6.6 / 13.3 / 25.8（+6.69±1.09pt 6.1σ ‖ +12.55±1.43pt 8.8σ）。se 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：六对相邻档每对 0/8 粒负号；seed 间 SEM 0.34–0.62pt。量具 scratch/ladder8-batch7-agg.json。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-07',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
@@ -183,15 +183,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 10.46,
-        "se": 2.12,
+        "d": 11.49,
+        "se": 2.1,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 15.09,
-        "se": 2.18,
+        "d": 16.4,
+        "se": 2.19,
         "sep": true
       }
     ],
@@ -199,15 +199,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 7.22,
-        "se": 1.24,
+        "d": 7.91,
+        "se": 1.32,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 6.33,
-        "se": 0.91,
+        "d": 8.17,
+        "se": 0.98,
         "sep": true
       }
     ],
@@ -215,15 +215,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 11.26,
-        "se": 1.37,
+        "d": 12.55,
+        "se": 1.43,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 5.48,
-        "se": 1.03,
+        "d": 6.69,
+        "se": 1.09,
         "sep": true
       }
     ],

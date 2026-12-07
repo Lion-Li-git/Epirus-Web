@@ -531,7 +531,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
-const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, shapeHits: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0 } };
+const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, shapeHits: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, mirror: 0 } };
 let lastR2 = 0, lastCriticLoss = 0, lastKl = 0, lastClipFrac = 0;
 
 while (games < GAMES) {
@@ -766,7 +766,7 @@ while (games < GAMES) {
       ' ‖ 炮/局 ' + (totStat.fire / Math.max(1, games)).toFixed(2) +
       ' ‖ proto=' + cProto + ' laser=' + cLas + ' miniT=' + cMini +
       (UNLOCK || PAYOFF_W > 0 ? ' tk/am/cn/mn/tn/tr=' + cTank + '/' + cArm + '/' + cCan + '/' + cMin + '/' + cTnt + '/' + cTrn +
-        ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + '/' + totStat.payoffHits.taunt + '/' + totStat.payoffHits.transfer + '/m' + totStat.payoffHits.miniT + '/l' + totStat.payoffHits.laserEye + ')' : '') +
+        ' pay(' + totStat.payoffHits.tank + '/' + totStat.payoffHits.armor + '/' + totStat.payoffHits.proto + '/' + totStat.payoffHits.cannon + '/' + totStat.payoffHits.mine + '/' + totStat.payoffHits.taunt + '/' + totStat.payoffHits.transfer + '/m' + totStat.payoffHits.miniT + '/l' + totStat.payoffHits.laserEye + '/r' + totStat.payoffHits.mirror + ')' : '') +
       ' ‖ 牌面出手 ' + Object.keys(totStat.keyCounts).sort((a, b) => totStat.keyCounts[b] - totStat.keyCounts[a]).slice(0, 8)
         .map((k) => k + '=' + totStat.keyCounts[k]).join(' ') +
       (Object.keys(totStat.shapeHits).length ? ' ‖ shapeHits(' + Object.keys(totStat.shapeHits)

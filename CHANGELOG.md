@@ -4,6 +4,18 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.22 — 12-07（白班：补回 2 枚条件 `mirror` 包 `V2-DG-MIR4-PPO` + `V2-ECO3-MIR-BAL3` ‖ 退尽最后 2 枚 `h24` 旧件使全池 26/26 `h64`）
+
+**训练管线条件 `mirror` 接线（`training/proto2/ppo-worker.mjs` / `ppo-train.mjs`，默认路径同 seed 逐位不变 `wid e535428256faa38f`）**：
+- 新增 opt-in `--unlock=mirror`（`alive>=3`、目标不重复且目标刚蓄能 / `ep>=2` / 处于高价值可复制技能窗口时探索解锁）、`e.type==='mirror'`（`MIRROR_GOOD` 高价值复制）/ `'mirrorCopySelf'`（`RING/ARMOR/PROTO/MINE/ROD`）正面 payoff 归因 `payoffHits.mirror`，以及 `--wastePen > 0` 对 `mirrorNoEffect` / 复制 `ji/guard` 空废手的扣罚。
+- 实测方法论补充：对已有稀疏技能先验的母本直接跑高 `unlockProb=0.25` + 高 `payoffW=1.20` PPO（`V2-DG-MIR4-PPO`）可在不伤 2P 的前提下激活 `mirror`（`dualGun`+`mirror` 同盘）；经 `supfit` 注入 `mirror` 后若在 `long` 人席卡死 `farmer`/`reflectspam`，用高 `selfPlayFrac` + `--arenaPool=names:farmer,...` + `5:long` 配比续训即可无损清除长桌死穴且守住 2P（`V2-ECO3-MIR-PPO → BAL → BAL2 → BAL3`）。
+
+**两笔一进一退（Rule 20 完整入池 + 退役迁仓外，26 枚全 `h64`，`hard 13 / soft 13`）**：
+1. **`V2-DG-MIR4-PPO`（`hard` ‖ `wid=f848c541a94c1c1e` ‖ 母本 `DGW64-PPO`）顶退 `PG-CN`（`hard` `h24`）**：2P `98.87% 20/20`（最差 `guardgun 87.5%`）、5P `1st=63.9%`、90210/90211 全格 `≤1.0%`、Arena B `64.0441pt`、图谱 `H=64.3 / S=1.75`、Stage-1 `19/30`（`dualGun 18` 格 / `159` 次、`mirror 2` 格 / `20` 次、`ring 9` 格 / `78` 次）。
+2. **`V2-ECO3-MIR-BAL3`（`soft` ‖ `wid=45ade53460f9dd00` ‖ 母本 `V2-ECO3-ARM-PPO`）顶退 `TK-FIELD-H2`（`soft` `h24`）**：2P `98.00% 20/20`（最差 `80.0%`）、5P `1st=41.3%`、90210/90211 `multi` 全 `0.0%` / `long` 最高 `13.5%`、Arena B `25.2335pt`、图谱 `H=44.5 / S=1.63`、Stage-1 `20/30`（`mirror 4` 格 / `33` 次、`tank 79` 格 / `1842` 次、`armor 3` 格 / `26` 次、`ring 7` 格）、天火闭环 `100%`。
+- **十项 `§155` 与覆盖账**：`firestorm 7 / taunt 9 / armor 12 / proto 12 / tank 14 / mine 5 / cannon 7 / laserEye 5 / transfer 8 / miniT 5`（十项全 `≥5`），基石 `railgun 17 / bigT 21 / ring 21`，特化恢复 **`mirror 2/26`（`1 hard + 1 soft`）**、`dualGun 1/26`（`hard`）；`fixtures.tsv`（`fx-pool1206c`）未受影响。
+- **第七批阶梯（24 粒，0 失败）**：`pool:2p` `41.9 / 58.3 / 69.8`（`+16.40±2.19pt 7.5σ` / `+11.49±2.10pt 5.5σ`）、`pool:multi` `3.8 / 11.9 / 19.9`（`+8.17±0.98pt 8.4σ` / `+7.91±1.32pt 6.0σ`）、`pool:long` `6.6 / 13.3 / 25.8`（`+6.69±1.09pt 6.1σ` / `+12.55±1.43pt 8.8σ`）；六对全正序 `0/8` 负号。
+
 ## v2.2.21 — 12-07（第六枚 `V2-ECO3-ARM-PPO`：`armor 12`、`tank 14`、`cannon 9` ‖ 机制结论：贴着五五开的挂格吃**废珠罚**，不吃剂量也不吃桌形）
 
 **入池 `V2-ECO3-ARM-PPO`（soft ‖ h64 ‖ fam 29）顶掉 `RGMNW64-MINE3-PPO`**：母本 `PGW64-ECO3` 注 armor 60 步 → 回血后只挂一格 `beadburst 50.0%` → **同 seed 只把 `--wastePen` 0.12 抬到 0.30**
