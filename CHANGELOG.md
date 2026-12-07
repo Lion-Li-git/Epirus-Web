@@ -4,6 +4,25 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.28 — 12-08（入池 `V2-EC3A-MINE-PPO`：一枚买掉两条零余量线 ‖ 缓存戳四方对齐进门 ‖ 演化图探针加密）
+
+- **入池 `V2-EC3A-MINE-PPO`（顶母本 `V2-ECO3-ARM-PPO`，soft 带，N 仍 26 ‖ 13/13）**：`mine 5→6` **且** `miniT 5→6`——同一枚把 §155 里最后两条零余量线各抬一格（另 `transfer 8→9` ‖ `taunt 11→12`，`倒退键数 = 0`）‖ 闭环账 **珠 7→7 ‖ 天火 6→6**（母本与孩子都不持票，这本账手工算过：`珠 uses18→29% 不过线`）。
+  配方是本夜新通的：**`--teacher2=pack:<地雷载体> --teacher2keys=mine --rareOnly=mine --rareFrac=0.85` + 5 人桌形** ⇒ 地雷标签 **1500 个**；此前两种写法各采到 **0 个**（`--teacher2=mine` 这个名字根本不存在，12-06 那条臂被响亮闸拒；`ration6b` 在默认 3 人桌形里走不到 `aliveN≥4` 的地雷支路）。
+  ⚠ 如实写：`mine:8 ‖ miniT:1` 是**薄票**（本班判线 ≥30 格才算练到家，同 D-48 对 `miniT:2` 的处理）⇒ 账面是"接住一票 + 脱离零余量"，不是"练到家"。
+  ⚠ 孩子对母本 **JSD 0.0110**（近重复档）⇒ 只允许以"原地升级顶母本"的形式入，净重复数不增。2P `98.25%（最差 82.5）` ‖ win `0.4775` ‖ 并集 26/30 ‖ `hid2=64` ‖ fam 29。
+- **激光眼那条线今晚不收**：AB1/AB3/AB5/AB7 四条臂都能把 `laserEye` 练出来（111 ‖ 38 ‖ 114 格）且**都额外带回一张珠票**（charge 88–91%），但全部过不了 2P：
+  对照先立住——三枚母本按现行考卷**逐位复现各自入池读数**（96.63/67.5 ‖ 97.88/77.5 ‖ 98.00/80.0）⇒ 不是门槛变了，是注入把孩子打坏了。
+  定向补剂（`--arenaPool=names:<挂掉的那几格>`）确实动刻度（AB1 的 `mix 45.0→50.0`），但 `beadburst 0.0` 对着该原型打一剂纹丝不动 ⇒ 那是结构性被克，不是剂量不够。
+- **`tools/gates/meta-repo.mjs` D8 从三方改四方**：新增 `pages.yml` 的 `--ver=` 必须等于 `index.html` 的 `?v=`。
+  事故：v2.2.25/26 把戳推到 `epirus245` 却没动 workflow 里硬编码的 `epirus243` ⇒ `build-pool-bundle --split` 在 CI 响亮拒，**Pages 连红四枚、线上停在 v2.2.24**，而本地 `meta-repo`/`ui-contract`/`ship-pool` 全绿——因为没有任何尺把 `.github/` 读进输入面。
+  判据写成"两边相等"而不是某个具体值 ⇒ 以后换戳不用改门。牙：把 workflow 改成 `epirus200` ⇒ D8 红（在其余三方对齐之后单独验，避免被前面的子句抢红）。
+- **冠军演化图探针加密 `PROBE_MAX` 48→96**：CI 的 1D 视图自检「空地上的单根线」连续四枚红，报的是**分母**（`d≤8 采样点 11 < 12`）而不是墨色（中位墨 71 ≥ 30 达标）。
+  现算这张尺的输入面：同一份页面在 1600×900 → 48 点 ‖ 1280×720 → 44 ‖ 1024×768 → 73（96 密度）‖ **800×600 → 0** ⇒ 分母是**画布尺寸**的函数，CI runner 的有效画布比 `--window-size` 声称的小，绝对地板 12 就这样被撞穿（本地永远复现不出）。
+  按 11-06 同一处方处理：**加密量具，判据两个数一个没改**（`>=12` 与 `>=30` 原样）。改后本地四视图 105 PASS / 0 FAIL，全表 44.4s。
+  ⚑ 遗留（交白班，属 §10 在册锚）：真正干净的做法是把页内自检的**几何钉死**（自检路径下固定画布 CSS 尺寸，或 CDP `setDeviceMetricsOverride`），否则这条判据的分母仍随环境漂。
+- 版本 `v2.2.28` ‖ 缓存戳 `epirus246`（README / index.html 22 处 / CHANGELOG / `.github/workflows/pages.yml` **四方一致**）。
+- 判定：`--part=meta-repo` 13/13 ‖ `--part=ui-contract` 8/8 ‖ `--part=ship-pool` 1/1（含 ⑮/⑮b）‖ `map-selfcheck` 四视图 0 FAIL ‖ `check-canonical-seat` ‖ `pool-add --audit`（都不是整轮）。
+
 ## v2.2.27 — 12-08（修 `ppo-train` 预检腿D 的兜底键表假红 ‖ 更正 §155.2 里我写错的"仪器盲区"归因 ‖ AA 组判负入账）
 
 - **`training/proto2/selftest3.mjs` 腿D「尾同源」不再用 `cands.map(c=>c.key)` 兜底**：这条腿原先在**没开 `wantTape`** 的前向结果上，用候选表自己的键序列去重算 `tailOf`，

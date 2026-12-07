@@ -239,7 +239,7 @@ t('L5 测试跑不得给 shipped 文件留残留（会随 git add -A 提交）',
 /* ===== v1.4.0：长程模式（5 血）+ 按模式配摄魂门槛 =====
  * 反证：把 state.js 的 DRAIN 门槛写回写死的 `p.hp > 1` 时 D2 必红；
  *       把 resolve.js 的终局判定写回 `R.MAX_ROUNDS` 时 D3 必红。 */
-t('D8 版本号三方一致（CHANGELOG 最新条目 = README = index.html）', function () {
+t('D8 版本号四方一致（CHANGELOG 最新条目 = README = index.html = pages.yml 的 --ver=）', function () {
   /* v1.4.13：本轮发现 README 停在 v1.4.6、index.html 停在 v1.4.1（HEAD 已是 v1.4.13），
    * 而 CHANGELOG 还缺 v1.4.10/v1.4.12 两条 —— 根因是我用 sed 假设"上一版的字符串"，
    * 而 sed 不匹配时不报错 ⇒ 连续多次静默 no-op（index.html 还被 A/B 任务的备份还原打乱过）。
@@ -254,6 +254,15 @@ t('D8 版本号三方一致（CHANGELOG 最新条目 = README = index.html）', 
   const ix = readFileSync('index.html', 'utf8').match(/程序 v([0-9]+\.[0-9]+\.[0-9]+)/);
   ok(ix, 'index.html 里找不到"程序 vX.Y.Z"');
   eq(ix[1], newest, 'index.html 版本号必须等于 CHANGELOG 最新条目');
+  /* 第四方（12-08 夜班补，事故编号就是本笔）：v2.2.25/26 把 index.html 的 ?v= 推到 245，却没动
+   *   `.github/workflows/pages.yml` 里硬编码的 `--ver=epirus243` ⇒ `build-pool-bundle --split` 在 CI 响亮拒
+   *   （"清单缓存戳必须一致"），Pages 连红四枚、线上停在 v2.2.24。**本地三门全绿抓不到它**，因为没人把 workflows 读进尺。
+   *   判据取"两边相等"，不取某个具体值 ⇒ 换戳不用改门。 */
+  const stIx = readFileSync('index.html', 'utf8').match(/\?v=(epirus[0-9]+)/);
+  ok(stIx, 'index.html 里找不到 ?v=epirusNNN');
+  const wf = readFileSync('.github/workflows/pages.yml', 'utf8').match(/--ver=(epirus[0-9]+)/);
+  ok(wf, '.github/workflows/pages.yml 里找不到 --ver=epirusNNN');
+  eq(wf[1], stIx[1], 'pages.yml 的 --ver= 必须等于 index.html 的 ?v=（不等 ⇒ CI 的 Pages 档必红，本地跑不到）');
 });
 
 t('D235 考卷池锚（11-10 · 千问覆盖缺口）：EXAM_POOL/V1 的序列哈希必须等于在册锚 —— 静默换尺从此必红', function () {

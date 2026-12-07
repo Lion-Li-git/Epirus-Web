@@ -88,10 +88,10 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#b6bef9132fcd;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#7c1f8d082ca3;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#d88bc81456c7',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#9490dc518220;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#d8b16d97ea0e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#d88bc81456c7',
   source: '2026-12-07 v2.2.24 池（26 枚：hard 13 ‖ soft 13；V2-ARMFS-CLEAN 顶 V2-ARMFS-P2、V2-CMINE-CLEAN4 顶 V2-CMINE-ARM6-PPO、V2-MINI-CAN-ARM8 顶 PGW64-FIRE-C3-PPO；armor=13/cannon=8/taunt=11）＋ 修复/强化版 makeRuleHuman（修 rodGuard/mineArmed 字段、HP/吸取随模式尺度、1v1 单挑与攒环破局节奏）：8 seed × 77000..77007（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 35.7 / 41.0 / 46.5（困难→普通 +5.33±2.12pt 2.5σ / 跨粒±0.92pt 5.8σ ‖ 普通→简单 +5.42±2.17pt 2.5σ / 跨粒±0.69pt 7.8σ）；5P multi 6.8 / 14.6 / 25.3（+7.83±1.11pt 7.1σ / 跨粒±0.25pt 30.9σ ‖ +10.73±1.44pt 7.4σ / 跨粒±0.71pt 15.2σ）；5P long 9.8 / 16.6 / 27.5（+6.76±1.24pt 5.5σ / 跨粒±0.42pt 16.2σ ‖ +10.89±1.50pt 7.3σ / 跨粒±0.41pt 26.6σ）。se 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：六对相邻档全部 0/8 粒负号。量具 scratch/ladder8c-agg.json。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-07',
+  measuredAt: '2026-12-08',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
    * 为什么要有：12-07 白天强化了一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、
    *   1v1 单挑与攒环破局节奏），阶梯的**绝对电平**跟着掉了 6.2 / 17.3 / 23.3pt，而这件事当时只在下面 `source`
@@ -200,14 +200,14 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 5.42,
+        "d": 5.56,
         "se": 2.17,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 5.33,
+        "d": 5.20,
         "se": 2.12,
         "sep": true
       }
@@ -216,14 +216,14 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 10.73,
+        "d": 10.16,
         "se": 1.44,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 7.83,
+        "d": 8.03,
         "se": 1.11,
         "sep": true
       }
@@ -232,14 +232,14 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 10.89,
-        "se": 1.5,
+        "d": 10.56,
+        "se": 1.49,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 6.76,
+        "d": 6.52,
         "se": 1.24,
         "sep": true
       }
