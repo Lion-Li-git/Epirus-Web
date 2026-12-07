@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#2e5ce470845a;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#8b26c88173f9;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#2a57f900e100',
-  source: '2026-12-07 v2.2.23 池（26 枚：hard 13 ‖ soft 13；V2-COMBO2P-ARM-PPO 顶 PROTW64-ECO3-PPO，armor 12→13）。⚠ **阶梯读数未随本次换包重测**；下列数字是 v2.2.22 池上一批（8 seed × 77000..77007）的原读数，引用前须按 §E591 重跑：（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 41.9 / 58.3 / 69.8（困难→普通 +16.40±2.19pt 7.5σ ‖ 普通→简单 +11.49±2.10pt 5.5σ）；5P multi 3.8 / 11.9 / 19.9（+8.17±0.98pt 8.4σ ‖ +7.91±1.32pt 6.0σ）；5P long 6.6 / 13.3 / 25.8（+6.69±1.09pt 6.1σ ‖ +12.55±1.43pt 8.8σ）。se 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：六对相邻档每对 0/8 粒负号；seed 间 SEM 0.34–0.62pt。量具 scratch/ladder8-batch7-agg.json。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=13#b6bef9132fcd;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=26#7c1f8d082ca3;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#d88bc81456c7',
+  source: '2026-12-07 v2.2.24 池（26 枚：hard 13 ‖ soft 13；V2-ARMFS-CLEAN 顶 V2-ARMFS-P2、V2-CMINE-CLEAN4 顶 V2-CMINE-ARM6-PPO、V2-MINI-CAN-ARM8 顶 PGW64-FIRE-C3-PPO；armor=13/cannon=8/taunt=11）＋ 修复/强化版 makeRuleHuman（修 rodGuard/mineArmed 字段、HP/吸取随模式尺度、1v1 单挑与攒环破局节奏）：8 seed × 77000..77007（2P n=2 1000 局/档 ‖ 5P n=5 1500 局/档）· 逐局配对 · rule 替身：2P 35.7 / 41.0 / 46.5（困难→普通 +5.33±2.12pt 2.5σ / 跨粒±0.92pt 5.8σ ‖ 普通→简单 +5.42±2.17pt 2.5σ / 跨粒±0.69pt 7.8σ）；5P multi 6.8 / 14.6 / 25.3（+7.83±1.11pt 7.1σ / 跨粒±0.25pt 30.9σ ‖ +10.73±1.44pt 7.4σ / 跨粒±0.71pt 15.2σ）；5P long 9.8 / 16.6 / 27.5（+6.76±1.24pt 5.5σ / 跨粒±0.42pt 16.2σ ‖ +10.89±1.50pt 7.3σ / 跨粒±0.41pt 26.6σ）。se 沿用本账原含义 = 单粒内部配对差的 1σ 跨 8 粒取均值（不换列名，AGENTS §8）。复现：六对相邻档全部 0/8 粒负号。量具 scratch/ladder8c-agg.json。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-07',
   /* ===== 10-21 概率掺批次（用户更正：脚本与冠军包一起抽，不是固定 k 席）=====
@@ -183,15 +183,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 11.49,
-        "se": 2.1,
+        "d": 5.42,
+        "se": 2.17,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 16.4,
-        "se": 2.19,
+        "d": 5.33,
+        "se": 2.12,
         "sep": true
       }
     ],
@@ -199,15 +199,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 7.91,
-        "se": 1.32,
+        "d": 10.73,
+        "se": 1.44,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 8.17,
-        "se": 0.98,
+        "d": 7.83,
+        "se": 1.11,
         "sep": true
       }
     ],
@@ -215,15 +215,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 12.55,
-        "se": 1.43,
+        "d": 10.89,
+        "se": 1.5,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 6.69,
-        "se": 1.09,
+        "d": 6.76,
+        "se": 1.24,
         "sep": true
       }
     ],

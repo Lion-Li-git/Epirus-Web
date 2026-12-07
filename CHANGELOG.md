@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.24 — 12-07（替换 3 枚高浪费池包 + `fam=29` 补 8 枚失败/退化对照点 + 强化模拟人替身与 `8-seed` 全量阶梯重测）
+
+**高浪费池包清理（Rule 20 完整入池/退池，池 26 枚 `hard 13 / soft 13`，§155 十项 0 倒退且 `cannon=8 / taunt=11`）**：
+1. **`V2-ARMFS-CLEAN`（`soft` ‖ `wid=f93265202cb56586` ‖ 母本 `V2-ARMFS-P2.bak`）顶退 `V2-ARMFS-P2.bak`**：消除 `V2-ARMFS-P2` 在 `Stage-1` 的 `1095` 废珠与 `3412` 贴符未爆；2P `94.75%`（最差 `60.0%`）、`promote --dry` 全过（`G4 ≤ 5.3%` / `G5=0%`）、珠闭环 `71.4%`、天火闭环 `100%`、90210/90211 全格 `≤15.5%`、Arena B `+11.98pt`、`Stage-1` 并集 `21/30`。
+2. **`V2-CMINE-CLEAN4`（`soft` ‖ `wid=903a572d2a4ce01c` ‖ 母本 `V2-CMINE-ARM6-PPO.bak`）顶退 `V2-CMINE-ARM6-PPO.bak`**：消除旧包 80 局自对局 `got=23/sp=3/exp=19`（`13.0%`）与 `12/1` 孤儿符浪费；`Stage-1` 并集 `22/30`（`armor 18 / tank 10 / mine 9 / cannon 103 / charge=0 / curse=0`）、`promote --dry` 全过（`G(multi)=6.61 / G(long)=8.75`，花珠 `66.7%`，`G4 ≤ 44.7%` / `G5 ≤ 18%`）、带内 `seatKill=0`、图谱 `S=1.89 / H=24`。
+3. **`V2-MINI-CAN-ARM8`（`hard` ‖ `wid=3bda93934a9433c6` ‖ 母本链 `P18AW64-MINI-PPO.bak → V2-MINI-CAN-PPO → ARM2..ARM8`）顶退 `PGW64-FIRE-C3-PPO.bak`**：消除旧包 80 局 `103/0` 孤儿符浪费与 `-1.8pt` Arena B 拖累；2P `98.00%`（20/20 均 `≥70.0%`）、80 局双模式 `curse=0` / `long charge=0` / `multi charge 1/1 (100%)`、`Stage-1` 并集 `22/30`、`promote --dry` 全过（`G(multi)=7.83 / G(long)=5.70`，`G_role=4.96` 覆盖 `7/8` 角色、`G4 ≤ 19.7%` / `G5 ≤ 21%`）、90210/90211 `seatKill=0`、Arena B **`+44.73pt`**、图谱 `S=2.17 / H=34.1`；§155 十项 `armor=13 / tank=14 / proto=12 / taunt=11 / transfer=8 / cannon=8 / firestorm=7 / mine=5 / miniT=5 / laserEye=5` 全达标。
+- **修复图谱幸存者偏差（`champion-map` `fam=29` 补 8 枚代表性非入池对照）**：纳入机制失效 6 枚与非灾难性轻量退化 2 枚（`Y1-beadSpend060`、`X-PGW64-D2-9502`、`P-DG-PG2-SOFT-A3-R9301`、`A4-V2-PGCN-P2-T30`、`V2-ECO3-MIR-PPO`、`V2-ECO3-MIR-POL`、`V2-CAN-MIR-PPO`、`P0-COMBO-ARM-D4-9804`），地图节点共 1155 枚、`map-selfcheck` 0 FAIL。
+- **模拟人替身修复与 `8-seed` 阶梯实测（`tools/human-pool.mjs:makeRuleHuman`）**：修复 `rodGuard` / `mineArmed` 字段名错写、`3/5` 血与吸取上限随模式缩放、无 `ep≥3` 时拒 `ji` 卡死节奏及 `1v1` 单挑分支；`D209` 全绿；重测 `26` 包池 × `8-seed`（`77000..77007`）：`pool:2p` `35.7 / 41.0 / 46.5`（`2.5σ / 2.5σ`）、`pool:multi` `6.8 / 14.6 / 25.3`（`7.1σ / 7.4σ`，困难夺冠率自 `3.8%` 抬升至 `6.8%`）、`pool:long` `9.8 / 16.6 / 27.5`（`5.5σ / 7.3σ`，自 `6.6%` 抬升至 `9.8%`），六对全部 `0/8` 负号。版本号 `v2.2.24`（`epirus243`）。
+
 ## v2.2.23 — 12-07（P0 armor 补到 13/13：入池 `V2-COMBO2P-ARM-PPO`，顶 `PROTW64-ECO3-PPO` ‖ 训练池对手默认迁 h64 ‖ 8P 终局进 CI）
 
 **P0 armor 13/13（`V2-COMBO2P-ARM-PPO`，hard，顶 `PROTW64-ECO3-PPO`）**：

@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.2.23** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 26 枚全 `v:92 / obs6 / S1o / hid2=64` ‖ 19,681 参数），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.2.24** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 26 枚全 `v:92 / obs6 / S1o / hid2=64` ‖ 19,681 参数），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -28,7 +28,7 @@
   ② **桌上是谁**：2–8 人统一从冠军池清单 `js/pool-manifest.js` 逐席抽取对应带位成员（允许同席型重复、不许整桌全同；装配与降级规则见 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md)）。HTTP 下只懒加载本局抽到的 N−1 枚分片（`js/pool-packs/<id>.js`，Pages 构建时生成）；本地双击 `file://` 回退整表 `js/bundled-champion-pool.js`。
 - **脚本掺席与风格**：简单档按桌概率掺脚本席（`p=0.35`、逐席最多 1 席：`st:mix` / `st:toolkit`）；普通档 `p=0.1`、逐席最多 1 席（`st:toolkit`），推导仅在 `js/pool-draw.js` 的 `scriptSeats` 一处。脚本风格共 6 种（`EpirusBots.STYLES`），其中「杂货铺」带显式计划层。
 - **对局信息与辅助**：HP（含 0.5 血）、ジ、自己的电/爆能量珠、地雷/符咒/挑衅/梦魇/回魂等持续状态全部可见（**对手的蓄能珠只显示“持珠”，类型按规则隐藏**）；支持首局新手引导、Web Audio 合成音效与回合复盘回放；技能按钮悬停显示手势与说明；支持每局一次「悔一步」与导出对局记录。
-- **当前边界**：6–8 人已有**建局 + 池供 N−1 席 + 回合推进**的浏览器回归（`tools/smoke.mjs`；8 人那格是全员 HP 拉高后连点 3 次「ジ」键推进回合）——**8P 终局已有自动回归**（`tools/battle-test.mjs --players=8`，`.github/workflows/gates.yml` 的 browser 档）；6/7 人仍只有建局 + 回合推进的 smoke 覆盖；冠军池 **26 枚**（`hard 13 / soft 13`，全池已完成 `h24→h64` 升级，均已通过 `90210/90211` 人席 `seatKill=0` 与上槽体检核验），`§155` 十项硬线 `round(N/5)=5` **全达标**（`tank 14/26`、`armor 13/26`、`proto 12/26`、`taunt 10/26`、`transfer 9/26`、`firestorm 7/26`、`cannon 7/26`、`mine 5/26`、`miniT 5/26`、`laserEye 5/26`），常用基石卡保持半池以上覆盖（`ring 21/26`、`bigT 21/26`、`railgun 17/26`），特化技能已补回 `mirror 2/26`（`hard` `V2-DG-MIR4-PPO` + `soft` `V2-ECO3-MIR-BAL3`）与 `dualGun 1/26`（`V2-DG-MIR4-PPO`）；`26` 包池下 `probe-diff-ladder`（`8 seed × 77000–77007`）全部 6 对相邻台阶严格正序（每对 `0/8` 负号）：`pool:2p` `41.9% / 58.3% / 69.8%`（`+16.40±2.19pt 7.5σ` / `+11.49±2.10pt 5.5σ`）、`pool:multi` `3.8% / 11.9% / 19.9%`（`+8.17±0.98pt 8.4σ` / `+7.91±1.32pt 6.0σ`）、`pool:long` `6.6% / 13.3% / 25.8%`（`+6.69±1.09pt 6.1σ` / `+12.55±1.43pt 8.8σ`）（以上为 v2.2.22 批次读数；v2.2.23 换入 `V2-COMBO2P-ARM-PPO` 后尚未重测阶梯），详见 `tools/diff-ladder-claims.mjs` 与 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §155.2。
+- **当前边界**：6–8 人已有**建局 + 池供 N−1 席 + 回合推进**的浏览器回归（`tools/smoke.mjs`；8 人那格是全员 HP 拉高后连点 3 次「ジ」键推进回合）——**8P 终局已有自动回归**（`tools/battle-test.mjs --players=8`，`.github/workflows/gates.yml` 的 browser 档）；6/7 人仍只有建局 + 回合推进的 smoke 覆盖；冠军池 **26 枚**（`hard 13 / soft 13`，全池 `h64` 均已通过 `90210/90211` 人席 `seatKill=0` 与上槽体检核验），`§155` 十项硬线 `round(N/5)=5` **全达标**（`tank 14/26`、`armor 13/26`、`proto 12/26`、`taunt 11/26`、`transfer 8/26`、`cannon 8/26`、`firestorm 7/26`、`mine 5/26`、`miniT 5/26`、`laserEye 5/26`），常用基石卡保持半池以上覆盖（`ring 21/26`、`bigT 21/26`、`railgun 16/26`），特化技能包含 `mirror 2/26`（`hard` `V2-DG-MIR4-PPO` + `soft` `V2-ECO3-MIR-BAL3`）与 `dualGun 1/26`（`V2-DG-MIR4-PPO`）；`26` 包池＋强化版 `makeRuleHuman` 下 `probe-diff-ladder`（`8 seed × 77000–77007`）全部 6 对相邻台阶严格正序（每对 `0/8` 负号）：`pool:2p` `35.7% / 41.0% / 46.5%`（`+5.33±2.12pt 2.5σ` / `+5.42±2.17pt 2.5σ`）、`pool:multi` `6.8% / 14.6% / 25.3%`（`+7.83±1.11pt 7.1σ` / `+10.73±1.44pt 7.4σ`）、`pool:long` `9.8% / 16.6% / 27.5%`（`+6.76±1.24pt 5.5σ` / `+10.89±1.50pt 7.3σ`），详见 `tools/diff-ladder-claims.mjs` 与 [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) §155.2。
 
 ### 训练场
 

@@ -78,10 +78,10 @@ export function makeMimic(W, pool, tgt, rnd) {
   return fn;
 }
 
-/* 规则理解型人类替身（§2026-11-18）：结合规则真值（穿透/反弹/全息/大雷/蓄能珠/净化/过载炮相位）与
- * `results/obs6.5/*.txt` 真人对局分布（前 3 手蓄能不乱枪、ep≥3 且局面安全时开聚能环连滚、优先狙杀/落雷
- * 压制高 ep 与开环席、有珠优先兑现、残血/面对高 ep 威胁时按针对架势或避雷针设防）。
- * ⚠ 不修改 `makeMimic` 口径，门 D209 与既有读数链不受影响。 */
+/* 规则理解型人类替身（§2026-11-18 · 2026-12-07 规则强度补全）：
+ * 结合规则真值（血量归一化 / 穿透矩阵 / 藤甲反+火弱 / 原型制御 / 转移伤害 / 无极变速 /
+ * 挑衅破环与白打 / 贴贴→天火 / 镜面复制 / 蓄能珠兑现 / 净化 / 过载炮相位）与真人节奏；
+ * 仅读取状态字段（修复旧版 rodTurns/mine 字段名错位），不修改 `makeMimic` 口径，D209 不受影响。 */
 export function makeRuleHuman(W, opts, rnd) {
   const R = W.EpirusRules;
   const SK = R.SK;
@@ -89,7 +89,8 @@ export function makeRuleHuman(W, opts, rnd) {
   const SOFT_GUARD = new Set([SK.GUARD, SK.BAGUA, SK.SHIFT, SK.JINSHIELD]);
   const REFLECT_SET = new Set([SK.REFLECT, SK.ARMOR]);
   const MINI_IMMUNE = new Set(R.MINI_T_IMMUNE || [SK.GUARD, SK.REFLECT, SK.PROTO]);
-  const cfg = Object.assign({ ringBias: 0.78, rodBias: 0.65, chargeBias: 0.45 }, opts || {});
+  const MIRROR_COPYABLE = new Set([SK.BIG_T, SK.RAILGUN, SK.DUAL_GUN, SK.SNIPE, SK.TANK, SK.SWORD, SK.CANNON, SK.FIRESTORM, SK.ARMOR, SK.RING, SK.CHARGE]);
+  const cfg = Object.assign({ ringBias: 0.72, rodBias: 0.72, chargeBias: 0.45 }, opts || {});
   const rand = typeof rnd === 'function' ? rnd : Math.random;
   const st = { hits: {}, total: 0 };
   const ret = function (key, target, target2, bead) {
@@ -97,6 +98,37 @@ export function makeRuleHuman(W, opts, rnd) {
     st.hits[key] = (st.hits[key] || 0) + 1;
     return { key, target: target == null ? null : target, target2: target2 == null ? null : target2, bead: bead || null };
   };
+
+  /** Pick first alive target matching optional filter predicate (prefers unshielded foes). */
+  function pickFoe(list, pred) {
+    for (let i = 0; i < list.length; i++) if (!pred || pred(list[i])) return list[i];
+    return null;
+  }
+
+  /** Pick the best lethal or offensive strike without feeding into last-turn immunity. */
+  function pickPiercingStrike(aff, me, ranked, includeGun, cheapFirst) {
+    if (cheapFirst) {
+      const tGun = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (aff(SK.GUN) && tGun) return { key: SK.GUN, target: tGun.id };
+    }
+    const tSword = pickFoe(ranked, (q) => !SOFT_GUARD.has(q.lastSkill) && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    const tTank = pickFoe(ranked, (q) => !REFLECT_SET.has(q.lastSkill) && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    const tSnipe = pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    if (!cheapFirst && aff(SK.SNIPE) && tSnipe) return { key: SK.SNIPE, target: tSnipe.id };
+    if ((me.elec || 0) > 0 && aff(SK.RAILGUN) && tSnipe) return { key: SK.RAILGUN, target: tSnipe.id };
+    if ((me.boom || 0) > 0 && me.lastSkill !== SK.LASER_EYE && aff(SK.LASER_EYE)) {
+      const tLas = pickFoe(ranked, (q) => GUARD_SET.has(q.lastSkill)) || ranked[0];
+      if (tLas) return { key: SK.LASER_EYE, target: tLas.id };
+    }
+    if (aff(SK.SWORD) && tSword) return { key: SK.SWORD, target: tSword.id };
+    if (aff(SK.TANK) && tTank) return { key: SK.TANK, target: tTank.id };
+    if (aff(SK.SNIPE) && tSnipe) return { key: SK.SNIPE, target: tSnipe.id };
+    if (includeGun) {
+      const tGun = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (aff(SK.GUN) && tGun) return { key: SK.GUN, target: tGun.id };
+    }
+    return null;
+  }
 
   const fn = function (state, pid, legal) {
     const me = state && state.p && state.p[pid];
@@ -111,11 +143,15 @@ export function makeRuleHuman(W, opts, rnd) {
     }
     if (!opps.length) return ret(SK.JI);
 
+    const initHp = (state.mode && state.mode.hp) || 3;
+    const drainCap = (state.mode && state.mode.drainHpMax != null) ? state.mode.drainHpMax : 1;
     const threatOf = function (q) {
-      let s = (q.ringStreak || 0) * 6 + (q.ep || 0) * 1.25 + ((q.elec || 0) ? 5 : 0) + ((q.boom || 0) ? 3 : 0);
-      if (q.hp >= 4) s += 2;
-      if (q.lastTarget === pid) s += 2;
-      if ((q.stickers || []).length > 0) s += 0.5;
+      let s = (q.ringStreak || 0) * 6 + (q.ep || 0) * 1.3 + ((q.elec || 0) ? 5 : 0) + ((q.boom || 0) ? 3 : 0);
+      if ((q.hp || 0) <= 1.5) s += 3.5;
+      else if (q.hp >= 4) s += 1.5;
+      if (q.lastTarget === pid || q.lastTarget2 === pid) s += 2.5;
+      if (q.fireWeakNow) s += 2;
+      if ((q.stickers || []).length > 0) s += 0.75;
       return s;
     };
     const ranked = opps.slice().sort(function (a, b) {
@@ -124,26 +160,29 @@ export function makeRuleHuman(W, opts, rnd) {
     const topThreat = ranked[0];
     const hp1 = ranked.filter(function (q) { return q.hp <= 1; });
     const hp2 = ranked.filter(function (q) { return q.hp <= 2; });
-    let maxFoeEp = 0, richFoes = 0, bigTFoes = 0, elecFoes = 0, guardFoes = 0, aimedAtMe = 0;
+    let maxFoeEp = 0, richFoes = 0, bigTFoes = 0, elecFoes = 0, guardFoes = 0, aimedAtMe = 0, miniThreatFoes = 0;
     for (const q of opps) {
       const e = q.ep || 0;
       if (e > maxFoeEp) maxFoeEp = e;
       if (e >= 2 || (q.elec || 0) > 0 || (q.boom || 0) > 0) richFoes++;
       if (e >= 5) bigTFoes++;
       if ((q.elec || 0) > 0) elecFoes++;
+      if (e >= 2 && !(q.rodGuard > 0)) miniThreatFoes++;
       if (GUARD_SET.has(q.lastSkill)) guardFoes++;
-      if (q.lastTarget === pid && (e >= 1 || (q.elec || 0) > 0)) aimedAtMe++;
+      if ((q.lastTarget === pid || q.lastTarget2 === pid) && (e >= 1 || (q.elec || 0) > 0)) aimedAtMe++;
     }
-    const maxFoeHp = opps.reduce(function (m, q) { return Math.max(m, q.hp || 0); }, 0);
-    const myStickers = (function () {
-      let n = 0;
-      for (const q of opps) for (const s of (q.stickers || [])) if (s && s.owner === pid) n++;
-      return n;
-    })();
     const disabledAny = me.cooldown && Object.keys(me.cooldown).some(function (k) { return (me.cooldown[k] || 0) > 0; });
     const cannonPhase = ((me.cannonCount || 0) % 3) + 1;
+    const myStickers = (function () {
+      let n = 0;
+      for (const q of opps) for (const s of (q.stickers || [])) if (s && s.owner === pid && (s.age || 0) <= 3) n++;
+      return n;
+    })();
+    const hasExtraShield = !!(me.guardNext || me.baguaExtra);
+    const inCriticalHp = me.hp <= 1 || (initHp >= 4 && me.hp <= 2);
+    const highThreatField = bigTFoes >= 1 || elecFoes >= 1 || (opps.length >= 2 && richFoes >= 2) || aimedAtMe >= 1;
 
-    /* ① 被挑衅时必须打合法进攻卡指向挑衅者 */
+    /* ① 被挑衅时优先打不被反/不送命的合法进攻卡 */
     if (me.tauntActive) {
       const taunter = (me.tauntBy && me.tauntBy.find(function (id) { return state.p[id] && state.p[id].hp > 0; })) ?? topThreat.id;
       const tObj = state.p[taunter] || topThreat;
@@ -152,6 +191,7 @@ export function makeRuleHuman(W, opts, rnd) {
         if (!aff(k)) continue;
         if (k === SK.GUN && GUARD_SET.has(tObj.lastSkill)) continue;
         if (k === SK.TANK && REFLECT_SET.has(tObj.lastSkill)) continue;
+        if (k === SK.SWORD && SOFT_GUARD.has(tObj.lastSkill)) continue;
         return ret(k, tObj.id);
       }
       if (aff(SK.DUAL_GUN) && ranked.length >= 2) {
@@ -160,103 +200,96 @@ export function makeRuleHuman(W, opts, rnd) {
       }
     }
 
-    /* ② 净化清负态/符咒 */
-    if (aff(SK.PURIFY) && ((me.stickers || []).length >= 2 || ((me.stickers || []).length >= 1 && (me.hp <= 2 || disabledAny)))) {
+    /* ② 净化清负态（符咒≥2 / 残血清负态与藤甲火弱 / 禁用解封） */
+    if (aff(SK.PURIFY) && ((me.stickers || []).length >= 2 ||
+        ((me.stickers || []).length >= 1 && (me.hp <= 2 || disabledAny)) ||
+        (me.fireWeakNow && me.hp <= 2 && richFoes >= 1))) {
       return ret(SK.PURIFY);
     }
 
-    /* ③ 残血与斩杀机会（HP<=1 优先摄魂/穿透收人头） */
+    /* ③ 残血斩杀 & 低血摄魂回血（按模式实际 drainCap 启用） */
     if (hp1.length) {
-      for (const t of hp1) {
-        if (t.lastSkill === SK.PROTO || t.lastSkill === SK.HOLO) continue;
-        if (me.hp < maxFoeHp && aff(SK.DRAIN)) return ret(SK.DRAIN, t.id);
-        if (aff(SK.SNIPE) && (REFLECT_SET.has(t.lastSkill) || SOFT_GUARD.has(t.lastSkill) || (me.ep || 0) >= 3)) return ret(SK.SNIPE, t.id);
-        if (aff(SK.SWORD) && !SOFT_GUARD.has(t.lastSkill) && !REFLECT_SET.has(t.lastSkill)) return ret(SK.SWORD, t.id);
-        if (aff(SK.GUN) && !GUARD_SET.has(t.lastSkill)) return ret(SK.GUN, t.id);
-        if (aff(SK.TANK) && !REFLECT_SET.has(t.lastSkill)) return ret(SK.TANK, t.id);
-      }
+      const killHit = pickPiercingStrike(aff, me, hp1, true, true);
+      if (killHit) return ret(killHit.key, killHit.target);
+    }
+    if (me.hp <= drainCap && aff(SK.DRAIN)) {
+      const tDrain = pickFoe(ranked, (q) => !GUARD_SET.has(q.lastSkill));
+      if (tDrain) return ret(SK.DRAIN, tDrain.id);
     }
 
-    /* ④ 有能量珠优先兑现（珠回合末清零，过期浪费） */
+    /* ④ 有能量珠优先兑现（珠仅留 1 回合，过期即浪费） */
     if ((me.elec || 0) > 0 && aff(SK.RAILGUN)) {
-      const t = hp2.find(function (q) { return q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO; })
-        || ranked.find(function (q) { return q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO; })
+      const t = pickFoe(hp2, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO)
+        || pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO)
         || topThreat;
       return ret(SK.RAILGUN, t.id);
     }
-    if ((me.boom || 0) > 0 && aff(SK.LASER_EYE)) {
-      const guarded = ranked.find(function (q) { return GUARD_SET.has(q.lastSkill); }) || topThreat;
+    if ((me.boom || 0) > 0 && me.lastSkill !== SK.LASER_EYE && aff(SK.LASER_EYE)) {
+      const guarded = pickFoe(ranked, (q) => GUARD_SET.has(q.lastSkill)) || topThreat;
       return ret(SK.LASER_EYE, guarded.id);
     }
 
-    /* ⑤ 压制聚能环/大雷威胁与引爆贴符 */
-    if (aff(SK.FIRESTORM) && myStickers >= 2) return ret(SK.FIRESTORM);
-    if (aff(SK.BIG_T) && ((me.ringStreak || 0) === 0 || (me.ep || 0) >= 8 || hp2.length > 0)) {
-      const btTarget = hp2[0] || ranked.find(function (q) { return (q.ringStreak || 0) >= 1 || (q.ep || 0) >= 3; }) || topThreat;
-      return ret(SK.BIG_T, btTarget.id);
+    /* ⑤ 斩杀/收残与大雷/聚能环核心雪球（避免被低效杂卡打断攒环与大雷节奏） */
+    const kill2 = pickFoe(hp2, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+    if (aff(SK.BIG_T) && (kill2 || (me.ep || 0) >= 6 || (me.ringStreak || 0) === 0)) {
+      const btTarget = kill2
+        || pickFoe(ranked, (q) => (q.ringStreak || 0) >= 1 || (q.ep || 0) >= 3)
+        || topThreat;
+      if (btTarget) return ret(SK.BIG_T, btTarget.id);
     }
-    const channeller = ranked.find(function (q) { return (q.ringStreak || 0) >= 2 && !MINI_IMMUNE.has(q.lastSkill); });
-    if (aff(SK.MINI_T) && channeller && (me.ep || 0) >= 5 && (me.ringStreak || 0) === 0) {
-      return ret(SK.MINI_T, channeller.id);
-    }
-
-    /* ⑥ 避雷针与针对性保命（仅在残血/真被针对时防，避免无意义龟缩连防） */
-    if (aff(SK.ROD) && (bigTFoes >= 1 || elecFoes >= 1) && !(me.rodTurns > 0) && me.hp <= 2 && rand() < cfg.rodBias) {
-      return ret(SK.ROD);
-    }
-    if (me.hp <= 1 && richFoes >= 1 && (aimedAtMe >= 1 || bigTFoes >= 1 || rand() < 0.55)) {
-      const defOrder = bigTFoes > 0 ? [SK.PROTO, SK.REFLECT, SK.GUARD, SK.SHIFT, SK.BAGUA]
-        : [SK.PROTO, SK.REFLECT, SK.SHIFT, SK.BAGUA, SK.GUARD];
-      for (const dk of defOrder) if (aff(dk)) return ret(dk);
-    }
-    if (me.hp <= 2 && (aimedAtMe >= 1 || bigTFoes >= 1) && (me.ringStreak || 0) === 0 && me.lastSkill !== SK.REFLECT && rand() < 0.35) {
-      const defOrder2 = bigTFoes > 0 ? [SK.PROTO, SK.REFLECT, SK.GUARD] : [SK.REFLECT, SK.BAGUA];
-      for (const dk of defOrder2) if (aff(dk)) return ret(dk);
-    }
-
-    /* ⑦ 真人聚能环节奏：安全时开环连滚到 5 环/12ep 封顶，开局不乱放枪，攒钱开环或蓄能 */
     if ((me.ringStreak || 0) >= 1 && (me.ringStreak || 0) < 5 && (me.ep || 0) < 12 && aff(SK.RING)) {
       return ret(SK.RING);
     }
-    if ((me.ringStreak || 0) === 0 && (me.ep || 0) >= 3 && (me.ep || 0) <= 6 && me.hp >= 2 && aimedAtMe <= 1 && aff(SK.RING) && rand() < cfg.ringBias) {
-      return ret(SK.RING);
+
+    /* ⑥ 残血保命（大雷/电珠威胁交避雷针或原型制御/转移，普通威胁交零费反弹或防御） */
+    if (aff(SK.ROD) && (bigTFoes >= 1 || elecFoes >= 1) && !(me.rodGuard > 0) && inCriticalHp && rand() < cfg.rodBias) {
+      return ret(SK.ROD);
     }
-    if ((me.ringStreak || 0) === 0 && (me.ep || 0) < 3 && me.hp >= 2 && aimedAtMe === 0 && !hp1.length && aff(SK.JI)) {
-      return ret(SK.JI);
+    if (me.hp <= 1 && richFoes >= 1 && !hasExtraShield) {
+      if ((bigTFoes >= 1 || elecFoes >= 1) && aff(SK.PROTO)) return ret(SK.PROTO);
+      if (aff(SK.TRANSFER) && (aimedAtMe >= 1 || bigTFoes >= 1) && !GUARD_SET.has(topThreat.lastSkill) && rand() < 0.45) {
+        return ret(SK.TRANSFER, topThreat.id);
+      }
+      if (me.lastSkill !== SK.REFLECT && aff(SK.REFLECT) && rand() < 0.7) return ret(SK.REFLECT);
+      if (me.lastSkill !== SK.GUARD && aff(SK.GUARD)) return ret(SK.GUARD);
     }
 
-    /* ⑧ 蓄能、地雷、过载炮与常规穿透进攻（避免空 ep 乱点枪自断经济） */
-    if (!(me.elec || 0) && !(me.boom || 0) && (me.ep || 0) >= 3 && aff(SK.CHARGE) && rand() < cfg.chargeBias) {
-      const bead = guardFoes >= 2 ? 'boom' : 'elec';
-      return ret(SK.CHARGE, null, null, bead);
+    /* ⑦ 2人局(1v1)快节奏博弈 vs 多人局聚能环启动 + 断环 + 盈余集火 */
+    if (opps.length === 1) {
+      const opp = topThreat;
+      const duelAttack = pickPiercingStrike(aff, me, ranked, (me.ep || 0) >= 2 || GUARD_SET.has(opp.lastSkill) || (opp.ep || 0) >= 2, false);
+      if (me.hp <= 2 && (opp.ep || 0) >= 1 && !hasExtraShield) {
+        if ((opp.ep || 0) >= 5 && aff(SK.PROTO)) return ret(SK.PROTO);
+        if (opp.lastSkill !== SK.SWORD && opp.lastSkill !== SK.SNIPE && me.lastSkill !== SK.REFLECT && aff(SK.REFLECT) && rand() < 0.45) return ret(SK.REFLECT);
+      }
+      if (duelAttack && ((me.ep || 0) >= 2 || !GUARD_SET.has(opp.lastSkill) && rand() < 0.65)) {
+        return ret(duelAttack.key, duelAttack.target);
+      }
+      if (aff(SK.RING) && (me.ep || 0) >= 3 && me.hp >= 2 && (me.ringStreak || 0) === 0 && rand() < 0.5) return ret(SK.RING);
+      if (aff(SK.JI)) return ret(SK.JI);
     }
-    if (aff(SK.MINE) && !(me.mine) && me.hp >= 3 && (me.ep || 0) >= 5 && richFoes >= 1 && rand() < 0.35) {
-      return ret(SK.MINE);
+    if (aff(SK.RING) && (me.ep || 0) >= 3 && me.hp >= 2 && (me.ringStreak || 0) === 0 && rand() < 0.92) {
+      return ret(SK.RING);
     }
-    if (aff(SK.CANNON) && (me.ep || 0) >= 4) {
-      if (cannonPhase === 1 && !SOFT_GUARD.has(topThreat.lastSkill) && topThreat.lastSkill !== SK.PROTO) return ret(SK.CANNON, topThreat.id);
+    if (aff(SK.MINI_T) && (me.ringStreak || 0) === 0) {
+      const ch = pickFoe(ranked, (q) => (q.ringStreak || 0) >= 1 && !MINI_IMMUNE.has(q.lastSkill) && !(q.rodGuard > 0));
+      if (ch) return ret(SK.MINI_T, ch.id);
     }
-    if (aff(SK.CANNON) && cannonPhase === 2 && (me.ep || 0) === 1 && topThreat.lastSkill !== SK.PROTO) return ret(SK.CANNON, topThreat.id);
-    if (aff(SK.CANNON) && cannonPhase === 3 && (me.ep || 0) === 0 && me.hp > 1) {
-      const rich = ranked.find(function (q) { return (q.ep || 0) >= 3 && q.lastSkill !== SK.PROTO; });
-      if (rich) return ret(SK.CANNON, rich.id);
+    if (aff(SK.SNIPE) && (me.ep || 0) >= 4) {
+      const tSn = pickFoe(ranked, (q) => q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+      if (tSn) return ret(SK.SNIPE, tSn.id);
     }
-    if (aff(SK.DUAL_GUN) && ranked.length >= 2) {
+    if (aff(SK.DUAL_GUN) && opps.length >= 2 && (me.ep || 0) >= 4) {
       const clean = ranked.filter(function (q) { return !REFLECT_SET.has(q.lastSkill) && !GUARD_SET.has(q.lastSkill); });
-      if (clean.length >= 2 && (me.ep || 0) >= 4 && rand() < 0.45) return ret(SK.DUAL_GUN, clean[0].id, clean[1].id);
+      if (clean.length >= 2) return ret(SK.DUAL_GUN, clean[0].id, clean[1].id);
     }
-    if (aff(SK.SNIPE) && ((topThreat.ringStreak || 0) >= 1 || REFLECT_SET.has(topThreat.lastSkill) || SOFT_GUARD.has(topThreat.lastSkill) || (me.ep || 0) >= 4)) {
-      if (topThreat.lastSkill !== SK.PROTO && topThreat.lastSkill !== SK.HOLO) return ret(SK.SNIPE, topThreat.id);
+    if (aff(SK.MIRROR) && opps.length >= 2 && (me.ep || 0) >= 5 && rand() < 0.5) {
+      const hiMirror = new Set([SK.BIG_T, SK.RAILGUN, SK.DUAL_GUN, SK.SNIPE]);
+      const src = pickFoe(opps, (q) => hiMirror.has(q.lastEffSkill || q.lastSkill));
+      const dst = src && pickFoe(ranked, (q) => q.id !== src.id && q.lastSkill !== SK.PROTO && q.lastSkill !== SK.HOLO);
+      if (src && dst) return ret(SK.MIRROR, src.id, dst.id);
     }
-    if (aff(SK.SWORD) && !SOFT_GUARD.has(topThreat.lastSkill) && topThreat.lastSkill !== SK.PROTO && ((me.ep || 0) >= 4 || REFLECT_SET.has(topThreat.lastSkill))) {
-      return ret(SK.SWORD, topThreat.id);
-    }
-    if (aff(SK.TANK) && !REFLECT_SET.has(topThreat.lastSkill) && topThreat.lastSkill !== SK.PROTO && (SOFT_GUARD.has(topThreat.lastSkill) || (me.ep || 0) >= 4)) {
-      return ret(SK.TANK, topThreat.id);
-    }
-    if (aff(SK.GUN) && !GUARD_SET.has(topThreat.lastSkill) && ((me.ep || 0) >= 4 || (topThreat.ringStreak || 0) >= 1)) {
-      return ret(SK.GUN, topThreat.id);
-    }
+    if (aff(SK.FIRESTORM) && myStickers >= 2) return ret(SK.FIRESTORM);
     if (aff(SK.JI)) return ret(SK.JI);
     return ret((legal && legal[0] && legal[0].key) || SK.JI);
   };
