@@ -285,11 +285,18 @@ if (isMainThread) {
         if (id) doneSet.add(id);
       }
     } else {
+      /* PRESERVED（12-08 夜班）：整表重写**不许静默丢掉无法重算的历史行**——`allItems` 只含权重在盘上的包，
+         而这张表里有一批永远重算不到的行（权重在 11-19 TRIM 事故里丢了，账在 docs/ARTIFACT-LOSS-1119.md）。
+         先把它们留在内存，灌完再原样并回去，并把数量说出来。理由与现场见 scratch/guard-arena-all.cjs 头注。 */
+      const OLD = existsSync(OUT_ALL) ? readFileSync(OUT_ALL, 'utf8').replace(/\r/g, '').replace(/\n+$/, '').split('\n').slice(1).filter((x) => x.trim()) : [];
+      const willDo = new Set(allItems.map((x) => x.id));
+      PRESERVED = OLD.filter((l) => !willDo.has(l.split('\t')[0]));
+      if (PRESERVED.length) console.log('⚑ 本次不会重算到 ' + PRESERVED.length + ' 行（权重不在盘上或已 archived）⇒ 跑完原样并回，不静默丢弃');
       writeFileSync(OUT_ALL, HEADER + '\n', 'utf8');
     }
     const todo = allItems.filter((x) => !doneSet.has(x.id));
     console.log('\n=== 全库 Arena 并行评估：' + todo.length + '/' + allItems.length + ' 包（' + JOBS + ' 线程）===');
-    let done = 0, fail = 0;
+    let done = 0, fail = 0, PRESERVED = [];
     await runWorkers('eval', league, SEED, JOBS, todo, 8, (m) => {
       const rows = [];
       for (const r of m.results) {
@@ -307,6 +314,10 @@ if (isMainThread) {
         console.log('… ' + done + '/' + todo.length + '（fail=' + fail + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's）');
       }
     }, DOSE_OBJ);
+    if (PRESERVED.length) {
+      appendFileSync(OUT_ALL, PRESERVED.join('\n') + '\n', 'utf8');
+      console.log('   已并回 ' + PRESERVED.length + ' 行历史读数（这些行没有 fp ⇒ 判陈旧时按\"指纹未知\"处理，见 audit-register-coverage 腿⑤）');
+    }
     console.log('✅ 全库 Arena 评估完成 ⇒ ' + OUT_ALL + '（总耗时 ' + ((Date.now() - t0) / 1000).toFixed(1) + 's，fail=' + fail + '）');
   }
 

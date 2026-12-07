@@ -61,10 +61,18 @@
   }
   function renderStyles(B) {
     var el = document.getElementById('rules-styles'); if (!el || !B) return;
-    var t = '<table><tr><th>风格</th><th>打法</th></tr>';
-    var hand = { 'st:aggro': '一有机会就压血，节奏快', 'st:breakdef': '先攒能量，等大牌', 'st:reflectmix': '爱用反弹与连招，出招有节奏', 'st:combocounter': '读你最近几次出招再反制', 'st:toolkit': '爱用低性价比卡与冷门卡', 'st:mix': '什么都用一点，不押单一套路' };
-    (B.STYLES || []).forEach(function (x) {
-      t += '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(hand[x.id] || '') + '</td></tr>';
+    /* 12-07 夜班：下拉里六条「风格 · X」收成一条「玩法 · 脚本混桌」⇒ 这张表改成**先说桌型、再说配料**。
+       配料表仍从 `B.STYLES` 现生成（不在这里抄第二份名单），缺描述就是空行，所以每条都得有话说。 */
+    var t = '<table><tr><th>形状</th><th>打法</th></tr>';
+    var hand = {
+      'st:mixtable': '★ 难度下拉里选得到的就是这一桌：每个 AI 席领**不同**的一只套路（下面这些配料轮着上），开局那行状态位会逐席标出谁在打什么',
+      'st:rulehuman': '按局势读牌：血紧先补防、有环先滚环、对面贴符就引爆、1v1 换快节奏（量具那台人类替身，是人类形状的代理，不是真人）',
+      'st:aggro': '一有机会就压血，节奏快', 'st:breakdef': '先攒能量，等大牌', 'st:reflectmix': '爱用反弹与连招，出招有节奏', 'st:combocounter': '读你最近几次出招再反制', 'st:toolkit': '爱用低性价比卡与冷门卡', 'st:mix': '什么都用一点，不押单一套路'
+    };
+    var order = ['st:mixtable'].concat((B.STYLES || []).filter(function (x) { return x.id !== 'st:mixtable'; }).map(function (x) { return x.id; }));
+    order.forEach(function (id) {
+      var x = (B.STYLES || []).filter(function (s) { return s.id === id; })[0]; if (!x) return;
+      t += '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(hand[x.id] || '（这条没有描述，请补进 rules-panel 的 hand 表）') + '</td></tr>';
     });
     el.innerHTML = t + '</table>';
   }

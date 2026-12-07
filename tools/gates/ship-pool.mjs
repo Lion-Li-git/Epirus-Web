@@ -668,6 +668,23 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
     const nowSig = sigOf(champTiers);
     eq(nowSig, LADDER_CLAIM.sig, '⑮ 难度阶梯签名过期（改了 DIFF_TIERS 或池成员名册，须重跑 probe-diff-ladder 并更新 diff-ladder-claims.mjs）'
       + '\n     现算=' + nowSig + '\n     在册=' + LADDER_CLAIM.sig);
+    /* ⑮b 替身锚（12-08 夜班）：换尺必须说话。12-07 白天强化过一次 makeRuleHuman，阶梯绝对电平掉了 6.2/17.3/23.3pt，
+       而当时只有 `source` 里一句话记着 ⇒ 这条 clause 把"尺没换"变成机器读数（口径与理由见 diff-ladder-claims.mjs 的 humanAnchor）。
+       钉的是"1 席替身 vs 4 席整桌 st:mix"，**不吃池成员** ⇒ 正常换池不会让它红。 */
+    const HA = LADDER_CLAIM.humanAnchor;
+    if (HA && typeof HA.win === 'number') {
+      const argv = String(HA.cmd || '').replace(/^node\s+/, '').split(/\s+/).filter(Boolean);
+      const hr = spawnSync(process.execPath, argv, { cwd: process.cwd(), encoding: 'utf8', timeout: 300000 });
+      const out = String(hr.stdout || '');
+      const row = out.split('\n').filter(l => l.indexOf('整桌脚本') >= 0).pop() || '';
+      const m = /替身夺冠\s*([0-9.]+)%/.exec(row);
+      ok(hr.status === 0 && !!m, '⑮b 替身锚跑不出来（exit=' + hr.status + '）⇒ "尺没换"这件事无法自证：' + String(hr.stderr || out).slice(-180));
+      if (m) ok(Math.abs(Number(m[1]) - HA.win) <= (HA.tol || 0.05),
+        '⑮b 替身锚动了：现算 ' + m[1] + '% vs 在册 ' + HA.win + '%（容差 ' + (HA.tol || 0.05) + 'pt，打印精度内逐位相等）'
+        + '\n     ⇒ 规则四件套 / policy 特征 / makeRuleHuman / st:mix 至少一处变了。'
+        + '有意的就重跑并更新 humanAnchor.win，并在 CHANGELOG 明写"阶梯电平换尺"（旧读数就此成 vintage，不许与新数比大小）；'
+        + '无意的就是这条要抓的东西。');
+    }
     const fakePool = trows.map(r => ({ id: r[th.id], wid: r[th.wid], tier: r[th.tier] }));
     if (fakePool.length) {
       fakePool[0] = { ...fakePool[0], tier: fakePool[0].tier === 'hard' ? 'soft' : 'hard' };
