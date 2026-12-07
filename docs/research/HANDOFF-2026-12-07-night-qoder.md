@@ -137,6 +137,16 @@
   `mix8` = 脚本席 7 ‖ 不同套路 5 种；`regular5` 逐席显示池成员名（懒加载期间是 `...(加载中)`，加载完替换成真名）；`mix5` 打到第 29 回合终局、冠军席 3；**JS 异常：无**。
 - ⚠ 我这次差点把"清单里有这行"当成"玩家能玩到"——只有分片 200 + 哈希相同 + 真浏览器无异常，才是交付。
 
+### 03:10 一条没查清的杂项（别让它吓到白班）
+
+仓根反复出现一个 **0 字节**未跟踪文件，文件名正好是 `tools/behavior-profile.mjs:6` 注释里那段 `ε=0（浏览器实际口径）**，`
+⇒ 形状是"某处把源码文本喂进 shell 的双引号串，被一个 `>` 当重定向截走"。观察到的创建时刻：01:30:00 ‖ 01:52:37 ‖ 03:08:04（都和我发起一批工具调用同批）。
+已排除的嫌疑：直接跑 `node tools/behavior-profile.mjs`（不产生它）‖ `.git/hooks/post-commit`/`post-checkout`（只有 `#!/bin/sh` 一行，空的）‖
+`probe-instruments`/`ship-promote`/`engine-rules` 里那六处 `readFileSync('tools/behavior-profile.mjs')`（只做正则，不落盘）。
+本夜按 AGENTS §24 已把 5 份挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-20261208-night-scratch\`（没有物理删除）。
+**它不影响任何判定**（0 字节、未跟踪、没进过 commit——第 4 次我是在 `git add -A` 之后才发现并 `git rm --cached` 撤下的），
+但下次再看到，先 `ls --time-style=+%H:%M:%S` 对一下当刻我跑了什么，别顺手 `rm`。
+
 ## 七、上一段落的收工账（2026-12-07 22:4x · Arena/账本那批已推送）
 
 - **产品 JS 一格未动** ⇒ 不升版本号（照 `00d423c3` 那笔 `chore(map/docs)` 的先例），线上仍是 `v2.2.24 / epirus243`。
