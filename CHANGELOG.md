@@ -4,6 +4,16 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.2.23 — 12-07（P0 armor 补到 13/13：入池 `V2-COMBO2P-ARM-PPO`，顶 `PROTW64-ECO3-PPO` ‖ 训练池对手默认迁 h64 ‖ 8P 终局进 CI）
+
+**P0 armor 13/13（`V2-COMBO2P-ARM-PPO`，hard，顶 `PROTW64-ECO3-PPO`）**：
+- 起点 `COMBO2P-TRANS-PPO` 注 armor 60 步 → 两剂回血（seed 9801/9802）→ 第三剂 `wastePen=0.30`（seed 9803）→ 定向 `beadburst/guardgun` 3000 局（seed 9805）修 G4；2P 98.13%（最差 62.5）、Stage-1 并集 23、`armor 7 / proto 15 / transfer 15 / taunt 94`；§155 十项零倒退（armor 12→13、transfer 8→9、taunt 9→10），`promote --dry` 全过（G4 long 34.7 / multi 38、G5 带档 8 / 1、座位 12.1pt）。
+- 不碰夹具窗口（PROTW 不在 top5），无需全池重扫。
+- 产物 `docs/artifacts/V2-COMBO2P-ARM-PPO.bak`（wid `7c785afbf242aa06`）。
+**训练池对手**：`ppo-worker.mjs` 默认 `DEFAULT_POOL_OPPS` 迁 h64 七枚；新增 `POOL_OPP_PRESETS` / `--poolOppPreset=legacy|current`；缺包响亮失败。
+**8P 终局**：`gates.yml` browser 档新增 `battle-test --players=8`；本地 5P→8P 顺序 BATTLE OK。
+**README**：对手蓄能珠只显示“持珠”、类型按规则隐藏。
+
 ## v2.2.22 — 12-07（白班：补回 2 枚条件 `mirror` 包 `V2-DG-MIR4-PPO` + `V2-ECO3-MIR-BAL3` ‖ 退尽最后 2 枚 `h24` 旧件使全池 26/26 `h64`）
 
 **训练管线条件 `mirror` 接线（`training/proto2/ppo-worker.mjs` / `ppo-train.mjs`，默认路径同 seed 逐位不变 `wid e535428256faa38f`）**：

@@ -72,6 +72,7 @@
 **PPO 侧旗标册（`proto2/ppo-train.mjs` · 全部 opt-in · 默认值下逐位不变）**
 
 - `--wastePen=<0…>`（12-06 白班加，随 v2.2.14 出厂）：给"空转出牌"记一笔显式负塑形——`armor`/`proto`/`transfer`/`laserEye`/`miniT`/`mine`/`firestorm`（含空爆）/`taunt`/`tank`/过载 `cannon` 只有在**真打出收益或免伤**时才免罚（`ppo-worker.mjs` 的 `payHit` 账），过载炮按 `0.65×`。剂量账与坑：`0.20–0.30` 会打穿 `G4[multi] 珠爆发`（三臂复现，`HANDOFF-2026-12-06-night-qoder.md` §二B-1），安全区是 `0.10–0.15` 配 `--anchorKlW=0.06–0.08` 与**已过 G4 的母本**。
+- `--poolOppPreset=legacy|current`（12-07 加）：`--poolOppFrac>0` 时的默认真包对手预设。`current`（默认）= 现役 h64 代表（`A6W64-MINE-PPO` / `V2-DG-MIR4-PPO` / `V2-ECO3-MIR-BAL3` / `V2-ECO3-ARM-PPO` / `DG-PG2-ECO-A6` / `P12a2-TANK-2P` / `V2-COMBO2P-ARM-PPO`）；`legacy` = 12-06 之前的 h24 七枚（`PG-DR`/`FS-DR`/`FS2-LE26`/`PG-CN`/`PROTO-H2`/`RD-PG`/`DR-R3E`），只用于历史臂复现。`--poolOppPaths` 仍优先于 preset。
 - `--pfspTeamFrac=<0…1>`（12-06 夜班加，本笔）：`n>2` 时按该概率把**全部脚本对手席**填成同一个 PFSP 抽中的脚本。为什么要它：PFSP 分支是**逐席独立抽样**，而 `arena2.stratified` 的齐刷桌（`predN`）只接在非 `pfspOn` 那条 `else` 里 ⇒ 开了 PFSP 就永远练不到 G4/人席考卷那种 4 席同脚本（4×`reflectspam` / 4×`beadburst` / 4×`gunfocus`，全在 38 项 `pfspBank` 里）——这正是 12-06 一批"2P 96–98% 却被人席否决"的结构性根因。批次日志印 `齐刷桌 k/局数` 自证真被触发：`0.25` 在 `[n2 33.3% n5 66.7%]` 的 240 局里出 **42** 局（≈ 160×0.25，剂量对得上）。
 - **默认路径不变性（AGENTS §17 的"同 seed 双跑"）已实测**：改动前同一命令两跑同 `wid=bc3858ab6f4e8370`（先证这台尺有牙），改动后"不加旗标"与"`--pfspTeamFrac=0`"各跑一仍是 `bc3858ab6f4e8370`，只有 `0.25` 变成别的 wid ⇒ 既没漂也有牙。原始日志 `scratch/ftbase1.log` ‖ `scratch/ftbase2.log` ‖ `scratch/ft[abc].log`。
 

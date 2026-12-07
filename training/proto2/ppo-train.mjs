@@ -21,7 +21,7 @@ import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy, assertOb
 import { runSelftest3 } from './selftest3.mjs';
 import { printNetworkBanner, requireWidened, requireLiveStart, requirePayoff } from './net-banner.mjs';
 import { RULE_VARIANTS, variantSandbox } from './rule-variants.mjs';
-import { createRolloutEnv } from './ppo-worker.mjs';
+import { createRolloutEnv, POOL_OPP_PRESETS } from './ppo-worker.mjs';
 import { shapesFromArg } from './roster-lib.mjs';
 import { SHAPES as DEFAULT_SHAPES } from './arena2.mjs';
 
@@ -35,7 +35,7 @@ rejectUnknownFlags(argv, [
   'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
-  'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'workers', 'segEvery', 'snapEvery',
+  'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
 ], 'ppo-train');
 
@@ -97,6 +97,13 @@ const SELF_PLAY_FRAC = Math.max(0, Math.min(1, Number(arg('selfPlayFrac', 0.25))
 const SELF_PLAY_EVERY = Math.max(96, Math.floor(Number(arg('selfPlayEvery', 600)) || 600));
 const POOL_OPP_FRAC = Math.max(0, Math.min(1, Number(arg('poolOppFrac', 0.25))));
 const POOL_OPP_PATHS = String(arg('poolOppPaths', '')).split(',').map((s) => s.trim()).filter(Boolean);
+/* 2026-12-07：默认池对手从 h24 迁到现役 h64 代表；历史臂用 --poolOppPreset=legacy 逐字复现。
+ * `--poolOppPaths` 仍优先于 preset（单包/临时名单）。 */
+const POOL_OPP_PRESET = String(arg('poolOppPreset', 'current')).trim() || 'current';
+if (!POOL_OPP_PRESETS[POOL_OPP_PRESET]) {
+  console.error('⛔ 未知 --poolOppPreset=' + POOL_OPP_PRESET + '（可选：' + Object.keys(POOL_OPP_PRESETS).join(', ') + '）');
+  process.exit(2);
+}
 if (SELF_PLAY_FRAC + POOL_OPP_FRAC > 1.0001) {
   console.error('⛔ --selfPlayFrac + --poolOppFrac 之和不能超过 1');
   process.exit(2);
@@ -321,7 +328,7 @@ const envOpts = {
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, wastePen: WASTE_PEN,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
-  poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS,
+  poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS, poolOppPreset: POOL_OPP_PRESET,
   pv0: Array.from(pvAnchor),
   klCand: KL_CAND,
 };
@@ -340,7 +347,7 @@ const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoff
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
-  'poolOppFrac', 'poolOppPaths', 'klCand'];
+  'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'klCand'];
 function trainConfig() {
   const o = {};
   for (const k of SNAP_KEYS) o[k] = envOpts[k] === undefined ? null : envOpts[k];

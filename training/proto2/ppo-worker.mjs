@@ -17,15 +17,34 @@ import { OPP_SPECS } from '../server/opp-pool.mjs';
 import { P2_FNAME, P2_NAMES } from '../../tools/p2-baselines.mjs';
 import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
 
-export const DEFAULT_POOL_OPPS = [
-  'docs/artifacts/PG-DR.bak',
-  'docs/artifacts/FS-DR.bak',
-  'docs/artifacts/FS2-LE26.bak',
-  'docs/artifacts/PG-CN.bak',
-  'docs/artifacts/PROTO-H2.bak',
-  'docs/artifacts/RD-PG.bak',
-  'docs/artifacts/DR-R3E.bak',
-];
+/* 池对手预设（2026-12-07）：默认从 h24 旧代迁到现役 h64 代表。
+ * 为什么加 preset：`--poolOppPaths` 只能整表覆盖，历史臂引用"默认池"时读到的是哪一批不可复核；
+ *   现在 `--poolOppPreset=legacy` 能逐字复现 12-06 之前的默认，`current` 是现役代表（覆盖高防/高攻/贴贴天火/
+ *   mirror/tank/强 2P/5P）。`--poolOppPaths` 仍优先于 preset。 */
+export const POOL_OPP_PRESETS = {
+  legacy: [
+    'docs/artifacts/PG-DR.bak',
+    'docs/artifacts/FS-DR.bak',
+    'docs/artifacts/FS2-LE26.bak',
+    'docs/artifacts/PG-CN.bak',
+    'docs/artifacts/PROTO-H2.bak',
+    'docs/artifacts/RD-PG.bak',
+    'docs/artifacts/DR-R3E.bak',
+  ],
+  current: [
+    'docs/artifacts/A6W64-MINE-PPO.bak',
+    'docs/artifacts/V2-DG-MIR4-PPO.bak',
+    'docs/artifacts/V2-ECO3-MIR-BAL3.bak',
+    'docs/artifacts/V2-ECO3-ARM-PPO.bak',
+    'docs/artifacts/DG-PG2-ECO-A6.bak',
+    'docs/artifacts/P12a2-TANK-2P.bak',
+    'docs/artifacts/V2-COMBO2P-ARM-PPO.bak',
+  ],
+};
+/** 历史臂（12-06 之前）的默认池——保留可复现，别再当现役默认。 */
+export const LEGACY_POOL_OPPS = POOL_OPP_PRESETS.legacy;
+/** 现役默认：h64 代表。 */
+export const DEFAULT_POOL_OPPS = POOL_OPP_PRESETS.current;
 
 function randChooser(P, T, seed, jiKey) {
   const r = mulberry32(seed);
@@ -37,10 +56,14 @@ function randChooser(P, T, seed, jiKey) {
   };
 }
 
-function buildMixedOppBuilder(ruleVariant, poolOppPaths) {
-  const paths = (poolOppPaths && poolOppPaths.length ? poolOppPaths : DEFAULT_POOL_OPPS).filter((p) => existsSync(p));
+function buildMixedOppBuilder(ruleVariant, poolOppPaths, poolOppPreset) {
+  const preset = POOL_OPP_PRESETS[String(poolOppPreset || 'current')];
+  const want = (poolOppPaths && poolOppPaths.length ? poolOppPaths : (preset || DEFAULT_POOL_OPPS));
+  /* 池对手是 --poolOppFrac>0 时的显式装配：缺哪个都必须响亮失败，不许静默拿半张表继续练。 */
+  const missing = want.filter((p) => !existsSync(p));
+  if (missing.length) throw new Error('ppo-worker: 池对手包不存在（preset=' + String(poolOppPreset || 'current') + '）：' + missing.join(','));
   const out = [];
-  for (const p of paths) {
+  for (const p of want) {
     const raw = readPack2(p);
     const got = packCfgExit(raw, p);
     const Wopp = variantSandbox(ruleVariant);
@@ -131,7 +154,7 @@ export function createRolloutEnv(opts) {
     PG_ROSTER ? { roster: PG_ROSTER } : { stratified: true, stratCap: 2, stratMix: 0.5 },
     PG_SHAPES ? { shapes: PG_SHAPES } : {},
   ));
-  const poolOpps = (Number(o.poolOppFrac || 0) > 0) ? buildMixedOppBuilder(ruleVariant, o.poolOppPaths) : [];
+  const poolOpps = (Number(o.poolOppFrac || 0) > 0) ? buildMixedOppBuilder(ruleVariant, o.poolOppPaths, o.poolOppPreset) : [];
   const ecoMix = Math.max(0, Math.min(1, Number(o.ecoMix || 0)));
   const ecoPresetName = String(o.ecoPreset || '').trim();
   const ECO_PRESETS = [

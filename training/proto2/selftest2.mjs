@@ -616,7 +616,7 @@ const O3 = await import('./obs3.mjs');
   const snapKeys = snapOf ? (snapOf[1].match(/'[^']+'/g) || []).map((s) => s.replace(/'/g, '')) : [];
   const NEED = ['arenaShapes', 'arenaPool', 'shapeKey', 'shapeW', 'shapeModes', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
     'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW', 'klCand', 'ruleVariant', 'tacBias',
-    'lamC', 'lamF', 'lamExp', 'penDeadElec', 'poolOppFrac', 'poolOppPaths'];
+    'lamC', 'lamF', 'lamExp', 'penDeadElec', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset'];
   const missing = NEED.filter((k) => snapKeys.indexOf(k) < 0);
   const swallow = (psrc.match(/\|\|\s*undefined/g) || []).length;
   ok(g.wide24 === 2 && g.wide64 === 0 && g.wideAllow === 0 &&

@@ -155,6 +155,11 @@ jobs:
         #   于是"browser 红了"只说出了一半（同一条纪律 11-06 傍晚已经给演化页那一步补过，这里漏了中间那步）。
         if: always()
         run: node tools/battle-test.mjs --cdp-wait=150
+      - name: 8P 终局对战（CDP 真 Chrome）
+        # 12-07：盘点记着"6–8 人只有建局+前几回合，没有打到终局的实战"。
+        # 本步把 8P 真对局跑到 over（同一台仪器，PLAYERS 轴现成）；失败照旧进 required gates 聚合。
+        if: always()
+        run: node tools/battle-test.mjs --players=8 --cdp-wait=150
       - name: 冠军演化页页内自检（四个视图 · 阻断）
         if: always()
         run: node tools/map-selfcheck.mjs
