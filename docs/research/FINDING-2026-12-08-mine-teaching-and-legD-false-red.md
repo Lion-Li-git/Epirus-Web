@@ -42,7 +42,7 @@
 
 现象：AB1 的注入产物 `ppo-train` 起不来——`腿D 尾同源: ✘ 7 ⇒ ⛔ 上游梯度预检未过`，而它的母本 `V2-COMBO5K-P2` 是 ✔。
 
-成因（`scratch/legd-probe.mjs` 实测，同 seed 复刻决策点）：腿D 原先在 `forwardCands` **没开 `wantTape`** 的情况下用
+成因（`docs/research/evidence-2026-12-08-families/legd-probe.mjs` 实测，同 seed 复刻决策点）：腿D 原先在 `forwardCands` **没开 `wantTape`** 的情况下用
 `p.cands.map(c => c.key)` 当键序列兜底。而部署栈的 tape 把蓄能拆成 **`charge#elec` / `charge#boom` 两个键**，
 兜底把它们并成一个 `charge` ⇒ `tailOf` 的两级 softmax 键分组变了，32 个候选里 7 个位置对不上。
 探针读到的现场：`pts[7] 候选数 32 ‖ 去重后 19`、`真实 tape.keys` 第 1/2 位是 `charge#elec,charge#boom`，
@@ -50,7 +50,7 @@
 
 ⇒ 包没坏，是尺的兜底把两条键并了。修法（`training/proto2/selftest3.mjs` 腿D）：像腿 A/B/C 一样要 `wantTape: 1`，
 拿 `fr.tape.keys` 对账；**删掉兜底**（AGENTS §3 禁静默兜底），拿不到 tape 就记红并说明原因。
-牙：把重算温度变异成 0.3 ⇒ `腿D ✘ 22` 且整条预检红（`scratch/teeth-legD.cjs`）；改回 ⇒ AB1 ✔，
+牙：把重算温度变异成 0.3 ⇒ `腿D ✘ 22` 且整条预检红（`docs/research/evidence-2026-12-08-families/teeth-legD.cjs`）；改回 ⇒ AB1 ✔，
 原先绿的 `V2-COMBO5K-P2 / AB2-INJ / P18AW64-MINI-PPO` 三枚**不翻红**（不是靠放宽判据变绿的）。
 
 ## 四、顺带查到的既存事实（不动，交白班）
@@ -82,7 +82,7 @@
 | `AB1-C5K-LE-R` | 91.56 **不过**（挂 `mix` 45%） | **0.0849**（对 `LEW64-BEAM-C2-PPO`） | 比 P90 还远 ⇒ 行为是新的，但考卷不给过 |
 
 ⇒ **这不是"多练几枚就能既有新行为又过门"的调度问题，是考卷在按"像不像现役"选人**：`promote-champion2p` 的基准席是固定几枚原型，
-一枚包要每格都 >50%，最省力的路就是学得像这些原型；而"注入只能教学生候选表里已经给得出的键"（`scratch/mine-cand-probe.mjs`：
+一枚包要每格都 >50%，最省力的路就是学得像这些原型；而"注入只能教学生候选表里已经给得出的键"（`docs/research/evidence-2026-12-08-families/mine-cand-probe.mjs`：
 候选表给地雷的拍只有 0.6%，`legalActions` 是 100%）又把起点锁死在母本的剖面上 ⇒ 两头的合力就是"新包挤在旧包旁边"。
 
 由此三条**可执行**的避重复做法（按代价从低到高）：
@@ -121,10 +121,15 @@
 ## 六、复现
 
 ```bash
-node scratch/thin-keys-scan.cjs                     # 带 ≥2 条 mine/miniT/laserEye 的枚（全库只有 3 枚，无一枚三面全带）
-node scratch/mine-carriers.cjs                      # 带 mine 的 13 枚与其余剖面
-node docs/research/evidence-2026-12-05-nightprep/coverage-whatif.mjs --swap=V2-COMBO5K-P2:scratch/skill-report/AA-R9201-ctl.json   # 末两行是闭环账
-node tools/pool-behavior-distance.mjs --candidate=scratch/skill-report/AA-R9201-ctl.json   # JSD 对现役
-node scratch/legd-probe.mjs scratch/arms/AB1-C5K-LE-INJ.bak                                  # 腿D 假红的现场
-node scratch/teeth-legD.cjs && node training/proto2/.selftest3-teeth.mjs scratch/arms/AB1-C5K-LE-INJ.bak   # 牙（副本用完请挪仓外）
+# 四个探针本夜已挪进已提交目录（原先住在 scratch/，而 scratch/ 在 .gitignore 里 ⇒ 写在册账上的命令在干净克隆里跑不起来）
+E=docs/research/evidence-2026-12-08-families
+node $E/thin-keys-scan.cjs            # 带 ≥2 条 mine/miniT/laserEye 的枚：全库 4 枚（入池后），无一枚三面全带
+node $E/mine-carriers.cjs             # 带 mine 的 18 枚（现役 6 枚）与其余剖面
+node $E/legd-probe.mjs <注入产物>      # 腿D 假红的现场：fallback 键 vs 真实 tape.keys（charge 拆成 #elec/#boom）
+node $E/teeth-legD.cjs && node training/proto2/.selftest3-teeth.mjs <产物>   # 牙（副本落在 training/proto2/ 是为了解析相对 import，用完挪仓外）
+node $E/mine-cand-probe.mjs <包>       # candidatesFor 给不给地雷（0.6% vs 11.4%，legalActions 恒 100%）
+node docs/research/evidence-2026-12-05-nightprep/coverage-whatif.mjs --swap=<被顶枚>:<候选 Stage-1 报告>   # 覆盖账 + **末两行闭环账**（§五 第 1 条要求一起抄）
 ```
+
+⚠ **这些命令的输入不全在 git 里**：`scratch/arms/*.bak`、`scratch/skill-report/*.json` 都是未跟踪产物 ⇒ 干净克隆里要复现读数得先重跑对应臂
+（AB4 的产物已入册 ⇒ `docs/artifacts/V2-EC3A-MINE-PPO.bak` 与 `champion-map/data/skill-report/V2-EC3A-MINE-PPO.json` 在盘上，可直接当输入）。

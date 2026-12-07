@@ -50,9 +50,9 @@
 
 - **替身锚（`tools/diff-ladder-claims.mjs:humanAnchor` ‖ `tools/gates/ship-pool.mjs` ⑮b）**：12-07 白天强化过一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、1v1 与攒环节奏），三档绝对电平随之掉 **6.2 / 17.3 / 23.3pt**，而这件事当时只有 `source` 里一句话记着 ⇒ 没有任何东西能自动发现"这把尺的替身换了"。这与 12-06 那次"Arena 账不带规则指纹"是同一类病。
   现在钉「1 席替身 vs 4 席整桌 `st:mix`」（`n=5 · multi · 200 局 · seed 77000`）的夺冠率 **28.5%**——**不吃池成员** ⇒ 正常换池不会让它红；它是 规则四件套 + policy 特征 + 替身 + `st:mix` 的联合指纹。
-  单次 2.0 秒、连跑 3 次逐位相同 ⇒ 容差取打印精度内的 0.05pt。**牙验过**（`scratch/teeth-human-anchor.cjs`）：把锚改成 27.0 ⇒ `D234 ⑮b` 当场红并打印处置话术；改回 ⇒ `--part=ship-pool` 1/1。按用户上限句「可以加，但尽量少加」，这条**并进既有的 ⑮ 腿**，门数不变。
+  单次 2.0 秒、连跑 3 次逐位相同 ⇒ 容差取打印精度内的 0.05pt。**牙验过**（`docs/research/evidence-2026-12-08-families/teeth-human-anchor.cjs`）：把锚改成 27.0 ⇒ `D234 ⑮b` 当场红并打印处置话术；改回 ⇒ `--part=ship-pool` 1/1。按用户上限句「可以加，但尽量少加」，这条**并进既有的 ⑮ 腿**，门数不变。
 - **Arena 全库 page 剂量重跑完成 + 一处差点毁账的坑**：`--all --dose=page --jobs=12` 跑 936 枚活跃包、fail=0、**737.8s ≈ 12.3 分钟**（比我原先估的 21 分钟快）。但 `--all` 不带 `--resume` 是"先清空整表再灌"，而它只灌**权重在盘上**的包 ⇒ 表从 1136 行掉到 936 行，**200 行历史读数被静默截掉**（其中 198 枚 `status=active` 的权重早在 11-19 TRIM 事故里丢失 ⇒ 永远无法重测，那些行是唯一留存的账）。
-  已把 200 行按旧行序并回（`scratch/merge-arena-page.cjs`，`git show HEAD:` 取底 ⇒ 无物理删除），并给 `arena-eval` 加了 `PRESERVED` 闸：跑前数出"本次不会重算到的行数"并说出来、跑完原样并回（逻辑级验过）。现在这张表 **936 行带 `fp=91d52371` ‖ 200 行 `fp` 留空 = 指纹未知**，腿⑤ 据此判陈旧。
+  已把 200 行按旧行序并回（`docs/research/evidence-2026-12-08-families/merge-arena-page.cjs`，`git show HEAD:` 取底 ⇒ 无物理删除；**一次性修复脚本，表里已有那 200 行，重跑会重复**），并给 `arena-eval` 加了 `PRESERVED` 闸：跑前数出"本次不会重算到的行数"并说出来、跑完原样并回（逻辑级验过）。现在这张表 **936 行带 `fp=91d52371` ‖ 200 行 `fp` 留空 = 指纹未知**，腿⑤ 据此判陈旧。
 - **`tools/pool-behavior-distance.mjs` 改为复用 `tools/switch-lib.mjs:jsDiv`**：第一版自己写了一遍 JSD ⇒ 撞 AGENTS §4「同一规则只许一份实现」。重构后 26 枚 325 对读数与重构前**逐位相同**（最像四对 0.0041 / 0.0082 / 0.0200 / 0.0223）。
 - **`js/ui/rules-panel.js:renderStyles`**：v2.2.25 把 `STYLES` 从 6 条加到 8 条，而那张说明表的描述字典只有原来六只 ⇒ 规则说明页多出**两行空白**（`esc(hand[x.id] || '')` 静默给空串）。现在表头改「形状 / 打法」，`st:mixtable` 排第一并说明"下拉里选得到的就是这一桌"，`st:rulehuman` 明写「是人类形状的代理，不是真人」，缺描述时印提示句而不是留白。
 - 版本 `v2.2.26` ‖ 缓存戳 `epirus245`（README / index.html / CHANGELOG 三方一致）。
