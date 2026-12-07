@@ -28,7 +28,7 @@ arm() { # $1=tag $2=起点 $3=seed $4=额外旗标
   node tools/promote-champion2p.mjs --pack="scratch/arms/$1.bak" --games=40 >"scratch/logs/AA-2p-$1.log" 2>&1
   echo "   2P rc=$? ‖ $(grep -oE '平均 = [0-9.]+%   最差基准 = [0-9.]+%   过门 = [是否]' "scratch/logs/AA-2p-$1.log" | tail -1)" | tee -a "$LOG"
   echo "   不合格基准：$(grep -E '不合格' "scratch/logs/AA-2p-$1.log" | tr -s ' ' | tr '\n' ' ')" | tee -a "$LOG"
-  node tools/pool-skill-report.mjs --pack="scratch/arms/$1.bak" --id="$1" --stage=1 --out=scratch/skill-report >"scratch/logs/AA-s1-$1.log" 2>&1
+  node tools/pool-skill-report.mjs --candidate="scratch/arms/$1.bak" --stage=1 --out=scratch/skill-report >"scratch/logs/AA-s1-$1.log" 2>&1
   echo "   Stage-1 rc=$? ‖ $(node -e "
     const fs=require('fs');const j=JSON.parse(fs.readFileSync('scratch/skill-report/$1.json','utf8'));const s=j.stage1;
     const ch=(s.closure||{}).charge||{};const b=s.bead||{};

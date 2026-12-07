@@ -27,7 +27,7 @@ rec() { # $1=臂名 $2=注入产物 $3=seed
 judge() { # $1=臂名
   node tools/promote-champion2p.mjs --pack="scratch/arms/$1-R.bak" --games=40 >"scratch/logs/AB2-2p-$1.log" 2>&1
   echo "   2P rc=$? ‖ $(grep -oE '平均 = [0-9.]+%   最差基准 = [0-9.]+%   过门 = [是否]' "scratch/logs/AB2-2p-$1.log" | tail -1) ‖ 挂: $(grep -E '不合格' "scratch/logs/AB2-2p-$1.log" | tr -s ' ' | cut -d' ' -f1-2 | tr '\n' ' ')" | tee -a "$LOG"
-  node tools/pool-skill-report.mjs --pack="scratch/arms/$1-R.bak" --id="$1" --stage=1 --out=scratch/skill-report >"scratch/logs/AB2-s1-$1.log" 2>&1
+  node tools/pool-skill-report.mjs --candidate="scratch/arms/$1-R.bak" --stage=1 --out=scratch/skill-report >"scratch/logs/AB2-s1-$1.log" 2>&1
   echo "   Stage-1 rc=$? ‖ $(node -e "
     const fs=require('fs');const j=JSON.parse(fs.readFileSync('scratch/skill-report/$1.json','utf8'));const s=j.stage1;const cl=s.closure||{};
     const K=['mine','miniT','laserEye','firestorm','cannon','proto','transfer','taunt','armor','tank'];

@@ -73,10 +73,13 @@ for (const c of want) {
   const start = await ev(`(()=>{const U=window.EpirusUI, D=window.EpirusPoolDraw, Bs=window.EpirusBots;
     const info=U.aiInfo(); const lab=U.seatOppLabel(info);
     const seats=(info.poolDraw&&info.poolDraw.seats)||[];
-    const kinds=seats.map(s=>s.kind==='script'?('脚本·'+(((Bs.STYLES.find(x=>x.id===s.id)||{}).name)||s.id)):s.id);
+    /* 混桌档没有 poolDraw ⇒ 席位要从 aiInfo().mixSeats（"玩家N=脚本·X" 串）读，与 ui.js:seatOppLabel 同一份数据、同一个切法 */
+    const MS=info.mixSeats||[];
+    const msNames=MS.map(s=>{const i=String(s).indexOf('=脚本·');return i<0?s:s.slice(i+4);});
+    const kinds=MS.length?msNames.map(n=>'脚本·'+n):seats.map(s=>s.kind==='script'?('脚本·'+(((Bs.STYLES.find(x=>x.id===s.id)||{}).name)||s.id)):s.id);
     const sm=info.poolDraw&&info.poolDraw.scriptMix;
-    return {label:lab, kinds:kinds, scriptSeats:info.poolDraw?info.poolDraw.scriptSeats:0,
-      distinctStyles:new Set(seats.filter(s=>s.kind==='script').map(s=>s.id)).size,
+    return {label:lab, kinds:kinds, scriptSeats:MS.length||((info.poolDraw&&info.poolDraw.scriptSeats)||0),
+      distinctStyles:MS.length?new Set(msNames).size:new Set(seats.filter(s=>s.kind==='script').map(s=>s.id)).size,
       tier:(U.tierOf('${cfg.diff}')||{name:'（风格/玩法档，不在难度表）'}).name, sm:sm?JSON.stringify(sm):null,
       opts:[...document.getElementById('sel-diff').options].map(o=>o.value).join(','),
       status:(document.getElementById('battle-hint')||{}).textContent||''};})()`);

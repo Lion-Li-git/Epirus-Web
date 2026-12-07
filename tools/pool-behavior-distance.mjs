@@ -11,6 +11,7 @@
  *
  * 用法：node tools/pool-behavior-distance.mjs [--pool=champion-map/data/page/pool-members.tsv]
  *                                       [--min-uses=100] [--top=12] [--json=<落盘>] [--csv[=<路径>]]
+ *                                       [--candidate=<Stage-1 报告路径|在册 id>]   # 候选对现役的距离 + 池自身最近邻基线
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { jsDiv } from './switch-lib.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['pool', 'min-uses', 'top', 'json', 'csv'], 'pool-behavior-distance');
+rejectUnknownFlags(process.argv.slice(2), ['pool', 'min-uses', 'top', 'json', 'csv', 'candidate'], 'pool-behavior-distance');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 /** 裸 `--csv` 也要能用：取默认路径；`--csv=<路径>` 取给定路径；两者都没有返回 null。 */
@@ -63,6 +64,29 @@ console.log('最像的 ' + top.length + ' 对（JSD，log2 基；0=同形）：'
 for (const p of top) console.log('  ' + p.d.toFixed(4) + '  ' + p.a + ' ↔ ' + p.b + '   [' + p.band + ']');
 const n2 = pairs.filter((p) => p.d < 0.02).length, n5 = pairs.filter((p) => p.d < 0.05).length;
 console.log('阈值账：JSD<0.02 共 ' + n2 + ' 对 ‖ <0.05 共 ' + n5 + ' 对 ‖ 全对数 ' + pairs.length);
+/* `--candidate=<Stage-1 报告路径|在册 id>`：入池前问一句"这枚进来是不是又买了一份同形"。
+ *   ⚠ 阈值不拍脑袋：判据是**现役池自己的最近邻分布**（P10/中位/P90）与"池内最像的一对"，
+ *      而不是我此刻定的一个数；本工具只出距离与对照，**不判退人**（退人按 D-39/D-49 三本账 + 手工闭环账）。 */
+const CAND = arg('candidate', '');
+if (CAND) {
+  const cpath = CAND.endsWith('.json') ? resolve(CAND) : join(REPORTS, CAND + '.json');
+  if (!existsSync(cpath)) { console.error('⛔ 读不到候选的 Stage-1 报告：' + cpath + ' ⇒ 先跑 pool-skill-report --candidate=<包> --stage=1'); process.exit(2); }
+  const cj = JSON.parse(readFileSync(cpath, 'utf8'));
+  const cid = cj.id || cpath.replace(/\.json$/, '').replace(/^.*[\\/]/, '');
+  const ccl = ((cj.stage1 || {}).closure) || {};
+  const cv = {}; let ctot = 0;
+  for (const k of Object.keys(ccl)) { const u = Number(ccl[k].uses) || 0; if (u > 0) { cv[k] = u; ctot += u; } }
+  if (ctot === 0) { console.error('⛔ 候选 ' + cid + ' 的 closure 一次出手都没有 ⇒ 口径不对，拒绝排序'); process.exit(2); }
+  if (ctot < MIN_USES) console.log('  ⚑ 候选 ' + cid + ' 出手总数只有 ' + ctot + '（<' + MIN_USES + '）⇒ 分布本身就是噪声，下面的距离只能当参考');
+  const ds = ids.filter((x) => x !== cid).map((x) => ({ id: x, d: jsDiv(cv, vec.get(x).v) })).sort((a, b) => a.d - b.d);
+  const nn = ids.filter((x) => x !== cid).map((x) => Math.min(...ids.filter((o) => o !== x).map((o) => jsDiv(vec.get(x).v, vec.get(o).v))));
+  const q = (p) => { const s = [...nn].sort((a, b) => a - b); return s[Math.floor(p * (s.length - 1))]; };
+  console.log('候选 ' + cid + '（出手 ' + ctot + '）对现役最近的三枚：' + ds.slice(0, 3).map((x) => x.id + ' JSD ' + x.d.toFixed(4)).join(' ‖ '));
+  console.log('对照基线（现役各自的"最近邻"分布，分母 ' + ids.length + ' 枚）：P10 ' + q(0.1).toFixed(4) + ' ‖ 中位 ' + q(0.5).toFixed(4) + ' ‖ P90 ' + q(0.9).toFixed(4) + ' ‖ 池内最像的一对 ' + pairs[0].d.toFixed(4));
+  console.log(ds[0].d < 0.02
+    ? '  ⇒ 落在近重复档（<0.02，比池内最像的一对 ' + pairs[0].d.toFixed(4) + ' 同量级）⇒ 要入就得点名顶掉 ' + ds[0].id
+    : '  ⇒ 不落进近重复档（≥0.02）；但"比现役中位最近邻还近"仍算收窄多样性：中位 ' + q(0.5).toFixed(4));
+}
 if (arg('json', '')) writeFileSync(resolve(arg('json')), JSON.stringify({ caliber: 'stage1.closure[*].uses ‖ jsDiv(log2) ‖ 分母≥' + MIN_USES, thin, pairs: top, count: { lt02: n2, lt05: n5, all: pairs.length } }, null, 1) + '\n');
 const csv = csvTarget();
 if (csv) {
