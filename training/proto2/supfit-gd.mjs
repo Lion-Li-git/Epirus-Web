@@ -385,10 +385,20 @@ const laserPick = (state, pid, cs) => {
    * ⭐ 这正是 Stage A（keySplit）要的那一格：`charge#boom` 在代 3 是独立决策键，旧口径下它是"键内自由度"，
    *    任何键级目标都看不见它 ⇒ 现役包的蓄珠 100% 电珠、爆珠 0 ⇒ 激光眼**从来没进过菜单**。
    * ⚑ v2（11-01，读完 v1 的起点分母之后）：**没人防御就不放**（v1 是 hits[0] 兜底 ⇒ 10.8 次/局但只有 28% 打防席，
-   *    桶线要 ≥1/2 ⇒ 教师的行为必须等于桶线的定义，而不是只等于"有牌就打"）。 */
+   *    桶线要 ≥1/2 ⇒ 教师的行为必须等于桶线的定义，而不是只等于"有牌就打"）。
+   * ⚑ 2026-12-08 用户裁定：**激光眼只在 3 人以上用**。2P 没有第三方集火，破防后无人补刀，
+   *    首次还要 1 ジ + 爆珠；2P 里出激光眼是负价值。教师/采集在 2P 直接弃权，不教也不给标签。 */
+  const alive = (state.p || []).filter((q) => q && q.hp > 0);
+  if (alive.length <= 2) return null;
   const hits = cs.filter((c) => c.key === R.SK.LASER_EYE);
-  const guard = hits.find((x) => { const o = state.p[x.target]; return o && GUARD_FAMILY.indexOf(o.lastSkill) >= 0; });
-  if (guard) return guard;
+  const guards = hits.filter((x) => { const o = state.p[x.target]; return o && GUARD_FAMILY.indexOf(o.lastSkill) >= 0; });
+  if (guards.length) {
+    /* 同回合动作不可见，用上一回合的 target 锁做“可能集火”的代理；同分保持候选序。 */
+    const score = (x) => alive.filter((q) => q.id !== pid && q.id !== x.target &&
+      (q.lastTarget === x.target || q.lastTarget2 === x.target)).length;
+    guards.sort((a, b) => score(b) - score(a));
+    return guards[0];
+  }
   return pickKey(cs, R.SK.CHARGE, 'boom');
 };
 /* ===== 夜6班 · 11-14：三个新脚本教师（用户点名的技能线；A 轴配合剧本的蒸馏侧移植）=====

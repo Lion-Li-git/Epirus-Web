@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'forceBoom', 'laserSeedBoom',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -84,6 +84,8 @@ const WASTE_PEN = Math.max(0, Number(arg('wastePen', 0)));
 
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
 const SHAPE_W = Number(arg('shapeW', 0)) || 0;
+const FORCE_BOOM = argv.includes('--forceBoom');
+const LASER_SEED_BOOM = Math.max(0, Math.min(1, Number(arg('laserSeedBoom', 0)) || 0));
 const SHAPE_MODES = String(arg('shapeModes', '') || '').trim();
 const ARENA_POOL = String(arg('arenaPool', '') || '').trim();
 const ARENA_SHAPES = String(arg('arenaShapes', '') || '').trim();
@@ -326,7 +328,7 @@ const envOpts = {
   arenaShapes: ARENA_SHAPES,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, wastePen: WASTE_PEN,
-  shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES,
+  shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES, forceBoom: FORCE_BOOM, laserSeedBoom: LASER_SEED_BOOM,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS, poolOppPreset: POOL_OPP_PRESET,
   pv0: Array.from(pvAnchor),
@@ -345,7 +347,7 @@ const mainEnv = createRolloutEnv(envOpts);
 const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
-  'shapeKey', 'shapeW', 'shapeModes',
+  'shapeKey', 'shapeW', 'shapeModes', 'forceBoom', 'laserSeedBoom',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'klCand'];
 function trainConfig() {

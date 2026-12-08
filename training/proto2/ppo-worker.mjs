@@ -95,6 +95,7 @@ export function createRolloutEnv(opts) {
     throw new Error('--' + flagName + ' 含未知技能键 "' + rawKey + '"');
   };
 
+  const FORCE_BOOM = !!o.forceBoom;
   const TANK_SHIELD = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.SHIFT, R.SK.TRANSFER]);
   const TANK_BAD = new Set([R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO]);
   const MIRROR_GOOD = new Set([R.SK.BIG_T, R.SK.RAILGUN, R.SK.CANNON, R.SK.TANK, R.SK.SNIPE, R.SK.GUN, R.SK.SWORD, R.SK.DUAL_GUN, R.SK.FIRESTORM, R.SK.LASER_EYE, R.SK.TAUNT, R.SK.TRANSFER, R.SK.MINI_T, R.SK.HOLO]);
@@ -345,7 +346,15 @@ export function createRolloutEnv(opts) {
       }
     }
 
-    const rm = T.oneGameN(choosers, gameSeed, n, { regen: shape.regen != null ? shape.regen : 0, mode: shape.mode });
+    const playOpts = { regen: shape.regen != null ? shape.regen : 0, mode: shape.mode };
+    /* 2026-12-08 用户令：激光眼课程。开局给训练席一颗爆珠，先把“有珠→激光眼”学会；
+     * 另一半局仍从无珠开始（配合 forceBoom），让策略同时见到“需要自己蓄爆”的状态。 */
+    const seedBoomFrac = Math.max(0, Math.min(1, Number(o.laserSeedBoom || 0)));
+    if (seedBoomFrac > 0) {
+      const sr = mulberry32((gameSeed ^ 0x9e3779b9) >>> 0);
+      if (sr() < seedBoomFrac) playOpts.seedState = (st) => { const me = st.p[seat]; if (me) me.boom = 1; };
+    }
+    const rm = T.oneGameN(choosers, gameSeed, n, playOpts);
     const st = rm.state;
     const win = rm.winner === seat;
     const draw = rm.winner === 'draw';
@@ -380,8 +389,21 @@ export function createRolloutEnv(opts) {
     let curGame = null;
     function collector(state, pid, legal) {
       if (!curGame) return { key: R.SK.JI };
-      const cands = P.candidatesFor(state, pid, T.econBase(state, pid, legal), { lockTarget: false }) || [];
-      const rec = (push, c) => ({ push, key: c.key });
+      let cands = P.candidatesFor(state, pid, T.econBase(state, pid, legal), { lockTarget: false }) || [];
+      /* 2026-12-08 用户裁定：激光眼不在 2P 用（无第三方集火，破防后无人补刀）。训练采集直接屏蔽；
+       * 由 2P 局数>2 才允许出现，避免 2P 考卷/回血把这条负价值动作当成奖励。 */
+      const aliveN = (state.p || []).filter((q) => q && q.hp > 0).length;
+      if (aliveN <= 2) cands = cands.filter((c) => c.key !== R.SK.LASER_EYE);
+      /* 2026-12-08 用户令：训练激光眼时先把“爆珠”这一步逼出来。只保留 charge#boom 的蓄能候选，
+       * 不再让策略在 5P+ 继续蓄电珠（否则 laserEye 永远没有弹药，标签再多也是 0 次）。 */
+      if (FORCE_BOOM && aliveN >= 3) {
+        const me0 = state.p[pid] || {};
+        const hasBoom = cands.some((c) => c.key === R.SK.CHARGE && c.bead === 'boom');
+        if (hasBoom) cands = cands.filter((c) => !(c.key === R.SK.CHARGE && c.bead !== 'boom'));
+        /* 仍没有爆珠/电珠时，由下面采样后的 idx 强制选中 charge#boom；
+         * 不把 cands 压成 1 个，避免走短路径丢掉 hctx/feat16 与 shape 账。 */
+      }
+      const rec = (push, c) => ({ push, key: c.key, bead: c.bead || null, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2 });
       const asAct = (c) => ({ key: c.key, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2, bead: c.bead || null });
       if (!cands.length) { curGame.decs.push(rec(true, { key: R.SK.JI })); return { key: R.SK.JI }; }
       const pushed = T.bigTPushPick ? T.bigTPushPick(state, pid, cands) : null;
@@ -462,6 +484,12 @@ export function createRolloutEnv(opts) {
       }
       let acc = 0, idx = sampleProbs.length - 1;
       for (let i = 0; i < sampleProbs.length; i++) { acc += sampleProbs[i]; if (r < acc) { idx = i; break; } }
+      /* forceBoom：没有爆珠/电珠时强制选 charge#boom，但保留完整 hctx/feat16 与 bead，
+       * 让 shape 账能对这条决策生效；否则 charge#boom 永远拿不到梯度。 */
+      if (FORCE_BOOM && aliveN >= 3 && !(me?.boom > 0) && !(me?.elec > 0)) {
+        const bi = cands.findIndex((c) => c.key === R.SK.CHARGE && c.bead === 'boom');
+        if (bi >= 0) idx = bi;
+      }
       if (unlockLifted && unlockMark[idx]) isExplored = true;
       let H = 0;
       for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);

@@ -695,6 +695,9 @@
         out.push({ key: l.key, target: null, target2: null, bead: null });
       }
     }
+    /* 2026-12-08 用户裁定：激光眼不在 2P 使用（无第三方集火，破防后无人补刀）。
+     * 这里在候选层直接移除，产品 AI 与训练采集共用同一份口径。 */
+    if (state.p && state.p.length <= 2) return out.filter(function (c) { return c.key !== SK.LASER_EYE; });
     return out;
   }
 
