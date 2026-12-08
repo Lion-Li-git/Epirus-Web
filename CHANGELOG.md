@@ -4,6 +4,32 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.1 — 12-08 下午（撤掉产品层 2P 激光眼屏蔽 ‖ 新旋钮 `--crossFireW` 付"集火实现的价值" ‖ 退掉两个已证无效的脚手架旋钮）
+
+- **撤掉产品/引擎层的 2P 激光眼候选屏蔽**（白班未推的 `28ce5f66` 里那一行）：用户口径是 **2P 不学激光眼属训练侧**，不是引擎屏蔽。
+  `js/train/policy.js` 已还原到 v2.3.0 **逐字节相同** ⇒ `rulesFingerprint()` 仍是 `91d52371`，Arena 在册账**不变陈旧**（不动指纹是这轮刻意选的路径）。
+  保留训练侧两处：`supfit-gd` 教师 2P 弃权 ‖ `ppo-worker` 采集 2P 屏蔽（这才是"2P 别把资源花在激光眼上"）。
+  撤的实测依据：关掉屏蔽，池内 4 枚激光眼载体在 2P 也只有 **0.005–0.06 次/局**（真 chooser + 产品 ε=0.2 探索，3 包 × 200 局）⇒ 该拦的行为本来就不发生；
+  而屏蔽会改 2P 读数（近阈值包考卷 91.56→80.25、挂格 1→4；池内载体 ≤0.75pt）⇒ 纯代价。撤销后 AB1-R 考卷回到 **91.56 / 45.00**（与屏蔽前逐字相同）。
+- **新旋钮 `--crossFireW=<w>`**（`ppo-train` → `ppo-worker`）：奖励"我这一手激光眼**确实 void 掉防御**之后，同回合其他玩家打进该目标的伤害之和"（封顶 3）。缺省 0 = 关。
+  **§17 自证**：同 seed 9601、600 局，改动前后产物 wid 逐位相同（`e76e6133b6b3dc4a`）⇒ 默认路径未变。
+  为什么需要它：把训练桌换成真桌阵容（集火密度 4%→32%）**对学出来的东西没有影响**（E1 与对照 E1c 读数重合），
+  因为现行 21 处 `shape` 累加里，激光眼只拿到"我 void 了"与"我自己打出伤害"两项，**集火实现的价值一分不给** ⇒ 环境改的是频率、不是梯度。
+- **退掉 `--forceBoom` / `--laserSeedBoom`**（AGENTS §2 加一删二）：白班自测已证它们只在训练日志里生效（shapeHits 3 万余、推理 0 次），且 `seedBoom` 免费送爆珠恰好把"自己造珠"这个**有成本的前置动作**从课程里删掉。
+- **三臂实测**（同起点 `AB1-C5K-LE-R`、同 seed 9501、同 6000 局、同桌形）：
+
+  | 臂 | 环境 / 奖励 | Stage-1 win | 珠闭环 | 爆珠 过期 |
+  |---|---|---:|---:|---:|
+  | 起点 `AB1-R` | — | 0.3367 | 90% | 334 |
+  | `E1` | 真桌阵容（10 枚池包） | 0.3158 | 89% | 464 |
+  | `E1c` | 默认训练桌 | 0.3258 | 89% | 486 |
+  | **`E2`** | 真桌阵容 + `--crossFireW=0.3` | **0.3358** | **94%** | **237（−49%）** |
+
+  ⇒ **环境单独换无效**（E1≈E1c）；**环境 + 集火奖励才动**：胜率回到起点水平、闭环 +5pt、爆珠浪费减半。E2 未入池（诊断臂，2P 未过门）。
+- **量具更正（两班同错）**：先前都用 `pickMix` 脚本对手量"破防且被集火"，读数 6%；**真桌是 31–32%**（5P/8P，60 局）。
+  脚本桌 3–19%（全防守桌 2%：有防可破但没人补刀）⇒ "有防御可破"与"有人补刀"是两条独立的轴。
+- 版本 `v2.3.1`（**未动缓存戳**：本轮没有已发布文件变化，`policy.js` 与 v2.3.0 逐字节相同）。
+
 ## v2.3.0 — 12-08（家族编号收拢 0–26 与标签精简 ‖ 快照对齐 ‖ 仓根残留隔离清理）
 
 - **演化图家族号连续化（`0–29` → `0–26`）与标签精简**：

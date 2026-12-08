@@ -95,7 +95,7 @@ export function createRolloutEnv(opts) {
     throw new Error('--' + flagName + ' 含未知技能键 "' + rawKey + '"');
   };
 
-  const FORCE_BOOM = !!o.forceBoom;
+  const CROSS_FIRE_W = Math.max(0, Number(o.crossFireW || 0)) || 0;
   const TANK_SHIELD = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.SHIFT, R.SK.TRANSFER]);
   const TANK_BAD = new Set([R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO]);
   const MIRROR_GOOD = new Set([R.SK.BIG_T, R.SK.RAILGUN, R.SK.CANNON, R.SK.TANK, R.SK.SNIPE, R.SK.GUN, R.SK.SWORD, R.SK.DUAL_GUN, R.SK.FIRESTORM, R.SK.LASER_EYE, R.SK.TAUNT, R.SK.TRANSFER, R.SK.MINI_T, R.SK.HOLO]);
@@ -347,13 +347,6 @@ export function createRolloutEnv(opts) {
     }
 
     const playOpts = { regen: shape.regen != null ? shape.regen : 0, mode: shape.mode };
-    /* 2026-12-08 用户令：激光眼课程。开局给训练席一颗爆珠，先把“有珠→激光眼”学会；
-     * 另一半局仍从无珠开始（配合 forceBoom），让策略同时见到“需要自己蓄爆”的状态。 */
-    const seedBoomFrac = Math.max(0, Math.min(1, Number(o.laserSeedBoom || 0)));
-    if (seedBoomFrac > 0) {
-      const sr = mulberry32((gameSeed ^ 0x9e3779b9) >>> 0);
-      if (sr() < seedBoomFrac) playOpts.seedState = (st) => { const me = st.p[seat]; if (me) me.boom = 1; };
-    }
     const rm = T.oneGameN(choosers, gameSeed, n, playOpts);
     const st = rm.state;
     const win = rm.winner === seat;
@@ -394,15 +387,6 @@ export function createRolloutEnv(opts) {
        * 由 2P 局数>2 才允许出现，避免 2P 考卷/回血把这条负价值动作当成奖励。 */
       const aliveN = (state.p || []).filter((q) => q && q.hp > 0).length;
       if (aliveN <= 2) cands = cands.filter((c) => c.key !== R.SK.LASER_EYE);
-      /* 2026-12-08 用户令：训练激光眼时先把“爆珠”这一步逼出来。只保留 charge#boom 的蓄能候选，
-       * 不再让策略在 5P+ 继续蓄电珠（否则 laserEye 永远没有弹药，标签再多也是 0 次）。 */
-      if (FORCE_BOOM && aliveN >= 3) {
-        const me0 = state.p[pid] || {};
-        const hasBoom = cands.some((c) => c.key === R.SK.CHARGE && c.bead === 'boom');
-        if (hasBoom) cands = cands.filter((c) => !(c.key === R.SK.CHARGE && c.bead !== 'boom'));
-        /* 仍没有爆珠/电珠时，由下面采样后的 idx 强制选中 charge#boom；
-         * 不把 cands 压成 1 个，避免走短路径丢掉 hctx/feat16 与 shape 账。 */
-      }
       const rec = (push, c) => ({ push, key: c.key, bead: c.bead || null, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2 });
       const asAct = (c) => ({ key: c.key, target: c.target == null ? null : c.target, target2: c.target2 == null ? null : c.target2, bead: c.bead || null });
       if (!cands.length) { curGame.decs.push(rec(true, { key: R.SK.JI })); return { key: R.SK.JI }; }
@@ -484,12 +468,6 @@ export function createRolloutEnv(opts) {
       }
       let acc = 0, idx = sampleProbs.length - 1;
       for (let i = 0; i < sampleProbs.length; i++) { acc += sampleProbs[i]; if (r < acc) { idx = i; break; } }
-      /* forceBoom：没有爆珠/电珠时强制选 charge#boom，但保留完整 hctx/feat16 与 bead，
-       * 让 shape 账能对这条决策生效；否则 charge#boom 永远拿不到梯度。 */
-      if (FORCE_BOOM && aliveN >= 3 && !(me?.boom > 0) && !(me?.elec > 0)) {
-        const bi = cands.findIndex((c) => c.key === R.SK.CHARGE && c.bead === 'boom');
-        if (bi >= 0) idx = bi;
-      }
       if (unlockLifted && unlockMark[idx]) isExplored = true;
       let H = 0;
       for (let i = 0; i < fr.probs.length; i++) if (fr.probs[i] > 1e-12) H -= fr.probs[i] * Math.log(fr.probs[i]);
@@ -624,6 +602,34 @@ export function createRolloutEnv(opts) {
           if (defTax > 0 && allowPosShape && (d.key === R.SK.GUARD || d.key === R.SK.REFLECT || d.key === R.SK.BAGUA)) shape[i] -= defTax;
         }
         if (!d.push) { batchStat.ent += d.H; batchStat.decs++; }
+      }
+      /* —— 集火实现的价值（`--crossFireW`，2026-12-08 下午）——
+       * 口径：我这一手激光眼**确实 void 掉了防御**（事件 `voided` 且 byPid=seat/by=LASER_EYE）之后，
+       *       同回合其他玩家打进该目标的伤害之和（封顶 3）。缺省 0 ⇒ 整块跳过，默认路径逐字不变（§17 同 seed 已证）。
+       * 为什么要有：实测把训练桌换成真桌阵容（集火密度 4%→32%）**对学出来的东西没有影响**（E1 与对照 E1c 读数重合），
+       *   因为现行奖励只给"我 void 了"和"我自己打出伤害"付账，集火实现的价值一分不给 ⇒ 环境改了频率、改不了梯度。
+       * 窗口取法与上面 curse 落点那段同一形状：本决策的 action 事件 → 下一决策的 action 事件之间。 */
+      if (CROSS_FIRE_W > 0 && allowPosShape) {
+        for (let i = 0; i < ds.length; i++) {
+          const d = ds[i];
+          if (d.push || d.key !== R.SK.LASER_EYE || d.target == null || evs[i].outcome !== 'ok') continue;
+          const start = row.evs.indexOf(evs[i]);
+          if (start < 0) continue;
+          const next = (i + 1 < evs.length) ? row.evs.indexOf(evs[i + 1]) : -1;
+          const end = next > start ? next : row.evs.length;
+          let voided = false, ally = 0;
+          for (let k = start + 1; k < end; k++) {
+            const e2 = row.evs[k];
+            if (!e2) continue;
+            if (e2.type === 'voided' && e2.byPid === seat && e2.by === R.SK.LASER_EYE) voided = true;
+            else if (e2.type === 'damage' && e2.to === d.target && e2.source !== seat) ally += (e2.amt || 0);
+          }
+          if (voided && ally > 0) {
+            shape[i] += CROSS_FIRE_W * Math.min(3, ally);
+            batchStat.crossFireHits = (batchStat.crossFireHits || 0) + 1;
+            batchStat.crossFireDmg = (batchStat.crossFireDmg || 0) + ally;
+          }
+        }
       }
       if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
         let ai = -1;

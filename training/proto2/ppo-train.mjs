@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'forceBoom', 'laserSeedBoom',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -84,8 +84,11 @@ const WASTE_PEN = Math.max(0, Number(arg('wastePen', 0)));
 
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
 const SHAPE_W = Number(arg('shapeW', 0)) || 0;
-const FORCE_BOOM = argv.includes('--forceBoom');
-const LASER_SEED_BOOM = Math.max(0, Math.min(1, Number(arg('laserSeedBoom', 0)) || 0));
+/* `--crossFireW=<w>`（2026-12-08 下午，用户思路"给激光眼一个有利的环境"实测后的配套）：
+ *   奖励"我这一手激光眼 void 掉防御之后，同回合队友打进该目标的伤害"。缺省 0 = 关（默认路径逐字不变，§17 同 seed 已证）。
+ *   为什么需要：实测把训练桌换成真桌阵容（集火密度 4%→32%）对学出来的东西**没有影响**（E1 与对照 E1c 读数重合），
+ *   因为现行奖励只给"我 void 了"与"我自己打出伤害"付账，**集火实现的价值一分不给** ⇒ 环境改了频率、改不了梯度。 */
+const CROSS_FIRE_W = Math.max(0, Number(arg('crossFireW', 0)) || 0);
 const SHAPE_MODES = String(arg('shapeModes', '') || '').trim();
 const ARENA_POOL = String(arg('arenaPool', '') || '').trim();
 const ARENA_SHAPES = String(arg('arenaShapes', '') || '').trim();
@@ -328,7 +331,7 @@ const envOpts = {
   arenaShapes: ARENA_SHAPES,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
   dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, wastePen: WASTE_PEN,
-  shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES, forceBoom: FORCE_BOOM, laserSeedBoom: LASER_SEED_BOOM,
+  shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES, crossFireW: CROSS_FIRE_W,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS, poolOppPreset: POOL_OPP_PRESET,
   pv0: Array.from(pvAnchor),
@@ -347,7 +350,7 @@ const mainEnv = createRolloutEnv(envOpts);
 const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
-  'shapeKey', 'shapeW', 'shapeModes', 'forceBoom', 'laserSeedBoom',
+  'shapeKey', 'shapeW', 'shapeModes', 'crossFireW',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'klCand'];
 function trainConfig() {
@@ -571,6 +574,8 @@ while (games < GAMES) {
     totStat.beadSpendBonus += bs.beadSpendBonus || 0; totStat.beadSpendEvents += bs.beadSpendEvents || 0; totStat.beadExpireEvents += bs.beadExpireEvents || 0;
     if (PFSP_TEAM_FRAC > 0 && bs.teamGames === undefined) { console.error('⛔ 开了 --pfspTeamFrac 但 worker 没回传 teamGames ⇒ 计数接线断了（宁可红，不许把"齐刷桌 0"读成"没触发"）'); process.exit(2); }
     totStat.teamGames = (totStat.teamGames || 0) + (bs.teamGames || 0);
+    totStat.crossFireHits = (totStat.crossFireHits || 0) + (bs.crossFireHits || 0);
+    totStat.crossFireDmg = (totStat.crossFireDmg || 0) + (bs.crossFireDmg || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -783,6 +788,7 @@ while (games < GAMES) {
       (BEAD_SPEND_W > 0 ? ' ‖ 花珠事件 ' + totStat.beadSpendEvents + '（废 ' + totStat.beadExpireEvents +
         '）⇒ beadSpendW 实际发奖 ' + totStat.beadSpendBonus + ' 次' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
+      (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
       (PFSP ? ' ‖ pfsp2pLow=' + Object.entries(pfspWr2p).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k, v]) => k + ':' + (v * 100).toFixed(0) + '%').join(',') : '') +
       (PFSP_TEAM_FRAC > 0 ? ' ‖ 齐刷桌 ' + (totStat.teamGames || 0) + '/' + games : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames

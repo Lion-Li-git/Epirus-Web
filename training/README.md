@@ -167,4 +167,6 @@ node tools/pool-skill-report.mjs --stage=1 --pack=<在池id>                  # 
 node tools/card-usage.mjs --packs=<包> --games=30 --mode=multi             # 目标卡镜像稳定性（long 分列）
 ```
 
-旋钮怎么调：全部走 `EPIRUS_*`（pg-train/supfit-gd 用 `--flag`），逐键含义查 `TRAINING-KNOBS.md`；新旋钮必须带注解登记（铁律 1）。
+旋钮怎么调：全部走 `EPIRUS_*`（pg-train/supfit-gd 用 `--flag`），逐键含义查 `TRAINING-KNOBS.md`；新旋钮必须带注解登记（铁律
+**2.0 产线的 `--flag` 旋钮（该册不收 env 键，注解就写在这里与旗标自己的注释里）**：`--crossFireW=<w>`（2026-12-08）＝奖励"我这一手激光眼确实 void 掉防御之后，同回合他人打进该目标的伤害之和"（封顶 3），缺省 0 = 关；
+为什么需要：实测把训练桌换成真桌阵容（集火密度 4%→32%）对学出来的东西**没有影响**（E1≈E1c），因为集火实现的价值在奖励里一分不给。同笔**退掉** `--forceBoom` / `--laserSeedBoom`（AGENTS §2 加一删二；两者只在训练日志生效、推理 0 次）。 1）。
