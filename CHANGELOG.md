@@ -4,6 +4,17 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.0 — 12-08（家族编号收拢 0–26 与标签精简 ‖ 快照对齐 ‖ 仓根残留隔离清理）
+
+- **演化图家族号连续化（`0–29` → `0–26`）与标签精简**：
+  - 将 `champion-map/data/registry.tsv` 与 `champion-map/data/page/lineage.tsv` 中 27 个在册家族（1155 行）顺延消除 `12 / 15 / 22` 三个空档：`0–11` 保留不动（维持 viewer 合成行 `0` 与 `v7-scan-plan` `1–6` 基线）、`13–14 → 12–13`、`16–21 → 14–19`、`23–29 → 20–26`（`obs6` 家族区间对应迁移为 `19–26`）。
+  - 精简全部 27 个家族名（原最长 `133` 字压至 `12–37` 字），去掉与图面第二行重复的 `N 枚` 计数、冗长括号注释及过期 `fam29` / `30 枚` 字样；`champion-map/viewer.mjs` 的合成 `FAMLAB[0]` 一并精简。
+  - 同步更新边界：`champion-map/pipeline/add-point.mjs` `obs6` 门槛 `21 → 19`；`tools/gates/ship-pool.mjs` `⑫c` 完整性门槛 `20 → 18`（对应原 `20–29`）。`rebuild-map.mjs` 重烘完成，`LINEAGE_CHECK_OK 2.0 rows=324`，页内自检 `105 PASS ‖ 0 FAIL`。
+- **文档/量具快照对齐与工作区清理**：
+  - `README.md` 与 `tools/diff-ladder-claims.mjs` 的 `source` 说明同步更新为 `v2.2.28` 后实况（`mine 6/26`、`miniT 6/26`、`transfer 9/26`、`taunt 12/26`、`dualGun 2/26` 及 8-seed `ladder8-agg.json` 读数）。
+  - 将仓根未跟踪 0 字节文件 `0（浏览器实际口径），` 按 `AGENTS §24` 移入仓外隔离目录（实测 `D208`/`D150`/`probe-layer-caliber`/`probe-breadth-flip` 未触发创建，外部 `qoder-bash` 会话存在重建行为）。
+- 版本 `v2.3.0` ‖ 缓存戳 `epirus247`（README / index.html 22 处 / CHANGELOG / `.github/workflows/pages.yml` 四方一致）。
+
 ## v2.2.28 — 12-08（入池 `V2-EC3A-MINE-PPO`：一枚买掉两条零余量线 ‖ 缓存戳四方对齐进门 ‖ 演化图探针加密）
 
 - **入池 `V2-EC3A-MINE-PPO`（顶母本 `V2-ECO3-ARM-PPO`，soft 带，N 仍 26 ‖ 13/13）**：`mine 5→6` **且** `miniT 5→6`——同一枚把 §155 里最后两条零余量线各抬一格（另 `transfer 8→9` ‖ `taunt 11→12`，`倒退键数 = 0`）‖ 闭环账 **珠 7→7 ‖ 天火 6→6**（母本与孩子都不持票，这本账手工算过：`珠 uses18→29% 不过线`）。

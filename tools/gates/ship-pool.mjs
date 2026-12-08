@@ -600,7 +600,7 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
         if (F === '' || !L) continue;                       /* 家族号解不出来 = 这行不算覆盖（与旧判据同形） */
         if (f.endsWith('lineage.tsv') && rf.fam !== '' && fam >= 0 && c[fam] !== undefined && c[fam] !== '' && String(c[fam]) !== rf.fam) stale.push(c[id] + '(lineage=' + c[fam] + ' registry=' + rf.fam + ')');
         lin.add(c[id]); const FF = famTs.get(F) || { n: 0, t: 0 }; FF.n++; if (c[ts]) FF.t++; famTs.set(F, FF);
-        if (Number(F) >= 20) { const wi = hd.indexOf('wid'), ms = hd.indexOf('metaSeed'), ps = hd.indexOf('parentSrc'); const bad = [];
+        if (Number(F) >= 18) { const wi = hd.indexOf('wid'), ms = hd.indexOf('metaSeed'), ps = hd.indexOf('parentSrc'); const bad = [];
           if (!c[ts]) bad.push('ts'); if (!c[wi]) bad.push('wid'); if (!c[ms]) bad.push('metaSeed'); if (!c[ps]) bad.push('parentSrc');
           if (bad.length) newBad.push(c[id] + '缺' + bad.join('/')); } }
     }
@@ -625,7 +625,7 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
     const emptyFams = [...famTs].filter(([, v]) => v.n > 0 && v.t === 0).map(([f, v]) => f + '(n=' + v.n + ')');
     eq(emptyFams.length, 0, '⑫b 有 ' + emptyFams.length + ' 个家族的所有行 ts 为空：' + emptyFams.join(',') +
       ' ⇒ 这一行画不出来（家族 20 第一次就是这么空的），必须给至少一枚非空训练时刻');
-    eq(newBad.length, 0, '⑫c 新家族（fam>=20）的行必须带全 ts/wid/metaSeed/parentSrc：' + newBad.slice(0, 8).join(' ‖ ') +
+    eq(newBad.length, 0, '⑫c 新家族（fam>=18）的行必须带全 ts/wid/metaSeed/parentSrc：' + newBad.slice(0, 8).join(' ‖ ') +
       ' ⇒ 自动进图只写 id/fam/ts 会得到“有行但数据全空”');
     /* ⑫d 融合行的第二/第三父边。为什么钉这条（11-12 实测）：两张家谱表里 `parentSrc=soup` 一共 7 枚
      *   （lineage.tsv 6 + lineage-g3.tsv 1），它们的第二/第三父**全是手写进表的**；而 add-point 生成的谱系行

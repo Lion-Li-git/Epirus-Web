@@ -239,11 +239,11 @@ if (!FAM) {
 }
 if (VER === '2.0' && PACK_DIMS.input) {
   const fn = Number(FAM);
-  if (PACK_DIMS.input === 'obs6' && fn > 0 && fn < 21) {
+  if (PACK_DIMS.input === 'obs6' && fn > 0 && fn < 19) {
     console.error('⛔ 观测架构校验失败：obs6 包 ' + ID + ' 不许放进非 obs6 家族 FAM' + FAM + '（' + FAMLAB + '）');
     process.exit(2);
   }
-  if (PACK_DIMS.input !== 'obs6' && (fn >= 21 || /obs6/i.test(FAMLAB))) {
+  if (PACK_DIMS.input !== 'obs6' && (fn >= 19 || /obs6/i.test(FAMLAB))) {
     console.error('⛔ 观测架构校验失败：' + PACK_DIMS.input + ' 包 ' + ID + ' 不许放进 obs6 家族 FAM' + FAM + '（' + FAMLAB + '）');
     process.exit(2);
   }

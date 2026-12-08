@@ -728,7 +728,7 @@ for (const r of DATA) if (r.fam && LIN[r.id]) {
     const w8 = String(d.id).slice(5, 13);
     if (SLOT_META[w8]) { d.ts = SLOT_META[w8]; nmeta++; }
     n++; }
-  if (n) { FAMLAB[0] = '旧槽位冠军 ' + n + ' 枚（面板上没名字那批 · 横轴 = 训出时刻 ‖ 上槽时刻在冠军序列那一列 · 点线 = 接替边）';
+  if (n) { FAMLAB[0] = '旧槽位冠军 ' + n + ' 枚（点线 = 接替边）';
     console.log('谱系图补一行合成家族：' + n + ' 枚旧槽位冠军 → 家族 0（排在最上面 ‖ 横轴取 metaTs 的 ' + nmeta + ' 枚）'); }
 })();
 /* ===== §E378（#156）旧冠军的连线：15 条**槽位接替边** + 把悬空的实录血统边接回它的父 =====
@@ -2933,7 +2933,7 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
   var ls = labelSet();
   for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
     putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
-  /* 池层与选中/对比环放在点填充及标签之后叠加，避免密簇（如 fam=27 右端）的邻点填充与标签描边压掉池环；仍保留 §E590 选中/对比压在池环之上 */
+  /* 池层与选中/对比环放在点填充及标签之后叠加，避免密簇（如 fam=24 右端）的邻点填充与标签描边压掉池环；仍保留 §E590 选中/对比压在池环之上 */
   if (!NOPTS) {
     for (i = 0; i < N; i++) { var d = P[i], p = scr[i]; if (!p || !(d.pt && POOL_COL[d.pt])) continue;
       var al = alphaOf(d), rr = dotR(d, TKX);
