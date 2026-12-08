@@ -289,6 +289,28 @@ export function stanceProfile(rows, threatByRound) {
 }
 
 
+/**
+ * Return all skill keys capable of piercing or breaking reflect/defense guards.
+ * Includes static `sd.pierce` flags plus `cannon` (resolve R66 hard pierce) and `laserEye` (guard void / 1 dmg).
+ */
+export function pierceKeysOf(R) {
+  const seen = new Set();
+  const out = [];
+  for (const sd of (R && R.skills) || []) {
+    const pp = sd.pierce || {};
+    if (pp.reflect || pp.defense || sd.key === R.SK.CANNON || sd.key === R.SK.LASER_EYE) {
+      if (!seen.has(sd.key)) { seen.add(sd.key); out.push(sd.key); }
+    }
+  }
+  return out;
+}
+
+/** Whether `key` can pierce or void `defense` (used by G5 pure-guard break attribution). */
+export function isDefPierceOrBreakKey(R, key) {
+  const card = R && R.byKey && R.byKey[key];
+  return !!((card && card.pierce && card.pierce.defense) || (R && R.SK && (key === R.SK.CANNON || key === R.SK.LASER_EYE)));
+}
+
 /* ===== v1.5.28（第三方复核 §3-1/§4-2b，用户裁定先做 1+2）：**反弹墙探针** =====
  * 与 champ-audit 的 D 列同口径（4 席 `reflectspam`、长程 5 血、每局轮座）。
  * 为什么必须单独测：v1.5.27 的冠军在**自对局**里激光剑命中 20 次（自对局根本测不出这个病），
@@ -297,11 +319,9 @@ export function reflectWall(W, params, mode, GAMES) {
   const R = W.EpirusRules, S = W.EpirusState, Play = W.EpirusPlay, T = W.EpirusTrainer, Bots = W.EpirusBots;
   const G = GAMES || 20, N = 5;
   const wall = Bots.pickReflectSpam;
-  const pierceKeys = (R.skills || []).filter(function (sd) {
-    const pp = sd.pierce || {};
-    return !!(pp.reflect || pp.defense);
-  }).map(function (sd) { return sd.key; });
+  const pierceKeys = pierceKeysOf(R);
   const landByKey = {};
+  const voidByKey = {};
   let dmg = 0, rounds = 0, zeroGames = 0;
   for (let g = 0; g < G; g++) {
     const st = S.createState(mode === 'long' ? 'long' : 'multi', { next: mulberry32(7300 + g) }, N);
@@ -311,9 +331,23 @@ export function reflectWall(W, params, mode, GAMES) {
     Play.autoGameN(st, ch);
     let gd = 0;
     for (const e of st.events) {
-      if (e.type === 'damage' && e.source === seat && e.via) {
-        dmg += e.amt; gd += e.amt;
-        landByKey[e.via] = (landByKey[e.via] || 0) + 1;
+      if (e.type === 'damage' && e.via) {
+        const dShare = (Array.isArray(e.sourceShares) && e.sourceShares.length)
+          ? (e.sourceShares.indexOf(seat) >= 0 ? 1 / e.sourceShares.length : 0)
+          : (e.source === seat ? 1 : 0);
+        if (dShare > 0) {
+          dmg += e.amt * dShare; gd += e.amt * dShare;
+          landByKey[e.via] = (landByKey[e.via] || 0) + dShare;
+        }
+      } else if (e.type === 'voided' && e.by === R.SK.LASER_EYE) {
+        const lShare = (Array.isArray(e.byPids) && e.byPids.length)
+          ? (e.byPids.indexOf(seat) >= 0 ? 1 / e.byPids.length : 0)
+          : (e.byPid === seat ? 1 : 0);
+        if (lShare > 0) {
+          // 激光眼破除反弹/防御虽不直接产生 HP 伤害事件，但属于有效的破墙命中
+          landByKey[R.SK.LASER_EYE] = (landByKey[R.SK.LASER_EYE] || 0) + lShare;
+          voidByKey[R.SK.LASER_EYE] = (voidByKey[R.SK.LASER_EYE] || 0) + lShare;
+        }
       }
     }
     if (gd === 0) zeroGames++;
@@ -323,7 +357,7 @@ export function reflectWall(W, params, mode, GAMES) {
   for (const k of pierceKeys) pierceLand += (landByKey[k] || 0);
   return {
     games: G, dmgPerGame: dmg / G, rounds: rounds / G, zeroDamageRate: zeroGames / G,
-    landByKey: landByKey, pierceKeys: pierceKeys, pierceLand: pierceLand
+    landByKey: landByKey, voidByKey: voidByKey, pierceKeys: pierceKeys, pierceLand: pierceLand
   };
 }
 
@@ -1152,7 +1186,10 @@ export function aggressionProfile(W, params, GAMES, opts) {
 export function laserEyePayoff(events, seat, R) {
   const paid = new Set();
   for (const e of events || []) {
-    if (e.type === 'voided' && e.by === R.SK.LASER_EYE && e.byPid === seat) paid.add(R.SK.LASER_EYE);
+    if (e.type === 'voided' && e.by === R.SK.LASER_EYE &&
+        (e.byPid === seat || (Array.isArray(e.byPids) && e.byPids.indexOf(seat) >= 0))) {
+      paid.add(R.SK.LASER_EYE);
+    }
   }
   return paid;
 }

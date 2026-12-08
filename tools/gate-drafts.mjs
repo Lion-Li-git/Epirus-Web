@@ -13,6 +13,7 @@ import { duelAssembly } from './v2v4-lib.mjs';
 /* v1.5.287（DS 清单第 8 条剩下那一半）：判定读数必须自带噪声尺。区间算法走 `audit-lib` 单一来源，
  * 不在这里再抄一遍正态近似（"清单两处各写一遍必出事"是 METHODOLOGY 第 35 条）。 */
 import { ci95tag, ci95pt } from './audit-lib.mjs';
+import { isDefPierceOrBreakKey } from './audit-lib.mjs';
 
 const REPO = process.cwd() + '/';
 const sb = { console, Math, JSON, Object, Array, Number, String, Error, Infinity, isNaN, parseInt, parseFloat, Date, Set, Map };
@@ -432,8 +433,7 @@ for (const [nm, p] of PACKS) {
           const r = c(s2, pid, legal); const k = typeof r === 'string' ? { key: r, target: T.pickTargetN(s2, pid, r) } : r;
           if (idx !== seat && R.ATK_EFFECT.indexOf(k.key) >= 0 && k.target === seat) {
             toDef++;
-            const card = R.byKey[k.key];
-            if (card && card.pierce && card.pierce.defense) pierceHit++;
+            if (isDefPierceOrBreakKey(R, k.key)) pierceHit++;
           }
           return k;
         }; }));

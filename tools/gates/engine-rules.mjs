@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [88, 206, 216, 225, 234, 246, 258, 265, 285, 314, 327, 341, 355, 369, 383, 396, 404, 415, 427, 438, 450, 458, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2289, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4149, 4228, 4291, 4412, 5357, 5376, 5549, 5563, 5585, 5598, 5661, 5860, 6077, 7306];
+export const ords = [88, 206, 216, 225, 234, 246, 258, 265, 285, 314, 327, 341, 355, 369, 383, 396, 404, 415, 427, 438, 450, 458, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2289, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4149, 4228, 4291, 4412, 5357, 5376, 5549, 5563, 5585, 5598, 5661, 5860, 6077, 7306, 7307];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function () {
@@ -2013,6 +2013,80 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
     ok(!/elec\s*>\s*[\w.\[\]]*\.?boom\s*\?\s*'boom'\s*:\s*'elec'/.test(ui),
       'ui.js 里不许再留内联的 elec>boom 三元式（"同一规则写两遍"的第七例就在这条线上）');
   }
+});
+
+t('D258 多发激光眼打同一有防目标：仅 1 发破防，其余各打出 1 光伤且归因均分（防座位偏置）', function () {
+  /* ① 2 发激光眼打同一 GUARD 目标：1 次 voided(byPids:[0,1]) + 1 点光伤(sourceShares:[0,1]) */
+  const s2 = S.createState('multi', { next: mulberry32(901) }, 3);
+  for (let i = 0; i < 3; i++) { s2.p[i].hp = 5; s2.p[i].ep = 9; s2.p[i].boom = 2; }
+  X.startTurn(s2);
+  S.attemptAction(s2, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2, 2, R.SK.GUARD, {});
+  X.resolveActions(s2);
+  const v2 = s2.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; });
+  eq(v2.length, 1, '双激光眼打同目标只触发 1 次破盾');
+  eq(v2[0].byPid, undefined, '合破时不独占 byPid（防座位 0 偏置）');
+  eq(JSON.stringify(v2[0].byPids), '[0,1]', '合破记录全体参与者 byPids=[0,1]');
+  eq(s2.p[2].hp, 4, '第 2 发打出 1 点光伤（5→4）');
+  const d2 = s2.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
+  eq(d2.length, 1, '只产生 1 条光伤事件');
+  eq(d2[0].source, null, '均摊光伤不独占 source');
+  eq(JSON.stringify(d2[0].sourceShares), '[0,1]', '均摊归因 sourceShares=[0,1]');
+
+  /* ② 全灭平分裁决 & rankOf 消除座位偏置 */
+  const tieSt = S.createState('multi', { next: mulberry32(902) }, 3);
+  for (let i = 0; i < 3; i++) tieSt.p[i].hp = 0;
+  tieSt.events = d2.slice();
+  X.checkOver(tieSt);
+  eq(tieSt.winner, 'draw', 'P0 与 P1 合打共造成 0.5 vs 0.5 伤害，全灭时必须平局，不得偏袒 P0');
+
+  /* ③ 3 发激光眼打 PROTO 目标：1 次破防 + 2 点光伤；2 发打全息盾同样破盾 + 1 光伤 */
+  const s3 = S.createState('multi', { next: mulberry32(903) }, 4);
+  for (let i = 0; i < 4; i++) { s3.p[i].hp = 6; s3.p[i].ep = 9; s3.p[i].boom = 2; }
+  X.startTurn(s3);
+  S.attemptAction(s3, 0, R.SK.LASER_EYE, { target: 3 });
+  S.attemptAction(s3, 1, R.SK.LASER_EYE, { target: 3 });
+  S.attemptAction(s3, 2, R.SK.LASER_EYE, { target: 3 });
+  S.attemptAction(s3, 3, R.SK.PROTO, {});
+  X.resolveActions(s3);
+  eq(s3.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; }).length, 1, '3 激光眼打 PROTO 只破 1 次盾');
+  eq(s3.p[3].hp, 4, '其余 2 发各打 1 点光伤（6→4）');
+
+  const sHolo = S.createState('multi', { next: mulberry32(904) }, 4);
+  for (let i = 0; i < 4; i++) { sHolo.p[i].hp = 5; sHolo.p[i].ep = 9; sHolo.p[i].boom = 2; }
+  X.startTurn(sHolo);
+  S.attemptAction(sHolo, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sHolo, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sHolo, 2, R.SK.JI, {});
+  S.attemptAction(sHolo, 3, R.SK.HOLO, { target: 2 });
+  X.resolveActions(sHolo);
+  ok(sHolo.actions[3].voided, 'P3 的全息屏障被破');
+  eq(sHolo.p[2].hp, 4, '破全息后第 2 发激光眼打出 1 光伤（5→4）');
+
+  /* ④ 对照：两发打无防目标仍是两发 1 光伤（5→3），且各自计 source */
+  const sNoDef = S.createState('multi', { next: mulberry32(905) }, 3);
+  for (let i = 0; i < 3; i++) { sNoDef.p[i].hp = 5; sNoDef.p[i].ep = 9; sNoDef.p[i].boom = 2; }
+  X.startTurn(sNoDef);
+  S.attemptAction(sNoDef, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sNoDef, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sNoDef, 2, R.SK.JI, {});
+  X.resolveActions(sNoDef);
+  eq(sNoDef.p[2].hp, 3, '无防目标受两发 1 光伤（5→3）');
+
+  /* ⑤ 过载炮第 3 次命中清空目标 ep 时记录 byPid（供辅助统计归因） */
+  const sCan = S.createState('multi', { next: mulberry32(906) }, 3);
+  sCan.p[0].hp = 5; sCan.p[0].ep = 9; sCan.p[0].cannonCount = 2;
+  sCan.p[1].hp = 5; sCan.p[1].ep = 4;
+  sCan.p[2].hp = 5; sCan.p[2].ep = 9;
+  X.startTurn(sCan);
+  S.attemptAction(sCan, 0, R.SK.CANNON, { target: 1 });
+  S.attemptAction(sCan, 1, R.SK.JI, {});
+  S.attemptAction(sCan, 2, R.SK.JI, {});
+  X.resolveActions(sCan);
+  const cep = sCan.events.find(function (e) { return e.type === 'ep' && e.reason === '过载炮'; });
+  ok(!!cep && cep.pid === 1 && cep.delta === -5 && cep.byPid === 0,
+    '过载炮第三次命中必须记 byPid=0 与全部被清能量（含当回合 ジ+1→5）');
 });
 
 }

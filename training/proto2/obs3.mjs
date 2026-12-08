@@ -416,7 +416,9 @@ function outcomeBits(state, pid, keyOrIdx, v2) {
   if (!v2) {
     for (let i = actAt + 1; i < ev.length; i++) {
       const e = ev[i];
-      const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid);
+      const mine = (e.pid === pid || e.to === pid || e.from === pid || e.source === pid || e.byPid === pid || e.dest === pid ||
+        (Array.isArray(e.sourceShares) && e.sourceShares.indexOf(pid) >= 0) ||
+        (Array.isArray(e.byPids) && e.byPids.indexOf(pid) >= 0));
       if (!mine && e.type !== 'action') continue;
       if (e.type === 'reflect') { b[2] = 1; b[0] = 1; }
       else if (e.type === 'transfer') b[3] = 1;
@@ -463,10 +465,10 @@ function outcomeBits(state, pid, keyOrIdx, v2) {
     else if (e.type === 'thunderRing') { if ((Array.isArray(e.pids) && e.pids.indexOf(pid) >= 0) || e.pid === pid) b[4] = 1; }
     else if (e.type === 'bigTChain') { if (e.from === pid || e.to === pid) b[4] = 1; }
     else if (NULL_TYPES.indexOf(e.type) >= 0) { if (e.pid === pid || e.to === pid) b[4] = 1; }
-    else if (e.type === 'damage') { if (e.source === pid || e.attributedTo === pid) b[0] = 1; }
+    else if (e.type === 'damage') { if (e.source === pid || e.attributedTo === pid || (Array.isArray(e.sourceShares) && e.sourceShares.indexOf(pid) >= 0)) b[0] = 1; }
     else if (e.type === 'curse') { if (e.owner === pid || e.pid === pid) b[0] = 1; }
     else if (EFFECT_TYPES.indexOf(e.type) >= 0) {
-      if (e.pid === pid || e.source === pid || e.attributedTo === pid || e.byPid === pid || e.owner === pid) b[0] = 1;
+      if (e.pid === pid || e.source === pid || e.attributedTo === pid || e.byPid === pid || e.owner === pid || (Array.isArray(e.byPids) && e.byPids.indexOf(pid) >= 0)) b[0] = 1;
     }
   }
   return b;

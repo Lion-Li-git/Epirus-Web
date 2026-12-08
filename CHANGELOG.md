@@ -4,6 +4,23 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.2 — 12-08 晚（多发激光眼破防+光伤去偏置 ‖ 战报辅助次数与个人分数 ‖ A/B 轴及现役 26 包新指纹重测）
+
+- **引擎多发激光眼规则与无座位偏置归因**（[resolve.js](js/core/resolve.js)、`D258`）：
+  - `④c` 按目标分组：同回合 $k \ge 2$ 发激光眼（含镜面复制）打同一有防目标时，只消耗 **1 发**破除全部生效防御，其余 $k - 1$ 发在 `pri 3` 依次打出 `1` 点光伤（保持 `deliverDamage` 原落点锚点兼容 `kill-reward-lib`）。
+  - 防座位偏置：`setVoid` 与次轮八卦破防记排序 `byPids`（$k = 1$ 仍写 `byPid`），余下光伤记 `source: null, sourceShares`，[checkOver](js/core/resolve.js) 全灭累计伤害判胜按人数均分；同步为过载炮第 3 次清零目标能量的 `ep` 事件补充 `byPid`。
+  - 规则指纹更新：`91d52371 → 4306d1be`；已重测重认证 `js/bundled-champion.js`（2P 均分 98.25%）与 `js/bundled-champion-3p.js`（3P `examScoreAtBuild = 0.552`，G4/G5 全过）并重生成 `docs/skill-report.html`（`D16` 绿）。
+- **复盘战报新增「辅助次数」与「个人分数」**（[replay.js](js/ui/replay.js)、[rules-panel.js](js/ui/rules-panel.js)、`D259`）：
+  - `captureFrame` 与 `computeStats` 新增 `assist`（记录激光眼破盾均分 `1/k`、过载炮第 3 次实际耗能 `delta<0`、全息屏障非自套、`miniT` 有效打断非ジ、`taunt`、`curse`、`transfer` 转移、`rod` A 情形均分 `1/k`）与 `score = round2(dealt + assist + 0.5 * (blocked + reflected))`，MVP 改按最高个人分数评出。
+- **考核脚本与训练/观察同步**（`tools/audit-lib.mjs`、`tools/gate-drafts.mjs`、`tools/promote-champion.mjs`、`tools/pool-skill-report.mjs`、`js/train/evo.js`、`js/train/policy2.js`、`training/proto2/obs3.mjs`、`training/proto2/ppo-worker.mjs`）：
+  - 穿透/破防命中口径纳入 `cannon` 与 `laserEye`（分立 `pierceLandByKey`，保持 `landByKey` 纯伤害口径），全仓消费 `voided`/`damage` 处同步适配 `byPids`/`sourceShares`。
+- **A/B 轴与全池 26 枚新指纹复核**（`arena-noise-floor.mjs` 487s、`D237` 33/33 绿）：
+  - **A 轴**（`EXAM_POOL` 28 席脚本）：10 局×5 席实测 **0/28** 出激光眼，A 轴无多发撞车，读数不变。
+  - **B 轴**（24 枚联赛锚）：仅 **2/24** 出激光眼（`OBS6-LH6P` 19 次/10 局、`DIV-LH6-HEAVY-S2` 8 次/10 局）；现役 26 枚主力激光眼共 4 枚（`LEW64-BEAM-C2-PPO`/`LEW64-SOFT-KIT`/`PFSP-A1-LES2`/`V2-FS-CLEAN`），其余 19 枚为 0。
+  - **26 枚前后对比**（`champion-map/data/arena-noise-floor-1118.tsv` 全部刷新到 `fp=4306d1be`）：**25/26 枚 `Δ = +0.00pt`**，仅 `V2-COMBO2P-ARM-PPO` `2.21 → 0.70pt`（`−1.51pt`，位于该包 67.18pt 极差内）。
+- **激光眼新包暂存诊断（未入池）**：基于 `AB1-C5K-LE-INJ.bak` 在 `scratch/arms/` 跑测两类单阶段思路，最接近全绿的为 `T1u-AB1-GS.bak`（`2P 96.94%`、`wallDmg 5.30`、`G5 1%/19%`、`G4[long] 30.3%`、`G(long) 10.39`，仅 `场A 18.1% < 20%`、`G4[multi]` 激光剑 `64.3%`、`花珠 47.1%` 差 2–4pt）与 `T1e-AB1-WALL.bak`（`wallDmg 5.35`、`场A 32.3%`、`花珠 75.4%`，关档 `G5 51%/55%`）。
+- 版本 `v2.3.2`（四方对齐 `CHANGELOG / README / index.html / pages.yml`，保持缓存戳 `epirus247` 不变）。
+
 ## v2.3.1 — 12-08 下午（撤掉产品层 2P 激光眼屏蔽 ‖ 新旋钮 `--crossFireW` 付"集火实现的价值" ‖ 退掉两个已证无效的脚手架旋钮）
 
 - **撤掉产品/引擎层的 2P 激光眼候选屏蔽**（白班未推的 `28ce5f66` 里那一行）：用户口径是 **2P 不学激光眼属训练侧**，不是引擎屏蔽。

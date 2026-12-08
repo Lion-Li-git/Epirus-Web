@@ -63,7 +63,12 @@
        *   （miniT / 激光眼 / 成环 / 避雷针 / 狙击被干扰 都走它），分开写必然漏。
        * 训练侧要它才能把"破了对面一张防御"与"废了对面的 ジ"分成两档价钱（后者用户明确不奖）。 */
       const e = { type: 'voided', pid, by, voids: acted.key };
-      if (byPid != null) e.byPid = byPid;
+      if (Array.isArray(byPid)) {
+        if (byPid.length === 1) e.byPid = byPid[0];
+        else if (byPid.length > 1) e.byPids = byPid.slice();
+      } else if (byPid != null) {
+        e.byPid = byPid;
+      }
       ev(state, e);
     }
   }
@@ -658,10 +663,18 @@
 
     // ---- 落点 ----
     // R47/N18：吸血鬼光伤 +1 与藤甲火伤 +1 统一在 rawDamage 处理
+    const prevDamaged = state.events.length;
     const amt = dmg.amt;
     rawDamage(state, to, dmg.amt, ctx.reason || via || '', via, { fromChain: dmg.fromChain, type: dmg.type, source: (dmg.source != null ? dmg.source : null) });
+    const hasShares = !!(dmg.sourceShares && dmg.sourceShares.length);
+    if (hasShares) {
+      for (let ei = prevDamaged; ei < state.events.length; ei++) {
+        if (state.events[ei] && state.events[ei].type === 'damage') state.events[ei].sourceShares = dmg.sourceShares.slice();
+      }
+    }
     // 地雷联动（直接攻击动作伤害落地才触发；反弹/转移/天火等不触发）
-    if (!dmg.noMine && !dmg.fromChain && !dmg.reflected && dmg.source != null && dmg.source !== to) {
+    const hasSrc = (dmg.source != null && dmg.source !== to) || (hasShares && dmg.sourceShares.some(function (s) { return s !== to; }));
+    if (!dmg.noMine && !dmg.fromChain && !dmg.reflected && hasSrc) {
       if (via !== SK.SNIPE && MINE_TRIGGER.indexOf(via) >= 0 && target.mineArmed) {
         state.p[to]._minePending = true;   // N20: defer; resolved after all damage, direct-first
         state.p[to]._mineLocked = { transferable: target.mineRound !== state.round };
@@ -1205,52 +1218,50 @@
       }
     }
 
-    // 激光眼破防快照：所有激光眼同时判目标是否有防御/复制防/全息/转移/次轮八卦可破；仅空放时在 ④d 造成 1 光伤
+    // 激光眼破防快照：所有激光眼按目标分组；同一有防目标仅 1 发用于破防，其余 k-1 发在 ④d 打出 1 点光伤并均摊归因
     const laserConsumed = {};
-    const laserVoids = [];
-    const laserClearBagua = [];
-    const laserMirrorEv = {};
+    const laserMultiHits = [];
+    const laserByTgt = {};
     for (const i of turnOrder(state)) {
       const ea = effectiveAction(state, i);
       if (!ea || ea.key !== SK.LASER_EYE) continue;
       const t = effTarget(state, ea);
       if (t == null) continue;
+      if (!laserByTgt[t]) laserByTgt[t] = [];
+      laserByTgt[t].push({ pid: i, srcMirror: ea.isMirror, from: ea.from, to: t });
+    }
+    for (let t = 0; t < playerCount(state); t++) {
+      const cs = laserByTgt[t];
+      if (!cs || !cs.length) continue;
       const tb = effectiveAction(state, t);
       const hfs = holoShieldsFrom(state, t);
-      let hitAny = false;
-      if (tb && (tb.key === SK.TRANSFER || R.GUARD_FAMILY.indexOf(tb.key) >= 0 || (tb.isMirror && copiedGuardKind(tb.key)))) {
-        laserVoids.push({ pid: t, byPid: i, srcMirror: ea.isMirror, from: ea.from, to: t });
-        hitAny = true;
+      const hasGuardDef = !!(tb && (tb.key === SK.TRANSFER || R.GUARD_FAMILY.indexOf(tb.key) >= 0 || (tb.isMirror && copiedGuardKind(tb.key))));
+      const hasBaguaExtra = !!(state.p[t] && state.p[t].baguaExtra);
+      if (!hasGuardDef && !hfs.length && !hasBaguaExtra) continue;
+      const pids = cs.map(function (c) { return c.pid; }).sort(function (a, b) { return a - b; });
+      const byArg = pids.length === 1 ? pids[0] : pids;
+      for (const c of cs) {
+        laserConsumed[c.pid] = true;
+        if (c.srcMirror) ev(state, { type: 'mirror', pid: c.pid, from: c.from, to: c.to, key: SK.LASER_EYE });
       }
-      if (hfs.length) {
-        for (const hf of hfs) laserVoids.push({ pid: hf, byPid: i, srcMirror: ea.isMirror, from: ea.from, to: t });
-        hitAny = true;
+      if (hasGuardDef) setVoid(state, t, SK.LASER_EYE, byArg);
+      for (const hf of hfs) setVoid(state, hf, SK.LASER_EYE, byArg);
+      if (hasBaguaExtra) {
+        state.p[t].baguaExtra = false;
+        const baguaEv = { type: 'voided', pid: t, by: SK.LASER_EYE, voids: SK.SHIFT };
+        if (pids.length === 1) baguaEv.byPid = pids[0];
+        else baguaEv.byPids = pids.slice();
+        ev(state, baguaEv);
       }
-      if (state.p[t] && state.p[t].baguaExtra) {
-        laserClearBagua.push({ pid: t, byPid: i, srcMirror: ea.isMirror, from: ea.from, to: t });
-        hitAny = true;
-      }
-      if (hitAny) laserConsumed[i] = true;
-    }
-    for (const lv of laserVoids) {
-      if (lv.srcMirror && !laserMirrorEv[lv.byPid]) {
-        laserMirrorEv[lv.byPid] = true;
-        ev(state, { type: 'mirror', pid: lv.byPid, from: lv.from, to: lv.to, key: SK.LASER_EYE });
-      }
-      setVoid(state, lv.pid, SK.LASER_EYE, lv.byPid);
-    }
-    for (const lb of laserClearBagua) {
-      if (lb.srcMirror && !laserMirrorEv[lb.byPid]) {
-        laserMirrorEv[lb.byPid] = true;
-        ev(state, { type: 'mirror', pid: lb.byPid, from: lb.from, to: lb.to, key: SK.LASER_EYE });
-      }
-      if (state.p[lb.pid] && state.p[lb.pid].baguaExtra) {
-        state.p[lb.pid].baguaExtra = false;
-        ev(state, { type: 'voided', pid: lb.pid, by: SK.LASER_EYE, byPid: lb.byPid, voids: SK.SHIFT });
-      }
+      if (pids.length > 1) laserMultiHits.push({ to: t, hits: pids.length - 1, pids: pids });
     }
 
     // ====== ④d pri3 攻击 / 特殊动作（真实与镜面统一执行） ======
+    for (const hm of laserMultiHits) {
+      for (let hi = 0; hi < hm.hits; hi++) {
+        deliverDamage(state, { amt: 1, type: R.DMG.LIGHT, source: null, sourceShares: hm.pids.slice(), via: SK.LASER_EYE }, hm.to, { reason: '激光眼' });
+      }
+    }
     for (const i of turnOrder(state)) {
       const ea = effectiveAction(state, i);
       if (!ea || skillPri(ea.key) !== 3) continue;
@@ -1317,7 +1328,7 @@
           if (phase >= 3 && res.result === 'land') {
             const lost = you.ep;
             you.ep = 0;
-            ev(state, { type: 'ep', pid: t, delta: -lost, reason: '过载炮' });
+            ev(state, { type: 'ep', pid: t, delta: -lost, reason: '过载炮', byPid: i });
           }
           break;
         }
@@ -1629,8 +1640,14 @@
       state.over = true;
       const dealtSum = new Array(N).fill(0);
       for (const e of (state.events || [])) {
-        const by = (e.type === 'damage' && e.attributedTo != null) ? e.attributedTo : e.source;
-        if (e.type === 'damage' && by != null && e.to !== by && dealtSum[by] != null) dealtSum[by] += e.amt;
+        if (e.type !== 'damage') continue;
+        if (e.sourceShares && e.sourceShares.length) {
+          const share = (e.amt || 0) / e.sourceShares.length;
+          for (const s of e.sourceShares) if (s != null && e.to !== s && dealtSum[s] != null) dealtSum[s] += share;
+          continue;
+        }
+        const by = e.attributedTo != null ? e.attributedTo : e.source;
+        if (by != null && e.to !== by && dealtSum[by] != null) dealtSum[by] += e.amt;
       }
       let bv = 0, bp = null, tie = false;
       for (let i = 0; i < N; i++) {

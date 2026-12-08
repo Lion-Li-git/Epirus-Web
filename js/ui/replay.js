@@ -11,6 +11,14 @@
     });
   }
 
+  function round2(x) {
+    return Math.round(x * 100) / 100;
+  }
+
+  function addShare(out, pid, field, val) {
+    if (pid != null && out[pid]) out[pid][field] += val;
+  }
+
   function stopAuto() {
     if (autoTimer) {
       clearInterval(autoTimer);
@@ -42,8 +50,11 @@
     for (var j = 0; j < (events || []).length; j++) {
       var e = events[j];
       if (!e) continue;
-      if (e.type === 'damage' || e.type === 'blocked' || e.type === 'reflect' || e.type === 'death') {
-        liteEvs.push({
+      if (e.type === 'damage' || e.type === 'blocked' || e.type === 'reflect' || e.type === 'death' ||
+          e.type === 'voided' || e.type === 'holoSet' || e.type === 'taunt' || e.type === 'curse' ||
+          e.type === 'transfer' || (e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && e.byPid != null) ||
+          (e.type === 'rod' && e.mode === 'A')) {
+        var lite = {
           type: e.type,
           to: e.to,
           from: e.from,
@@ -51,7 +62,19 @@
           attributedTo: e.attributedTo,
           amt: e.amt || 0,
           pid: e.pid
-        });
+        };
+        if (Array.isArray(e.sourceShares)) lite.sourceShares = e.sourceShares.slice();
+        if (e.by != null) lite.by = e.by;
+        if (e.byPid != null) lite.byPid = e.byPid;
+        if (Array.isArray(e.byPids)) lite.byPids = e.byPids.slice();
+        if (e.voids != null) lite.voids = e.voids;
+        if (e.target != null) lite.target = e.target;
+        if (e.owner != null) lite.owner = e.owner;
+        if (e.delta != null) lite.delta = e.delta;
+        if (e.reason != null) lite.reason = e.reason;
+        if (e.mode != null) lite.mode = e.mode;
+        if (Array.isArray(e.pids)) lite.pids = e.pids.slice();
+        liteEvs.push(lite);
       }
     }
     return {
@@ -70,22 +93,63 @@
     var out = [];
     for (var i = 0; i < N; i++) {
       var nm = (state && state.p && state.p[i]) ? state.p[i].name : ('玩家' + (i + 1));
-      out.push({ pid: i, name: nm, dealt: 0, taken: 0, blocked: 0, reflected: 0 });
+      out.push({ pid: i, name: nm, dealt: 0, taken: 0, blocked: 0, reflected: 0, assist: 0, score: 0 });
     }
     for (var f = 0; f < (frames || []).length; f++) {
       var evs = frames[f].events || [];
       for (var k = 0; k < evs.length; k++) {
         var e = evs[k];
+        if (!e) continue;
         if (e.type === 'damage') {
-          if (e.to != null && out[e.to]) out[e.to].taken += (e.amt || 0);
-          var by = (e.attributedTo != null) ? e.attributedTo : e.source;
-          if (by != null && e.to !== by && out[by]) out[by].dealt += (e.amt || 0);
+          addShare(out, e.to, 'taken', e.amt || 0);
+          if (Array.isArray(e.sourceShares) && e.sourceShares.length) {
+            var dShare = (e.amt || 0) / e.sourceShares.length;
+            for (var si = 0; si < e.sourceShares.length; si++) {
+              if (e.sourceShares[si] !== e.to) addShare(out, e.sourceShares[si], 'dealt', dShare);
+            }
+          } else {
+            var by = (e.attributedTo != null) ? e.attributedTo : e.source;
+            if (by != null && e.to !== by) addShare(out, by, 'dealt', e.amt || 0);
+          }
         } else if (e.type === 'blocked') {
-          if (e.to != null && out[e.to]) out[e.to].blocked += (e.amt || 1);
+          addShare(out, e.to, 'blocked', e.amt || 1);
         } else if (e.type === 'reflect') {
-          if (e.to != null && out[e.to]) out[e.to].reflected += (e.amt || 1);
+          addShare(out, e.to, 'reflected', e.amt || 1);
+        } else if (e.type === 'voided') {
+          if (e.by === 'laserEye') {
+            if (Array.isArray(e.byPids) && e.byPids.length) {
+              var lShare = 1 / e.byPids.length;
+              for (var li = 0; li < e.byPids.length; li++) addShare(out, e.byPids[li], 'assist', lShare);
+            } else {
+              addShare(out, e.byPid, 'assist', 1);
+            }
+          } else if (e.by === 'miniT' && e.voids !== 'ji') {
+            addShare(out, e.byPid, 'assist', 1);
+          }
+        } else if (e.type === 'ep') {
+          if (e.reason === '过载炮' && (e.delta || 0) < 0) addShare(out, e.byPid, 'assist', 1);
+        } else if (e.type === 'holoSet') {
+          if (e.target == null || e.target !== e.pid) addShare(out, e.pid, 'assist', 1);
+        } else if (e.type === 'taunt') {
+          addShare(out, e.pid, 'assist', 1);
+        } else if (e.type === 'curse') {
+          addShare(out, e.owner, 'assist', 1);
+        } else if (e.type === 'transfer') {
+          if ((e.amt || 0) > 0) addShare(out, e.to, 'assist', 1);
+        } else if (e.type === 'rod' && e.mode === 'A' && Array.isArray(e.pids) && e.pids.length) {
+          var rShare = 1 / e.pids.length;
+          for (var ri = 0; ri < e.pids.length; ri++) addShare(out, e.pids[ri], 'assist', rShare);
         }
       }
+    }
+    for (var p = 0; p < out.length; p++) {
+      var r = out[p];
+      r.dealt = round2(r.dealt);
+      r.taken = round2(r.taken);
+      r.blocked = round2(r.blocked);
+      r.reflected = round2(r.reflected);
+      r.assist = round2(r.assist);
+      r.score = round2(r.dealt + r.assist + 0.5 * (r.blocked + r.reflected));
     }
     return out;
   }
@@ -156,8 +220,8 @@
     if (!frames.length) return;
     var idx = frames.length - 1;
     var stats = computeStats(frames, opts.state);
-    var maxDealt = 0;
-    for (var s0 = 0; s0 < stats.length; s0++) if (stats[s0].dealt > maxDealt) maxDealt = stats[s0].dealt;
+    var maxScore = 0;
+    for (var s0 = 0; s0 < stats.length; s0++) if (stats[s0].score > maxScore) maxScore = stats[s0].score;
 
     card.classList.add('replay-card');
 
@@ -174,8 +238,8 @@
           }).join('')
         : '<div class="ev dim">（本帧无结算事件）</div>';
       var statsRows = stats.map(function (r) {
-        var mvp = (maxDealt > 0 && r.dealt === maxDealt) ? ' <span class="rpl-mvp">MVP</span>' : '';
-        return '<tr><td>' + esc(r.name) + mvp + '</td><td>' + r.dealt + '</td><td>' + r.taken + '</td><td>' + r.blocked + '</td><td>' + r.reflected + '</td></tr>';
+        var mvp = (maxScore > 0 && r.score === maxScore) ? ' <span class="rpl-mvp">MVP</span>' : '';
+        return '<tr><td>' + esc(r.name) + mvp + '</td><td><b>' + r.score + '</b></td><td>' + r.dealt + '</td><td>' + r.assist + '</td><td>' + r.taken + '</td><td>' + r.blocked + '</td><td>' + r.reflected + '</td></tr>';
       }).join('');
 
       card.innerHTML =
@@ -198,8 +262,8 @@
         '<div class="rpl-board">' + renderBoardCards(f) + '</div>' +
         '<div class="rpl-acts">' + actionsHtml + '</div>' +
         '<div class="rpl-log">' + logsHtml + '</div>' +
-        '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（伤害 / 承伤 / 格挡 / 反弹）</summary>' +
-          '<table class="eval rpl-stats"><tr><th>玩家</th><th>造成伤害</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
+        '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（分数 / 伤害 / 辅助 / 承伤 / 格挡 / 反弹）</summary>' +
+          '<table class="eval rpl-stats"><tr><th>玩家</th><th>个人分数</th><th>造成伤害</th><th>辅助次数</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
         '</details>' +
         '<div class="btns" style="display:flex;justify-content:center;gap:10px;margin-top:12px">' +
           '<button class="obtn" id="rpl-export">导出记录</button>' +

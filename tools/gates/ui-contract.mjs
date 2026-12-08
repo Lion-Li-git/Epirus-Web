@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [3751, 3772, 3993, 5846, 6671, 8132, 8542, 8543];
+export const ords = [3751, 3772, 3993, 5846, 6671, 8132, 8542, 8543, 8544];
 /* 8543 = v1.7.115 的 D236（新门）。取上一枚之后的合成号：排序仍落在最后，且与既有门的原始行号不冲突。 */
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
@@ -583,6 +583,42 @@ t('D236 页面必须把送盾先验开档 2 并且**不许静默吞**回读失�
   if (pr.status === 4) throw new Skip('本机没有 Chrome ⇒ 页面行为腿跳过（环境限制，不是页面红）');
   eq(pr.status, 0, '页面必须能起并求值 `supportPriorOn()`：' + String(pr.stderr || '').slice(0, 160));
   ok(/RESULT 2/.test(String(pr.stdout)), '真页面里 Trainer 的送盾先验必须**真回读成 2**（实测 ' + String(pr.stdout).trim().slice(0, 80) + '）');
+});
+
+t('D259 战报统计：个人分数与辅助次数记录激光眼破盾/过载炮耗ep/全息等并均摊合破（v2.3.x）', function () {
+  const box = { console, Math, JSON, Object, Array, Number, String, Error, isNaN, localStorage: null };
+  box.window = box; box.globalThis = box;
+  vm.runInNewContext(readFileSync('js/ui/replay.js', 'utf8'), box, { filename: 'js/ui/replay.js' });
+  const ER = box.EpirusReplay;
+  ok(ER && typeof ER.captureFrame === 'function' && typeof ER.computeStats === 'function', '必须导出 EpirusReplay.{captureFrame,computeStats}');
+
+  const st = { p: [{ name: 'P0', hp: 5, ep: 5 }, { name: 'P1', hp: 5, ep: 5 }, { name: 'P2', hp: 5, ep: 0 }, { name: 'P3', hp: 5, ep: 3 }, { name: 'P4', hp: 5, ep: 5 }] };
+  const frame1 = ER.captureFrame(st, [], [], [
+    { type: 'voided', pid: 2, by: 'laserEye', byPids: [0, 1], voids: 'guard' },
+    { type: 'damage', to: 2, amt: 1, via: 'laserEye', source: null, sourceShares: [0, 1] },
+    { type: 'holoSet', pid: 3, target: 4 },
+    { type: 'damage', to: 2, amt: 1, via: 'cannon', source: 4 },
+    { type: 'ep', pid: 2, delta: -3, reason: '过载炮', byPid: 4 },
+    { type: 'ep', pid: 2, delta: 0, reason: '过载炮', byPid: 4 },
+    { type: 'ep', pid: 0, delta: 1, reason: '每回合回能' },
+    { type: 'blocked', to: 2, amt: 2, by: '防御' },
+    { type: 'taunt', pid: 2, target: 0 }
+  ]);
+  const stats = ER.computeStats([frame1], st);
+  eq(stats[0].dealt, 0.5, '合破光伤均分 dealt=0.5');
+  eq(stats[1].dealt, 0.5, '合破光伤均分 dealt=0.5（无座位偏置）');
+  eq(stats[0].assist, 0.5, '合破盾均分 assist=0.5');
+  eq(stats[1].assist, 0.5, '合破盾均分 assist=0.5');
+  eq(stats[0].score, 1, '合破激光眼每人个人分数=1');
+  eq(stats[1].score, 1, '合破激光眼每人个人分数=1（无座位偏置）');
+  eq(stats[3].assist, 1, '全息屏障使用记 1 次辅助');
+  eq(stats[3].score, 1, '全息屏障计入个人分数');
+  eq(stats[4].dealt, 1, '过载炮伤害=1');
+  eq(stats[4].assist, 1, '过载炮第三次真正消耗 ep(delta<0) 记 1 次辅助，delta=0 不重复记');
+  eq(stats[4].score, 2, '过载炮第三次命中+清 ep 计 2 分');
+  eq(stats[2].blocked, 2, '格挡数保留');
+  eq(stats[2].assist, 1, '挑衅记入辅助次数');
+  eq(stats[2].score, 2, '格挡×0.5 + 辅助=2');
 });
 
 }

@@ -156,7 +156,7 @@ console.log('   〔一局里真打得出伤害 · 这局收得了场〕自对局
   '，平局率 = ' + (drawRate * 100).toFixed(0) + '%，回合 = ' + sp.rounds.toFixed(1) +
   '，全息屏障/局 = ' + sp.holoPerGame.toFixed(1) + '，有效技能数 = ' + sp.effSkills.toFixed(2));
 console.log('   穿透卡落地命中（自对局）：' + (sp.pierceKeys || []).map(function (k) {
-  return ((W.EpirusRules.byKey[k] || {}).name || k) + '=' + ((sp.landByKey || {})[k] || 0);
+  return ((W.EpirusRules.byKey[k] || {}).name || k) + '=' + (((sp.pierceLandByKey || sp.landByKey) || {})[k] || 0);
 }).join('  '));
 console.log('   〔没人威胁时不是一直摆架势〕E 被动场：旧口径摆架势率 = ' + (fPass.stance * 100).toFixed(0) + '%   ' +
   '**新口径·无威胁(对手ジ<5)时摆架势 = ' + (fPass.noThreatStanceRate * 100).toFixed(0) + '%**' +

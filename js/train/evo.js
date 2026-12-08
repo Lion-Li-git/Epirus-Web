@@ -1683,7 +1683,10 @@ function supportPriorRand(state, pid, salt) {
     for (const e of st.events) {
       if (e.type !== 'damage') continue;
       if (e.to != null) taken[e.to] += (e.amt || 0);
-      if (e.source != null && e.to !== e.source) dealt[e.source] += (e.amt || 0);
+      if (e.sourceShares && e.sourceShares.length) {
+        const share = (e.amt || 0) / e.sourceShares.length;
+        for (const s of e.sourceShares) if (s != null && e.to !== s && dealt[s] != null) dealt[s] += share;
+      } else if (e.source != null && e.to !== e.source) dealt[e.source] += (e.amt || 0);
     }
     const order = [];
     for (let i = 0; i < n; i++) {
@@ -3666,7 +3669,10 @@ if (DOSE_ON) varietyMaxLanded = Math.max(varietyMaxLanded, countVarietyLanded(r.
   function countLaserHits(events, seat) {
     let n = 0;
     for (const e of (events || [])) {
-      if (e.type === 'damage' && e.source === seat && e.to !== seat && e.via === R.SK.LASER_EYE) n++;
+      if (e.type === 'damage' && e.to !== seat && e.via === R.SK.LASER_EYE) {
+        if (Array.isArray(e.sourceShares) && e.sourceShares.indexOf(seat) >= 0) n += 1 / e.sourceShares.length;
+        else if (e.source === seat) n += 1;
+      }
     }
     return n;
   }
@@ -3674,7 +3680,10 @@ if (DOSE_ON) varietyMaxLanded = Math.max(varietyMaxLanded, countVarietyLanded(r.
     const pk = pierceKeyList();
     let n = 0;
     for (const e of events) {
-      if (e.type === 'damage' && e.source === seat && e.to !== seat && e.via && pk.indexOf(e.via) >= 0) n++;
+      if (e.type === 'damage' && e.to !== seat && e.via && pk.indexOf(e.via) >= 0) {
+        if (Array.isArray(e.sourceShares) && e.sourceShares.indexOf(seat) >= 0) n += 1 / e.sourceShares.length;
+        else if (e.source === seat) n += 1;
+      }
     }
     return n;
   }
@@ -4149,6 +4158,7 @@ function countVariety(events, seat) {
      * v1.5.27 实测 G 4.15→6.55 的同时，把唯一能穿反弹的**激光剑**用到 0 命中（长程反弹墙 85%→0%）。
      * 这里直接统计 `damage` 事件的 `via`，并**从规则数据推导**出"能穿反弹/穿防御"的卡（不硬编码）。 */
     const landByKey = {};
+    let voidByLaser = 0;
     for (let g = 0; g < G; g++) {
       const st = S.createState(mk, { next: mulberry32(9000 + g) }, N);
       st.slotSalt = slotSaltFor(9000 + g);
@@ -4165,6 +4175,8 @@ function countVariety(events, seat) {
           const def = e.via ? R.byKey[e.via] : null;
           if (e.via) landByKey[e.via] = (landByKey[e.via] || 0) + 1;
           if (def && def.cost != null && def.cost >= 3) heavyDmg += e.amt;
+        } else if (e.type === 'voided' && e.by === R.SK.LASER_EYE) {
+          voidByLaser++;
         }
         /* G：只统计**非ジ**的成功出手（ジ 占比 ~60% 是算术必然，算进去会把覆盖度量成常数）。 */
         if (e.type === 'action' && e.outcome === 'ok' && e.key && e.key !== R.SK.JI) {
@@ -4181,11 +4193,14 @@ function countVariety(events, seat) {
     }
     const ks = Object.keys(keyCount);
     const tot = ks.reduce(function (a, k) { return a + keyCount[k]; }, 0);
-    /* 从 R.skills 推导"能穿反弹/穿防御"的卡（激光剑/坦克/狙击枪/电磁炮）—— 规则改了它自动跟着变。 */
+    /* 从 R.skills 推导"能穿反弹/穿防御/破防"的卡（激光剑/坦克/狙击枪/电磁炮/过载炮/激光眼）。 */
     const pierceKeys = (R.skills || []).filter(function (sd) {
       const pp = sd.pierce || {};
-      return !!(pp.reflect || pp.defense);
+      return !!(pp.reflect || pp.defense || sd.key === R.SK.CANNON || sd.key === R.SK.LASER_EYE);
     }).map(function (sd) { return sd.key; });
+    /* 保留 landByKey 为纯伤害卡（供 effSkillsLand 使用），穿透/破防命中另记破盾次 */
+    const pierceLandByKey = Object.assign({}, landByKey);
+    if (voidByLaser > 0) pierceLandByKey[R.SK.LASER_EYE] = (pierceLandByKey[R.SK.LASER_EYE] || 0) + voidByLaser;
     let H = 0;
     for (const k of ks) { const pr = keyCount[k] / tot; H -= pr * Math.log(pr); }
     /* v1.5.167（qoder §N24 · 用户"G_eff 像是为了刷 eff 只用最容易被测到的卡"）：**兑现加权**的第二把尺子。
@@ -4213,13 +4228,13 @@ function countVariety(events, seat) {
       holoOtherPerGame: holoOther / G,
       effSkills: tot ? Math.exp(H) : 0, distinctKeys: ks.length, nonJi: tot,
       effSkillsLand: ltot ? Math.exp(HL) : 0, landedKeys: lks.length, landedTotal: ltot, landedFiltered: lfilt,
-      landByKey: landByKey, pierceKeys: pierceKeys,
+      landByKey: landByKey, pierceKeys: pierceKeys, pierceLandByKey: pierceLandByKey,
       /* v1.5.266（§E68）：**出手计数**也随读数返回（只加字段，不改任何判定）。
        * 动机：`landByKey` 只数"造成过伤害"的卡 ⇒ 聚能环/蓄能这类**不打血**的卡在里面永远是 0，
        * 拿它当"优点还在不在"的判据会把这两维**静默判成不可判**（09-28 实测 veto 就撞在这里）。 */
       castByKey: keyCount,
-      /* 零落地的"穿透卡"（能穿反弹/穿防御）—— 为 0 就说明**破墙的那条线丢了** */
-      pierceMissing: pierceKeys.filter(function (k) { return !landByKey[k]; }),
+      /* 零落地的"穿透卡"（能穿反弹/穿防御/破防）—— 为 0 就说明**破墙的那条线丢了** */
+      pierceMissing: pierceKeys.filter(function (k) { return !pierceLandByKey[k]; }),
       seatWins: seatWins, seatDecisive: seatDec,
       threatHitsPerGame: threatHitsSum / Math.max(1, G), threatCapRate: threatCapGames / Math.max(1, G),
       pressRoundsPerGame: pressSum / Math.max(1, G), pierceHitsPerGame2: pierceSum / Math.max(1, G),

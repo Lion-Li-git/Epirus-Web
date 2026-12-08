@@ -222,6 +222,9 @@ function stage1(W, pack, oppDesc, gamesCensus) {
             } else if (e.type === 'voided') {
               pendingVoid = e;
               pendingVoidMirror = !!(priorEvent && priorEvent.type === 'mirror' && priorEvent.key === R.SK.MINI_T);
+              if (e.by === R.SK.LASER_EYE && (e.byPid === seat || (Array.isArray(e.byPids) && e.byPids.includes(seat)))) {
+                paid.add(R.SK.LASER_EYE);
+              }
             } else if (e.type === 'voidedBy' && e.by === R.SK.MINI_T && !pendingVoidMirror && pendingVoid && pendingVoid.byPid === seat) {
               paid.add(R.SK.MINI_T);
             } else if (e.type === 'curse' && e.owner === seat) {
@@ -256,7 +259,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
               else if (by === '八卦阵') { paid.add(R.SK.BAGUA); paid.add(R.SK.SHIFT); }
               else if (by === '金刚盾') paid.add(R.SK.JINSHIELD);
               else if (by === '原型制御' || by === 'proto') paid.add(R.SK.PROTO);
-            } else if (e.type === 'damage' && e.source === seat && (e.amt || 0) > 0 && closureKeys.has(e.via)) {
+            } else if (e.type === 'damage' && (e.source === seat || (Array.isArray(e.sourceShares) && e.sourceShares.includes(seat))) && (e.amt || 0) > 0 && closureKeys.has(e.via)) {
               paid.add(e.via);
             } else if (e.type === 'bead' && e.pid === seat) {
               const cnt = Math.abs(e.delta || 0);
