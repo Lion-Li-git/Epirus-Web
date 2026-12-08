@@ -380,6 +380,28 @@ const v7Pick = (state, pid, cs) => {
  *   `lasereye` = 有激光眼就打"上一手是防御族"的席（桶线语义=破防），否则回落链。 */
 const bigTPick = (state, pid, cs) => keyToCand(cs, R.SK.BIG_T)
   || (state.p[pid] && state.p[pid].ringStreak > 0 ? keyToCand(cs, R.SK.RING) : null);
+/* 2026-12-08 用户令：场A 的 DAgger 教师。只在“被至少 3 名对手上一回合指向”的学生状态出标签，
+ * 优先激光眼（有爆珠时）/枪/剑等还手动作，目标锁向集火者；非集火状态回落主链。 */
+const FIELD_A_ATTACKS = [R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.LASER_EYE, R.SK.TANK, R.SK.DRAIN, R.SK.RAILGUN, R.SK.CANNON, R.SK.BIG_T, R.SK.DUAL_GUN];
+const FIELD_A_DEF = new Set([R.SK.GUARD, R.SK.JINSHIELD, R.SK.BAGUA, R.SK.PROTO, R.SK.ARMOR, R.SK.REFLECT, R.SK.SHIFT]);
+const fieldAPick = (state, pid, cs) => {
+  const foes = (state.p || []).filter((q) => q && q.id !== pid && q.hp > 0);
+  const focusers = foes.filter((q) => q.lastTarget === pid);
+  if (focusers.length < 3) return null;
+  const fids = new Set(focusers.map((q) => q.id));
+  const guarded = new Set(focusers.filter((q) => FIELD_A_DEF.has(q.lastSkill)).map((q) => q.id));
+  /* 有防御席时先让激光眼破防；否则按伤害/费用顺序挑一个打集火者。 */
+  if (guarded.size) {
+    const le = cs.find((c) => c.key === R.SK.LASER_EYE && c.target != null && guarded.has(c.target));
+    if (le) return le;
+  }
+  for (const key of FIELD_A_ATTACKS) {
+    const hit = cs.find((c) => c.key === key && c.target != null && fids.has(c.target));
+    if (hit) return hit;
+  }
+  return null;
+};
+
 const laserPick = (state, pid, cs) => {
   /* 激光眼的门是**手里有爆珠**（play.js:50：电磁炮需电珠 / 激光眼需爆珠）⇒ 没爆珠的这一拍就攒爆珠。
    * ⭐ 这正是 Stage A（keySplit）要的那一格：`charge#boom` 在代 3 是独立决策键，旧口径下它是"键内自由度"，
@@ -1109,6 +1131,8 @@ function buildTeacherPick(name) {
     ? (state, pid, cs) => ringEconPick(state, pid, cs)
   : name === 'bigt'
     ? (state, pid, cs) => bigTPick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
+  : name === 'fieldA'
+    ? (state, pid, cs) => fieldAPick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'lasereye'
     ? (state, pid, cs) => laserPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]   /* 不回落链：链会把它拖回电珠/电磁炮那一维 */
   : name === 'detonate'
@@ -1224,7 +1248,7 @@ const teacherPick = (state, pid, cs, legal) => {
 const PACK_TEACHER_RE = /^(pack|packNoCurse|packBeadSpend|packGrabFs):/;
 const PACK_TEACHER_HINT = 'pack:/packNoCurse:/packBeadSpend:/packGrabFs:<路径>';
 const isPackTeacher = (name) => PACK_TEACHER_RE.test(name);
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'tauntproto', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'tauntproto', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll', 'fieldA'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
