@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-09 20:35（v2.3.6 名次分接入后）** · 当前版本 `v2.3.6` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-09 20:4x（v2.3.7 移动端/无障碍）** · 当前版本 `v2.3.7` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-09 20:4x（v2.3.7 · 移动端/无障碍）**：8P 手机速览条 ≥5 席吸顶 + 右缘渐隐；`nav.tabs`/`#modal-root`/`#logbox` 语义、弹层焦点归还、`#a11y-status` 读屏状态、`prefers-reduced-motion`；CI 补 6P/7P 终局。缓存戳 epirus253。**池与权重未动**。
 
 - **12-09 20:3x（v2.3.6 · 名次分接入）**：`placeScore`（池名次分）落成 `tools/placement-lib.mjs` + `tools/probe-place.mjs`；`promote --dry` 固定印 5P 存活名次、`eval-5p --place` / `probe-pool --place` 可选行；**盐=0 的 8P 旧读数作废**（产品盐下 8P 困难/普通/简单 = 31.7 / 46.8 / 59.2）。脚本桌按产品夹具：5P 46.2 / 8P 49.8（对真人是上界）。**池与权重未动**。
 

@@ -273,6 +273,7 @@
     if (!el) return;
     const st = B.state;
     if (!st || !st.p) { el.innerHTML = ''; return; }
+    el.classList.toggle('scrollable', st.p.length >= 5);
     let h = '';
     const me = st.p[0];
     if (me) {
@@ -287,6 +288,17 @@
         '<b>' + esc(p.name) + '</b> ' + (dead ? '已淘汰' : '♥' + p.hp) + '</span>';
     }
     el.innerHTML = h;
+    /* 2026-12-09：读屏状态（每回合/每次 HP 变化只播一次，避免每次渲染都刷屏）。 */
+    const live = $('a11y-status');
+    if (live) {
+      const sig = st.round + '|' + st.p.map(function (p) { return p.hp; }).join(',');
+      if (sig !== B._a11ySig) {
+        B._a11ySig = sig;
+        const me = st.p[0];
+        live.textContent = '第' + st.round + '回合 · 你' + (me && me.hp > 0 ? ' HP ' + me.hp : '已淘汰') + ' · 对手 ' +
+          st.p.slice(1).map(function (p) { return p.name + (p.hp > 0 ? ' ♥' + p.hp : ' 已淘汰'); }).join('，');
+      }
+    }
   }
 
   function inspectorHtml() {
@@ -1797,7 +1809,9 @@
       }).join('') + '</div>';
     const btns = $('modal-card').querySelectorAll('.mbtn');
     buttons.forEach(function (b, i) { btns[i].onclick = b.fn; });
+    B._lastFocus = document.activeElement;   /* 2026-12-09：关闭弹层时把焦点还给触发者 */
     $('modal-root').classList.remove('hidden');
+    if (btns[0]) btns[0].focus();
   }
   function closeModal() {
     const card = $('modal-card');
@@ -1805,6 +1819,11 @@
     if (active && card.contains(active)) active.blur();
     card.innerHTML = '';
     $('modal-root').classList.add('hidden');
+    /* 触发按钮可能已在弹层打开期间被重建（技能格每回合重绘）⇒ 只在仍连着文档时归还焦点；
+     * 否则落到技能格容器（tabindex=-1）上，避免焦点掉回 body。 */
+    if (B._lastFocus && B._lastFocus.focus && document.contains(B._lastFocus)) { try { B._lastFocus.focus(); } catch (e) {} }
+    else { const g = $('skillgrid'); if (g) { g.setAttribute('tabindex', '-1'); try { g.focus(); } catch (e2) {} } }
+    B._lastFocus = null;
   }
   /* v1.5.80（§5-①）：目标/蓄能的弹窗**必须能取消** —— 否则玩家只能"随便选一个"，
    * 或者以为可以改主意（探针实测：改主意会静默替换/误触落子）。 */
@@ -1877,6 +1896,9 @@
     $('tab-battle').classList.toggle('on', which === 'battle');
     if ($('tab-train')) $('tab-train').classList.toggle('on', which === 'train');
     $('tab-rules').classList.toggle('on', which === 'rules');
+    $('tab-battle').setAttribute('aria-selected', which === 'battle' ? 'true' : 'false');
+    if ($('tab-train')) $('tab-train').setAttribute('aria-selected', which === 'train' ? 'true' : 'false');
+    $('tab-rules').setAttribute('aria-selected', which === 'rules' ? 'true' : 'false');
     $('page-battle').classList.toggle('hidden', which !== 'battle');
     if ($('page-train')) $('page-train').classList.toggle('hidden', which !== 'train');
     $('page-rules').classList.toggle('hidden', which !== 'rules');

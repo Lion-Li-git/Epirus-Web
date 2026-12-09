@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.7 — 12-09（移动端 8P 速览吸顶 ‖ 无障碍语义与焦点 ‖ CI 6/7P 终局覆盖）
+
+- **移动端 8P**：`#quickopps` 在 ≥5 席时吸顶（`position:sticky` + 右缘渐隐 + `scroll-snap`），选招时对手 HP 不再滚出视口；桌面端仍隐藏。
+- **无障碍**：`nav.tabs` → `tablist`/`tab` + `aria-selected`；`#modal-root` → `role="dialog" aria-modal`，打开聚焦首按钮、关闭归还焦点；`#logbox` → `role="log"`；新增 `.sr-only` 的 `#a11y-status`（`role=status aria-live=polite`），每回合/HP 变化播一次；`prefers-reduced-motion` 关动画；`:focus-visible` 轮廓。
+- **CI**：browser 档补 6P/7P 终局（本机实测 BATTLE OK），补齐 6–8 人终局覆盖。
+- 缓存戳 `epirus252 → epirus253`（`index.html` / `css/style.css` / `js/ui/ui.js` 均上线）。
+
 ## v2.3.6 — 12-09（名次分接入入池链 ‖ 池尺 --place ‖ 脚本桌按产品夹具 ‖ 量具盐修正）
 
 - **池/桌强度统一用「名次分」`placeScore`**：新增 `tools/placement-lib.mjs`（名次：冠军强制 1 → 存活 HP → 死亡回合 → 伤害；`top2`/`topHalf`/`placeScore`，50=公平中点，2P 恒等于夺冠率，3P=1st+0.5×2nd；12 条自检）与 `tools/probe-place.mjs`（`--n=2..8 --tier=hard|soft|mixed|mixtable|script --script-p= --games= --rotate= --json`）。**改名避开训练侧 `rankOf`**（奖励口径/包强度），两个轴不冲突。

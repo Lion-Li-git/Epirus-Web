@@ -169,6 +169,13 @@ jobs:
         # 本步把 8P 真对局跑到 over（同一台仪器，PLAYERS 轴现成）；失败照旧进 required gates 聚合。
         if: always()
         run: node tools/battle-test.mjs --players=8 --cdp-wait=150
+      - name: 6P 终局对战（CDP 真 Chrome）
+        # 12-09：8P 已有终局步，6/7P 只有 smoke（建局+回合）。本机实测两步都 BATTLE OK，补成覆盖。
+        if: always()
+        run: node tools/battle-test.mjs --players=6 --cdp-wait=150
+      - name: 7P 终局对战（CDP 真 Chrome）
+        if: always()
+        run: node tools/battle-test.mjs --players=7 --cdp-wait=150
       - name: 冠军演化页页内自检（四个视图 · 阻断）
         if: always()
         run: node tools/map-selfcheck.mjs

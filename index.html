@@ -4,19 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Epirus 拍手游戏 — 2~8 人对战（3/4/5 血）</title>
-<link rel="stylesheet" href="css/style.css?v=epirus252">
+<link rel="stylesheet" href="css/style.css?v=epirus253">
 </head>
 <body>
 <div id="app">
   <header class="top">
     <h1>拍手游戏 <span class="jp">ジ Epirus</span></h1>
-    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.3.6 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
+    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.3.7 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
   </header>
 
-  <nav class="tabs">
-    <button id="tab-battle" class="on">⚔ 对局</button>
-    <button id="tab-train">🧪 训练场</button>
-    <button id="tab-rules">📖 规则说明</button>
+  <nav class="tabs" role="tablist" aria-label="页面">
+    <button id="tab-battle" class="on" role="tab" aria-selected="true" aria-controls="page-battle">⚔ 对局</button>
+    <button id="tab-train" role="tab" aria-selected="false" aria-controls="page-train">🧪 训练场</button>
+    <button id="tab-rules" role="tab" aria-selected="false" aria-controls="page-rules">📖 规则说明</button>
   </nav>
 
   <!-- ============ 对局 ============ -->
@@ -78,7 +78,7 @@
       </div>
       <div class="hint" id="battle-hint">点击下方一个技能出招（全员同时行动）。使用【蓄能】时会弹窗选择电珠或爆珠。</div>
       <!-- 手机端速览条：技能区可能很长，选招时靠它把对手 HP 留在视口内（桌面端隐藏，右侧已有完整面板）。 -->
-      <div class="quickopps" id="quickopps" aria-label="对手状态速览"></div>
+      <div class="quickopps" id="quickopps" role="group" tabindex="0" aria-label="对手状态速览（可横滑）"></div>
       <div class="skill-filter" id="skill-filter">
         <button type="button" class="ctl on" data-cat="all">全部 (30)</button>
         <button type="button" class="ctl" data-cat="energy">能量</button>
@@ -87,7 +87,7 @@
         <button type="button" class="ctl" data-cat="special">特殊</button>
         <button type="button" class="ctl" id="btn-inspect-mode" title="开启后点击任意技能卡查看详细说明（适合手机触屏）">ℹ 点卡看说明</button>
       </div>
-      <div class="skillgrid" id="skillgrid"></div>
+      <div class="skillgrid" id="skillgrid" role="group" aria-label="技能列表" tabindex="-1"></div>
     </div>
     <div class="side" id="side-1"></div>
     <!-- v2.1.1（用户裁定 2026-11-18）：≥6 人桌的对手栏在 CSS 里压紧并与技能列等高；
@@ -102,7 +102,8 @@
         <div class="logsum-actions" id="logsum-actions"></div>
         <div class="logsum-events" id="logsum-events"></div>
       </div>
-      <div class="logbox" id="logbox"></div>
+      <div class="logbox" id="logbox" role="log" aria-label="战斗日志"></div>
+      <div id="a11y-status" class="sr-only" role="status" aria-live="polite"></div>
     </div>
   </section>
 
@@ -196,37 +197,37 @@
   </footer>
 </div>
 
-<div id="modal-root" class="modal hidden"><div class="card" id="modal-card"></div></div>
+<div id="modal-root" class="modal hidden" role="dialog" aria-modal="true" aria-label="对话框"><div class="card" id="modal-card"></div></div>
 <div id="overlay-root" class="overlay hidden"><div class="card" id="overlay-card"></div></div>
 <div id="guide-root" class="modal hidden"><div class="card guide-card" id="guide-card"></div></div>
 
 <!-- 引擎（加载顺序即依赖顺序） -->
-<script src="js/core/rules.js?v=epirus252"></script>
-<script src="js/core/state.js?v=epirus252"></script>
-<script src="js/core/resolve.js?v=epirus252"></script>
-<script src="js/core/play.js?v=epirus252"></script>
-<script src="js/train/bots.js?v=epirus252"></script>
-<script src="js/train/policy.js?v=epirus252"></script>
-<script src="js/train/policy2.js?v=epirus252"></script>
-<script src="js/train/evo.js?v=epirus252"></script>
-<script src="js/train/trainer.js?v=epirus252"></script>
-<script src="js/bundled-champion.js?v=epirus252"></script>
-    <script src="js/bundled-champion-3p.js?v=epirus252"></script>
-<script src="js/champion-pack.js?v=epirus252"></script>
-<script src="js/pool-draw.js?v=epirus252"></script>
-<script src="js/ui/skill-tip.js?v=epirus252"></script>
-<script src="js/ui/bead-choice.js?v=epirus252"></script>
-<script src="js/ui/rules-panel.js?v=epirus252"></script>
-<script src="js/ui/sfx.js?v=epirus252"></script>
-<script src="js/ui/guide.js?v=epirus252"></script>
-<script src="js/ui/replay.js?v=epirus252"></script>
+<script src="js/core/rules.js?v=epirus253"></script>
+<script src="js/core/state.js?v=epirus253"></script>
+<script src="js/core/resolve.js?v=epirus253"></script>
+<script src="js/core/play.js?v=epirus253"></script>
+<script src="js/train/bots.js?v=epirus253"></script>
+<script src="js/train/policy.js?v=epirus253"></script>
+<script src="js/train/policy2.js?v=epirus253"></script>
+<script src="js/train/evo.js?v=epirus253"></script>
+<script src="js/train/trainer.js?v=epirus253"></script>
+<script src="js/bundled-champion.js?v=epirus253"></script>
+    <script src="js/bundled-champion-3p.js?v=epirus253"></script>
+<script src="js/champion-pack.js?v=epirus253"></script>
+<script src="js/pool-draw.js?v=epirus253"></script>
+<script src="js/ui/skill-tip.js?v=epirus253"></script>
+<script src="js/ui/bead-choice.js?v=epirus253"></script>
+<script src="js/ui/rules-panel.js?v=epirus253"></script>
+<script src="js/ui/sfx.js?v=epirus253"></script>
+<script src="js/ui/guide.js?v=epirus253"></script>
+<script src="js/ui/replay.js?v=epirus253"></script>
 <!-- 冠军池：懒加载清单只有 id/wid/tier/file；真源 champion-map/data/page/pool-members.tsv，由 build-pool-bundle --split 生成。
      分片权重在 js/pool-packs/<id>.js，按本局抽到的 N−1 席注入；本地 file:// 使用整表 js/bundled-champion-pool.js。 -->
-<script defer src="js/pool-manifest.js?v=epirus252"></script>
-<script defer src="js/pool-loader.js?v=epirus252"></script>
+<script defer src="js/pool-manifest.js?v=epirus253"></script>
+<script defer src="js/pool-loader.js?v=epirus253"></script>
 <!-- 2P 与多人桌共用统一冠军池；pool-members-2p.tsv 作为 2P 训练对手名册。 -->
 <!-- ui.js 在清单/loader 之后 defer 执行；newGame 按本局席位调用 EpirusPoolLoader.ensure()。
      加载期间技能按钮置灰并显示"冠军包加载中"；整表与单包入口提供本地回退。 -->
-<script defer src="js/ui/ui.js?v=epirus252"></script>
+<script defer src="js/ui/ui.js?v=epirus253"></script>
 </body>
 </html>
