@@ -4,6 +4,24 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.6 — 12-09（名次分接入入池链 ‖ 池尺 --place ‖ 脚本桌按产品夹具 ‖ 量具盐修正）
+
+- **池/桌强度统一用「名次分」`placeScore`**：新增 `tools/placement-lib.mjs`（名次：冠军强制 1 → 存活 HP → 死亡回合 → 伤害；`top2`/`topHalf`/`placeScore`，50=公平中点，2P 恒等于夺冠率，3P=1st+0.5×2nd；12 条自检）与 `tools/probe-place.mjs`（`--n=2..8 --tier=hard|soft|mixed|mixtable|script --script-p= --games= --rotate= --json`）。**改名避开训练侧 `rankOf`**（奖励口径/包强度），两个轴不冲突。
+- **入池链接入**：`promote-champion.mjs --dry` 现在固定印 `5P 名次(存活) place=…%（topHalf=…%）`（spawn `eval-5p --place`）；`eval-5p --place=1` 额外一行 `[名次·存活]`，**不改** 1st/top2/top3 的 `rankOf` 历史口径；`probe-pool --subject=… --place` 在主体席报告后追加一行，默认输出逐字不变。`js/train/evo.js` 的 `oneGameN` 新增可选 `opts.onTurn` 直通（默认 undefined）。
+- **量具盐修正**：上一轮 8P 归因探针直接调 `autoGameN` 未设 `slotSalt`，盐=0 时 `saltPick` 固定取 `arr[0]` ⇒ 0 号座成默认靶子，读数失真；`probe-place` 已按产品 `ui.js:158` 每局设盐并加守卫。产品盐下 8P（120–150 局/格）：困难 31.7 / 普通 46.8 / 简单 59.2（名次分），此前「普通≈困难」的结论撤回。
+- **脚本桌按产品夹具测**：`duelAssembly`（`seatFix=0`、产品盐、`Bots.pickMixTable` 的 `st:mixtable`）2 seed × 300 局：5P place 46.2±3.1（win 22.7%）‖ 8P 49.8±2.7（win 13.4%）。⚠ 人类席是固定策略、不学习 ⇒ 该读数是对真人的**难度上界**（脚本可被真人看穿反制），已在 `docs/POOL-CONTRACT.md` §5.1 写明；跨档比较有效，绝对值不当真人胜率。
+- 文档：`docs/MEASUREMENTS.md` §1 入池链加入名次行；`POOL-CONTRACT` §5.1 定义/量具/上界说明。
+- 门：`probe-libs 4/4` ‖ `ship-feas 10/10` ‖ `ship-promote 19/19` ‖ `ship-artifact 1/1` ‖ `ship-pool 1/1`（分组读数，非整轮认证）。
+- 缓存戳 `epirus251 → epirus252`（本版改了 `js/train/evo.js`、`js/ui/ui.js` 等上线文件 ⇒ 回访玩家必须换缓存）。
+
+## v2.3.5 — 12-09（审查后小修：缓存戳统一 ‖ 新局日志首行 ‖ 生产懒加载回归 ‖ 文档单一来源校正）
+
+- **缓存戳统一（回访玩家不再吃旧 `js/bundled-champion.js`）**：`index.html` 的 23 个资源原本 22 个 `?v=epirus250`、唯独 `js/bundled-champion.js?v=mxatg6qa`（v2.2.11 那笔 promote 留下的时间戳；而该文件在 v2.2.13 / v2.3.2 都改过）⇒ 回访浏览器可能一直用旧 2P 冠军。现全量统一为 `epirus251`，并在 `meta-repo` 的 D8 补一条断言：`index.html` 里所有 `?v=` 必须同一个戳（反证：改回旧戳 D8 立即红并印出两个值）。
+- **新局日志首行不再永久显示「池·加载中…」**：`js/ui/ui.js` 的 `newGame` 在池分片 resolve 后按那时的 `B.oppInfo` 重写首行；已换局则首行元素脱离文档 ⇒ 不写错行。实测 8P 分片 543ms 就绪后首行为真实包名；导出文件本来就取后置的 `B.oppSeats`，不受影响。
+- **CI browser 档开始测生产同款的池懒加载**：此前 `js/pool-packs/` 被 gitignore、CI 从不生成 ⇒ `file://` 三档只覆盖整表回退，而线上 HTTPS 走的「按本局席位注入 N−1 枚分片」零回归。`gates.yml` 的 browser 作业先按 `index.html` 现读的缓存戳跑 `build-pool-bundle --split`，再跑 smoke / battle / 8P（戳不写死，避免第三个漂移点）。
+- **文档与注释校正**：`LIVE-LINES` 快照更新到 v2.3.4 现状（池 26 枚 `hard 13 / soft 13`、指纹 `4306d1be`、26/26 `hid2=64`、tag 停在 `v2.1.16`）；README `R1..R70` → `R1..R66`；`docs/README` 的 `R64/N27` → `R66/N28`；`js/train/bots.js` 两处「读 `pool-manifest.js` 的 `tiers`」改为按清单 `members` 逐枚 `tier` 计数（清单里没有 `tiers` 字段）。
+- 版本 `v2.3.5`；缓存戳 `epirus250 → epirus251`（`index.html` 全量 ‖ `pages.yml` 的 `--ver=` ‖ `js/pool-manifest.js` 的 `ver`）。
+
 ## v2.3.4 — 12-09（技能表指纹重刷 `4306d1be` ‖ 方案一：消除池内最像近重复 `0.0082` 与冗余/偏弱位 ‖ `H6`/`S2`/`H5` 三进三退）
 
 - **技能表（`champion-map/skill-report.html`）指纹过期根因排查与全池刷新**：

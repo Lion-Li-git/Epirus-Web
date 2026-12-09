@@ -41,7 +41,7 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("promote-champion.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['assembly', 'champ', 'dry', 'exam-first', 'exam-games', 'force', 'support', 'games', 'json', 'mode', 'no-skill-report', 'note', 'packs', 'pair', 'quiet', 'seeds', 'skip-gate-drafts'], "promote-champion");
+  rejectUnknownFlags(process.argv.slice(2), ['assembly', 'champ', 'dry', 'exam-first', 'exam-games', 'force', 'support', 'games', 'json', 'mode', 'no-skill-report', 'note', 'packs', 'pair', 'place', 'quiet', 'seeds', 'skip-gate-drafts'], "promote-champion");
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -99,11 +99,16 @@ if (EXAM_FIRST !== '') {
   first = String(EXAM_FIRST);
   examSource = 'cli';
   console.log('   多人 3 血考卷 1st = ' + first + '%（由 --exam-first 传入，未内部复跑）');
+  console.log('   5P 名次(存活) place = （--exam-first 模式不提供；要 place 就走内部复跑）');
 } else {
-  const ev = spawnSync(process.execPath, ['tools/eval-5p.mjs', String(EXG), '5', '77000', SRC], { cwd: ROOT, encoding: 'utf8' });
+  /* 2026-12-09（用户裁定）：入池第一步同时报「名次分（存活口径）」——`--place` 只给 eval-5p 追加一行，
+   * 不影响 1st/top2/top3 这些历史列（它们仍走训练侧 rankOf）。 */
+  const ev = spawnSync(process.execPath, ['tools/eval-5p.mjs', String(EXG), '5', '77000', SRC, '--place'], { cwd: ROOT, encoding: 'utf8' });
   const evOut = (ev.stdout || '') + (ev.stderr || '');
   first = (/\[冠军\]\s*1st=([\d.]+)%/.exec(evOut) || [])[1];
   console.log('   多人 3 血考卷 1st = ' + (first || '?') + '%（' + EXG + ' 局）');
+  const place = (/\[名次·存活\]\s*place=([\d.]+)%/.exec(evOut) || [])[1];
+  console.log('   5P 名次(存活) place = ' + (place || '?') + '%（topHalf = ' + ((/[\[名次·存活\][^\n]*topHalf=([\d.]+)%/.exec(evOut) || [])[1] || '?') + '%）');
 }
 /* v1.5.94（第九轮复核 §7-4）：**把 A 考卷降级为诊断量**，并在这里写明为什么 ——
  * 连续两轮它都与稳健性**反相关**：`role1w-31` A 53.4% ↔ 只枪格 90%；`densE-31` 49.6% ↔ 78%；

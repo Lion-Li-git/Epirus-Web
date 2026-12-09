@@ -1854,7 +1854,7 @@ function makeRuleHuman(W, opts, rnd) {
       /* 2026-12-01：long 侧台阶一已由 12-01 池 1500g 复测改成正序（+11.73±1.25 / +3.47±0.90）；
        * 下面 note 里 10-15 / §E622 的"long 实测翻序"是历史读数，不是现状。 */
       scriptMix: { p: 0.35, seats: 1, min: 1, ids: ['st:mix', 'st:toolkit'] },
-      note: '桌上是**最弱那一批**（枚数按 `champion-map/data/page/pool-members.tsv` 的 soft 带**现数**，别在这里抄数字 —— 池每换一次就漂；当前值读 `js/pool-manifest.js` 的 `tiers`），探索比默认档多一档（ε=0.2/k5/soft；用户 10-12 16:4x 定「简单 0.2 ‖ 普通与困难 0.1」）。'
+      note: '桌上是**最弱那一批**（枚数按 `champion-map/data/page/pool-members.tsv` 的 soft 带**现数**，别在这里抄数字 —— 池每换一次就漂；当前值按 `js/pool-manifest.js` 的 `members` 逐枚 `tier` 计数），探索比默认档多一档（ε=0.2/k5/soft；用户 10-12 16:4x 定「简单 0.2 ‖ 普通与困难 0.1」）。'
         + '⚠ §E610 更正了这档的读数口径：本档装配（10-15 那批） = **2 席软带冠军 + 2 席脚本**（`scriptMix` 声明的两席都是 `st:toolkit`，10-15 裁定；**10-21 起改为逐席概率 p=0.7、最多 2 席**），'
         + '而 10-15 之前那两批阶梯量具**没读这一层**（把 `compose` 的掺席参数硬写成空）⇒ 那批的"简单档"其实是四席全池包。按现状装配重测（§E622 · 8 seed×1000 逐局配对，`docs/artifacts/e608-out/recheck-mix2-summary.txt`）：'
         + '**人类席夺冠 16.51%（multi）‖ 15.01%（long）**（"完全不掺席"的对照臂是 17.66 ‖ 20.27 ⇒ long 侧那 **5.3pt** 的差就是这两席脚本买来的，见下）。'
@@ -1909,7 +1909,7 @@ function makeRuleHuman(W, opts, rnd) {
      * 旧 v1.8.45 撤 eps2 的 16.27/20.40 读数是**旧 standard / 旧装配**，不能拿来否定这次；
      * 旧 13.71/17.50/28.21 同理，已由 docs/research/FINDING-2026-12-03-2p-ladder-post-standard.md 取代。 */
     { id: 'lv:hard', name: '困难 · 冠军', kind: 'champ', eps: 0.1, eps2: 0, epsK: 5, epsMode: 'soft', ramp: true, pool: 'hard',
-      note: '冠军本体，而且桌上是**最强那一批**（枚数按 `champion-map/data/page/pool-members.tsv` 的 hard 带**现数**，别在这里抄数字 —— 池每换一次就漂；当前值读 `js/pool-manifest.js` 的 `tiers`），按"凑到一桌的实测强度"选，不是按逐枚分数排）。多人桌剂量与"普通"逐字相同；2P 困难自 2026-12-03 起 eps2=0（全贪心），普通仍是 0.1 斜坡 ⇒ '
+      note: '冠军本体，而且桌上是**最强那一批**（枚数按 `champion-map/data/page/pool-members.tsv` 的 hard 带**现数**，别在这里抄数字 —— 池每换一次就漂；当前值按 `js/pool-manifest.js` 的 `members` 逐枚 `tier` 计数），按"凑到一桌的实测强度"选，不是按逐枚分数排）。多人桌剂量与"普通"逐字相同；2P 困难自 2026-12-03 起 eps2=0（全贪心），普通仍是 0.1 斜坡 ⇒ '
         + '这一档的强度**全部来自带**（10-12 18:1x 重测：同剂量换带 long 差 9.33pt = 7.3σ，multi 只差 2.47pt = 当时判"分不开"；'
         + '而同带换剂量只值 0.5pt）。'
         + '⚠ **那句"multi 侧分不开"已被 §E609 撤掉**：同一对差重测到 8 个 seed（+2.46 ±0.29pt = **8.36σ**）⇒ 它是**样本量不够**，不是台阶不存在（在册账已换新）。'

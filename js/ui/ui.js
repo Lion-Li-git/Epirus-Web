@@ -177,8 +177,22 @@
     B.oppSeats = seatOppLabel(oppInfo);
     B.oppMid = null;
     B.diffLabel = diffName(B.diff);            /* 与 `对手=` 同一时刻的快照：中途换档时这两格必须说的是同一档 */
-    logClear('新对局：' + n + ' 人 · ' + (MODE_NM[B.modeKey] || B.modeKey) + ' · 难度=' + diffName(B.diff) +
-      ' · 对手AI=' + B.oppInfo + ' · 每人初始 ' + B.state.mode.hp + ' 血');
+    /* v2.3.5（12-09 审查）：池分片还在加载时，首行会写死「池·加载中…」与逐席「(加载中)」且永不刷新
+     *   （实测 8P 分片 543ms 就绪后技能已可点，修前日志首行仍是加载中；导出文件走的是 B.oppSeats 后置值，不受影响）。
+     *   这里留下首行元素，等本局加载 resolve 后再按那时的 B.oppInfo 重写一次；已换局则元素已脱离文档 ⇒ 不动。 */
+    const headDiff = diffName(B.diff);
+    const newGameHead = function () {
+      return '新对局：' + n + ' 人 · ' + (MODE_NM[B.modeKey] || B.modeKey) + ' · 难度=' + headDiff +
+        ' · 对手AI=' + B.oppInfo + ' · 每人初始 ' + B.state.mode.hp + ' 血';
+    };
+    logClear(newGameHead());
+    const headEl = $('logbox') ? $('logbox').firstElementChild : null;
+    if (B.packsReady === false && B.packsLoad && headEl) {
+      B.packsLoad.then(function () {
+        if (!headEl.parentNode) return;             /* 换局/清日志 ⇒ 这一行已不属于当前局 */
+        headEl.textContent = newGameHead();
+      });
+    }
     /* v1.8.45（11-06 晨，用户报"刚进入时 3P 未加载静默回退"）：defer 池 bundle 与首局点击的竞态窗口
      * 已从结构上关死（index.html 里 ui.js 也 defer 且排在两份池 bundle 之后 ⇒ 绑定事件时池必然已执行），
      * 但"降级不许静默"是契约 §4 —— 真落进回退（这一档要池而池状态非 ok）就在开局日志响亮记一笔，

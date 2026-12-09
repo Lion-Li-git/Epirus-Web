@@ -178,6 +178,22 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
      而同一份 `js/pool-draw.js` 用 **2 万个新盐**跑 2 万场时 (成员×席) 占用极差只有期望的 **5.6%**
      ⇒ 页面那侧每局 `Math.random()` 新盐是均匀的；`⚑ 席位分布最不均的一枚` 那种读数只在低批数下当警示用。
 
+### 5.1 池名次分（placeScore）—— 入池测试的统一口径（2026-12-09 用户裁定）
+
+- **为什么要它**：夺冠率在 N≥5 是零和的粗尺。按产品盐实测 8P 的困难/普通/简单（120–150 局/格，95%CI≈±5.5）：夺冠 **5.8 / 9.3 / 20.7%**，名次分 **31.7 / 46.8 / 59.2**（50=公平中点）⇒ 困难 vs 普通的夺冠差只有 3.5pt（~1.5σ），名次分差 15.1pt（~5σ）——差异主要在"活到第几"上，不在第一名的 0/1 上。用户要的"难度"是**在场上活到前一半**，不是"必须夺冠"。
+  ⚠ 量具卫生：任何直接跑 `Play.autoGameN` 的探针必须**每局设 `slotSalt`**（盐=0 时 `resolve.js:128-131` 的 `saltPick` 固定取 `arr[0]` ⇒ 0 号座成为所有人的默认靶子；实测能把 8P 普通的名次分压低 ~9 分）。`probe-place` 已内置这条守卫。
+- **定义**（单一实现 `tools/placement-lib.mjs`，自检 `node tools/placement-lib.mjs --selftest`）：
+  - 名次：冠军强制第 1；存活者按 HP 降序；死亡者按**死亡回合**降序；并列按累计造成伤害降序。
+  - `top2 = P(rank ≤ 2)`；`topHalf = P(rank ≤ ceil(N/2))`（8P=4、5P=3）；`placeScore = 100 × E[(N−rank)/(N−1)]`。
+  - **50 = 公平中点**（随机坐席的期望）；平局不计入分母（单列 draw%）。
+  - **2P 恒等于夺冠率**（同一把尺，逐位相等）；3P = 100×(P1 + 0.5×P2)。
+- **与训练侧 `rankOf` 的关系**：`js/train/evo.js:1679` 的 `rankOf(st,seat,seed)` 是**奖励口径**（最终 HP / 承伤 / 输出，不看死亡回合），量的是"这一局谁打得好"；本口径量"这一席活到第几"，是**池/桌强度**。两个轴，不冲突，但名字必须分开（本表叫 placeScore，不叫 rankScore/rankOf）。
+- **量具**：池强度 = `tools/probe-place.mjs`（只读，`--n=2..8 --tier=hard|soft|mixed|script|mixtable --script-p= --games= --rotate= --json`），**不改任何旧尺的缺省**。示例：`node tools/probe-place.mjs --n=5,8 --tier=mixtable --games=300`。
+  入池第一步 = `promote-champion.mjs --dry` 现在会在 5P 考卷后印一行 `5P 名次(存活) place=…%（topHalf=…%）`（内部走 `eval-5p --place`，**存活名次**）；`eval-5p` 的 `1st/top2/top3` 仍是训练侧 `rankOf`（包强度历史列），两行并列、互不替换 —— 这就是"池/名次口径"与"包强度口径"不冲突的落法。
+- **池尺接入**：`tools/probe-pool.mjs --subject=<包|rand> --place` 在原报告后追加一行主体席 `place/topHalf`（不带 `--place` 时输出逐字不变；榜模式暂不支持）。
+- **脚本桌**：强度按**产品对局装配**测（`duelAssembly`，`seatFix=0`，每局产品盐；脚本席 = `Bots.pickMixTable` 的 `st:mixtable`），不用手写 `autoGameN` 装配。⚠ 人类席是固定策略（`makeRuleHuman`，**不学习**）⇒ 脚本桌的绝对难度是**对真人的上界**：真人会看穿脚本模式并反制，而该代理不会；跨档/跨版本比较仍成立（同一代理），绝对值不能当真人胜率。
+- **定位**：v1 先作为**统一读数**（排序 + CI）；要不要进换包判词/阻断列，等用户点名（与 §5 的 v1 定位一致）。若进阻断列，**3P/5P 的阈值必须重标**：placeScore 的分母是整张桌（含第 2/3 名），系统性高于夺冠率，旧阈值不能直接搬。
+
 ## 6. 门禁（立新门 `D234`，不塞进别人的门）
 
 立新门的理由与它每条腿抓的**具体坏法**（规矩不必死守，但门必须有牙）：

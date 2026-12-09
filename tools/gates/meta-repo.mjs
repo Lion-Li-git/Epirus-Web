@@ -263,6 +263,15 @@ t('D8 版本号四方一致（CHANGELOG 最新条目 = README = index.html = pag
   const wf = readFileSync('.github/workflows/pages.yml', 'utf8').match(/--ver=(epirus[0-9]+)/);
   ok(wf, '.github/workflows/pages.yml 里找不到 --ver=epirusNNN');
   eq(wf[1], stIx[1], 'pages.yml 的 --ver= 必须等于 index.html 的 ?v=（不等 ⇒ CI 的 Pages 档必红，本地跑不到）');
+  /* 第五方（12-09 审查补）：**index.html 内部自己的戳也要一致**。
+   *   2026-12-09 实测：22 个资源是 ?v=epirus250，唯独 js/bundled-champion.js 还是
+   *   ?v=mxatg6qa（v2.2.11 那笔 promote 留下的时间戳；之后该文件在 v2.2.13 / v2.3.2 都改过，
+   *   而发版只 bump epirusNNN ⇒ 回访浏览器可能一直拿旧 2P 冠军）。
+   *   为什么钉「全等」而不是逐个点名：tools/promote-champion.mjs 会把所有 ?v= 写成同一个时间戳，
+   *   发版又只改 epirusNNN —— 两套戳并存是结构性漂移源；判据只要求「同一戳」⇒ 换戳不用改门。 */
+  const allV = [...readFileSync('index.html', 'utf8').matchAll(/\?v=([0-9A-Za-z]+)/g)].map(function (m) { return m[1]; });
+  const uniqV = Array.from(new Set(allV));
+  eq(uniqV.length, 1, 'index.html 里所有 ?v= 必须是同一个戳（否则改过的资源会被旧缓存顶住；实测 ' + JSON.stringify(uniqV) + '）');
 });
 
 t('D235 考卷池锚（11-10 · 千问覆盖缺口）：EXAM_POOL/V1 的序列哈希必须等于在册锚 —— 静默换尺从此必红', function () {

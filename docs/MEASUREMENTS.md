@@ -28,7 +28,7 @@
 
 | 工具 | 量什么 | 结论用法 |
 |---|---|---|
-| `tools/promote-champion.mjs --dry` | 5P 3 血考卷 + 五道地板（会几招/反弹墙/被围殴会还手/不偏座/收得了场）+ G4/G5 + 珠/天火记录 | **单包入池第一步**；只写 stdout，不落盘 |
+| `tools/promote-champion.mjs --dry` | 5P 3 血考卷 + 五道地板（会几招/反弹墙/被围殴会还手/不偏座/收得了场）+ G4/G5 + 珠/天火记录 + **5P 名次(存活) place/topHalf**（2026-12-09 起随考卷印出，只读不判） | **单包入池第一步**；只写 stdout，不落盘 |
 | `tools/promote-champion2p.mjs` | 2P 20 基准 × N 局；逐基准 >50% 才算过 | 2P 护栏；`--pack` 只读外部包，不写 meta |
 | `tools/p2-exam-matrix.mjs` | 全池/候选 2P 矩阵（36 × 20 × 40） | 看池级 2P 分布，不替代单包 2P |
 | `tools/probe-human-seat.mjs` / `check-canonical-seat.mjs` | 90210/90211 人席、`seatKill` | 候选必须 `seatKill=0`（或按当次条款） |

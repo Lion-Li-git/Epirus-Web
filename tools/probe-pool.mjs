@@ -18,7 +18,7 @@
  *      2 万场时 (成员×席) 极差只有期望的 **5.6%** ⇒ 偏的是这把尺的抽样，不是产品里的抽签。
  *      （页面那侧每局是 `Math.random()` 新盐 ⇒ 产品是均匀的，别把尺的毛病读成产品的毛病。）
  *
- * 用法：node tools/probe-pool.mjs [--tier=hard] [--games=60] [--seeds=90210,90211] [--modes=multi,long]
+ * 用法：node tools/probe-pool.mjs [--tier=hard] [--games=60] [--seeds=90210,90211] [--modes=multi,long] [--place]
  *        [--members=champion-map/pool-members.tsv] [--out=某.tsv] [--mixSeats=k]
  *        （`--mixSeats=k` 只顶 `scriptMix.seats` 这一维，`min`/`ids` 与推导仍走档位表 + `PD.scriptSeats`
  *          ⇒ 量出来的是"掺 0/1/2/3 席"这四个装配，不是四份抄出来的算法；引用它的数必须带上这句）
@@ -69,13 +69,15 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { sandbox, loadChamp, rejectUnknownFlags, humanPrototypes } from './audit-lib.mjs';
 import { duelAssembly } from './v2v4-lib.mjs';
+/* 2026-12-09（用户裁定）：池强度名次口径（placeScore/topHalf）——与 `eval-5p --place` 同一份 `placement-lib`。 */
+import { makePlacementTrack, placeScoreOf, topHalfRank } from './placement-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 rejectUnknownFlags(process.argv.slice(2),
   ['tier', 'games', 'seeds', 'modes', 'members', 'out', 'n', 'dose', 'mixSeats', 'seat', 'support',
-    'subject', 'ref', 'batches', 'seedBase', 'subjectDose', 'assertDiff', 'alsoDrop', 'elected'], 'probe-pool');
+    'subject', 'ref', 'batches', 'seedBase', 'subjectDose', 'assertDiff', 'alsoDrop', 'elected', 'place'], 'probe-pool');
 const flag = (n, d) => { const h = process.argv.find(a => a.indexOf('--' + n + '=') === 0); return h ? h.split('=')[1] : d; };
 const TIER = flag('tier', 'hard'), G = Number(flag('games', 60));
 const SEEDS = String(flag('seeds', '90210,90211')).split(',').map(Number).filter(x => !Number.isNaN(x));
@@ -188,7 +190,9 @@ let MIX = null, SCRIPTS = {}, SEATNOTE = '';
   }
 }
 /* ===== §E630 主体席模式：被考的那一枚坐中间，四席仍是池（口径见文件头） ===== */
+const PLACE = process.argv.includes('--place');
 const SUBJECT_ARG = String(flag('subject', ''));
+if (PLACE && !SUBJECT_ARG) { console.error('⛔ --place 目前只接在主体席模式（要带 --subject=<包|池内 id|rand>）'); process.exit(2); }
 if (SUBJECT_ARG) {
   const REF_ARG = String(flag('ref', 'docs/artifacts/eval-out/win-Ldemo.bak'));
   const BATCHES = Number(flag('batches', 0));
@@ -224,6 +228,7 @@ if (SUBJECT_ARG) {
    * 名次/gap 可以当判据；`regret = 榜内最大 − 该行` **只当描述**（max 取自带噪读数，本身正向偏，不许拿它过线）。 */
   const HALL = SUBJECT_ARG.split(',').map(s => s.trim()).filter(Boolean);
   const IS_HALL = HALL.length > 1;
+if (PLACE && IS_HALL) { console.error('⛔ --place 目前只支持单枚主体席（榜模式请先按单枚量）'); process.exit(2); }
   const SUBJECTS = HALL.map(function (s) { return resolve(s, '--subject'); });
   const SUBJ = SUBJECTS[0];   /* 老形状里那个"被考者" = 列表第一枚（单枚时就是唯一那枚，行为一字不变） */
   /* 影子行：只在榜模式开 —— 它就是"第一枚再坐一次主体席"，位置排最后 */
@@ -275,7 +280,7 @@ if (SUBJECT_ARG) {
   for (const mode of MODES) {
     const SIG = sigOf(mode);
     const agg = { salts: new Set(), comps: new Set(), seatCnt: [0, 0, 0, 0, 0], memberG: {}, memberW: {}, allSame: 0, miss: 0, games: 0 };
-    const per = { subj: [], ref: [], diff: [], subjDraw: [], refDraw: [] };
+    const per = { subj: [], ref: [], diff: [], subjDraw: [], refDraw: [], subjPlace: [], refPlace: [] };
     /* 榜模式：每枚（含影子行）各自一条逐批序列 */
     const HALLPER = IS_HALL ? ARMS.map(function () { return { subj: [], diff: [], subjDraw: [] }; }) : null;
     /* 自证③（席位接线）抽成一个函数 —— 老形状与榜模式**共用同一份判据**（同一件事不许抄两遍）。
@@ -302,6 +307,8 @@ if (SUBJECT_ARG) {
     /* 一臂 = 一批（seed）× G 局。回调用局部闭包 ⇒ 两臂之间不共享状态（共享就会把上一臂的组成算到这一臂头上）。 */
     function runArm(arm, seed) {
       let curState = null, cur = null, win = 0, drawN = 0, games = 0, mismatch = 0;
+      const track = PLACE ? makePlacementTrack() : null;
+      const placeVals = [];
       const chooserFor = function (pid, st) {
         if (st !== curState) {
           curState = st;
@@ -327,9 +334,10 @@ if (SUBJECT_ARG) {
         }
         if (st.winner === Number(scriptedSeat)) win++;
         else if (st.winner === 'draw') drawN++;
+        if (track) { const rk = track.ranks(st)[Number(scriptedSeat)]; placeVals.push(placeScoreOf(rk, st.p.length)); }
       };
       const r = duelAssembly({ S: S, Play: Play, T: T, R: R }, ROSTER.length ? PARAMS[ROSTER[0].id] : arm.params,
-        { games: G, mode: mode, seed0: seed, scripted: arm.chooser, chooserFor: chooserFor, onGame: onGame, seatFix: SEATFIX });
+        { games: G, mode: mode, seed0: seed, scripted: arm.chooser, chooserFor: chooserFor, onGame: onGame, seatFix: SEATFIX, onTurn: track ? track.onTurn : undefined });
       if (mismatch) { console.error('⛔ 对手席里出现了脚本席（' + mismatch + ' 次）⇒ 主体席模式不掺席，装配不是我说的那个'); process.exit(2); }
       if (games !== G) { fail = '主体席跑了 ' + games + ' 局而声明是 ' + G + ' 局 ⇒ 对局循环没跑满，读数作废'; return null; }
       /* ⚑ 第四条自证（v1.7.83 起升级成**逐位**对照）：我数到的主体席夺1率必须等于 `duelAssembly` 的未取整列 `winRate`。
@@ -341,7 +349,8 @@ if (SUBJECT_ARG) {
           '% ‖ duelAssembly 报 winRate=' + r.winRate.toFixed(4) + '% ⇒ 席位接线错了，本批读数作废';
         return null;
       }
-      return { rate: rate, drawRate: drawN / games * 100, win: win, games: games };
+      return { rate: rate, drawRate: drawN / games * 100, win: win, games: games,
+        place: placeVals.length ? placeVals.reduce(function (a, b) { return a + b; }, 0) / placeVals.length : null };
     }
 
     console.log('== 口径 ' + mode + ' ‖ 名单签名 ' + SIG + ' ==');
@@ -359,11 +368,20 @@ if (SUBJECT_ARG) {
       /* index 0 = 被考者 ⇒ 单枚时下面这几行与改动前逐字同值（验收线 V1 就钉这个） */
       per.subj.push(rates[0].rate); per.ref.push(b.rate); per.diff.push(rates[0].rate - b.rate);
       per.subjDraw.push(rates[0].drawRate); per.refDraw.push(b.drawRate);
+      if (PLACE) { per.subjPlace.push(rates[0].place); per.refPlace.push(b.place); }
       if (IS_HALL) for (let ai = 0; ai < ARMS.length; ai++) {
         HALLPER[ai].subj.push(rates[ai].rate);
         HALLPER[ai].diff.push(rates[ai].rate - b.rate);
         HALLPER[ai].subjDraw.push(rates[ai].drawRate);
       }
+    }
+    if (PLACE) {
+      const pm = v => v.reduce((x, y) => x + y, 0) / v.length;
+      const psd = v => { const m = pm(v); return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, v.length - 1)); };
+      const mP = pm(per.subjPlace), mR = pm(per.refPlace);
+      const seP = psd(per.subjPlace) / Math.sqrt(per.subjPlace.length);
+      console.log('# 名次（--place · 主体席存活口径）：被考 place=' + (100 * mP).toFixed(1) + '±' + (100 * 1.96 * seP).toFixed(1) +
+        '  参照 place=' + (100 * mR).toFixed(1) + '  （50=公平中点；2P 恒等于夺冠率；平局不进名次）');
     }
     if (fail) break;
     if (IS_HALL) {

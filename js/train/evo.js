@@ -1646,7 +1646,8 @@ function supportPriorRand(state, pid, salt) {
     const st = S.createState((opts && opts.mode) || 'multi', { next: mulberry32(seed) }, n, opts);
     if (opts && opts.seedState) opts.seedState(st);
     st.slotSalt = slotSaltFor(seed);
-    Play.autoGameN(st, choosers, undefined, (opts && opts.onRoundStart) || undefined, (opts && opts.onPicks) || undefined);
+    /* 2026-12-09：`opts.onTurn` 直通 `autoGameN` 的第三个参数（名次量具要逐回合记 marks；默认 undefined ⇒ 旧路径逐字不变）。 */
+    Play.autoGameN(st, choosers, (opts && opts.onTurn) || undefined, (opts && opts.onRoundStart) || undefined, (opts && opts.onPicks) || undefined);
     const dmg = [];
     for (let i = 0; i < n; i++) dmg.push(0);
     for (const e of st.events) if (e.type === 'damage' && e.to != null) dmg[e.to] += e.amt;

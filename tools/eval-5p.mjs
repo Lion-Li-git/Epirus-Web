@@ -1,5 +1,6 @@
 /* Epirus 5 人局评测（P3.5「改考卷」）
- * 用法: node tools/eval-5p.mjs [每组合局数=12] [人数=5] [seed=77000] [冠军文件] [--pool=core|all]
+ * 用法: node tools/eval-5p.mjs [每组合局数=12] [人数=5] [seed=77000] [冠军文件] [--pool=core|all] [--place=1]
+ *   `--place=1`：额外印一行「名次·存活」（`tools/placement-lib.mjs` 的 placeScore/topHalf），**不改** 1st/top2/top3 的历史口径。
  *
  * 为什么不复用 tools/eval-3p.mjs（它有两个结构性缺陷，正是 REVIEW-3P §2-P3.5 说的"考卷"问题）：
  *   1) eval-3p 只取 **2 个脚本** 并循环填充所有对手座位 ⇒ 5 人局会把同一对脚本
@@ -19,6 +20,9 @@ import vm from 'node:vm';
 import { OPP_SPECS } from '../training/server/opp-pool.mjs';
 /* §E142：脚本 chooser 的包装规则搬进单一来源（见下面 `asChooser`） */
 import { makeAsChooser, pushTarget } from './bot-chooser-lib.mjs';
+/* 2026-12-09（用户裁定）：入池测试统一用「名次分」。eval-5p 的 rank 仍走训练侧 `T.rankOf`（包强度口径，历史读数不动）；
+ * `--place` 另按**存活名次**（tools/placement-lib.mjs）算一份，只加一行、不改任何既有列。 */
+import { makePlacementTrack, placeScoreOf } from './placement-lib.mjs';
 
 /* 位置参数：剔除 --flag（否则会被当成局数/人数） */
 const ARGV = process.argv.slice(2).filter(function (a) { return !/^--/.test(a); });
@@ -36,7 +40,7 @@ for (const a of process.argv.slice(2)) {
  *   `--eps-mode` 用连字符 ⇒ 若这里写成 `drainhp`/`epsmode`，这道守卫就会在**正确用法**上 exit 2（我第一版就这么错了，实测抓回）。
  *   `file` 不在名单里：落盘的 `#file=` 来自位置参数，不是旗标。 */
 const IDENTITY_FLAGS = ['shipbigt', 'shipdrain', 'support', 'supportpick', 'supportskip', 'supportminep', 'eps', 'eps-tier', 'epsk', 'eps-mode', 'bigtpush', 'bigttgt',
-  'pushrank', 'pushfloor', 'pushkey', 'pushminep', 'bigtcost', 'ban', 'drainHp', 'mode', 'swap', 'pool', 'every',
+  'pushrank', 'pushfloor', 'pushkey', 'pushminep', 'bigtcost', 'ban', 'drainHp', 'mode', 'place', 'swap', 'pool', 'every',
   'locknarrow', 'cursepush', 'topcards'];
 const IDENTITY_BY_LOWER = {};
 for (const k of IDENTITY_FLAGS) IDENTITY_BY_LOWER[k.toLowerCase()] = k;
@@ -76,6 +80,7 @@ const W = sb.window, P = W.EpirusPolicy, S = W.EpirusState, R = W.EpirusRules, T
 if (FLAG.belief === '1') T.setBeliefSearch(1);
 /* 只测量：把主体席的每次决策连同局面特征写成 JSONL；默认关。 */
 const AUDIT = FLAG.audit === '1';
+const PLACE = FLAG.place === '1';
 const AUDIT_ROWS = [];
 const AUDIT_OUT = FLAG.auditOut || 'scratch/audit-rare.jsonl';
 if (AUDIT) process.on('exit', function () {
@@ -651,6 +656,7 @@ function runSubject(makeSel, label) {
   /* v1.5.58（第五轮复核 §4-1）：`1st` 走 rankOf ⇒ **并列算第一**（'熬满'场里多打 1 点伤害就第一）。
    * 并报严格口径：严胜 = 引擎判我们赢；并列 = 名次第一但引擎没判我们赢。 */
   let strictFirst = 0, tieOnlyFirst = 0;
+  let placeSum = 0, placeN = 0, placeTop2 = 0, placeTopHalf = 0;
   /* §E136 配对区间要用**逐桌子**的命中数（汇总百分比算不出配对差，§E137 那种"未配对 SE"只能偏保守地板）。
    * 每桌三个计数器是**无条件**累计的（不改任何判据、不改 stdout），只有给了 `--dump-per=<file>` 才落盘
    *   ⇒ 不带旗标时逐字输出与老版本完全相同（门 D197 ②/⑤、D198 ⑪′ 钉的就是"逐字"而不是"大致"）。 */
@@ -702,9 +708,12 @@ function runSubject(makeSel, label) {
       if (MODE) GOPT.mode = MODE;
       const grantHook = makeGrantHook(seat);      // 钩子要捕获本局座位，故在循环内构造
       if (grantHook) GOPT.onRoundStart = grantHook;
+      const trk = PLACE ? makePlacementTrack() : null;
+      if (trk) GOPT.onTurn = trk.onTurn;
       const r = T.oneGameN(choosers, SEED + g * 977 + total, N, Object.keys(GOPT).length ? GOPT : undefined);
       const rank = T.rankOf(r.state, seat, SEED + g * 977 + total);   // v1.3.57: 名次平局用本局种子洗牌（pid 中性）
       ranks[rank - 1]++;
+      if (trk) { const rk2 = trk.ranks(r.state)[seat]; placeN++; placeSum += placeScoreOf(rk2, N); if (rk2 <= 2) placeTop2++; if (rk2 <= Math.ceil(N / 2)) placeTopHalf++; }
       if (r.winner === seat) strictFirst++;
       else if (rank === 1) tieOnlyFirst++;
       seatGames[seat]++; if (rank === 1) seatFirst[seat]++;
@@ -744,6 +753,9 @@ function runSubject(makeSel, label) {
     strictFirst: strictFirst, tieOnlyFirst: tieOnlyFirst,
     top2Rate: total ? (ranks[0] + ranks[1]) / total : 0,
     top3Rate: total ? (ranks[0] + ranks[1] + ranks[2]) / total : 0,
+    placeRate: placeN ? placeSum / placeN : 0,
+    placeTop2Rate: placeN ? placeTop2 / placeN : 0,
+    placeTopHalfRate: placeN ? placeTopHalf / placeN : 0,
     perCombo: perCombo,
     pct: pct
   };
@@ -1257,6 +1269,7 @@ for (const s of [champ, ctrl]) {
     rk.join('') +
     '   | top2=' + (N >= 3 ? s.pct(s.ranks[0] + s.ranks[1], s.total) : '（2 人桌恒 100%，不印）') +
     (N >= 4 ? ' top3=' + s.pct(s.ranks[0] + s.ranks[1] + s.ranks[2], s.total) : ''));
+  if (PLACE) console.log('  [名次·存活] place=' + (100 * s.placeRate).toFixed(1) + '%  top2=' + (100 * s.placeTop2Rate).toFixed(1) + '%  topHalf=' + (100 * s.placeTopHalfRate).toFixed(1) + '%  （2P 恒等于 1st；3P = 1st + 0.5×2nd；50% = 公平中点）');
   console.log('    各座位 1st 率: ' + s.seatGames.map(function (g, i) { return 'P' + i + '=' + s.pct(s.seatFirst[i], g); }).join(' '));
   console.log('    前置条件: 主体场均承伤=' + s.takenPerGame.toFixed(2) + '  平均回合=' + s.avgRounds.toFixed(1) + '  转移事件=' + s.transferEv + '  火焰伤害事件=' + s.fireEv);
   console.log('    机制: 自己的攻击被弹回=' + s.reflectSelfPerGame.toFixed(2) + ' 次/局  平局率=' + (s.drawRate * 100).toFixed(0) + '%  终局血量=' + s.hpEnd.toFixed(2));

@@ -144,6 +144,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      # 2026-12-09（审查补）：本档一直只测到 file:// 的**整表回退** —— js/pool-packs/ 被 .gitignore 忽略，
+      #   CI 从不生成，而线上 HTTPS 走的是「按本局席位注入 N−1 枚分片」的主路径 ⇒ 那条路在真浏览器里零回归。
+      #   这里先按 index.html 现读的戳烘分片，再跑三档；戳不写死（写死就是第三个漂移点）。
+      - name: 生成冠军池懒加载分片（让 browser 档测生产同款路径）
+        run: |
+          $ver = (Select-String -Path index.html -Pattern 'pool-manifest\.js\?v=([0-9A-Za-z]+)').Matches[0].Groups[1].Value
+          Write-Host "池缓存戳 = $ver"
+          node tools/build-pool-bundle.mjs --split --ver=$ver
+          if ((Get-ChildItem js/pool-packs -File | Measure-Object).Count -lt 1) { throw 'js/pool-packs 为空：分片没生成' }
       - name: 页面冒烟（CDP 真 Chrome）
         # 11-06 显式放宽等待预算（`tools/cdp-boot.mjs` 头注规矩②：要调就调这里，不许静默改默认值）。
         #   现场：run 42224342920 第 4 步报 `CDP endpoint not reachable … 等了 12s ‖ 进程还活着=true ‖ stderr 空`
