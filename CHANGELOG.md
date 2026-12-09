@@ -4,6 +4,19 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.3 — 12-09（激光眼载体 `T1b-AB1-CF` 入池顶 `V2-CAN-COMBO-PPO` ‖ 拆掉池内最像的一对 0.0041 ‖ 阶梯重测）
+
+- **入池**（[pool-members.tsv](champion-map/data/page/pool-members.tsv)、`pool-history.tsv`、`promote.tsv`、`registry.tsv`；D-38 六环链 + D-39 四条判线）：
+  - `T1b-AB1-CF.bak`（wid `792584826dead333`，soft，顶 `V2-CAN-COMBO-PPO`）：**laserEye 5→6、珠闭环 7→8**、armor 13→13、tank 14→14、**倒退键 0**（cannon 8→7 属削冗余，仍达标）；行为距离最近邻 **0.1073**（池 P90 0.0792），并直接拆掉池内最像的一对 `V2-CAN-COMBO ↔ V2-E3B-F60` **0.0041**。
+  - 六环读数：2P 考卷 **98.13%**（最差 `mix` 65.0%，无 ≤50% 格；被替包 97.63%/72.5%）· `promote --dry` **pass**（穿墙命中 483、场A 含反弹 21.5%）· 人席 **seatKill=0 格**（90210/90211）· Arena B **−34.52pt**／极差 43.26pt（被替包 +54.31pt；只记录不阻断）· Stage-1 union 23/30。
+  - **5P（`eval-5p` 420 局）31.0% vs 被替包 32.9%（−1.9pt）**：420 局单跑 SE≈±2.3pt，落在噪声内；按用户 12-09 裁定继续入池（D-39 ② 的 5P 半条按「超出噪声才算倒退」判）。
+  - 代价明写：场A 全池最弱（含反弹 21.1%，池 27.6–57.6%；造成 2.82/局、承受 2.84/局、胜率 24%）；soft 带绝对强度下降（Arena B −34.52 vs +54.31）。
+- **退役** `V2-CAN-COMBO-PPO`：池表摘出、`pool-history` 记 retiredAt；skill-report raw 按 AGENTS §24 **整体挪仓外** `Epirus-Web-artifacts-quarantine/cleanup-2026-12-09-retire/`，纯数字留在图列；权重 `.bak` 仍在册。
+- **人席批表补行**：`champion-map/pool-seat-90210.tsv` / `90211.tsv` 各 +2 行（`probe-human-seat` → `champion-map/seat-parse.mjs`）。
+- **难度阶梯重测**（[diff-ladder-claims.mjs](tools/diff-ladder-claims.mjs)）：池名册变更 ⇒ 签名过期（`D234` ⑮ 红）⇒ 按在册口径重跑 8 seed ×（2P n=2 1000 局 ‖ 5P n=5 1500 局 multi/long），更新 sig 与六行 d·se·sep；sig 一律由 `newsig.mjs` 现算取。读数：2P **35.7 / 39.91 / 45.16**（台阶一 5.25±2.16 ‖ 台阶二 4.21±2.10）· 5P multi **6.78 / 15.01 / 24.73**（9.73±1.43 ‖ 8.23±1.12）· 5P long **9.84 / 16.15 / 27.02**（10.87±1.48 ‖ 6.32±1.23）；六对相邻档全部 `|d| ≥ 2σ` 且 **8/8 粒同号** ⇒ D-39 ④「入池后阶梯仍正序」成立。
+- 版本 `v2.3.3`；缓存戳 `epirus248 → epirus249`（池清单/分片与图都变了；`js/pool-manifest.js` + `js/pool-packs/` 已重建）。
+- 产物点名：`T1b-AB1-CF.bak`。
+
 ## v2.3.2 — 12-08 晚（多发激光眼破防+光伤去偏置 ‖ 战报辅助次数与个人分数 ‖ A/B 轴及现役 26 包新指纹重测）
 
 - **引擎多发激光眼规则与无座位偏置归因**（[resolve.js](js/core/resolve.js)、`D258`）：
