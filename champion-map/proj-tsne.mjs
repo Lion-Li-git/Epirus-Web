@@ -208,34 +208,80 @@ function pcaAlign2D(xs, ys) {
   return [rx, ry];
 }
 
-function smoothSpread2D(xs, ys, tail) {
-  const [ax, ay] = pcaAlign2D(xs, ys);
+function pcaAlign3D(xs, ys, zs) {
+  const mean = (a) => a.reduce((s, v) => s + v, 0) / N;
+  const mx = mean(xs), my = mean(ys), mz = mean(zs);
+  const dx = xs.map((v) => v - mx), dy = ys.map((v) => v - my), dz = zs.map((v) => v - mz);
+  const vecs = [dx, dy, dz];
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let p = 0; p < 3; p++) for (let q = p; q < 3; q++) {
+    let s = 0; for (let i = 0; i < N; i++) s += vecs[p][i] * vecs[q][i];
+    A[p][q] = A[q][p] = s;
+  }
+  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let sw = 0; sw < 24; sw++) {
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      const apq = A[p][q];
+      if (Math.abs(apq) <= 1e-12) continue;
+      const tau = (A[q][q] - A[p][p]) / (2 * apq);
+      const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
+      const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+      const app = A[p][p], aqq = A[q][q];
+      A[p][p] = app - t * apq; A[q][q] = aqq + t * apq; A[p][q] = A[q][p] = 0;
+      const r = 3 - p - q;
+      const arp = A[r][p], arq = A[r][q];
+      A[r][p] = A[p][r] = c * arp - s * arq;
+      A[r][q] = A[q][r] = s * arp + c * arq;
+      for (let k = 0; k < 3; k++) {
+        const vp = V[k][p], vq = V[k][q];
+        V[k][p] = c * vp - s * vq; V[k][q] = s * vp + c * vq;
+      }
+    }
+  }
+  const order = [0, 1, 2].sort((i, j) => A[j][j] - A[i][i]);
+  return order.map((col) => {
+    let bx = V[0][col], by = V[1][col], bz = V[2][col];
+    const absM = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+    const dom = Math.abs(bx) === absM ? bx : (Math.abs(by) === absM ? by : bz);
+    if (dom < 0) { bx = -bx; by = -by; bz = -bz; }
+    return dx.map((_, i) => bx * dx[i] + by * dy[i] + bz * dz[i]);
+  });
+}
+
+function softNormAxis(arr, tail) {
   /* §E820 无硬截断、无平直边界的 C¹ 软膝归一：
    *   主体 [P_tail, P_{1-tail}] 保持 1:1 欧氏比例（局部簇不被拉变形），
    *   极少数离群点平滑过 log1p 软膝（既不压扁主云、也不像 clamp / tanh 那样在边角排队成直线）。 */
-  const softNorm = (arr) => {
-    const s = arr.slice().sort((a, b) => a - b);
-    const lo = s[Math.floor(N * tail)], hi = s[Math.min(N - 1, Math.floor(N * (1 - tail)))];
-    const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
-    const knee = 0.80, pad = 0.22;
-    const raw = arr.map((v) => {
-      const u = (v - mid) / half, a = Math.abs(u), sg = u < 0 ? -1 : 1;
-      return a <= knee ? u : sg * (knee + pad * Math.log1p((a - knee) / pad));
-    });
-    let mx = 0;
-    for (let i = 0; i < N; i++) if (Math.abs(raw[i]) > mx) mx = Math.abs(raw[i]);
-    const cap = mx > 1.04 ? 1.04 / mx : 1;
-    return raw.map((v) => v * cap);
-  };
-  return [softNorm(ax), softNorm(ay)];
+  const s = arr.slice().sort((a, b) => a - b);
+  const lo = s[Math.floor(N * tail)], hi = s[Math.min(N - 1, Math.floor(N * (1 - tail)))];
+  const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
+  const knee = 0.80, pad = 0.22;
+  const raw = arr.map((v) => {
+    const u = (v - mid) / half, a = Math.abs(u), sg = u < 0 ? -1 : 1;
+    return a <= knee ? u : sg * (knee + pad * Math.log1p((a - knee) / pad));
+  });
+  let mx = 0;
+  for (let i = 0; i < N; i++) if (Math.abs(raw[i]) > mx) mx = Math.abs(raw[i]);
+  const cap = mx > 1.04 ? 1.04 / mx : 1;
+  return raw.map((v) => v * cap);
+}
+
+function smoothSpread2D(xs, ys, tail) {
+  const [ax, ay] = pcaAlign2D(xs, ys);
+  return [softNormAxis(ax, tail), softNormAxis(ay, tail)];
+}
+
+function smoothSpread3D(xs, ys, zs, tail) {
+  const [ax, ay, az] = pcaAlign3D(xs, ys, zs);
+  return [softNormAxis(ax, tail), softNormAxis(ay, tail), softNormAxis(az, tail)];
 }
 
 /* ===== 指标（与"先定度量"一致）===== */
-function metrics(P2) {
-  const k = KN;
+function metrics(coords) {
+  const k = KN, dim = coords.length;
   const d2 = new Float64Array(N * N);
   for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-    let s = 0; for (let d = 0; d < 2; d++) { const q = P2[d][i] - P2[d][j]; s += q * q; }
+    let s = 0; for (let d = 0; d < dim; d++) { const q = coords[d][i] - coords[d][j]; s += q * q; }
     d2[i * N + j] = d2[j * N + i] = Math.sqrt(s);
   }
   const nbr = (M, self) => { const out = []; for (let i = 0; i < N; i++) { const a = []; for (let j = 0; j < N; j++) if (j !== i) a.push([M[i * N + j], j]); a.sort((x, y) => x[0] - y[0]); out.push(a.slice(0, k).map(t => t[1])); } return out; };
@@ -264,17 +310,16 @@ if (METHOD !== 'tsne') {
 }
 /* 小表的 0.5% 尾部只有约 1 枚，极端点会撑满纵轴并把主云压成一条带。 */
 const TAIL = N <= 300 ? 0.05 : 0.025;
-const scale = (arr) => { const s = arr.slice().sort((a, b) => a - b);
-  const lo = s[Math.floor(s.length * TAIL)], hi = s[Math.min(s.length - 1, Math.floor(s.length * (1 - TAIL)))];
-  const sp = (hi - lo) || 1;
-  return arr.map(v => Math.max(-1.05, Math.min(1.05, (v - lo) / sp * 2 - 1))); };
 const [x2, y2] = smoothSpread2D(T2.slice(0, N), T2.slice(N, 2 * N), TAIL);
+const [x3, y3, z3] = smoothSpread3D(T3.slice(0, N), T3.slice(N, 2 * N), T3.slice(2 * N, 3 * N), TAIL);
 const m = metrics([x2, y2]);
+const m3 = metrics([x3, y3, z3]);
 const chance = KN / (N - 1);
 console.log('  ⇒ 落盘 xt/yt 用 PCA-tSNE+软膝舒展：Spearman=' + m.sp.toFixed(3) + '  kNN@' + KN + '=' + m.knn.toFixed(3) +
   ' ‖ 瞎猜基线 ' + chance.toFixed(3) + ' ⇒ 高出 ' + (m.knn / chance).toFixed(1) + '×' +
   '   （旧 x2/y2 在 800+ 枚大表上的基线：0.365 / 0.08，小表不可直接引用）');
-const out3 = T3.slice(0, 3 * N);
+console.log('  ⇒ 落盘 xt3/yt3/zt3 用 3D PCA-tSNE+软膝舒展（无 ±1.05 硬截断）：Spearman=' + m3.sp.toFixed(3) + '  kNN@' + KN + '=' + m3.knn.toFixed(3) +
+  ' ⇒ 高出 ' + (m3.knn / chance).toFixed(1) + '×');
 
 if (WRITE) {
   let hx = H.indexOf('xt'), hy = H.indexOf('yt'), hx3 = H.indexOf('xt3'), hy3 = H.indexOf('yt3'), hz3 = H.indexOf('zt3');
@@ -288,7 +333,7 @@ if (WRITE) {
   for (let i = 0; i < N; i++) {
     const r = rows[i];
     fill(r, hx, x2[i].toFixed(6)); fill(r, hy, y2[i].toFixed(6));
-    fill(r, hx3, scale(out3.slice(0, N))[i].toFixed(6)); fill(r, hy3, scale(out3.slice(N, 2 * N))[i].toFixed(6)); fill(r, hz3, scale(out3.slice(2 * N, 3 * N))[i].toFixed(6));
+    fill(r, hx3, x3[i].toFixed(6)); fill(r, hy3, y3[i].toFixed(6)); fill(r, hz3, z3[i].toFixed(6));
   }
   const head = H.concat(add);
   writeFileSync(CF, [head.join('\t')].concat(rows.map(r => r.join('\t'))).join(EOL) + EOL);
