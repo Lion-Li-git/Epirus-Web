@@ -19,7 +19,7 @@
   - **B 轴**（24 枚联赛锚）：仅 **2/24** 出激光眼（`OBS6-LH6P` 19 次/10 局、`DIV-LH6-HEAVY-S2` 8 次/10 局）；现役 26 枚主力激光眼共 4 枚（`LEW64-BEAM-C2-PPO`/`LEW64-SOFT-KIT`/`PFSP-A1-LES2`/`V2-FS-CLEAN`），其余 19 枚为 0。
   - **26 枚前后对比**（`champion-map/data/arena-noise-floor-1118.tsv` 全部刷新到 `fp=4306d1be`）：**25/26 枚 `Δ = +0.00pt`**，仅 `V2-COMBO2P-ARM-PPO` `2.21 → 0.70pt`（`−1.51pt`，位于该包 67.18pt 极差内）。
 - **激光眼新包暂存诊断（未入池）**：基于 `AB1-C5K-LE-INJ.bak` 在 `scratch/arms/` 跑测两类单阶段思路，最接近全绿的为 `T1u-AB1-GS.bak`（`2P 96.94%`、`wallDmg 5.30`、`G5 1%/19%`、`G4[long] 30.3%`、`G(long) 10.39`，仅 `场A 18.1% < 20%`、`G4[multi]` 激光剑 `64.3%`、`花珠 47.1%` 差 2–4pt）与 `T1e-AB1-WALL.bak`（`wallDmg 5.35`、`场A 32.3%`、`花珠 75.4%`，关档 `G5 51%/55%`）。
-- 版本 `v2.3.2`（四方对齐 `CHANGELOG / README / index.html / pages.yml`，保持缓存戳 `epirus247` 不变）。
+- 版本 `v2.3.2`（四方对齐 `CHANGELOG / README / index.html / pages.yml`）；缓存戳当时保持 `epirus247` 不变，**12-09 补升为 `epirus248`**（本版改了上线文件却没动戳 ⇒ 回访玩家继续吃旧缓存的 resolve/replay/冠军包）。
 
 ## v2.3.1 — 12-08 下午（撤掉产品层 2P 激光眼屏蔽 ‖ 新旋钮 `--crossFireW` 付"集火实现的价值" ‖ 退掉两个已证无效的脚手架旋钮）
 
