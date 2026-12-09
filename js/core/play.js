@@ -58,7 +58,10 @@
       let picks = [];
       const legals = [];
       for (let pid = 0; pid < N; pid++) {
-        if (state.p[pid].hp <= 0) { picks.push(null); continue; }   // N12：死者不行动
+        /* N12：死者不行动。2026-12-09：`legals` 也要占位（空表），否则 `onPicks(state, picks, legals)`
+         * 的两个数组下标不再同为 pid —— 死一个人之后钩子按 pid 取 `legals[pid]` 会拿到别人的可选表。
+         * 产品/训练不传 `onPicks`（默认 undefined）⇒ 除研究钩子外逐位不变。 */
+        if (state.p[pid].hp <= 0) { picks.push(null); legals.push([]); continue; }
         const ch = choosers[pid];
         const legal = legalActions(state, pid);
         legals.push(legal);

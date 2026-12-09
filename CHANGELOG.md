@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.9 — 12-09（研究钩子 `onPicks` 下标对齐 ‖ 规则指纹重烘 `e28d9ad2`）
+
+- `js/core/play.js` 的 `autoGameN`：死者现在也 `legals.push([])`，`picks`/`legals` 两个数组的下标恒为 pid。修前死一人后 `onPicks(state, picks, legals)` 按 pid 取 `legals[pid]` 会拿到别人的可选表（研究钩子只读/可覆盖，产品与训练不传 `onPicks` ⇒ 默认路径逐位不变）。
+- 规则指纹 `4306d1be → e28d9ad2`（play.js 在 `FINGERPRINT_FILES` 内；全文 sha1）。两个 bundle 的 meta `rulesFingerprint` 已重烘，3P `fingerprintRefresh` 追加本笔；权重逐字节未动。
+- 3P 考卷（eval-5p 40 局 seed 77000）现场重跑：1st 55.2% / 严胜 54.4%（两次同值；与旧记 55.7/55.2 相差 1–2 局，权重未动）；2P 未另跑（本笔不触碰 2P 行为）。
+- D237 在册覆盖：26 枚池成员的 Arena 地板按新指纹重测（`tools/arena-noise-floor.mjs`，6 seeds，497s）：**数值逐位不变（26 枚 0 处差异）**，仅 `fp` 列 `4306d1be→e28d9ad2` ⇒ 坐实本次改动对引擎行为为零；D237 回 0 缺口。
+- 缓存戳 `epirus254 → epirus255`（`js/core/play.js`、两个 bundle 均上线）。
+
 ## v2.3.8 — 12-09（导入/导出改页内 toast ‖ 孤儿分片隔离 ‖ 技能格语义）
 
 - **不再用原生 `alert()`**：导入失败/成功、导出无数据、结算异常、本机包被清除等 10 处改走页内 `#toast`（`role=status aria-live=polite`，4.2s 自动收起），不抢焦点、不阻塞移动端；`toast()` 保留无节点时退回 `alert` 的兜底。
