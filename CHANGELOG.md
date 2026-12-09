@@ -4,6 +4,23 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.4 — 12-09（技能表指纹重刷 `4306d1be` ‖ 方案一：消除池内最像近重复 `0.0082` 与冗余/偏弱位 ‖ `H6`/`S2`/`H5` 三进三退）
+
+- **技能表（`champion-map/skill-report.html`）指纹过期根因排查与全池刷新**：
+  - 根因：昨晚 `v2.3.2`（`40cdd21d`）更新 [resolve.js](js/core/resolve.js) 使 `rulesFingerprint` 从 `91d52371` 升为 `4306d1be` 后仅重测了在线单包与 Arena 地板，未重扫 `champion-map/data/skill-report/*.json`；`v2.3.3` 入池 `T1b-AB1-CF`（新指纹）并烘焙页面时，其余 `25/26` 枚仍停在 `91d52371` 因而显示「指纹过期」。
+  - 随本轮批换同步更新 [fixtures.tsv](champion-map/data/skill-report/fixtures.tsv)（`fx-pool1206c → fx-pool1209a`，对齐现役窗口 `A6W64-MINE-PPO,COMBO5K-MULTI-PPO,H5-MINEARM-SNAP,H6-ARMFS-HRD,LEW64-BEAM-C2-PPO`），全池 `26/26` 枚重跑 Stage 1 + Stage 2 至 `fp=4306d1be` 并重烘 [skill-report.html](champion-map/skill-report.html)（`missing=0`）。
+- **三路异源替代入池**（均全过 D-38 六环 / D-51~D-54 / 零 `--force`）：
+  - **`H6-ARMFS-HRD.bak`**（wid `1b6e17179067d05f`，hard，顶 `DG-PG2-ECO-A6`）：从在册无子代 `V2-ARMFS-CLEAN` 用弱锚重训 `6000` 局；2P **98.87%**（最差 `mix 82.5%`，20/20 全过）· `promote --dry` 全绿（`G4[long] 0.3%`、`G4[multi] 0.0%`、`G5 0%/0%`、场A `24.9%`/含反弹 `41.1%`、穿墙 `348`、天火经济 `100%`）· 5P **64.3%**（对被替 `67.9%` 误差带内）· 人席 `90210/90211` `seatKill=0`（`multi 0%`、`long ≤15%`）· Arena B **+39.35pt**（极差 `46.80pt`）；**彻底拆掉全池唯一最像近重复 `A6W64-MINE-PPO ↔ DG-PG2-ECO-A6`（`0.0082`）**。
+  - **`S2-T2E-MULTI.bak`**（wid `4226dc43195aa695`，soft，顶 `COMBO2P-TRANS-PPO`）：源自 `V2-ARM-CLEAN → T2d → T2e`（`P18a` 线）`multi` 微调 `4000` 局压平 `G4[multi]` 坦克线（`61.7% → 26.7%`）；2P **95.25%**（最差 `breakdef 55.0%`）· `promote --dry` 全绿（穿墙 `326`、场A `20.9%`/含反弹 `34.9%`、`G4[long] 4.0%`、`G4[multi] 26.7%`、`G5 0%/0%`、珠闭环 `96.3%`）· 5P **44.6%**（被替 `46.9%`，`top2 66.7%>64.9%`）· 人席 `seatKill=0` · Arena B **+8.03pt** · 电磁炮/蓄能/坦克重型路线带来现役最高独立行为距。同时摘出严格真子集 `COMBO2P-TRANS-PPO`，将 `TFW64-COMBO-PPO` 在役子代压至 **2 枚**（`≤2`）。
+  - **`H5-MINEARM-SNAP.bak`**（wid `8a9c85ec176328e2`，hard，原地升级顶母本 `V2-MINE-ARM-PPO`）：2P **96.62%**（最差 `mix 62.5%`，`defreflectgun 90.0%`）· `promote --dry` 全绿（`G4[long] 10%`、`G4[multi] 3%`、`G5 9%/0%`、场A `25.8%`/含反弹 `40.5%`、穿墙 `340`）· 5P **65.3%**（高于母本 `62.1%`）· 人席 `seatKill=0` · Arena B **+13.61pt**（高于母本 `+4.33pt`）· Stage-1 胜率 `0.477 > 0.442` 且新增电珠闭环票。
+- **退役留痕**：`DG-PG2-ECO-A6`、`COMBO2P-TRANS-PPO`、`V2-MINE-ARM-PPO` 按 §24 摘池并将 skill-report 原文件移至仓外 `Epirus-Web-artifacts-quarantine/cleanup-2026-12-09-retire/`（纯数字保留在图列）；`H5` 训练生成的 `400` 份 `.seg*` 中间快照按 §24 移入仓外 `cleanup-2026-12-09-seg/`。另顺手补齐 [promote.tsv](champion-map/data/page/promote.tsv) 末行 `LES2-PROTO-SOFT` 缺失的 3 个空制表列。
+- **池级净成效（`fx-pool1209a`，`26` 枚 `hard 13 / soft 13`）**：
+  - 近重复分布显著拉开：`JSD < 0.02` 对数 `2 → 1`（`PFSP-A1-LES2 ↔ V2-FS-CLEAN` `0.0191`），`≤ 0.05` 对数 `12 → 9`。
+  - `§155` 十项 **0 缺口**：`armor 15`（`+2`）、`tank 17`（`+3`）、`firestorm 8`（`+1`）、`cannon 7`、`miniT 6`、`laserEye 5`、`mine 5`、`proto 11`、`taunt 9`、`transfer 7`；电珠闭环 `8 → 10`（`+2`）、天火闭环 `6 → 7`（`+1`）。
+- **难度阶梯 8-seed 重测**（[diff-ladder-claims.mjs](tools/diff-ladder-claims.mjs)，`77000..77007`）：`pool:2p` **37.64 / 42.19 / 46.77**（`4.59±2.17` ‖ `4.55±2.14`）· `pool:multi` **6.7 / 15.2 / 25.28**（`10.08±1.45` ‖ `8.51±1.14`）· `pool:long` **9.3 / 17.22 / 27.85**（`10.62±1.51` ‖ `7.92±1.23`）；六对相邻档全部 `|d| ≥ 2σ` 且 **8/8 粒全正号 `[++++++++]`**。
+- 版本 `v2.3.4`；缓存戳 `epirus249 → epirus250`（[index.html](index.html)、[pages.yml](.github/workflows/pages.yml)、`js/pool-manifest.js` + `js/pool-packs/` 与演化图 `1162` 点全量同步）。
+- 产物点名：`H6-ARMFS-HRD.bak`、`S2-T2E-MULTI.bak`、`H5-MINEARM-SNAP.bak`。
+
 ## v2.3.3 — 12-09（激光眼载体 `T1b-AB1-CF` 入池顶 `V2-CAN-COMBO-PPO` ‖ 拆掉池内最像的一对 0.0041 ‖ 阶梯重测）
 
 - **入池**（[pool-members.tsv](champion-map/data/page/pool-members.tsv)、`pool-history.tsv`、`promote.tsv`、`registry.tsv`；D-38 六环链 + D-39 四条判线）：
