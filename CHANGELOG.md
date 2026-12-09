@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.8 — 12-09（导入/导出改页内 toast ‖ 孤儿分片隔离 ‖ 技能格语义）
+
+- **不再用原生 `alert()`**：导入失败/成功、导出无数据、结算异常、本机包被清除等 10 处改走页内 `#toast`（`role=status aria-live=polite`，4.2s 自动收起），不抢焦点、不阻塞移动端；`toast()` 保留无节点时退回 `alert` 的兜底。
+- **孤儿分片**：`js/pool-packs/` 中 42 个不在 manifest 的旧池文件（24.8MB）整体挪到仓外 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-09\js\pool-packs\`（按 §24 不物理删）；在册 26 枚保持不变，探针复验可读。
+- `#skillgrid` 补 `role=group aria-label tabindex=-1`（弹层关闭、触发按钮已被重绘时焦点落到技能格，不再掉回 body）。
+- 缓存戳 `epirus253 → epirus254`（`index.html` / `css/style.css` / `js/ui/ui.js`）。
+
 ## v2.3.7 — 12-09（移动端 8P 速览吸顶 ‖ 无障碍语义与焦点 ‖ CI 6/7P 终局覆盖）
 
 - **移动端 8P**：`#quickopps` 在 ≥5 席时吸顶（`position:sticky` + 右缘渐隐 + `scroll-snap`），选招时对手 HP 不再滚出视口；桌面端仍隐藏。

@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-09 20:4x（v2.3.7 移动端/无障碍）** · 当前版本 `v2.3.7` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-09 20:5x（v2.3.8 toast/清理）** · 当前版本 `v2.3.8` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-09 20:5x（v2.3.8 · toast/清理）**：导入/导出/异常 10 处 `alert()` → 页内 `#toast`（`role=status`，4.2s）；`js/pool-packs` 的 42 个孤儿分片挪仓外隔离（在册 26 不动）；缓存戳 epirus254。
 
 - **12-09 20:4x（v2.3.7 · 移动端/无障碍）**：8P 手机速览条 ≥5 席吸顶 + 右缘渐隐；`nav.tabs`/`#modal-root`/`#logbox` 语义、弹层焦点归还、`#a11y-status` 读屏状态、`prefers-reduced-motion`；CI 补 6P/7P 终局。缓存戳 epirus253。**池与权重未动**。
 

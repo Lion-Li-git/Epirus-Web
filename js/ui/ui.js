@@ -486,6 +486,16 @@
 
   /* ---------- 对局流程 ---------- */
   function hint(txt) { $('battle-hint').textContent = txt; }
+/* 2026-12-09：导入/导出/异常改用页内 toast（role=status），不再用会抢焦点的原生 alert。 */
+let _toastTimer = null;
+function toast(msg, ms) {
+  const el = $('toast');
+  if (!el) { try { alert(msg); } catch (e) {} return; }
+  el.textContent = String(msg);
+  el.classList.remove('hidden');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function () { el.classList.add('hidden'); _toastTimer = null; }, ms || 4200);
+}
   const LOG_SUMMARY_SKIP = {
     action: 1, insufficient: 1, ep: 1, bead: 1, beadExpire: 1,
     guardSet: 1, holoSet: 1, curseExpire: 1, mineArm: 1, mineExpire: 1,
@@ -1417,7 +1427,7 @@
       openOverlay('<h2 style="color:var(--red)">结算异常</h2><p>' + esc(msg) +
         '</p><p style="color:var(--dim);font-size:13px">本局状态可能已不完整，建议开新对局。</p>',
         [{ label: '开新对局', fn: newGame }]);
-    } catch (e) { alert('结算异常：' + msg); }
+    } catch (e) { toast('结算异常：' + msg); }
   }
 
   function doPickMulti(key, bead, target, target2) {
@@ -1989,7 +1999,7 @@
     const trainer = (remoteHistory && remoteHistory.length)
       ? { history: remoteHistory, gen: remoteHistory[remoteHistory.length - 1].gen }
       : lastTrainer;
-    if (!trainer || !trainer.history || !trainer.history.length) { alert('还没有训练历史可导出（先训练）。'); return; }
+    if (!trainer || !trainer.history || !trainer.history.length) { toast('还没有训练历史可导出（先训练）。'); return; }
     Champ.saveTrainLogCSV(trainer);
   }
   function stopRemote() {
@@ -2304,7 +2314,7 @@
       const alt = (n > 2) ? { params: Champ.store.load(), tag: '2p' } : { params: loadMultiChamp(), tag: '3p' };
       sel.params = alt.params; sel.tag = alt.tag;
     }
-    if (!sel.params) { alert('还没有冠军可导出'); return; }
+    if (!sel.params) { toast('还没有冠军可导出'); return; }
     let text;
     if (sel.tag === '3p') {
       const packed = P.pack(sel.params);
@@ -2326,7 +2336,7 @@
     if (!file) return;
     const rd = new FileReader();
     /* v1.8.45（11-06 夜）：读文件失败（权限/被占用/编码）此前静默无任何提示——onerror 补上。 */
-    rd.onerror = function () { alert('导入失败：文件读取出错（' + (rd.error && rd.error.message ? rd.error.message : 'FileReader error') + '）'); };
+    rd.onerror = function () { toast('导入失败：文件读取出错（' + (rd.error && rd.error.message ? rd.error.message : 'FileReader error') + '）'); };
     rd.onload = function () {
       /* v1.5.141（用户要求"给界面加一个选冠军包的功能"）：先剥外壳 —— 训练产物 `docs/artifacts/*.bak`
        * 是 `window.EPIRUS_CHAMPION[_3P] = {…};`（不是纯 JSON），原来会被 `JSON.parse` 打回。
@@ -2335,12 +2345,12 @@
       const stateBefore = B.state, sourceBefore = aiInfo().source;
       const ex = (PACK && PACK.extract) ? PACK.extract(String(rd.result)) : { ok: false, reason: 'parse-error' };
       if (!ex.ok) {
-        alert('导入失败：' + champReasonText(ex.reason, ex));
+        toast('导入失败：' + champReasonText(ex.reason, ex));
         return;
       }
       const c = P.checkPack(ex.pack);
       if (!c.ok && !P.canUpgradeStateOnly(ex.pack)) {
-        alert('导入失败：' + champReasonText(c.reason, c));
+        toast('导入失败：' + champReasonText(c.reason, c));
         return;
       }
       /* 多人槽（3P/NP）：写 window 全局 + localStorage（页面优先读后者）+ 清缓存 ⇒ 对局"困难"档即时生效。
@@ -2358,7 +2368,7 @@
           if (oi.source !== sourceBefore) noteOppChange('本机冠军包 ' + (file.name || '(未命名)') + '：' + seatOppLabel(oi));
         }
         const gen = packGenOf(ex.pack);
-        alert('多人冠军包已载入：' + (file.name || '(未命名)') + '\n包代：' + (gen === '2.0'
+        toast('多人冠军包已载入：' + (file.name || '(未命名)') + '\n包代：' + (gen === '2.0'
           ? '2.0 代（v:' + ex.pack.v + '）——2~8 人桌全可用'
           : 'v7 / 1.8 代（v:' + ex.pack.v + '）——适用于 2–5 人桌') +
           '\n对局全冠军档（简单/普通/困难）即时生效。\n想还原内置冠军：点「用内置冠军」。' + (persisted ? '' : '\n⚠️ 本地保存失败（存储被禁用或配额已满）；本次会话可用，刷新后不会保留。'));
@@ -2367,11 +2377,11 @@
       /* 2P 槽：维持原路径（`importJSON` 做版本/维度校验），只是喂**剥壳后**的 JSON。 */
       const r = Champ.store.importJSON(JSON.stringify(ex.pack));
       if (!r.ok) {
-        alert('导入失败：' + champReasonText(r.reason, r));
+        toast('导入失败：' + champReasonText(r.reason, r));
         return;
       }
       if (!Champ.store.save(r.policy)) {
-        alert('冠军策略载入失败：localStorage 写入被拒绝或配额已满；请检查浏览器存储设置后重试。');
+        toast('冠军策略载入失败：localStorage 写入被拒绝或配额已满；请检查浏览器存储设置后重试。');
         return;
       }
       renderChampState();
@@ -2379,7 +2389,7 @@
         const oi = aiInfo();
         if (oi.source !== sourceBefore) noteOppChange('本机冠军包 ' + (file.name || '(未命名)') + '：' + seatOppLabel(oi));
       }
-      alert('冠军策略导入成功，可用于 2 人桌全冠军档（简单/普通/困难）。' +
+      toast('冠军策略导入成功，可用于 2 人桌全冠军档（简单/普通/困难）。' +
         (ex.slot === null ? '\n⚠️ 这个文件没有 `window.EPIRUS_CHAMPION_3P` 外壳 ⇒ 按 2P 包处理；多人包请用训练产出的 .bak。' : ''));
     };
     rd.readAsText(file);
@@ -2627,6 +2637,6 @@
   const why0 = Champ.store.lastInvalidReason;
   if (why0 && why0.indexOf('builtin-') !== 0) {
     const why = champReasonText(why0);
-    if (why) setTimeout(function () { alert('本地冠军包未通过兼容检查，已清除：' + why); }, 300);
+    if (why) setTimeout(function () { toast('本地冠军包未通过兼容检查，已清除：' + why); }, 300);
   }
 })();
