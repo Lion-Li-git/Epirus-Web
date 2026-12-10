@@ -41,7 +41,7 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("promote-champion.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['assembly', 'champ', 'dry', 'exam-first', 'exam-games', 'force', 'support', 'games', 'json', 'mode', 'no-skill-report', 'note', 'packs', 'pair', 'place', 'quiet', 'seeds', 'skip-gate-drafts'], "promote-champion");
+  rejectUnknownFlags(process.argv.slice(2), ['assembly', 'champ', 'dry', 'exam-first', 'exam-games', 'force', 'support', 'games', 'json', 'mode', 'no-skill-report', 'note', 'packs', 'pair', 'place', 'quiet', 'seeds', 'skip-gate-drafts', 'seq-gate'], "promote-champion");
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -526,7 +526,9 @@ console.log('   〔贴出的符有没有用天火引爆闭环〕天火经济（'
 let gateDrafts = null;
 if (!process.argv.includes('--skip-gate-drafts')) {
   try {
-    const gr = spawnSync(process.execPath, ['tools/gate-drafts.mjs', SRC], { cwd: ROOT, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 24 });
+    const seqGate = process.env.EPIRUS_GATE_DRAFTS_SEQ === '1' || process.argv.includes('--seq-gate');
+    const gdTool = seqGate ? 'tools/gate-drafts.mjs' : 'tools/gate-drafts-parallel.mjs';
+    const gr = spawnSync(process.execPath, [gdTool, SRC], { cwd: ROOT, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 24 });
     const outTxt = String(gr.stdout || '') + String(gr.stderr || '');
     gateDrafts = { exit: (gr.status == null ? 'null' : gr.status), blocking: [], recorded: [], band: [], unrun: [], g6: {}, g4Pool: null, g4Blocking: [], candRows: 0, cells: {}, margins: {} };
     for (const ln of outTxt.split('\n')) {

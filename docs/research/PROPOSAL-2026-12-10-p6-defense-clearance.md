@@ -85,4 +85,5 @@ P6 的 `2P 83.00%`（20×40，19/20 子项 >50，仅 `mix 32.5%`）比 P1 的 97
 ## 八、性能：批量并发 dry 工具
 
 - 新工具 `tools/promote-dry-batch.mjs`：`node tools/promote-dry-batch.mjs --jobs=2 [--skip-gate-drafts] <pack1> <pack2>`，多枚候选并发跑 `promote --dry`，按包落 `scratch/dry-batch/*.log`。
-- 实测：两枚 `--skip-gate-drafts`（各约 41s）并发总耗时 **41.5s**（顺序约 82s）。完整 dry 仍是单枚 7.5 分钟；G4/G5 占约 6.5 分钟，下一步若要把单枚压下来，需要把 G4/G5 按 `包×模式` 拆进程（要单独验证读数逐字不变），本次未动默认 300。
+- 实测：两枚 `--skip-gate-drafts`（各约 41s）并发总耗时 **41.5s**（顺序约 82s）。
+- 单枚完整 dry 已做 G4/G5 四进程并发：`tools/gate-drafts-parallel.mjs`（`线上包/候选 × long/multi` 各一个 `--g45-only` 进程，其余门单独一个 `--skip-g45` 进程）。P6 实测 **480s → 243s**（约 2×），G4/G5 逐字一致、阻断集合不变；`promote --dry` 默认走它，`--seq-gate` 可回退单进程。默认 300 局未动。

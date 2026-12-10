@@ -31,6 +31,7 @@ const R = sb.window.EpirusRules, S = sb.window.EpirusState, Play = sb.window.Epi
  * 本脚本的文件头 vm 清单本来就加载 `js/train/bots.js`，所以拿得到同一个函数对象。 */
 const B = sb.window.EpirusBots;
 const CH = P.unpack(sb.window.EPIRUS_CHAMPION_3P);
+const G45_ONLY = process.argv.includes('--g45-only');
 
 /* §E274（v1.5.333）：`--shipbigt=<0|1..12>` 覆盖**引擎默认档** ⇒ 用来量"G4/G5 行为门随大雷剂量"的曲线。
  * 为什么这个工具必须能覆盖：v1.5.333 起 `BIGT_PUSH` 是默认行为，而 G4/G5 是**阻断级**行为门 ⇒
@@ -171,6 +172,7 @@ function gate(name, pass, detail, unrun, unrunKind) {
 }
 const statusOf = function (g) { return g.unrun ? ('UNRUN' + (g.unrunKind ? ':' + g.unrunKind : '')) : (g.pass ? 'PASS' : 'FAIL'); };
 
+if (!G45_ONLY) {
 console.log('=== G1 探针判别力（元测试：测量工具本身能不能区分"会瞄"与"仪式"）===');
 {
   const a = probeField(aimedPolicy(), { me: 0, games: 30 });
@@ -215,6 +217,7 @@ for (const mode of ['long', 'multi']) {
     `各座 ${s.pct.map(x => Math.round(100 * x) + '%').join(' ')}  有胜负局 ${s.decided}/${N3}  极差 ${s.spread}pt` +
     (s.decided < 40 ? '  （注：无胜负局太少则本门不可判，必须先保证场地能分出胜负）' : ''));
 }
+}
 
 /* ---------- G4 / G5 / G6（v1.5.77 第七轮实测的可反证形式） ----------
  * 三条共同点：① 断言**行为**；② 每条先跑**合成参照系**证明量具本身有判别力，再量冠军；
@@ -249,7 +252,16 @@ if (BAD.length) {
   console.error('⛔ gate-drafts：' + BAD.length + ' 个参数读不出 ⇒ **拒绝静默忽略**（被吞掉的话你会以为量了它）：\n   ' + BAD.join('\n   '));
   process.exit(64);
 }
-const PACKS = [['线上包', CH]].concat(EXTRA);
+const NO_ONLINE = process.argv.includes('--no-online');
+const SKIP_G45 = process.argv.includes('--skip-g45');
+const ONLY_MODE = (process.argv.find(function (a) { return a.indexOf('--mode=') === 0; }) || '').split('=')[1] || '';
+if (ONLY_MODE && ONLY_MODE !== 'long' && ONLY_MODE !== 'multi') { console.error('⛔ --mode 只认 long|multi（收到 ' + ONLY_MODE + '）'); process.exit(64); }
+const ONLY_PACK = (process.argv.find(function (a) { return a.indexOf('--pack=') === 0; }) || '').split('=')[1] || '';
+if (ONLY_PACK && ONLY_PACK !== 'champ' && ONLY_PACK !== 'cand') { console.error('⛔ --pack 只认 champ|cand（收到 ' + ONLY_PACK + '）'); process.exit(64); }
+if (ONLY_PACK === 'cand' && !EXTRA.length) { console.error('⛔ --pack=cand 但没有给候选包'); process.exit(64); }
+if (NO_ONLINE && !EXTRA.length) { console.error('⛔ --no-online 但没有给候选包'); process.exit(64); }
+const MODES = ONLY_MODE ? [ONLY_MODE] : ['long', 'multi'];
+const PACKS = (ONLY_PACK === 'cand' || NO_ONLINE ? [] : [['线上包', CH]]).concat(ONLY_PACK === 'champ' ? [] : EXTRA);
 /* v1.5.202（实测裁定 · 用户批准）：60 → **300**。
  * 为什么：同一只包（= 参照行／线上包自己）的基线读数在 n=60→300 之间摆动 **7pt**
  *   （long 27%→20%、multi 10%→13%），阈值处标准误从 **5.59pt** 降到 **2.50pt**。
@@ -346,6 +358,7 @@ const G4_IMPL_ID = (function () {
   return h.digest('hex').slice(0, 8);
 })();
 
+if (!SKIP_G45) {
 console.log('\n=== G4 一行脚本克制表（任何克制格 > ' + G4_MAX + '% 即红 · 理想线 ' + G4_IDEAL +
   '%；基线格必须 ≈20% 否则本门不可判）===');
 /* 机器可读的口径 id（promote-champion 与 np-test D67 都解析这一行）——
@@ -355,7 +368,7 @@ console.log('   G4POOL ' + G4_POOL_ID + '（克制表口径 id = 键序 + G4_MAX
 /* 对外契约第二行（promote-champion 记进 meta.gate4Forced.impl / np-test D67 比对；改格式同步那两处） */
 console.log('   G4IMPL ' + G4_IMPL_ID + '（实现身份 id = 各格 chooser 源码 + pT 的 sha1 前 8 位 · 改任何一格**行为**必变）');
 for (const [nm, p] of PACKS) {
-  for (const mode of ['long', 'multi']) {
+  for (const mode of MODES) {
     const base = duel(p, 'champ', mode, N4, 90210);
     const cells = Object.keys(COUNTERS).map(function (k) { return [k, duel(p, COUNTERS[k], mode, N4, 90210).win]; });
     const worst = cells.reduce(function (a, b) { return b[1] > a[1] ? b : a; });
@@ -421,7 +434,7 @@ for (const [nm, p] of PACKS) {
   for (const PASS of [{ tag: '', dose: 0, max: G5_MAX }, { tag: '带档', dose: savedPush, max: G5_MAX_DEPLOY }]) {
     if (typeof T.setBigTPush === 'function') T.setBigTPush(PASS.dose);
     const ch = T.policyChooserN(p, 0.15);
-    for (const mode of ['long', 'multi']) {
+    for (const mode of MODES) {
       let defWin = 0, pierceHit = 0, toDef = 0, defHp = 0;
       for (let g = 0; g < N4; g++) {
         const seat = g % 5;
@@ -452,6 +465,8 @@ for (const [nm, p] of PACKS) {
   if (typeof T.setBigTPush === 'function') T.setBigTPush(savedPush);
 }
 
+}
+if (!G45_ONLY) {
 console.log('\n=== G6 靶向率（先证明量具有判别力，再量冠军；≥40% 才叫会瞄威胁）===');
 function aimRateOnRingField(chooser, G) {
   let atk = 0, onThreat = 0;
@@ -491,6 +506,7 @@ function aimRateOnRingField(chooser, G) {
   }
 }
 
+}
 console.log('\n=== 汇总 ===');
 /* v1.5.284（Qoder §20-1 点名根因）：这一行**原来是重复打印的真凶**。
  * 旧写法 `  ${statusOf(g)}  ${g.name}` 与 `gate()` 的行内打印**同格式**（两空格状态 + 两空格格名），
