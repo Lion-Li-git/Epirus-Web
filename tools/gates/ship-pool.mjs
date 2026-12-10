@@ -368,6 +368,37 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
     ok(mutDiff >= 1, '⑩e 合成正对照：把 skill-report.html 任一卡的 data-tier 翻带，必须被抓出差异（实测 diff=' + mutDiff + '）');
   }
 
+  /* ⑩f 池成员的 skill-report 读数必须与**当前规则指纹 + 在册夹具同代**（12-10 补）：
+   *   病（同一族犯过两次）：v2.3.2 改 `resolve.js` ⇒ 指纹 4306d1be，skill-report 25/26 枚停在 91d52371，
+   *   12-09 才发现并全量重扫；v2.3.9 改 `play.js` ⇒ 指纹 e28d9ad2，26 枚又全停在 4306d1be。
+   *   `build-skill-page.mjs` 是按 `rulesFingerprint()` 比对的 ⇒ 下次烘焙会把 26 枚全标「指纹过期」；
+   *   而 ⑩e 只查带位、查不到这一层（Arena 地板有 fp 列与 D237，skill-report 这条账没有门）。
+   *   判据：池表每枚的 JSON 的 `rulesFingerprint` 必须等于现算值、`fixtureKey` 必须等于 fixtures.tsv 声明的那个；
+   *   缺文件/缺字段/解析失败一律红（不许当「没量过」放行）。 */
+  {
+    const curFp = rulesFingerprint();
+    let wantFx = '';
+    try {
+      const fxTxt = readFileSync('champion-map/data/skill-report/fixtures.tsv', 'utf8');
+      const m = /^fixtureKey\t(\S+)$/m.exec(fxTxt.replace(/\r/g, ''));
+      if (m) wantFx = m[1];
+    } catch (e) { wantFx = ''; }
+    ok(!!wantFx, '⑩f fixtures.tsv 里读不到 fixtureKey 声明（没有它就无法判"读数与夹具同代"）');
+    const bad = [];
+    for (const r of trows) {
+      const id = r[th.id];
+      const jp = 'champion-map/data/skill-report/' + id + '.json';
+      if (!existsSync(jp)) { bad.push(id + '（缺 JSON）'); continue; }
+      let j;
+      try { j = JSON.parse(readFileSync(jp, 'utf8')); } catch (e) { bad.push(id + '（JSON 解析失败）'); continue; }
+      if (j.rulesFingerprint !== curFp) bad.push(id + '（指纹 ' + (j.rulesFingerprint || '无字段') + ' ≠ ' + curFp + '）');
+      else if (j.fixtureKey !== wantFx) bad.push(id + '（夹具 ' + (j.fixtureKey || '无字段') + ' ≠ ' + wantFx + '）');
+    }
+    ok(bad.length === 0, '⑩f 池成员 skill-report 必须与现算指纹 ' + curFp + ' / 夹具 ' + wantFx + ' 同代；不同代 ' + bad.length + ' 枚：' +
+      bad.slice(0, 6).join(' ‖ ') + ' ⇒ 重扫：node tools/pool-skill-report.mjs --stage=1 --all-pool --jobs=8 && ' +
+      'node tools/pool-skill-report.mjs --stage=2 --all-pool --jobs=8 && node tools/pool-skill-report.mjs --bake');
+  }
+
   /* ⑫ §E600-B（用户 10-13 裁定「把启发式随机脚本塞到弱池子里面」）：**掺脚本席这件事必须两侧同源、可复现、不吞掉池**。
    *   钉四件行为 + 一条窄接线：
    *     ⑫a 声明了 `scriptMix` 的档，`scriptSeats` 推出的席数必须 ≥1 且 **小于 AI 席数**（至少留一席包 ⇒ 池不许被整个盖掉）
