@@ -24,6 +24,8 @@
 
 ## 二、当前交接
 
+- **12-09 夜（开局反射均衡）**：8P 池内 r2 反弹 86%；强制反事实 反弹 27.3% > ジ→剑 16.0% > ジ/枪 4.7%；eval-5p 正相反（枪 70.3 > 反弹 67.1 > 正常 64.0）。训练局 50% `buildOpps` + 25% 自对局 + 25% 池包；`buildOpps` 枪系 r2 仅 ~19%，无 farmer/deepsaver。结论/调整提案见 [`FINDING-2026-12-09-opening-reflect-equilibrium.md`](FINDING-2026-12-09-opening-reflect-equilibrium.md)。**池/权重/考卷未动**。
+
 - **12-09 20:5x（v2.3.8 · toast/清理）**：导入/导出/异常 10 处 `alert()` → 页内 `#toast`（`role=status`，4.2s）；`js/pool-packs` 的 42 个孤儿分片挪仓外隔离（在册 26 不动）；缓存戳 epirus254。
 
 - **12-09 20:4x（v2.3.7 · 移动端/无障碍）**：8P 手机速览条 ≥5 席吸顶 + 右缘渐隐；`nav.tabs`/`#modal-root`/`#logbox` 语义、弹层焦点归还、`#a11y-status` 读屏状态、`prefers-reduced-motion`；CI 补 6P/7P 终局。缓存戳 epirus253。**池与权重未动**。
