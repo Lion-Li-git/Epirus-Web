@@ -375,6 +375,9 @@ export function createRolloutEnv(opts) {
     const clearW = Number(o.clearW || 0);
     const beadSpendW = Number(o.beadSpendW || 0);
     const defTax = Number(o.defTax || 0);
+    const pierceW = Number(o.pierceW || 0);
+    const condW = Number(o.condW || 0);
+    const pairW = Number(o.pairW || 0);
     const wastePen = Math.max(0, Number(o.wastePen || 0));
 
     const spChoosers = (req.spPacks || []).map((buf) => T.policyChooserN(Float64Array.from(buf), 0.15));
@@ -510,8 +513,38 @@ export function createRolloutEnv(opts) {
         const act0 = tapeForward(fr.tape, pv0Buf, ly);
         probs0 = Float64Array.from(tailOf(act0.logits, fr.tape.keys, temp).probs);
       }
+      let condIdx = -1;
+      if (condW > 0) {
+        const isPierceKey = (c) => c.key === R.SK.CANNON || c.key === R.SK.SWORD || c.key === R.SK.RAILGUN || c.key === R.SK.LASER_EYE;
+        const isDefSkill = (c) => c.target == null || (state.p[c.target] && (R.GUARD_FAMILY.includes(state.p[c.target].lastSkill) || state.p[c.target].lastSkill === R.SK.REFLECT || state.p[c.target].lastSkill === R.SK.TRANSFER));
+        const def = cands.findIndex((c) => isPierceKey(c) && isDefSkill(c));
+        if (def >= 0) condIdx = def;
+        else {
+          const atkOn = state.p.some((q, qi) => qi !== pid && q && q.hp > 0 && [R.SK.GUN, R.SK.TANK, R.SK.SWORD, R.SK.SNIPE, R.SK.RAILGUN].includes(q.lastSkill));
+          if (atkOn) { const r = cands.findIndex((c) => c.key === R.SK.REFLECT); if (r >= 0) condIdx = r; else { const g = cands.findIndex((c) => c.key === R.SK.GUARD); if (g >= 0) condIdx = g; } }
+        }
+        batchStat.condDecs++; if (condIdx >= 0) batchStat.condHits++;
+      }
+      let pairTape = null, pairIdx = -1;
+      if (pairW > 0) {
+        let oi = -1, want = null;
+        for (let i = 0; i < state.p.length; i++) {
+          const q = state.p[i]; if (!q || q.hp <= 0 || i === pid) continue;
+          if (R.GUARD_FAMILY.includes(q.lastSkill) || q.lastSkill === R.SK.REFLECT || q.lastSkill === R.SK.TRANSFER) { oi = i; want = R.SK.REFLECT; break; }
+          if ([R.SK.GUN, R.SK.TANK, R.SK.SWORD, R.SK.SNIPE, R.SK.RAILGUN].includes(q.lastSkill) && oi < 0) { oi = i; want = R.SK.CANNON; }
+        }
+        if (oi >= 0) {
+          const cf = JSON.parse(JSON.stringify(state));
+          cf.p[oi].lastSkill = want === R.SK.REFLECT ? R.SK.GUN : R.SK.GUARD;
+          const cfCands = P.candidatesFor(cf, pid, T.econBase(cf, pid, legal), { lockTarget: false }) || [];
+          let ci = cfCands.findIndex((c) => c.key === want);
+          if (ci < 0) ci = cfCands.findIndex((c) => c.key === (want === R.SK.REFLECT ? R.SK.GUARD : R.SK.RAILGUN));
+          if (ci >= 0) { pairIdx = ci; pairTape = P.forwardCands(cf, pid, cfCands, pv, { temp, wantTape: 1 }).tape; }
+        }
+      }
       curGame.decs.push({
         push: false,
+        condIdx, pairTape, pairIdx,
         tape: fr.tape,
         idx,
         oldLogPi,
@@ -542,7 +575,7 @@ export function createRolloutEnv(opts) {
     const episodes = [];
     const batchStat = {
       score: 0, fire: 0, charge: 0, deadElec: 0, beadExp: 0, beadSpent: 0, dmgAmt: 0,
-      clearKills: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
+      clearKills: 0, ent: 0, decs: 0, condHits: 0, condDecs: 0, zipGames: 0, zipBad: 0, shapeHits: {}, keyCounts: {},
       teamGames: 0,
       beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0,
       payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, mirror: 0, combo: 0 },
@@ -637,7 +670,7 @@ export function createRolloutEnv(opts) {
           }
         }
       }
-      if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0))) {
+      if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0 || pierceW > 0))) {
         let ai = -1;
         let activeMineAi = -1, minePaid = 0, protoPaid = 0, armorPaid = 0, transferPaid = 0;
         const payHit = wastePen > 0 ? new Uint8Array(ds.length) : null;
@@ -686,6 +719,13 @@ export function createRolloutEnv(opts) {
             if (allowPosShape && dShare > 0 && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
               const sdAmt = (e.amt || 0) * dShare;
               if (dmgW > 0) { shape[ai] += dmgW * Math.min(2, sdAmt); batchStat.dmgAmt += sdAmt; }
+              if (pierceW > 0 && e.to === ds[ai].target) {
+                const tl = ds[ai].targetLastSkill;
+                const defTarget = R.GUARD_FAMILY.includes(tl) || tl === R.SK.REFLECT || tl === R.SK.TRANSFER;
+                const card = R.byKey[e.via];
+                const isPierce = !!(card && card.pierce && card.pierce.defense) || e.via === R.SK.CANNON || e.via === R.SK.LASER_EYE;
+                if (defTarget && isPierce) { shape[ai] += pierceW * Math.min(2, sdAmt); batchStat.pierceDmg = (batchStat.pierceDmg || 0) + sdAmt; }
+              }
               if (effPayoffW > 0 && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
                 const mult = TANK_SHIELD.has(ds[ai].targetLastSkill) ? 1.2 : 0.4;
                 shape[ai] += effPayoffW * mult;
@@ -830,6 +870,9 @@ export function createRolloutEnv(opts) {
             behaviorLogPi: ds[i].behaviorLogPi,
             explored: ds[i].explored,
             probs0: ds[i].probs0,
+            condIdx: ds[i].condIdx,
+            pairTape: ds[i].pairTape,
+            pairIdx: ds[i].pairIdx,
             hctx: ds[i].hctx,
             feat16: ds[i].feat16,
             reward: shape[i] + pendingTailShape,
@@ -856,6 +899,8 @@ export function createRolloutEnv(opts) {
     const entW = Number(req.entW || 0);
     const klCand = Number(req.klCand || 0);
     const anchorScale = Number(req.anchorScale || 0);
+    const condW = Number(req.condW || 0);
+    const pairW = Number(req.pairW || 0);
 
     let klSum = 0, klCnt = 0, clipCnt = 0;
     for (let k = 0; k < items.length; k++) {
@@ -889,6 +934,10 @@ export function createRolloutEnv(opts) {
         const gEnt = dEntropy(act.logits, it.tape.keys, temp, t);
         for (let j = 0; j < up.length; j++) up[j] -= entW * gEnt[j];
       }
+      if (condW > 0 && it.condIdx >= 0) {
+        const gC = dLogPi(it.condIdx, act.logits, it.tape.keys, temp, t);
+        for (let j = 0; j < up.length; j++) up[j] -= condW * gC[j];
+      }
       if (klCand > 0 && it.probs0) {
         for (let i = 0; i < act.logits.length; i++) {
           const p0 = it.probs0[i] || 0;
@@ -899,6 +948,19 @@ export function createRolloutEnv(opts) {
         }
       }
       tapeBackward(it.tape, pvBuf, ly, act, up, grad);
+    }
+
+    if (pairW > 0) {
+      for (let k = 0; k < items.length; k++) {
+        const it = items[k];
+        if (!it.pairTape || !(it.pairIdx >= 0)) continue;
+        const actP = tapeForward(it.pairTape, pvBuf, ly);
+        const tP = tailOf(actP.logits, it.pairTape.keys, temp);
+        const gP = dLogPi(it.pairIdx, actP.logits, it.pairTape.keys, temp, tP);
+        const upP = new Float64Array(actP.logits.length);
+        for (let j = 0; j < upP.length; j++) upP[j] -= pairW * gP[j];
+        tapeBackward(it.pairTape, pvBuf, ly, actP, upP, grad);
+      }
     }
 
     if (anchorScale > 0 && anchors.length > 0) {

@@ -32,7 +32,7 @@ rejectUnknownFlags(argv, [
   'epochs', 'minibatch', 'clipEps', 'targetKl', 'entW', 'gradClip',
   'gamma', 'gaeLambda', 'criticLr', 'criticHid', 'criticEpochs', 'criticWarmup',
   'anchorBuf', 'anchorKlW', 'klCand', 'freezeBaseCand', 'onlySeg',
-  'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax',
+  'lamC', 'lamF', 'lamExp', 'penDeadElec', 'dmgW', 'clearW', 'beadSpendW', 'defTax', 'pierceW', 'condW', 'pairW',
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
@@ -80,6 +80,9 @@ const DMG_W = Math.max(0, Number(arg('dmgW', 0)));
 const CLEAR_W = Math.max(0, Number(arg('clearW', 0)));
 const BEAD_SPEND_W = Math.max(0, Number(arg('beadSpendW', 0)));
 const DEF_TAX = Math.max(0, Number(arg('defTax', 0)));
+const PIERCE_W = Math.max(0, Number(arg('pierceW', 0)));
+const COND_W = Math.max(0, Number(arg('condW', 0)));
+const PAIR_W = Math.max(0, Number(arg('pairW', 0)));
 const WASTE_PEN = Math.max(0, Number(arg('wastePen', 0)));
 
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();
@@ -330,7 +333,7 @@ const envOpts = {
   arenaPool: ARENA_POOL,
   arenaShapes: ARENA_SHAPES,
   lamC: LAMC, lamF: LAMF, lamExp: LAM_EXP, penDeadElec: PEN_DEAD_ELEC,
-  dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, wastePen: WASTE_PEN,
+  dmgW: DMG_W, clearW: CLEAR_W, beadSpendW: BEAD_SPEND_W, defTax: DEF_TAX, pierceW: PIERCE_W, condW: COND_W, pairW: PAIR_W, wastePen: WASTE_PEN,
   shapeKey: SHAPE_KEY, shapeW: SHAPE_W, shapeModes: SHAPE_MODES, crossFireW: CROSS_FIRE_W,
   ecoMix: ECO_MIX, ecoPreset: ECO_PRESET, unlock: UNLOCK, unlockProb: UNLOCK_PROB, payoffW: PAYOFF_W,
   poolOppFrac: POOL_OPP_FRAC, poolOppPaths: POOL_OPP_PATHS, poolOppPreset: POOL_OPP_PRESET,
@@ -396,7 +399,7 @@ function dispatchRollout(pvBuf, spPacks, startSeq, count, extra) {
   const pfspWN = extra ? extra.pfspWN : null;
   const payoffMult = extra ? extra.payoffMult : null;
   if (WORKERS <= 1) {
-    return Promise.resolve([mainEnv.runBatch({ pv: pvBuf, spPacks, spFrac: SELF_PLAY_FRAC, poolFrac: POOL_OPP_FRAC, pfspW2p, pfspWN, payoffMult, startSeq, count, temp: TEMP, seed: SEED })]);
+    return Promise.resolve([mainEnv.runBatch({ pv: pvBuf, spPacks, spFrac: SELF_PLAY_FRAC, poolFrac: POOL_OPP_FRAC, pfspW2p, pfspWN, payoffMult, startSeq, count, temp: TEMP, condW: COND_W, pairW: PAIR_W, seed: SEED })]);
   }
   const per = Math.floor(count / WORKERS);
   const rem = count % WORKERS;
@@ -414,7 +417,7 @@ function dispatchRollout(pvBuf, spPacks, startSeq, count, extra) {
 
 function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
   if (WORKERS <= 1 || mbItems.length < WORKERS * 8) {
-    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, anchorScale })]);
+    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, anchorScale })]);
   }
   const perI = Math.floor(mbItems.length / WORKERS), remI = mbItems.length % WORKERS;
   const perA = Math.floor(mbAnchors.length / WORKERS), remA = mbAnchors.length % WORKERS;
@@ -426,7 +429,7 @@ function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
     if (cI <= 0 && cA <= 0) continue;
     const subI = mbItems.slice(offI, offI + cI); offI += cI;
     const subA = mbAnchors.slice(offA, offA + cA); offA += cA;
-    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, anchorScale }));
+    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, anchorScale }));
   }
   return Promise.all(jobs);
 }
@@ -565,7 +568,7 @@ while (games < GAMES) {
     const bs = part.batchStat;
     totStat.score += bs.score; totStat.fire += bs.fire; totStat.charge += bs.charge;
     totStat.deadElec += bs.deadElec; totStat.beadSpent += bs.beadSpent; totStat.beadExp += bs.beadExp;
-    totStat.ent += bs.ent; totStat.decs += bs.decs; totStat.zipGames += bs.zipGames; totStat.zipBad += bs.zipBad;
+    totStat.ent += bs.ent; totStat.decs += bs.decs; totStat.condHits = (totStat.condHits || 0) + (bs.condHits || 0); totStat.condDecs = (totStat.condDecs || 0) + (bs.condDecs || 0); totStat.zipGames += bs.zipGames; totStat.zipBad += bs.zipBad;
     for (const k in bs.keyCounts) totStat.keyCounts[k] = (totStat.keyCounts[k] || 0) + bs.keyCounts[k];
     if (bs.payoffHits) for (const k in bs.payoffHits) totStat.payoffHits[k] = (totStat.payoffHits[k] || 0) + bs.payoffHits[k];
     /* 负向/正向 shapeKey 的**实际命中数**必须落盘：瘦身臂的整条判据都挂在"这个负压到底咬没咬到"上，
@@ -698,7 +701,7 @@ while (games < GAMES) {
       const mbItems = [];
       for (let k = s0; k < s1; k++) {
         const item = flat[order[k]];
-        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, A: item.A });
+        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, condIdx: item.stp.condIdx, pairTape: item.stp.pairTape, pairIdx: item.stp.pairIdx, A: item.A });
       }
       const mbAnchors = [];
       let anchorScale = 0;
@@ -773,7 +776,7 @@ while (games < GAMES) {
     const cTrn = totStat.keyCounts[R.SK.TRANSFER] || 0;
     const gps = (games / Math.max(0.05, (Date.now() - t0) / 1000)).toFixed(1);
     console.log(
-      '  局 ' + games + ' ‖ 步 ' + upd + ' ‖ 均净分 ' + (totStat.score / Math.max(1, games)).toFixed(3) +
+      '  局 ' + games + ' ‖ 步 ' + upd + ' ‖ cond=' + (totStat.condHits || 0) + '/' + (totStat.condDecs || 0) + ' ‖ 均净分 ' + (totStat.score / Math.max(1, games)).toFixed(3) +
       ' ‖ critic R²=' + lastR2.toFixed(3) + ' loss=' + lastCriticLoss.toFixed(3) +
       ' ‖ kl=' + lastKl.toFixed(4) + ' clip=' + (lastClipFrac * 100).toFixed(1) + '%' +
       ' ‖ 熵 ' + (totStat.ent / Math.max(1, totStat.decs)).toFixed(3) +
