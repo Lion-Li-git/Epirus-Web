@@ -167,6 +167,27 @@ const miniTPick = (state, pid, cs) => {
  *   环 = 经济底座（把收入抬过 ep≥5 ⇒ 大雷才进菜单）‖ 电珠链 = 兑现电磁炮 ‖ 爆珠 = 激光眼的门票。
  * 优先级：破防 > 兑现电珠 > 落雷 > 开环 > 补珠（缺哪颗补哪颗，两颗都有就补电珠当链底盘）> 弃权。
  * ⚠ 这不是"把四个技能都写进规则"：每条都只是**该技能的门 + 桶线的定义**，行为仍要靠网络自己学出来。 */
+const condPick = (state, pid, cs) => {
+  /* 条件化教师：只做一件事——让“对手 lastSkill”进入出招选择。
+   * 防席(GUARD_FAMILY/REFLECT/TRANSFER) ⇒ 穿透卡；攻击席(GUN/TANK/SWORD/SNIPE/RAILGUN) ⇒ 反弹/防御；
+   * 没有显式条件 ⇒ 回落链。用来给学生“同状态改对手技能 ⇒ 动作必须变”的示范。 */
+  const foes = [];
+  for (let i = 0; i < (state.p || []).length; i++) if (i !== pid && state.p[i] && state.p[i].hp > 0) foes.push([i, state.p[i]]);
+  const def = foes.find(([, o]) => GUARD_FAMILY.indexOf(o.lastSkill) >= 0 || o.lastSkill === R.SK.REFLECT || o.lastSkill === R.SK.TRANSFER);
+  if (def) {
+    for (const key of [R.SK.CANNON, R.SK.SWORD, R.SK.RAILGUN, R.SK.LASER_EYE]) {
+      const hit = cs.find((c) => c.key === key && c.target === def[0]) || cs.find((c) => c.key === key);
+      if (hit) return hit;
+    }
+    const gun = cs.find((c) => c.key === R.SK.GUN && c.target === def[0]) || keyToCand(cs, R.SK.GUN); if (gun) return gun;
+    return keyToCand(cs, R.SK.JI) || null;
+  }
+  const atk = foes.find(([, o]) => [R.SK.GUN, R.SK.TANK, R.SK.SWORD, R.SK.SNIPE, R.SK.RAILGUN].indexOf(o.lastSkill) >= 0);
+  if (atk) {
+    for (const key of [R.SK.REFLECT, R.SK.GUARD]) { const hit = keyToCand(cs, key); if (hit) return hit; }
+  }
+  return pickChain(state, pid, cs, R) || keyToCand(cs, R.SK.JI) || null;
+};
 const allRoundPick = (state, pid, cs) => {
   const me = state.p[pid] || {};
   const laser = cs.filter((c) => c.key === R.SK.LASER_EYE)
@@ -1075,6 +1096,8 @@ function buildTeacherPick(name) {
     ? (state, pid, cs) => miniTPick(state, pid, cs) || pickChain(state, pid, cs, R) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'chainmix'
     ? (state, pid, cs, legal) => closeCurseStorm(state, pid, cs, pickChain(state, pid, cs, R) || keyToCand(cs, W.EpirusBots.pickToolKit(state, pid, legal)) || cs.find((c) => c.key === R.SK.JI) || cs[0])
+  : name === 'cond'
+    ? (state, pid, cs) => condPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'allround'
     ? (state, pid, cs) => allRoundPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'ration'
@@ -1250,7 +1273,7 @@ const teacherPick = (state, pid, cs, legal) => {
 const PACK_TEACHER_RE = /^(pack|packNoCurse|packBeadSpend|packGrabFs):/;
 const PACK_TEACHER_HINT = 'pack:/packNoCurse:/packBeadSpend:/packGrabFs:<路径>';
 const isPackTeacher = (name) => PACK_TEACHER_RE.test(name);
-const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'tauntproto', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll', 'fieldA'];
+const TEACHER_KNOWN = ['oracleDef', 'chain', 'v7mix', 'toolkit', 'chainmix', 'minit', 'bigt', 'lasereye', 'detonate', 'rationdet', 'rationdet2', 'ration6b', 'ration6t', 'cannon', 'cannon12', 'cannon3', 'transfer', 'ring', 'ringEcon', 'charge', 'chargeBoom', 'chargeElec', 'purify', 'tauntproto', 'taunt', 'rod', 'armor', 'proto', 'beadSpend', 'noCurse', 'tank', 'tkWeak', 'mirror', 'drain', 'transfer2', 'ringchain', 'ration', 'ration2', 'ration3', 'ration4', 'ration5', 'ration6', 'allround', 'antiReflect', 'breakAll', 'fieldA', 'cond'];
 if (TEACHER_KNOWN.indexOf(TEACHER) < 0 && !isPackTeacher(TEACHER)) { console.error('⛔ --teacher 只认 ' + TEACHER_KNOWN.join('|') + ' 或 ' + PACK_TEACHER_HINT + '（收到 ' + TEACHER + '）'); process.exit(2); }
 /* `--teacher2=<名> --teacher2frac=<0..1>`（ZCode · 11-13 凌晨）：**双教师轮替采集**——组级交错（精确 frac 份额），
  *   动机 = GD7/GD8 实测（STATUS-2026-11-13-night4 §三）：ration 靶向三线但"被围殴不还手"，toolkit 行为广（14 键）
