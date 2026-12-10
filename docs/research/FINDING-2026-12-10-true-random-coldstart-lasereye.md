@@ -1,0 +1,54 @@
+# FINDING · 2026-12-10 纯随机真冷启动（无母本）+ `--objective=cand` 多教师注入：首轮即打通爆珠/激光眼与高多样性
+
+> **起点**：用户 12-10 13:56 追问「这冷启动为啥也有母本。我是在想从冷启动开始就进行对应调参注入，使其在一开始就能学会激光眼并有更多的多样性。你可以试试但不要像上次那样一股脑扫参」。
+> **结论两句话**：① 先前「冷启动」之所以也有母本，是因为训练器默认读 `--up=` 指向 11-14 留下的早停检查点（`BASE-P9-MB5` / `OBS6-GA2PG-12K`），它们早已带上 `r2` 单一饱和与 `charge#elec 100%`；② 用 `arch2.make()` 构造**零先验纯随机 64 宽网络**后，仅靠 1 轮 `--objective=cand` 多教师蒸馏（`toolkit + lasereye(charge,laserEye)@358 + cannon@cannon`）+ 1 轮 PPO（`Z0-P1-TKLE`），**首轮即同步打通 `charge#boom` + 激光眼（Stage-1 `845` 次、`20/30` 并集）且行为近邻 JSD 达到 `0.1239`（高于现役池 P90 `0.0941`），`2P 97.50%`、`G4/G5` 全绿、穿墙 `259`、无 `r2` 反弹饱和**，距 `promote --dry` 全绿仅差 **场A 含反弹 `1.4pt`（`18.6% < 20%`）**。
+
+---
+
+## 一、为什么之前的「冷启动」也有母本
+
+1. `training/proto2/{supfit-gd,pg-train,ppo-train}.mjs` 均以 `--up=<.bak>` 读入现有容器参数，没有内建 `--up=random` 分支。
+2. `docs/artifacts/obs6-coldstart/` 中的 `BASE-P9-MB5`、`OBS6-GA2PG-12K`、`MX8-R6C-KL` 并非纯随机初始化，而是 11-14 训练出的早期非冠军检查点——正因如此，它们进 `FINDING-2026-12-10-coldstart-lasereye.md` 时**已经自带** `r2` 硬饱和（ジ/防 `100%`）和 `charge#elec 100%`（`P(charge#boom) <= 0.004%`），把裸 PPO 的激光眼通路完全锁死。
+3. 真正的零先验冷启动可通过 `training/proto2/arch2.mjs` 的 `make(L, rng, 0.25)` 直接生成原生 `v:92 / obs6 / S1o / hid2=64 / modeBias=1 / seqOutV2=1 / 19,681` 参数容器（记为 `scratch/arms/Z0-RAND-w64.bak`，`wid=071b0d8f8f711478`）：
+   - `selftest3` 六腿全绿（20,244 对账最坏相对误差 `0.00e+0`）；
+   - 实测 5P `r2` 开局：`ji:28 bagua:24 proto:14 reflect:11 guard:8`（无任何预置饱和，100 局 `21` 种出手）。
+
+---
+
+## 二、克制单线实验设计（共 1 个对照 + 1 个主线 + 1 个轻纠偏对比，拒绝盲目扫参）
+
+### 阶段 1：零先验纯随机起步的 `--objective=cand` 多教师注入（`supfit-gd`，220 步，groups=2400，DAgger=1，lr=0.0015）
+
+| 臂 | 教师配置 | 教师标签种类 | `r2` (100局 5P) | 5P 实测出手亮点 (`100` / `140` 局) | Stage-1 并集 |
+|---|---|---|---:|---|---|
+| `Z0-S0-TK`（纯随机对照） | `toolkit` | 15 键（**激光眼=0、落雷=0**） | `gun:73 armor:20 ji:5 holo:2` | `uniq=13`，**`laser=0`、`cannon=0`** | — |
+| **`Z0-S1-TKLE`（注入主线）** | `toolkit` + `lasereye`（`frac=0.35`, **`keys=charge,laserEye`**, **`Shapes=3,5,8`**）+ `cannon`（`frac=0.12`, `keys=cannon`） | **25 键**（激光眼 `82`、过载炮 `220`、狙击 `159`、转移 `50`） | **`ji:100`** | `eval-5p` 140 局：**`24` 种出手**，**`1st 28.6%`（place `49.1%`）**；激光眼 `66` 次、`cannon 157`、`snipe 145` | **24/30**（`laserEye uses=226`, `cannon 841`） |
+
+- **关键开关验证**：`--teacher2keys=charge,laserEye`（兼放蓄爆珠与激光眼）+ `--objective=cand`（按 `key#bead` 类训练）彻底绕开了 12-08 漏（仅设 `laserEye` 饿死蓄爆珠）和 `BASE-P9` 的电珠饱和死锁（`Z0-S1-TKLE` 学生自访留出同时拿到 `charge#boom 48%` 与 `charge#elec 70%`）。
+
+### 阶段 2：从 `Z0-S1-TKLE.bak` 接 PPO 强化（15k–18k 局，AnchorBuf=400 已抓满稀缺态 `charge#boom:33 / laserEye:33 / cannon:33 / proto:33 / snipe:33`）
+
+| 臂 | PPO 关键差异 | 2P 考卷 (`--pack=`, 20×20) | 5P (`eval-5p`, 280 局) | `promote --dry` 核心格 | Stage-1 覆盖 & `laserEye` | 对现役 26 枚最近邻 **JSD**（池 P90 = `0.0941`） |
+|---|---|---|---|---|---|---|
+| **`Z0-P1-TKLE`** (`wid=4b7e0593e3a507af`, 18k 局) | `--shapeKey=laserEye:0.12,charge#boom:0.08` `--unlock=laserEye@0.12` `--anchorKlW=0.06` `--pfspTeamFrac=0.20` `--crossFireW=0.35` `--payoffW=0.45` `--wastePen=0.12` | **均 `97.50%` ‖ 最差 `65.00%`（过门）** | `1st 25.7%`（place `44.7%` · topHalf `48.9%`）；`r2=ji 100%` | `G4[long] 50%` · **`G4[multi] 25.3%`（均值仅 `4.8%`）** · `G5 3%/3%` · **穿墙 `259`（激光眼 `250`+炮 `9`）** · 珠闭环 `95.0%`（过期 `1.1`）· `G_eff=6.61` · ⛔ **唯一阻断：场A 含反弹 `18.6% < 20%`（主动 `2.5%`）** | **20/30**（`laserEye=845`, `cannon=368`, `railgun=258`, `snipe=150`） | **`0.1239`**（最近 `T1b-AB1-CF`，远高于池 P90） |
+| **`Z0-P2-LITE`** (`wid=cfa389db7e024c00`, 15k 局) | 降为 `--shapeKey=laserEye:0.04`（撤掉 `charge#boom` 塑形）`--unlockProb=0.05` `--anchorKlW=0.08` `--pfspTeamFrac=0.25` `--wastePen=0.10` | 均 `90.75%` ‖ **最差 `combocounter 45.0%`（不过门）** | `1st 26.1%`（place `46.5%` · topHalf `53.2%`）；`r2=ji 100%` | `G4[long] 33%` · `G4[multi] 12.7%`（均值 `2.5%`）· `G5 3%/1%` · 穿墙 `250`（纯激光眼）· 珠闭环 `96.5%` · `G_eff=6.05` · ⛔ **阻断：场A 含反弹 `8.7% < 20%`** | **20/30**（`laserEye=844`, `cannon=361`, `snipe=239`） | **`0.1090`**（最近 `LEW64-BEAM-C2-PPO`，高于池 P90） |
+
+---
+
+## 三、核心收获与下一步收口点
+
+1. **路线被正面跑通**：从**零先验随机权重**起手，借助 `supfit-gd --objective=cand`（`toolkit + lasereye(charge,laserEye) + cannon`）注入先验，再走 `AnchorBuf + crossFireW + payoffW` PPO，确实能一次性解决三个难题：
+   - **学得进爆珠与激光眼**（`charge boom:elec = 515:3`，Stage-1 激光眼 `845` 次，穿墙命中 `250` 次）；
+   - **天然超高池外多样性**（`Z0-P1-TKLE` 最近邻 JSD **`0.1239`** 远超池 `P90 = 0.0941`，并带 `20/30` 并集、6.61 有效技能广度，完全不黏连任何已有池成员）；
+   - **不带 `r2=反弹 100%` 硬饱和**（全程保持 `r2 = ji 100%`，`G4`/`G5` 全部高余量绿过）。
+2. **明确剩余的最后一小步（为何只差场A `1.4pt` 与 5P 绝对强度）**：
+   - `Z0-P1-TKLE` 过重给了 `charge#boom:0.08 + laserEye:0.12`（合计 +0.20/两回合），把 `ep>=3` 抽干到 **`0.2%`**（`Z0-S1-TKLE` 原本是 `11.5%`），导致场 A 被围殴时优先 `ji`/`蓄珠` 而主动还手只有 `2.5%`（含反弹 `18.6%`，仅差 `20%` 门线 `1.4pt`）；
+   - 相反 `Z0-P2-LITE` 说明单靠把 `anchorKlW` 抬到 `0.08` 并撤掉攻势维持项，会把 2P 抗 `combocounter` 与场 A 再拉松（`8.7%` / 2P `45%`）。
+   - **下一步若要把 `Z0-P1-TKLE` 推进至全过门入 `soft` 候选**：只需以 `Z0-P1-TKLE.bak`（已有 `2P 97.5%` 与 `G4/G5` 全绿底座）为起点，加 `--payoffW=0.45 --crossFireW=0.35 --anchorKlW=0.05` 并轻调攻防节奏（例如去掉 `charge#boom` 塑形、保留 `laserEye:0.06` 与常规 `pfsp` + `arenaShapes=2:multi@2,5:multi@4,5:long@3,8:multi@2`）做 **1 轮 6k–10k 微调**，把 `场A` 从 `18.6%` 拉过 `20%`、5P 稳在 `30%+` 即可过六环。
+
+---
+
+## 四、产物与口径留痕
+
+- 本轮全部中间权重与报表均停留在 gitignore 的 `scratch/arms/`（`Z0-RAND-w64.bak`、`Z0-S0-TK.bak`、`Z0-S1-TKLE.bak`、`Z0-P1-TKLE.bak`、`Z0-P2-LITE.bak`），**未修改引擎/规则/池名册/权重表**。
+- 注：初测时发现 `node tools/promote-champion2p.mjs <位置路径>` 不吃位置参数（会只测默认内置 2P 包 `bundled-champion.js` 并更新 `index.html` 戳）；已立即回退 `index.html`/`bundled-champion.js` 恢复工作区干净，并用正确的 `--pack=<路径> --dry` 重跑补齐了 `Z0-P1-TKLE`（`97.50%/65.00%`）与 `Z0-P2-LITE`（`90.75%/45.00%`）的真实 2P 读数。
