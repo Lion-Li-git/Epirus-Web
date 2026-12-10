@@ -54,4 +54,32 @@
 ## 四、产物与口径留痕
 
 - 本轮全部中间权重与报表均停留在 gitignore 的 `scratch/arms/`（`Z0-RAND-w64.bak`、`Z0-S0-TK.bak`、`Z0-S1-TKLE.bak`、`Z0-P1-TKLE.bak`、`Z0-P2-LITE.bak`），**未修改引擎/规则/池名册/权重表**。
+- 12-10 18:5x：`Z0-P6-FIX.bak` 与 `.meta.json` 已拷到 `docs/artifacts/` 留痕（scratch 原路径保留）；其余中间权重仍在 scratch。
 - 注：初测时发现 `node tools/promote-champion2p.mjs <位置路径>` 不吃位置参数（会只测默认内置 2P 包 `bundled-champion.js` 并更新 `index.html` 戳）；已立即回退 `index.html`/`bundled-champion.js` 恢复工作区干净，并用正确的 `--pack=<路径> --dry` 重跑补齐了 `Z0-P1-TKLE`（`97.50%/65.00%`）与 `Z0-P2-LITE`（`90.75%/45.00%`）的真实 2P 读数。
+
+---
+
+## 五、辅助技能条件覆盖与过载炮 3 轮选靶修正（12-10 晚续）
+
+### 1. 实测诊断（为什么 `Z0-P1/P3` 场A 落后且辅助技能乱打）
+
+1. **场A 追踪实锤**：在 40 局 `场A`（4 席全攻击手、**零防御卡**）中，`Z0-P1-TKLE` 把 `10.5%` 出手投进 `laserEye`（`44/44` 全部空打无防席）+ `10.9%` `charge#boom`（`46` 次），含反弹还手 `18.5%`（差 1.5pt）；`Z0-P3-FINE` 更涨到 `laserEye 18.0%`（`62/62` 空打）+ `charge#boom 18.0%`（`62` 次），把 `reflect` 挤塌到 `14.8%`，场A 滑落至 `7.8%`。20 局自对局中 `Z0-P3-FINE` 的 `laserEye` 仅 `11/353`（`3.1%`）打向防席，`96.9%` 为无条件盲刷。
+2. **代码根因（`ppo-worker.mjs` & `supfit-gd.mjs`）**：
+   - `ppo-worker.mjs` 原 `e.via === R.SK.LASER_EYE` 支对**未破防的 1 点光伤**照样加 `effPayoffW * 0.8` 并置 `payHit[ai] = 1`（让 `wastePen` 彻底失效），叠加 `--shapeKey=laserEye:0.12` 形成无条件空刷正贿赂；且 `--unlock=laserEye` 未限制 `aliveLen >= 3` 与防席条件，在 `ep >= 1` 的攻击手桌上也强行抬 `laserEye`。
+   - `supfit-gd.mjs` 的 `toolkit` 对 `lastSkill === REFLECT` 出过载炮时未区分相位（`Z0-S1-TKLE` 100 局 5P `cannon3` 落地 `43/45` 次打向 `ep < 2` 目标）；`ppo-worker.mjs` 对过载炮 1/2 轮无视防席与对手 `ep` 无条件给 `+0.4 * effPayoffW` 与 `payHit = 1`，第 3 轮只判 `e.delta < 0`（打 1 EP 穷鬼照样拿奖且不查 `targetEp >= oppMaxEp`），导致第 3 轮不会专门挑 `ep` 最高的目标。
+
+### 2. 定点手术与效果验证
+
+- **改动面（仅训练教师与 PPO 回报/解锁，零改引擎与产品侧）**：
+  - [supfit-gd.mjs](../../training/proto2/supfit-gd.mjs)：`toolkit` 在 `(me.cannonCount % 3) === 2` 时改走 `cannon3Pick`（只挑 `ep >= 3` 最高 EP 目标）。
+  - [ppo-worker.mjs](../../training/proto2/ppo-worker.mjs)：① `laserEye` 仅 `voided` 与多人堆叠击穿（`sourceShares`）给 payoff 并置 `payHit=1`，单发空打吃 `wastePen`；② `unlock=laserEye` 限 `aliveLen >= 3` 且目标上轮属 `GUARD_FAMILY`/转移或连续施放；③ 过载炮第 3 轮仅当 `tEp >= oppMaxEp` 且实抽 `>= 2 EP` 时才计 `payoffHits.cannon` 与 `payHit=1`，未命中提高 `wastePen` 至 `1.2x`；④ 过载炮第 1/2 轮仅 `oppMaxEp >= 3` 或穿防席时给 payoff，否则交 `0.4x wastePen`，`unlock=cannon` 同口径收紧。
+- **阶段一重训 `Z0-S2-TKLE`**（`Z0-RAND-w64.bak` 起，`--shapeBal=1 --teacher3=cannon@0.15`）：`selftest3` 全绿 `0.00e+0`，学生自访 `27.3%`，100 局 5P 长程 `laserEye 21` 次（`17` 次命中防席、`0` 次进 2P）。
+- **阶段二消融对照（均从 `Z0-S2-TKLE.bak` 跑 18k 局，撤除无条件 `laserEye`/`charge#boom` `shapeKey` 贿赂）**：
+
+| 臂 | 关键差异 | 场A（40g/100g 含反弹） | `laserEye` 命中防席 & 占比 | 过载炮 3 轮最高 EP 率 | `eval-5p` (980g) | `probe-pool` `long place`（`ε=0` 纯贪心） | `2P` (20×20 / 20×40) | `promote --dry` / `JSD` |
+|---|---|---|---|---|---|---|---|---|
+| `Z0-P4-FIX` | `dmgW=0 defTax=0 wastePen=0.14 unlock=laserEye,cannon` | `7.9%` / `7.1%`（过载炮盲打 `11.7%`） | `81.3%`（`场A=1`） | `67.2%`（对攒钱桌 `57.6%`） | `1st 16.9%` · `place 53.1%` | `soft 42.3%` · `hard 36.9%` | `95.75%`（`mix 35%`） | 阻断：`G(multi)=2.93(bagua 65%)`、场A `7.1%` · `JSD 0.1998` |
+| `Z0-P5-FIX` | 补 1/2 轮过载炮收紧，`dmgW=0.06 defTax=0.02` | **`31.9%`**（主动 `30.8%` · 胜率 `32.5%` · `le=0`） | `70.5%`（`场A=0`） | `64.0%`（对攒钱桌 `72.7%`） | `1st 26.0%` · `place 53.8%` | `soft 23.5%` | `83.75%`（`枪 14.9%` 过量） | — |
+| **`Z0-P6-FIX`** | **`dmgW=0.02 defTax=0 wastePen=0.10 shapeKey=cannon3:0.08 unlock=laserEye@0.08`** | **`20.5%`** (40g) / **`22.6%`** (n=100 · **过线** · `win 33%` · `场A le=0, cn=4`) | **`78.4%`**（`5P 占比 2.6%` · 2P `1/357`） | **`89.7%`**（对攒钱桌 **`77.8%`** · `5P 占比 2.5%`） | **`1st 32.0%` · `place 61.8%` · `top2 60.1%`** (980g) / `28.3% · 59.7%` (40g) | **`soft 48.1%`**（+29.8pt）· **`hard 46.5%`**（+33.1pt） | `83.00%` (40g, 19/20 项 `>50%`, 仅 `mix 32.5%`) | **1 项阻断 `G5[multi] 29%/25%`**（`G4[long] 59.3%/60%` · `G4[multi] 34%/60%` · `G5[long] 19%/25%` · `G(multi)=8.77` · `G(long)=7.74` · `穿墙 519` · `花珠率 70.0%`）· **`JSD 0.1228`** · `21/30` 覆盖 |
+
+- **结论**：① 撤除无条件 `shapeKey` 贿赂并把 `laserEye` / `cannon` 回报与解锁精确绑定到各自适用语境后，`Z0-P6-FIX` 在保持 `激光眼 2.6%`（78.4% 防席靶向）、`过载炮 2.5%`（89.7% / 77.8% 最高 EP 靶向）克制覆盖率的同时，**一次打通 `场A 22.6%`、`G4 long/multi (59.3%/34%)`、`G5 long (19%)`、`G(multi/long) 8.77/7.74` 与 `穿墙 519`**，`5P` `1st 32.0%`（980 局 `place 61.8%`；`promote` 自带 40 局 `28.3%/59.7%`）、真池 `soft long place 48.1%` / `hard long place 46.5%` 均逼近 `50%` 均势线，近邻 `JSD 0.1228` 仍保持高多样性；② 完整 `promote --dry`（含 `gate-drafts`）剩 **1 项阻断：`G5[multi] 防席夺冠 29% > 25%`**（超 4.0pt；带上线档 `29%/40%` 过），另 `2P mix 32.5%` 未过线（19/20 其余全过 >50%）。全部新权重停留在 gitignore 的 `scratch/arms/`（`Z0-S2-TKLE.bak`、`Z0-P4/P5/P6-FIX.bak`）。

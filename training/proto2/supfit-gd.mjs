@@ -822,8 +822,10 @@ const ration6Pick = (state, pid, cs, DOSE = DOSE6) => {
     const rodThreat = state.p.some((q) => q && q.hp > 0 && (q.ep || 0) >= 5);  /* 桌上有买得起大雷的敌人 */
     const rd = pickKey(cs, R.SK.ROD);
     if (rd && rodThreat && castCount(state, pid, R.SK.ROD) < DOSE.rod) return rd;
-    const cn = cs.find((c) => c.key === R.SK.CANNON && state.p[c.target] && state.p[c.target].lastSkill === R.SK.REFLECT);
-    if (cn && castCount(state, pid, R.SK.CANNON) < DOSE.cannon) return cn;    /* 炮穿防穿反弹（激光眼管其余防席） */
+    const cn = (((me.cannonCount || 0) % 3) === 2)
+      ? cannon3Pick(state, pid, cs)
+      : cs.find((c) => c.key === R.SK.CANNON && state.p[c.target] && state.p[c.target].lastSkill === R.SK.REFLECT);
+    if (cn && castCount(state, pid, R.SK.CANNON) < DOSE.cannon) return cn;    /* φ3 仅打高ジ目标；φ1/2 穿防穿反弹 */
   }
   /* —— 防御系保底（横切，用户裁"防御类不能完全没有"）：缺血就挡一手；
    *      穷拍豁口 = hp≤1 的绝望挡（保命优先于攒钱），其余照经济门。 —— */

@@ -428,7 +428,7 @@ export function createRolloutEnv(opts) {
             if (threat.incoming >= 2 || threat.attackers >= 2 || cannonSoon || (threat.incoming >= 1 && (me?.hp || 0) <= 2)) unlockIdxs.push(i);
           }
           else if (c.key === R.SK.ARMOR && aliveLen >= 3 && chipOppCnt >= 2 && (me?.hp || 0) >= 2 && !(me?.guard || me?.armor)) unlockIdxs.push(i);
-          else if (c.key === R.SK.CANNON && ((ccMod === 2 && (state.p[c.target]?.ep || 0) >= 3) || (ccMod < 2 && oppMaxEp >= 3 && (me?.ep || 0) >= 2 && aliveLen <= 4))) unlockIdxs.push(i);
+          else if (c.key === R.SK.CANNON && c.target != null && ((ccMod === 2 && (state.p[c.target]?.ep || 0) >= 3 && (state.p[c.target]?.ep || 0) >= oppMaxEp) || (ccMod < 2 && (me?.ep || 0) >= 2 && aliveLen <= 4 && (oppMaxEp >= 3 || state.p[c.target]?.lastSkill === R.SK.REFLECT || R.GUARD_FAMILY.includes(state.p[c.target]?.lastSkill))))) unlockIdxs.push(i);
           else if (c.key === R.SK.MINE && aliveLen >= 4 && threat.attackers >= 1 && (me?.hp || 0) >= 2 && !(me?.mineArmed)) unlockIdxs.push(i);
           else if (c.key === R.SK.TAUNT && c.target != null) {
             const o = state.p[c.target];
@@ -440,9 +440,10 @@ export function createRolloutEnv(opts) {
           } else if (c.key === R.SK.MINI_T && c.target != null) {
             const o = state.p[c.target];
             if (o && o.hp > 0 && (o.ep || 0) >= 2 && !(o.rodGuard > 0)) unlockIdxs.push(i);
-          } else if (c.key === R.SK.LASER_EYE && c.target != null) {
+          } else if (c.key === R.SK.LASER_EYE && c.target != null && aliveLen >= 3) {
             const o = state.p[c.target];
-            if (o && o.hp > 0 && ((o.ep || 0) >= 1 || (me?.lastSkill === R.SK.LASER_EYE))) unlockIdxs.push(i);
+            const oDef = o && (R.GUARD_FAMILY.includes(o.lastSkill) || o.lastSkill === R.SK.TRANSFER);
+            if (o && o.hp > 0 && (oDef || ((o.ep || 0) >= 2 && me?.lastSkill === R.SK.LASER_EYE))) unlockIdxs.push(i);
           } else if (c.key === R.SK.MIRROR && aliveLen >= 3 && c.target != null && c.target2 != null && c.target !== c.target2) {
             const o = state.p[c.target];
             if (o && o.hp > 0 && (o.lastSkill === R.SK.CHARGE || MIRROR_GOOD.has(o.lastSkill) || (o.ep || 0) >= 2)) unlockIdxs.push(i);
@@ -691,12 +692,19 @@ export function createRolloutEnv(opts) {
                 batchStat.payoffHits.tank++;
                 if (payHit && TANK_SHIELD.has(ds[ai].targetLastSkill)) payHit[ai] = 1;
               } else if (effPayoffW > 0 && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
-                shape[ai] += effPayoffW * 0.4;
-                if (payHit && ((ds[ai].targetEp || 0) >= 2 || (ds[ai].ep || 0) >= 2)) payHit[ai] = 1;
+                if ((ds[ai].cannonCount % 3) !== 2) {
+                  const worthCannon = (ds[ai].oppMaxEp || 0) >= 3 || ds[ai].targetLastSkill === R.SK.REFLECT || R.GUARD_FAMILY.includes(ds[ai].targetLastSkill);
+                  if (worthCannon) {
+                    shape[ai] += effPayoffW * 0.4;
+                    if (payHit && ((ds[ai].targetEp || 0) >= 2 || (ds[ai].ep || 0) >= 2)) payHit[ai] = 1;
+                  }
+                }
               } else if (effPayoffW > 0 && e.via === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
-                shape[ai] += effPayoffW * 0.8 * Math.min(2, sdAmt);
-                batchStat.payoffHits.laserEye += dShare;
-                if (payHit) payHit[ai] = 1;
+                if (Array.isArray(e.sourceShares) && e.sourceShares.length) {
+                  shape[ai] += effPayoffW * 0.8 * Math.min(2, sdAmt);
+                  batchStat.payoffHits.laserEye += dShare;
+                  if (payHit) payHit[ai] = 1;
+                }
               }
             } else if (allowPosShape && effPayoffW > 0 && e.via === 'mine' && e.attributedTo === seat && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
               const mAlive = ds[activeMineAi].alive || 0;
@@ -722,9 +730,14 @@ export function createRolloutEnv(opts) {
             if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
             if (payHit) payHit[ai] = 1;
           } else if (allowPosShape && effPayoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
-            shape[ai] += effPayoffW * (0.8 + 0.25 * Math.min(4, Math.abs(e.delta)));
-            batchStat.payoffHits.cannon++;
-            if (payHit) payHit[ai] = 1;
+            const drained = Math.abs(e.delta);
+            const tEp = ds[ai].targetEp || 0;
+            const mxEp = ds[ai].oppMaxEp || 0;
+            if (drained >= 2 && tEp >= mxEp) {
+              shape[ai] += effPayoffW * (0.8 + 0.25 * Math.min(4, drained));
+              batchStat.payoffHits.cannon++;
+              if (payHit) payHit[ai] = 1;
+            }
           } else if (allowPosShape && effPayoffW > 0 && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.by === 'armor' && ds[ai].key === R.SK.ARMOR) {
               const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.5);
@@ -788,8 +801,9 @@ export function createRolloutEnv(opts) {
                 dk.key === R.SK.LASER_EYE || dk.key === R.SK.MINI_T || dk.key === R.SK.MINE ||
                 dk.key === R.SK.FIRESTORM || dk.key === R.SK.MIRROR) {
               shape[k] -= wastePen;
-            } else if (dk.key === R.SK.TAUNT || dk.key === R.SK.TANK ||
-                (dk.key === R.SK.CANNON && (dk.cannonCount % 3) === 2)) {
+            } else if (dk.key === R.SK.CANNON) {
+              shape[k] -= wastePen * ((dk.cannonCount % 3) === 2 ? 1.2 : 0.4);
+            } else if (dk.key === R.SK.TAUNT || dk.key === R.SK.TANK) {
               shape[k] -= wastePen * 0.65;
             }
           }
