@@ -108,7 +108,11 @@ if (EXAM_FIRST !== '') {
   first = (/\[冠军\]\s*1st=([\d.]+)%/.exec(evOut) || [])[1];
   console.log('   多人 3 血考卷 1st = ' + (first || '?') + '%（' + EXG + ' 局）');
   const place = (/\[名次·存活\]\s*place=([\d.]+)%/.exec(evOut) || [])[1];
-  console.log('   5P 名次(存活) place = ' + (place || '?') + '%（topHalf = ' + ((/[\[名次·存活\][^\n]*topHalf=([\d.]+)%/.exec(evOut) || [])[1] || '?') + '%）');
+  const topHalf = (/\[名次·存活\][^\n]*topHalf=([\d.]+)%/.exec(evOut) || [])[1];
+  const randBlk = evOut.split('[对照 pickRandom]')[1] || '';
+  const randPlace = (/\[名次·存活\]\s*place=([\d.]+)%/.exec(randBlk) || [])[1];
+  const deltaStr = (place && randPlace) ? (' ‖ 对照 rand=' + randPlace + '% ⇒ Δ' + ((Number(place) - Number(randPlace)) >= 0 ? '+' : '') + (Number(place) - Number(randPlace)).toFixed(1) + 'pt（脚本桌 rand 天然 ~46–50%，真池单包名次看 probe-pool --place）') : '';
+  console.log('   5P 名次(存活) place = ' + (place || '?') + '%（topHalf = ' + (topHalf || '?') + '%' + deltaStr + '）');
 }
 /* v1.5.94（第九轮复核 §7-4）：**把 A 考卷降级为诊断量**，并在这里写明为什么 ——
  * 连续两轮它都与稳健性**反相关**：`role1w-31` A 53.4% ↔ 只枪格 90%；`densE-31` 49.6% ↔ 78%；

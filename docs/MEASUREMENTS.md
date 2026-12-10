@@ -98,7 +98,8 @@ widen-pack --audit（活 64）
 
 | 尺 | 命令/入口 | 读数 | 注意 |
 |---|---|---|---|
-| 5P 脚本考卷 | `eval-5p.mjs <games> 5 <seed> <包>` | 1st/严胜/top2/top3；对手 35 组合 | 默认 ε=0；不是产品档 |
+| 5P 脚本考卷 | `eval-5p.mjs <games> 5 <seed> <包> [--place]` | 1st/严胜/top2/top3；`--place` 另印存活名次分 | 默认 ε=0；脚本桌 `pickRandom` 名次分已 ~46–50%，**只比 Δ vs rand** |
+| 5P 单包真池 | `probe-pool.mjs --subject=<包> --tier=hard\|soft --place` | 对现役池配对夺1% 与 `placeScore`（50=同带均势） | **单包 5P 强弱首选**：同带 `50%` 基准、比 `1st` 噪声减半 |
 | 5P 单包阶梯 | `probe-diff-ladder --n=5 --pack=<包>` | 替身夺冠 | **单包 5P 已饱和**（0–0.1%），不能当强弱判据 |
 | 5P 池阶梯 | `probe-diff-ladder --n=5 --pool=1` | 池对替身 | 用池，不用单包 |
 | 5P 验收 | `promote --dry` | 五道地板 + G4/G5 + 记录 | 入池第一步 |

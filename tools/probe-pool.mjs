@@ -378,10 +378,13 @@ if (PLACE && IS_HALL) { console.error('⛔ --place 目前只支持单枚主体�
     if (PLACE) {
       const pm = v => v.reduce((x, y) => x + y, 0) / v.length;
       const psd = v => { const m = pm(v); return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, v.length - 1)); };
-      const mP = pm(per.subjPlace), mR = pm(per.refPlace);
+      const pDiffs = per.subjPlace.map((v, i) => v - per.refPlace[i]);
+      const mP = pm(per.subjPlace), mR = pm(per.refPlace), mDP = pm(pDiffs);
       const seP = psd(per.subjPlace) / Math.sqrt(per.subjPlace.length);
+      const seDP = psd(pDiffs) / Math.sqrt(pDiffs.length);
       console.log('# 名次（--place · 主体席存活口径）：被考 place=' + (100 * mP).toFixed(1) + '±' + (100 * 1.96 * seP).toFixed(1) +
-        '  参照 place=' + (100 * mR).toFixed(1) + '  （50=公平中点；2P 恒等于夺冠率；平局不进名次）');
+        '  参照 place=' + (100 * mR).toFixed(1) + '  配对Δ=' + (mDP >= 0 ? '+' : '') + (100 * mDP).toFixed(1) + '±' + (100 * 1.96 * seDP).toFixed(1) +
+        'pt  （50=同池均势中点；2P 恒等于夺冠率；平局不进名次）');
     }
     if (fail) break;
     if (IS_HALL) {
@@ -449,6 +452,11 @@ if (PLACE && IS_HALL) { console.error('⛔ --place 目前只支持单枚主体�
     const mean = v => v.reduce((x, y) => x + y, 0) / v.length;
     const sd = v => { const m = mean(v); return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, v.length - 1)); };
     const mS = mean(per.subj), mR = mean(per.ref), mD = mean(per.diff), sD = sd(per.diff);
+    const placeMean = PLACE && per.subjPlace.length ? {
+      subjPlace: +(100 * mean(per.subjPlace)).toFixed(2),
+      refPlace: +(100 * mean(per.refPlace)).toFixed(2),
+      placeDiff: +(100 * (mean(per.subjPlace) - mean(per.refPlace))).toFixed(2),
+    } : null;
     const seD = sD / Math.sqrt(per.diff.length), tD = seD > 0 ? mD / seD : Infinity;
     console.log('   批 | 被考夺1% | 参照夺1% | 配对差 | 被考平局 | 参照平局');
     per.subj.forEach((v, i) => {
@@ -463,7 +471,8 @@ if (PLACE && IS_HALL) { console.error('⛔ --place 目前只支持单枚主体�
       ' ‖ 判得动的下限：1σ=' + seD.toFixed(2) + ' ‖ 2σ=' + (2 * seD).toFixed(2) + 'pt）' +
       ' ‖ 平局 被考 ' + mean(per.subjDraw).toFixed(2) + '% / 参照 ' + mean(per.refDraw).toFixed(2) + '%');
     rowsOut.push({ mode: mode, sig: SIG, batch: '__mean', subj: mS.toFixed(2), ref: mR.toFixed(2), diff: mD.toFixed(2),
-      subjDraw: mean(per.subjDraw).toFixed(2), refDraw: mean(per.refDraw).toFixed(2), games: per.diff.length + ' 批' });
+      subjDraw: mean(per.subjDraw).toFixed(2), refDraw: mean(per.refDraw).toFixed(2), games: per.diff.length + ' 批',
+      ...(placeMean || {}) });
     console.log('   ⚑ 公平份额 = ' + (100 / 5).toFixed(1) + '%（5 席）⇒ 参照包坐主体席应当高于它；低于它说明参照已经不该再当参照');
     /* 结构自证 ①：同一枚两臂 ⇒ 配对差必须逐批恰好 0 */
     if (SUBJ.wid && SUBJ.wid === REF.wid) {
@@ -496,7 +505,8 @@ if (PLACE && IS_HALL) { console.error('⛔ --place 目前只支持单枚主体�
     roster: ROSTER.length, rosterIds: ROSTER.map(m => m.id), games: G, batches: SEEDS_RUN.length, seedBase: SEED_BASE,
     dose: DOSE.label, subjectDose: SUBJ_DOSE.label,
     perMode: last.map(r => ({ mode: r.mode, sig: r.sig, subj: +r.subj, ref: +r.ref, diff: +r.diff,
-      subjDraw: +r.subjDraw, refDraw: +r.refDraw })),
+      subjDraw: +r.subjDraw, refDraw: +r.refDraw,
+      ...(PLACE && r.subjPlace !== undefined ? { subjPlace: r.subjPlace, refPlace: r.refPlace, placeDiff: r.placeDiff } : {}) })),
     /* 榜模式才加这几个键（单枚时**一个字都不加** ⇒ 老读者/门的解析形状不变，验收线 V1） */
     ...(IS_HALL ? { hall: true, subjects: SUBJECTS.map(function (s) { return { id: s.id, wid: s.wid }; }),
       hallRows: HALL_ROWS, elected: HALL_LAST } : {}),

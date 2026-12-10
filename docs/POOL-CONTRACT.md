@@ -188,11 +188,13 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
   - **50 = 公平中点**（随机坐席的期望）；平局不计入分母（单列 draw%）。
   - **2P 恒等于夺冠率**（同一把尺，逐位相等）；3P = 100×(P1 + 0.5×P2)。
 - **与训练侧 `rankOf` 的关系**：`js/train/evo.js:1679` 的 `rankOf(st,seat,seed)` 是**奖励口径**（最终 HP / 承伤 / 输出，不看死亡回合），量的是"这一局谁打得好"；本口径量"这一席活到第几"，是**池/桌强度**。两个轴，不冲突，但名字必须分开（本表叫 placeScore，不叫 rankScore/rankOf）。
-- **量具**：池强度 = `tools/probe-place.mjs`（只读，`--n=2..8 --tier=hard|soft|mixed|script|mixtable --script-p= --games= --rotate= --json`），**不改任何旧尺的缺省**。示例：`node tools/probe-place.mjs --n=5,8 --tier=mixtable --games=300`。
-  入池第一步 = `promote-champion.mjs --dry` 现在会在 5P 考卷后印一行 `5P 名次(存活) place=…%（topHalf=…%）`（内部走 `eval-5p --place`，**存活名次**）；`eval-5p` 的 `1st/top2/top3` 仍是训练侧 `rankOf`（包强度历史列），两行并列、互不替换 —— 这就是"池/名次口径"与"包强度口径"不冲突的落法。
-- **池尺接入**：`tools/probe-pool.mjs --subject=<包|rand> --place` 在原报告后追加一行主体席 `place/topHalf`（不带 `--place` 时输出逐字不变；榜模式暂不支持）。
+- **量具与单包口径校对（2026-12-10 实测补完）**：
+  - 池强度 = `tools/probe-place.mjs`（只读，`--n=2..8 --tier=hard|soft|mixed|script|mixtable --script-p= --games= --rotate= --json`），**不改任何旧尺的缺省**。示例：`node tools/probe-place.mjs --n=5,8 --tier=mixtable --games=300`。
+  - **单包测名次分的两把尺区别极大（必须分桌看，不混用）**：
+    1. **真池主体席 `probe-pool --subject=<包> --tier=<hard|soft> --place`**（1 被考 + 4 池成员 · 最适合单包 5P 强弱比对）：`2026-12-10` 同批 120 局实测，`win-Ldemo` 落到 **`16.9% / 18.3%`**、`Z0-P3-FINE` **`32.5% / 32.3%`**（`1st 9.2/11.7%`）、现役 soft `T1b-AB1-CF` **`50.8% / 51.5%`**（`1st 18.3/21.7%`）——真池 50% 就是「进该带均势中点」，信噪比约为裸 `1st` 的 2 倍（且 `--place` 时同时印配对 `Δplace` 并写入 JSON `perMode`；不带 `--place` 时输出逐字不变）。
+    2. **脚本考卷 `eval-5p --place` / `promote --dry`**（1 被考 + 4 启发式脚本）：`eval-5p` 上因 `pickRandom` 不吸引脚本集火而天然能混到第 2/3 名，实测 **`pickRandom` 自己就有 `46.3%–49.5%`**（`Z0-P3-FINE` `1st=27.9%` vs `8.6%`，但 `place=45.6%` 低于 `rand 46.3%`；强包 `T1b 55.9%`、`S2-T2E 67.1%`、`H6 82.0%`）⇒ **`eval-5p` 上的 `place` 绝不能直接比 `50%`**，只能看配对 `Δ = place − randPlace`（`promote` 已并排印出 `对照 rand=` 与 `Δ`），主判仍看 `1st` 与真池 `probe-pool --place`。
 - **脚本桌**：强度按**产品对局装配**测（`duelAssembly`，`seatFix=0`，每局产品盐；脚本席 = `Bots.pickMixTable` 的 `st:mixtable`），不用手写 `autoGameN` 装配。⚠ 人类席是固定策略（`makeRuleHuman`，**不学习**）⇒ 脚本桌的绝对难度是**对真人的上界**：真人会看穿脚本模式并反制，而该代理不会；跨档/跨版本比较仍成立（同一代理），绝对值不能当真人胜率。
-- **定位**：v1 先作为**统一读数**（排序 + CI）；要不要进换包判词/阻断列，等用户点名（与 §5 的 v1 定位一致）。若进阻断列，**3P/5P 的阈值必须重标**：placeScore 的分母是整张桌（含第 2/3 名），系统性高于夺冠率，旧阈值不能直接搬。
+- **定位**：v1 先作为**统一读数**（排序 + 配对差 + CI）；要不要进换包阻断列，等用户点名（与 §5 的 v1 定位一致）。若进阻断列，真池 `probe-pool --place` 可直接对齐同带 `~50%` 中点，而 `eval-5p --place` 则必须按 `Δplace` 重标阈值。
 
 ## 6. 门禁（立新门 `D234`，不塞进别人的门）
 

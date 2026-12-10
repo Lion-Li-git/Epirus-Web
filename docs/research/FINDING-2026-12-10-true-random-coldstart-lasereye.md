@@ -32,19 +32,22 @@
 |---|---|---|---|---|---|---|
 | **`Z0-P1-TKLE`** (`wid=4b7e0593e3a507af`, 18k 局) | `--shapeKey=laserEye:0.12,charge#boom:0.08` `--unlock=laserEye@0.12` `--anchorKlW=0.06` `--pfspTeamFrac=0.20` `--crossFireW=0.35` `--payoffW=0.45` `--wastePen=0.12` | **均 `97.50%` ‖ 最差 `65.00%`（过门）** | `1st 25.7%`（place `44.7%` · topHalf `48.9%`）；`r2=ji 100%` | `G4[long] 50%` · **`G4[multi] 25.3%`（均值仅 `4.8%`）** · `G5 3%/3%` · **穿墙 `259`（激光眼 `250`+炮 `9`）** · 珠闭环 `95.0%`（过期 `1.1`）· `G_eff=6.61` · ⛔ **唯一阻断：场A 含反弹 `18.6% < 20%`（主动 `2.5%`）** | **20/30**（`laserEye=845`, `cannon=368`, `railgun=258`, `snipe=150`） | **`0.1239`**（最近 `T1b-AB1-CF`，远高于池 P90） |
 | **`Z0-P2-LITE`** (`wid=cfa389db7e024c00`, 15k 局) | 降为 `--shapeKey=laserEye:0.04`（撤掉 `charge#boom` 塑形）`--unlockProb=0.05` `--anchorKlW=0.08` `--pfspTeamFrac=0.25` `--wastePen=0.10` | 均 `90.75%` ‖ **最差 `combocounter 45.0%`（不过门）** | `1st 26.1%`（place `46.5%` · topHalf `53.2%`）；`r2=ji 100%` | `G4[long] 33%` · `G4[multi] 12.7%`（均值 `2.5%`）· `G5 3%/1%` · 穿墙 `250`（纯激光眼）· 珠闭环 `96.5%` · `G_eff=6.05` · ⛔ **阻断：场A 含反弹 `8.7% < 20%`** | **20/30**（`laserEye=844`, `cannon=361`, `snipe=239`） | **`0.1090`**（最近 `LEW64-BEAM-C2-PPO`，高于池 P90） |
+| **`Z0-P3-FINE`** (`wid=ee3c5aa9eaf4e823`, 从 `Z0-P1-TKLE` 续 10k 局) | `--shapeKey=laserEye:0.06`（撤 `charge#boom`）`--unlockProb=0.05` `--anchorKlW=0.05` `--poolOppFrac=0.25` `5:multi@4,5:long@3` | **均 `97.50%` ‖ 最差 `62.50%`（20×40 过门）** | `1st 27.9%`（vs rand `8.6%`）；`probe-pool soft`: `place 32.5%/32.3%`（vs `T1b 50.8%/51.5%`, `win-Ldemo 16.9%/18.3%`） | `G4[long] 38%` · **`G4[multi] 36%`（均损 `5.8%` / 中位 `0%`）** · `G5 0%/0%` · **穿墙 `260`（激光眼 `250`+炮 `10`, 0% 零伤）** · 狙击场 80% · ⛔ **阻断：场A 含反弹 `8.0% < 20%`** | **18/30**（`laserEye=1206@eval-5p`, `cannon=57`） | **`0.1626`**（最近 `LEW64-BEAM-C2-PPO`；大幅高于池 P90） |
 
 ---
 
 ## 三、核心收获与下一步收口点
 
 1. **路线被正面跑通**：从**零先验随机权重**起手，借助 `supfit-gd --objective=cand`（`toolkit + lasereye(charge,laserEye) + cannon`）注入先验，再走 `AnchorBuf + crossFireW + payoffW` PPO，确实能一次性解决三个难题：
-   - **学得进爆珠与激光眼**（`charge boom:elec = 515:3`，Stage-1 激光眼 `845` 次，穿墙命中 `250` 次）；
-   - **天然超高池外多样性**（`Z0-P1-TKLE` 最近邻 JSD **`0.1239`** 远超池 `P90 = 0.0941`，并带 `20/30` 并集、6.61 有效技能广度，完全不黏连任何已有池成员）；
+   - **学得进爆珠与激光眼**（`Z0-P1/P3` `charge#boom` 均 ≥99%，Stage-1 激光眼 `844–845` 次，穿墙命中 `250–260` 次）；
+   - **天然超高池外多样性**（`Z0-P1-TKLE` `JSD 0.1239`、`Z0-P3-FINE` `JSD 0.1626`，远超池 `P90 = 0.0941`）；
    - **不带 `r2=反弹 100%` 硬饱和**（全程保持 `r2 = ji 100%`，`G4`/`G5` 全部高余量绿过）。
-2. **明确剩余的最后一小步（为何只差场A `1.4pt` 与 5P 绝对强度）**：
-   - `Z0-P1-TKLE` 过重给了 `charge#boom:0.08 + laserEye:0.12`（合计 +0.20/两回合），把 `ep>=3` 抽干到 **`0.2%`**（`Z0-S1-TKLE` 原本是 `11.5%`），导致场 A 被围殴时优先 `ji`/`蓄珠` 而主动还手只有 `2.5%`（含反弹 `18.6%`，仅差 `20%` 门线 `1.4pt`）；
-   - 相反 `Z0-P2-LITE` 说明单靠把 `anchorKlW` 抬到 `0.08` 并撤掉攻势维持项，会把 2P 抗 `combocounter` 与场 A 再拉松（`8.7%` / 2P `45%`）。
-   - **下一步若要把 `Z0-P1-TKLE` 推进至全过门入 `soft` 候选**：只需以 `Z0-P1-TKLE.bak`（已有 `2P 97.5%` 与 `G4/G5` 全绿底座）为起点，加 `--payoffW=0.45 --crossFireW=0.35 --anchorKlW=0.05` 并轻调攻防节奏（例如去掉 `charge#boom` 塑形、保留 `laserEye:0.06` 与常规 `pfsp` + `arenaShapes=2:multi@2,5:multi@4,5:long@3,8:multi@2`）做 **1 轮 6k–10k 微调**，把 `场A` 从 `18.6%` 拉过 `20%`、5P 稳在 `30%+` 即可过六环。
+2. **明确为何 `场A`（被四席猛攻还手率）仍是冷启动线的卡点**：
+   - `Z0-P1-TKLE` 过重给了 `charge#boom:0.08 + laserEye:0.12` 榨干高 `ep`（`ep>=3` 仅 `0.2%`），`场A 含反弹 18.6%`（差 `1.4pt`）；而 `Z0-P3-FINE` 撤掉 `charge#boom` 塑形并用 `--poolOppFrac=0.25` + `wastePen=0.10` 后把 `5P 1st` 推到 `27.9%`、`2P 40局 97.50%`、`G5` 压到 `0%/0%`、`JSD` 拉到 `0.1626`，**但代价是 `defense` 占比从 `28.8%` 缩到 `13.2%`（`reflect` `3.3% → 1.9%`）**，`场A` 反而滑到 `8.0%`、真池 `soft` 对抗 `place = 32.5%`（现役 `T1b-AB1-CF` 为 `50.8%`）。
+   - **下一步判断**：真冷启动起手已可稳定产出「高多样性 + 激光眼 + `2P/G4/G5` 全绿」底座，但要补足 `场A ≥ 20%` 与真池 `soft 50%` 中位强度，关键缺口不在激光眼本身而在 **防御/还手比重偏薄**（例如 Stage-1 注入时增加 `toolkit` 抗压局比例或在 PPO 中降低 `wastePen`/保护防御与 `reflect`/`gun` 锚）。
+3. **顺带完成的单包「名次分 `placeScore`」机制校准**：
+   - 实测同一批包在两把尺上的差异：`eval-5p --place`（1+4 脚本）因 `pickRandom` 少拉仇恨天然拿到 `46.3–49.5%`（`Z0-P3-FINE` `27.9% vs 8.6%` 夺冠却只有 `45.6%`）；而 **真池 `probe-pool --subject=<包> --place`** 上 `win-Ldemo` 仅 `16.9%/18.3%`、`Z0-P3-FINE` `32.5%/32.3%`、`T1b-AB1-CF` `50.8%/51.5%`（50% = 同带均势中点）。
+   - 已在 [promote-champion.mjs](../../tools/promote-champion.mjs)、[probe-pool.mjs](../../tools/probe-pool.mjs)、[POOL-CONTRACT.md](../POOL-CONTRACT.md) §5.1 与 [MEASUREMENTS.md](../MEASUREMENTS.md) §3.2 同步固化为：**`eval-5p` 报 `Δ vs rand` 仅作辅助诊断，真池单包名次看 `probe-pool --subject=<包> --place`**。
 
 ---
 
