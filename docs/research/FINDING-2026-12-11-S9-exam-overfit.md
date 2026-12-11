@@ -35,3 +35,30 @@ node tools/eval-5p.mjs 980 5 77010 scratch/arms/Z0-S9-LONGTABLE.bak
 node tools/probe-pool.mjs --subject=scratch/arms/Z0-S9-LONGTABLE.bak --place
 node tools/pool-behavior-distance.mjs --candidate=champion-map/data/skill-report/Z0-S9-LONGTABLE.json
 ```
+
+## 五、补充：邻近程度与技能使用（S9/P27）
+
+### 行为距离（`pool-behavior-distance`，30 格 closure，jsDiv/log2）
+
+| 包 | 最近邻 JSD | 最近邻 | 并集 |
+|---|---:|---|---:|
+| P6 | 0.1228 | — | 21/30 |
+| P27 | **0.0327** | V2-DG-MIR4-PPO | 13/30 |
+| S9 | **0.0491** | V2-DG-MIR4-PPO | 15/30 |
+
+池基线：最近邻中位 0.0403、P90 0.0941、近重复线 0.02。⇒ P27/S9 都比 P6 更靠近现役，P27 已接近池内中位；两者不算近重复，但多样性确实比 P6 窄。
+
+### 技能使用（Stage-1 closure，次数）
+
+| 键 | P6 | P27 | S9 | A6W64（教师） |
+|---|---:|---:|---:|---:|
+| laserEye | 78（2.6%） | **0** | **0** | **0** |
+| cannon | 有 | **0** | **0**（railgun=2） | **0** |
+| reflect | — | 1100 | 1122 | 1116 |
+| guard | — | 834 | 863 | 597 |
+| sword | — | 467 | 309 | 691 |
+| snipe | — | 441 | 521 | 677 |
+| firestorm | — | 15 | 12 | 4 |
+
+⇒ **S9/P27 完全没有 laserEye/cannon**；它们把 G5 修好靠的是 guard/reflect/sword/snipe。教师 A6W64 本身也没有 laserEye/cannon，所以“克隆 A6W64”不可能教出激光眼。
+⇒ 若这条线的目标仍是激光眼/pierce 覆盖，S9 不是解；它只是“更靠近现役的强包”。S9 的并集 15/30 也低于 P6 的 21/30。
