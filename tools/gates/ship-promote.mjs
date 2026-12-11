@@ -187,7 +187,10 @@ t('D67 G4/G5 行为门：量具可跑 + 只有 G4/G5 进阻断 + 退出码契约
   ok(/记录\s+G6\[/.test(g) && g.indexOf('gate(`G6[${nm}]') < 0, 'G6 的逐包行必须是**记录**而不是 PASS/FAIL（四代包全未达 ⇒ 恒假）；元测试那条仍是门');
   ok(g.indexOf('process.exitCode') >= 0, '必须有退出码契约（FAIL ⇒ 非 0）');
   const pc = readFileSync('tools/promote-champion.mjs', 'utf8');
-  ok(pc.indexOf("['tools/gate-drafts.mjs', SRC]") >= 0, 'promote-champion 必须调用量具');
+  const gdp = readFileSync('tools/gate-drafts-parallel.mjs', 'utf8');
+  ok(pc.indexOf('tools/gate-drafts-parallel.mjs') >= 0 && pc.indexOf('tools/gate-drafts.mjs') >= 0 &&
+    gdp.indexOf("['tools/gate-drafts.mjs'") >= 0,
+    'promote-champion 必须调用量具（并发包装也必须转调 gate-drafts.mjs，且 --seq-gate 保留单进程回退）');
   ok(pc.indexOf('/^G4\\[/.test(nm) || /^G5\\[/.test(nm)') >= 0, '只有 G4/G5 进阻断面（G3/G6 只记录）');
   /* 2026-10-28：这条原先钉的是判词文本 `'行为门未过'`，而那一行**换成了人话**（「【行为门：…】未过」）
    *   ⇒ 文本钉假红（字符串动了、行为没动）。本条真正要判的是「阻断结论进了 meta」⇒ 改钉**功能锚点**：
