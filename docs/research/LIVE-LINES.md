@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-09 21:1x（v2.3.9 指纹重烘）** · 当前版本 `v2.3.9` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-11 15:0x（`Z0-P6-CLEAN` 入 `soft` 池）** · 当前版本 `v2.3.9` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-11 14:3x–15:0x（`Z0-P6-CLEAN` 入 `soft` 池）**：零先验冷启洗杂子代 [`Z0-P6-CLEAN.bak`](../../docs/artifacts/Z0-P6-CLEAN.bak)（`wid=fd5d5014a26c4875`，父节点 `Z0-P6-FIX` 登记 `fam=27`；解决 `D-57`）完成全链准入（`promote --dry` 8/8 全绿、`measure-point --bake`、`pool-add --tier=soft --invite`，池 `26 → 27` 枚 `hard 13 / soft 14`）。人席 `90210/90211` 在 1 席全程刷反弹格有 `seatKill=4`（`multi 38.5%/42.0%`、`long 61.5%/49.0%`），已按 `--invite` 实写留痕并与 `check-canonical-seat` 27/27 对账；`tools/diff-ladder-claims.mjs` 已按 `seed=77000 × 1500` 重测更新；`README.md` 同步至 27 枚现状（暂保 `v2.3.9`，待后续发版补 CHANGELOG）。
 
 - **12-09 夜（开局反射均衡）**：8P 池内 r2 反弹 86%；强制反事实 反弹 27.3% > ジ→剑 16.0% > ジ/枪 4.7%；eval-5p 正相反（枪 70.3 > 反弹 67.1 > 正常 64.0）。训练局 50% `buildOpps` + 25% 自对局 + 25% 池包；`buildOpps` 枪系 r2 仅 ~19%，无 farmer/deepsaver。结论/调整提案见 [`FINDING-2026-12-09-opening-reflect-equilibrium.md`](FINDING-2026-12-09-opening-reflect-equilibrium.md)。**池/权重/考卷未动**。
 
