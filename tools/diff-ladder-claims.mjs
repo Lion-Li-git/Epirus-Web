@@ -10,7 +10,7 @@
  *   把那种 n 的序钉进门里只会造出**随机假红** ⇒ 现场只验"量具还活着 + 极端档分得开"（那一步是 25.8σ，稳）。
  *
  * 数据出处（不是估的）：`docs/GATE-SHIFTS.md` §十九「相邻档两两配对差」表 ——
- *   `tools/probe-diff-ladder.mjs --pairs=1 --games=1500`（逐局配对；`--pool=1` = 池装配，逐席抽一枚）。
+ *   `tools/probe-diff-ladder.mjs --pool=1 --pairs=1 --games=1500`（逐局配对；池装配，逐席抽一枚。2026-12-11 起 `--pool` 默认就是 1，命令仍显式写出来留痕）。
  *   判"分得开"用 |差| ≥ 2σ(配对)；表里 se 就是那条 2σ 判据的分母，引用时不许换成"≥2pt"（2pt 在这把尺上只有 ≈1.5σ）。
  *
  * ⚠ 改这张表的唯一合法方式：重跑上面那条命令、把新读数贴进来、并同步 `sigOf(现表)` 的结果。
@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#39e8db4ff747;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#58fa2498a35a;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#42231d3d108b',
-  source: '2026-12-11 池（27 枚：hard 13 ‖ soft 14；零先验冷启洗杂 Z0-P6-CLEAN 经 --invite 入 soft 档）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 / 5P multi / 5P long）· 逐局配对 · rule 替身：2P 39.5 / 42.9 / 49.5（普通→简单 6.60±1.78pt ‖ 困难→普通 3.33±1.72pt）；5P multi 6.3 / 16.5 / 25.5（8.93±1.51pt ‖ 10.20±1.15pt）；5P long 9.4 / 20.7 / 31.7（11.07±1.61pt ‖ 11.27±1.31pt）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#8d3ebf8b88d7;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#d436360469aa;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#42231d3d108b',
+  source: '2026-12-11 池（27 枚：hard 13 ‖ soft 14；Z0-P38-REFLECT 替换 Z0-P6-CLEAN 后）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 / 5P multi / 5P long）· 逐局配对 · rule 替身：2P 39.5 / 43.4 / 50.3（普通→简单 6.87±1.79pt ‖ 困难→普通 3.87±1.73pt）；5P multi 6.3 / 15.6 / 25.7（10.07±1.50pt ‖ 9.27±1.14pt）；5P long 9.4 / 20.6 / 31.1（10.47±1.60pt ‖ 11.20±1.30pt）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-11',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -200,31 +200,31 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 6.60,
-        "se": 1.78,
+        "d": 6.87,
+        "se": 1.79,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 3.33,
-        "se": 1.72,
-        "sep": false
+        "d": 3.87,
+        "se": 1.73,
+        "sep": true
       }
     ],
     "pool:multi": [
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 8.93,
-        "se": 1.51,
+        "d": 10.07,
+        "se": 1.50,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.20,
-        "se": 1.15,
+        "d": 9.27,
+        "se": 1.14,
         "sep": true
       }
     ],
@@ -232,15 +232,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 11.07,
-        "se": 1.61,
+        "d": 10.47,
+        "se": 1.60,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 11.27,
-        "se": 1.31,
+        "d": 11.20,
+        "se": 1.30,
         "sep": true
       }
     ],

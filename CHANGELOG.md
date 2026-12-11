@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.11 — 12-11（池 27：Z0-P38-REFLECT 替换 P6-CLEAN ‖ 去 P6 带 seatKill 0 ‖ 缓存戳）
+
+- **软档替换**：`Z0-P38-REFLECT`（P31 + 反弹专项 1.5k，fam 27）替换 `Z0-P6-CLEAN`，池保持 27 枚（hard 13 / soft 14）。
+- `promote --dry` 8/8 全绿、G4/G5 候选全过；**去 P6 带 seatKill=0**（两批 canonical，含 leave-one-out/--replace 口径），自动成员入池，不再需要 `--invite`；5P 40g 34.5、Stage-1 并集 21/30。
+- 反弹格：multi 12/18、long 26/30（P6 为 38/42、61/49）；2P 考卷 95.13%（最差基准 55.0，过门）；白防仍 90.8%（本次只修人席，白防留待威胁条件化线）。
+- 缓存戳 `epirus256 → epirus257`；manifest/bundle 按 27 枚重烘。
+
 ## v2.3.10 — 12-11（池 27：Z0-P6-CLEAN 入 soft ‖ 冷启动 fam 27 ‖ 缓存戳）
 
 - **池 26 → 27**：零先验冷启动洗杂子代 `Z0-P6-CLEAN`（父节点 `Z0-P6-FIX`，fam 27）以 `--invite` 入 `soft` 档（`hard 13 / soft 14`）。`promote --dry` 8/8 全绿；5P 36.5% / place 65.4%，真池 long place 55.4/50.0，Stage-1 并集 21/30、JSD 0.1412、laserEye 291 / cannon 412。

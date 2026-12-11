@@ -11,8 +11,9 @@
  *   对局循环 = 引擎的 `Play.autoGameN`（珠启发式与页面同口径）。
  * 配对：所有档用**同一批种子**（局 rng 与替身 rng 各自同序）⇒ 跨档的夺冠率差是逐局配对的，一并印 95% CI。
  *
- * 用法：node tools/probe-diff-ladder.mjs [--tiers=lv:hard,lv:regular] [--games=1500] [--n=5] [--mode=multi]
+ * 用法：node tools/probe-diff-ladder.mjs [--pool=1|0] [--tiers=lv:hard,lv:regular] [--games=1500] [--n=5] [--mode=multi]
  *       [--pack=auto|2p|3p] [--seed=77000] [--extra=eps:epsK:mode,...] [--quiet]
+ *       ⚠ 默认 `--pool=1`（产品池装配）；`--pool=0` 只留给历史单包对照，读数不得当产品口径。
  *       [--machine=1 --minGap=2 --except=lv:hard>lv:regular]   （门用的判定档，判据见文件末尾）
  *   `--pack=auto`（默认）= 按页面规则选包（人数=2 ⇒ 2P 那颗；≥3 ⇒ 3P 那颗），所以量的是**玩家真会遇到的那一颗**。
  *   `--extra=` 是给研究用的额外剂量行（不参与"阶梯分级"的判定），格式 `eps:epsK:mode`，逗号分隔多组。
@@ -200,7 +201,9 @@ const LIVE_DOSE = (function () {
   return { kind: m[1], a: Number(m[2]) };
 })();
 const DOSE = {};
-const USE_POOL = (flag('pool', '0') || '0') === '1';
+/* 2026-12-11：默认改 **池装配**（`--pool=1`）——产品自 v1.6.63 起 ≥3 人桌逐席抽池，旧的单包默认量的是已不存在的装配；
+ *   仍保留 `--pool=0` 给历史对照/单包研究，但必须在命令里显式写。 */
+const USE_POOL = (flag('pool', '1') || '1') === '1';
 const POOL_TIER = (flag('pooltier', '') || '').trim();   /* 非空 = 把所有档钉在**同一批池成员**上 ⇒ 档间只剩剂量差 */
 const PD = W.EpirusPoolDraw;
 const POOL_BY_TIER = {}, MEMBER_P = {};
