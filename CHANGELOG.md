@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.10 — 12-11（池 27：Z0-P6-CLEAN 入 soft ‖ 冷启动 fam 27 ‖ 缓存戳）
+
+- **池 26 → 27**：零先验冷启动洗杂子代 `Z0-P6-CLEAN`（父节点 `Z0-P6-FIX`，fam 27）以 `--invite` 入 `soft` 档（`hard 13 / soft 14`）。`promote --dry` 8/8 全绿；5P 36.5% / place 65.4%，真池 long place 55.4/50.0，Stage-1 并集 21/30、JSD 0.1412、laserEye 291 / cannon 412。
+- **已知例外（必须带读）**：人席否决 `seatKill=4`（两 seed 1 席全程刷反弹格，multi 38.5/42.0、long 61.5/49.0），按点名 `--invite` 留痕；2P 考卷平均 94.06%，但 `mix` 47.5% ≤50%，不能当 2P 强包。
+- 缓存戳 `epirus255 → epirus256`；`js/pool-manifest.js` / `js/bundled-champion-pool.js` 按 27 枚重烘，README/LIVE-LINES 同步。
+
 ## v2.3.9 — 12-09（研究钩子 `onPicks` 下标对齐 ‖ 规则指纹重烘 `e28d9ad2`）
 
 - `js/core/play.js` 的 `autoGameN`：死者现在也 `legals.push([])`，`picks`/`legals` 两个数组的下标恒为 pid。修前死一人后 `onPicks(state, picks, legals)` 按 pid 取 `legals[pid]` 会拿到别人的可选表（研究钩子只读/可覆盖，产品与训练不传 `onPicks` ⇒ 默认路径逐位不变）。
