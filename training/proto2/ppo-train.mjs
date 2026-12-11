@@ -80,9 +80,13 @@ const DMG_W = Math.max(0, Number(arg('dmgW', 0)));
 const CLEAR_W = Math.max(0, Number(arg('clearW', 0)));
 const BEAD_SPEND_W = Math.max(0, Number(arg('beadSpendW', 0)));
 const DEF_TAX = Math.max(0, Number(arg('defTax', 0)));
-const PIERCE_W = Math.max(0, Number(arg('pierceW', 0)));
-const COND_W = Math.max(0, Number(arg('condW', 0)));
-const PAIR_W = Math.max(0, Number(arg('pairW', 0)));
+/* 12-10 夜新增三根（AGENTS §1 补注解；实现与口径见 docs/research/ANALYSIS-2026-12-10-coldstart-pareto.md）：
+ *   pierceW —— 只给"打在防席/反弹席上的穿透伤害"发奖（每点 min(2, 伤害)），用来替代通用 dmgW 调 G5（实测 dmgW 量错了对象）。
+ *   condW   —— 条件化奖励：对手上轮是防席 ⇒ 穿透卡那手加分；对手上轮是攻击 ⇒ 反弹/防御加分。默认 0。
+ *   pairW   —— 成对反事实 CE：克隆状态只改一个对手的 lastSkill，对反事实态该出的那一手加交叉熵。默认 0。 */
+const PIERCE_W = Math.max(0, Number(arg('pierceW', 0)));   // 缺省 0 = 关；>0 才进 allowPosShape 分支
+const COND_W = Math.max(0, Number(arg('condW', 0)));       // 缺省 0 = 关；命中数走 batchStat.condHits/condDecs
+const PAIR_W = Math.max(0, Number(arg('pairW', 0)));       // 缺省 0 = 关；每决策点多一次反事实前向，成本约 +1 forwardCands
 const WASTE_PEN = Math.max(0, Number(arg('wastePen', 0)));
 
 const SHAPE_KEY = String(arg('shapeKey', '') || '').trim();

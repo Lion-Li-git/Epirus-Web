@@ -526,6 +526,8 @@ console.log('   〔贴出的符有没有用天火引爆闭环〕天火经济（'
 let gateDrafts = null;
 if (!process.argv.includes('--skip-gate-drafts')) {
   try {
+    /* G4/G5 默认走四进程并发（12-10 夜，实测 480s→243s，逐字一致、阻断集合不变）；
+     * EPIRUS_GATE_DRAFTS_SEQ=1 或 --seq-gate 回退单进程，仅用于并发版可疑时的对照复跑。 */
     const seqGate = process.env.EPIRUS_GATE_DRAFTS_SEQ === '1' || process.argv.includes('--seq-gate');
     const gdTool = seqGate ? 'tools/gate-drafts.mjs' : 'tools/gate-drafts-parallel.mjs';
     const gr = spawnSync(process.execPath, [gdTool, SRC], { cwd: ROOT, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 24 });
