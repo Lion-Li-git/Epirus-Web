@@ -24,7 +24,7 @@
 
 ## 二、当前交接
 
-- **12-11 20:5x–21:1x（v2.3.11 · `Z0-P38-REFLECT` 替换 `Z0-P6-CLEAN`）**：P31（P6×P30 25/75）再做 1.5k 反弹专项（`reflectspam` + 强锚定）⇒ `seatKill=0`（去 P6 带、两批 canonical）、2P 95.13% 过门、5P 40g 34.5%、反弹格 multi 12/18 · long 26/30；白防 90.8% 基本未动。已 `promote --dry` 8/8、`measure-point --bake`、`pool-add --tier=soft`，池保持 27 枚（P6 退役）；`diff-ladder-claims` 按新池重测（5P multi 6.3/15.6/25.7、long 9.4/20.6/31.1、2P 39.5/43.4/50.3）；默认 `probe-diff-ladder --pool` 改为 1。
+- **12-11 20:5x–21:1x（v2.3.11 · `Z0-P38-REFLECT` 替换 `Z0-P6-CLEAN`）**：P31（P6×P30 25/75 权重 soup；父边 `Z0-P6-CLEAN`，P30 记在 soup.sources）再做 1.5k 反弹专项（`reflectspam` + 强锚定）⇒ `seatKill=0`（去 P6 带、两批 canonical）、2P 95.13% 过门、5P 40g 34.5%、反弹格 multi 12/18 · long 26/30；白防 90.8% 基本未动。已 `promote --dry` 8/8、`measure-point --bake`、`pool-add --tier=soft`，池保持 27 枚（P6 退役）；`diff-ladder-claims` 按新池重测（5P multi 6.3/15.6/25.7、long 9.4/20.6/31.1、2P 39.5/43.4/50.3）；默认 `probe-diff-ladder --pool` 改为 1。
 
 - **12-11 14:3x–15:0x（历史 · `Z0-P6-CLEAN` 入 `soft` 池，现已被 P38 替换）**：零先验冷启洗杂子代 [`Z0-P6-CLEAN.bak`](../../docs/artifacts/Z0-P6-CLEAN.bak)（`wid=fd5d5014a26c4875`，父节点 `Z0-P6-FIX` 登记 `fam=27`；解决 `D-57`）完成全链准入（`promote --dry` 8/8 全绿、`measure-point --bake`、`pool-add --tier=soft --invite`，池 `26 → 27` 枚 `hard 13 / soft 14`）。人席 `90210/90211` 在 1 席全程刷反弹格有 `seatKill=4`（`multi 38.5%/42.0%`、`long 61.5%/49.0%`），已按 `--invite` 实写留痕并与 `check-canonical-seat` 27/27 对账；`tools/diff-ladder-claims.mjs` 已按 `seed=77000 × 1500` 重测更新；`README.md` 同步至 27 枚现状（暂保 `v2.3.9`，待后续发版补 CHANGELOG）。
 
