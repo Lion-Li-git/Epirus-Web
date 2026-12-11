@@ -19,3 +19,139 @@ V9-77001	1e58f758164eed84	2026-10-27T09:58:45.984Z	30		ea655599f98e1da2	e817V9	1
 RW2-77001	63271a40b5adf57a	2026-10-27T04:54:43.043Z	30		ea655599f98e1da2	mg5RW2	1	C:/Users/14765/AppData/Local/Temp/epi-mg5/seed.js		{"hotstartFrom":"ea655599f98e1da2","selLand":null,"selKeep":null,"selClear":null,"recipe":{"arm":"mg5RW2","seed":77001,"gens":30,"games":24,"pop":24,"ringOpps":null,"selPool":null,"hallDedup":null,"oppBlock":{"block":false,"fitGames":17280,"blockedGames":0,"styleGames":0,"styleBlocked":0},"xn2w":0,"xn2g":12,"selLand":0,"selLandGames":20,"selLandTol":0.03,"selKeep":0,"selKeepKeys":null,"selClear":0,"selClearGames":null,"selBigT":null,"selGiftVeto":null,"giftVeto":null,"giftVetoAllSpam":false,"selKeepCastKeys":null,"kill":null,"family":{"req":1,"games":17280,"seats":17280,"bySeat":["0","1","2","3","4"]},"trainMode":"long","trainModeEffective":"long","h2p":null,"h2pEffective":"off","counterOpps":["cnt:gunFocus"],"econOpps":null,"toolkitOpps":null,"poolOpps":null,"bigtChainW":0,"killReward":0,"krTransfer":null,"killRewardProbe":-1,"breadthFloor":null,"env":{"EPIRUS_ALLOW_DARK":"1","EPIRUS_ARM":"mg5RW2","EPIRUS_BAND_DIR":"C:/Users/14765/AppData/Local/Temp/epi-mg5/band-RW2","EPIRUS_BEAD_W":"0.6","EPIRUS_BEAD_WASTE_W":"0.5","EPIRUS_COUNTER_OPPS":"gunFocus","EPIRUS_FAMILY_FIELD":"1","EPIRUS_FIT_G_W":"1.0","EPIRUS_HOTSTART":"1","EPIRUS_REFLECT_W":"0.3","EPIRUS_SEED":"77001","EPIRUS_SEEDPACK":"C:/Users/14765/AppData/Local/Temp/epi-mg5/seed.js","EPIRUS_T3P_OUT":"C:/Users/14765/AppData/Local/Temp/epi-mg5/RW2.js","EPIRUS_TRAIN_MODE":"long","EPIRUS_WALL_BREAK_W":"0.3"},"envKeys":15},"breadthFloorAllNarrow":false,"degenerateOnlyWinner":false,"productIsSeed":false,"hallSeedEntries":0,"hallSeedReq":0,"hallSeedAppended":false,"source":"tools/train-3p.mjs","n":5,"gens":30,"games":24,"pop":24,"selSeeds":4,"selSeedBases":[987654,1087654,1187654,1287654],"selSpreadPt":4.65,"ts":"2026-10-27T04:54:43.043Z","firstRate":0.4998263888888888,"top2Rate":0.8604166666666667}
 MSB12-seqboom-R1S1308870894	0b8f1368e30f44e7	2026-11-10T22:10:25.301Z								{"note":"11-17 audit：registry 在册但文件丢失（docs/artifacts/night-adapt/MSB12-seqboom-R1S1308870894.js 不在盘上），按 a30f1098 先例转墓碑；wid/ts 取自 lineage-g3"}
 TK-PG	4fb5b59cb4e5a446	2026-11-26T15:38:37.130Z		20261165	PG-DR	tank-pgdr-t4		docs/artifacts/PG-DR.bak		{"tool":"supfit-gd","tag":"tank-pgdr-t4","parent":"docs/artifacts/PG-DR.bak","seed":20261165,"collectionSeed":2667729044,"collectionSalt":2229199686,"lr":0.0001,"steps":80,"groups":1000,"trainG":748,"testG":252,"objective":"cand","dagger":1,"dagTemp":0.15,"pool":1200,"shapeBal":1,"rolloutMode":"game","classPow":0.5,"classCap":6,"teacher":"pack:docs/artifacts/PG-DR.bak","keySplit":1,"rareOnly":"tank","rareFrac":0.3,"arenaPool":null,"arenaShapes":"2:standard@4,3:multi,5:long@2,8:long","arenaShapeWeights":[{"shape":"2:standard","weight":4},{"shape":"3:multi","weight":1},{"shape":"5:long","weight":2},{"shape":"8:long","weight":1}],"teacher2":"pack:scratch/arms/nov26-tank-fsg2-t2.bak","teacher2frac":0.1,"teacher2keys":"tank","teacher2shapes":"3:multi,3:long,5:multi,5:long,8:multi,8:long","teacher3":null,"teacher3frac":null,"teacher3keys":null,"teacher3shapes":null,"teacher4":null,"teacher4frac":null,"teacher4keys":null,"teacher4shapes":null,"shapeTeachers":null,"playedAgree":{"n":18188,"hit":15031,"stuckCharge":17,"missCharge":3,"missFire":0},"label":{"ok":1995,"moved":5,"gone":1,"keys":2000,"rare":32627,"byKey":{"ji":980,"sword":114,"gun":287,"snipe":83,"charge":22,"ring":12,"bigT":23,"curse":6,"firestorm":25,"drain":13,"guard":178,"bagua":103,"holo":7,"reflect":53,"tank":90,"railgun":4},"byShape":{"0":{"n":1000,"ok":999,"moved":1,"keys":{"ji":643,"sword":99,"gun":128,"snipe":37,"charge":22,"ring":5,"bigT":23,"curse":6,"firestorm":14,"drain":7,"guard":8,"bagua":3,"reflect":1,"railgun":4}},"1":{"n":250,"ok":250,"moved":0,"keys":{"ji":123,"snipe":25,"drain":4,"holo":2,"gun":43,"bagua":5,"reflect":18,"guard":7,"sword":11,"tank":1,"firestorm":9,"ring":2}},"2":{"n":500,"ok":497,"moved":3,"keys":{"ji":163,"reflect":21,"gun":90,"bagua":39,"guard":141,"snipe":17,"holo":3,"sword":4,"tank":13,"firestorm":2,"ring":5,"drain":2}},"3":{"n":250,"ok":249,"moved":1,"keys":{"ji":51,"snipe":4,"gun":26,"bagua":56,"guard":22,"reflect":13,"tank":76,"holo":2}}},"t1Groups":34537,"t2Groups":3723,"t2Fallback":5525,"rareFallbackShapes":{"3:multi":174,"5:long":362},"t2Hits":233},"supfitGd":{"objective":"cand","dagger":1,"rounds":[{"round":0,"trainG":748,"teacherAgree":0.9007936507936508,"teacherLl":-1.2519140753726876,"studentAgree":null,"studentN":0},{"round":1,"studentG":1000,"trainG":1200,"teacherAgree":0.9047619047619048,"teacherLl":-0.7583060485246156,"studentAgree":0.8458498023715415,"studentLl":-1.2248034019371767,"studentN":253}],"roundsMoved":[{"round":1,"moved":10616,"firstDiff":0,"dim":16561}],"startAgree":0.9444444444444444,"startLl":-2.0049827115342755,"agree":0.9047619047619048,"ll":-0.7583060485246156,"wAgree":0.8678293436264324,"nTest":252,"nTrain":1200,"testClassNotInTrain":0,"startClassNotInTrain":0,"studentAgree":0.8458498023715415,"studentN":253,"byKey":[{"key":"ji","n":123,"hit":115},{"key":"gun","n":42,"hit":41},{"key":"sword","n":13,"hit":13},{"key":"charge#elec#elec","n":2,"hit":2},{"key":"snipe","n":10,"hit":7},{"key":"guard","n":19,"hit":19},{"key":"drain","n":1,"hit":1},{"key":"curse","n":1,"hit":1},{"key":"firestorm","n":2,"hit":0},{"key":"bigT","n":1,"hit":1},{"key":"reflect","n":6,"hit":6},{"key":"bagua","n":21,"hit":19},{"key":"tank","n":11,"hit":3}],"verdict":"⇒ P-A1 只对 key 路径预登记；cand 路径的验收在实战尺（chain-price 的窗/珠/净分）"},"container":{"v":92,"input":"obs6","dof":287,"gen":3,"keySplit":1},"lineage":{"parent":"docs/artifacts/PG-DR.bak","gen":2,"recipe":{"teacher":"chain-lib.pickChain","objective":"weighted candidate log-likelihood log pi(teacher action), class=key#bead (temp=1)","solver":"Adam+analytic backprop (pg-lib) + DAgger x1"}},"_audit1201":{"reason":"v2.1.56 退役出池（registry status=archived）","note":"本键由 12-01 夜班补：墓碑的 meta_json 按约定存原侧车逐字，出处说明另放这里，避免顶掉 recipe 字段","copiesKept":["D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-11-29-tk-proto-h2/docs/artifacts/TK-PG.bak","D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-12-01/docs/artifacts/TK-PG.bak"],"copiesPruned":"baseline-c6a62d4f 与 pool-sim-93b6cde9 两份整树快照里的同名副本随快照一并清理（sha256 c4431bca904f5ecd…，与保留份逐字节相同，12-01 实测三枚一致）","readings":"champion-map/data/arenaB-conditions-1118.tsv 1 行 ‖ -page.tsv 13 行以此为出处","rulesFp":"未知：侧车不带规则指纹字段（本表其它 19 行的 rules_fp 也全为空 ⇒ 属约定，不是缺账）"}}
+fgtA-35		2026-09-13T03:52:32								
+fgtB-34		2026-09-13T04:01:38								
+fstA-31		2026-09-13T06:09:19								
+fstA-32		2026-09-13T06:10:04								
+fstA-33		2026-09-13T06:11:08								
+fstA-34		2026-09-13T06:11:49								
+fstA-35		2026-09-13T06:12:34								
+fstA-36		2026-09-13T06:13:14								
+rwd0-32		2026-09-13T03:14:18								
+v7aim1f-31		2026-09-20T06:06:57								
+v7aim1f-82		2026-09-20T06:11:03								
+v7aim1f-93		2026-09-20T06:13:31								
+v7aim2-31		2026-09-19T16:10:09								
+v7aim2-82		2026-09-19T16:16:10								
+v7aim2-93		2026-09-19T16:19:46								
+v7aim3-31		2026-09-19T16:59:08								
+v7aim3-82		2026-09-19T17:03:36								
+v7anneal-34		2026-09-13T14:54:51								
+v7attr-33		2026-09-14T10:31:52								
+v7bead100-31		2026-09-21T06:40:15								
+v7bead100-82		2026-09-21T06:44:46								
+v7bead100-93		2026-09-21T06:48:58								
+v7bead15-31		2026-09-21T06:08:09								
+v7bead15-82		2026-09-21T06:12:35								
+v7bead15-93		2026-09-21T06:16:43								
+v7bead2-31		2026-09-21T04:41:11								
+v7bead2-82		2026-09-21T04:46:47								
+v7bead2-93		2026-09-21T04:51:19								
+v7bead25-31		2026-09-21T06:21:44								
+v7bead25-82		2026-09-21T06:26:15								
+v7bead25-93		2026-09-21T06:30:29								
+v7cur-31		2026-09-20T03:03:41								
+v7cur-82		2026-09-20T03:06:10								
+v7cur-93		2026-09-20T03:09:50								
+v7cur2-31		2026-09-20T06:23:29								
+v7cur2-82		2026-09-20T06:25:36								
+v7cur2-93		2026-09-20T06:27:31								
+v7cur3-31		2026-09-20T06:56:41								
+v7cur3-82		2026-09-20T06:59:06								
+v7cur3-93		2026-09-20T07:02:07								
+v7divK2-81		2026-09-16T13:55:23								
+v7divK2-82		2026-09-16T13:56:41								
+v7expo-32		2026-09-14T05:03:06								
+v7expo-33		2026-09-14T05:04:13								
+v7expo-34		2026-09-14T05:05:07								
+v7f2-31		2026-09-16T05:34:46								
+v7f2b-31		2026-09-16T05:43:14								
+v7f2b-81		2026-09-16T05:45:05								
+v7f2b-82		2026-09-16T05:46:40								
+v7f3-91		2026-09-16T05:56:08								
+v7f3-94		2026-09-16T06:00:51								
+v7f80-35		2026-09-14T11:42:25								
+v7force-32		2026-09-14T11:02:48								
+v7g-35		2026-09-13T13:02:07								
+v7l2a-81		2026-09-18T17:39:12								
+v7m2_noTarget-35		2026-09-14T14:00:09								
+v7n1-82		2026-09-20T11:45:44								
+v7new5_01-31		2026-09-18T12:15:59								
+v7new5_01-81		2026-09-18T12:17:33								
+v7new5_01-82		2026-09-18T12:18:57								
+v7new5_01-91		2026-09-18T12:21:17								
+v7new5_01-92		2026-09-18T12:23:11								
+v7new5_01-93		2026-09-18T12:25:05								
+v7r3-45		2026-09-14T11:57:46								
+v7r3-46		2026-09-14T11:58:36								
+v7r3-52		2026-09-14T12:03:13								
+v7rand-32		2026-09-14T14:21:31								
+v7rb1-31		2026-09-19T16:26:52								
+v7rb1-82		2026-09-19T16:29:57								
+v7rb1-92		2026-09-19T16:34:56								
+v7rb2-31		2026-09-19T16:41:23								
+v7rb2-82		2026-09-19T16:45:15								
+v7rb2-92		2026-09-19T16:48:12								
+v7ring-34		2026-09-13T14:47:42								
+v7ringA1-31		2026-09-18T13:22:18								
+v7ringA1-81		2026-09-18T13:23:51								
+v7ringA1-82		2026-09-18T13:25:47								
+v7ringA1-91		2026-09-18T13:27:38								
+v7ringA1-92		2026-09-18T13:29:18								
+v7ringA1-93		2026-09-18T13:30:52								
+v7roleC2-94		2026-09-16T16:14:55								
+v7roleC2-95		2026-09-16T16:16:11								
+v7roleC2-96		2026-09-16T16:17:46								
+v7s4-31		2026-09-20T07:50:18								
+v7s4-82		2026-09-20T07:54:01								
+v7s4-93		2026-09-20T08:01:26								
+v7s5-31		2026-09-20T08:12:18								
+v7s5-82		2026-09-20T08:15:23								
+v7s5-93		2026-09-20T08:18:19								
+v7s6-31		2026-09-20T10:03:41								
+v7s6-82		2026-09-20T10:06:18								
+v7s6-93		2026-09-20T10:10:19								
+v7s7-31		2026-09-20T10:16:51								
+v7s7-82		2026-09-20T10:20:03								
+v7s7-93		2026-09-20T10:23:31								
+v7s8-31		2026-09-20T10:31:27								
+v7s8-82		2026-09-20T10:34:53								
+v7s8-93		2026-09-20T10:38:46								
+v7s9-31		2026-09-20T10:46:44								
+v7s9-82		2026-09-20T10:50:03								
+v7s9-93		2026-09-20T10:53:48								
+v7salt-31		2026-09-14T15:09:45								
+v7seat-34		2026-09-14T13:18:18								
+v7seat2-45		2026-09-14T13:26:02								
+v7seat2-46		2026-09-14T13:26:38								
+v7seat2-48		2026-09-14T13:27:57								
+v7seat2-49		2026-09-14T13:28:37								
+v7seat2-51		2026-09-14T13:30:14								
+v7smoke-31		2026-09-13T11:45:17								
+v7teach-32		2026-09-14T04:48:35								
+v7teach2-32		2026-09-14T04:55:08								
+v7tgt-44		2026-09-16T04:52:11								
+v7tgt4-62		2026-09-16T10:28:39								
+v7tgt4-63		2026-09-16T10:29:53								
+v7tgt4-64		2026-09-16T10:30:43								
+v7tgt4-66		2026-09-16T10:32:53								
+v7wall-34		2026-09-14T04:24:34								
+MSB10-R1S1149480262	f683e8d0c6537211	2026-11-10T20:05:04.532Z								
+MSB8-charge-R1S1861674281	6bd206eb57800661	2026-11-10T18:51:58.364Z								
+MSB8-bagua-R1S88974978	ff84eb7e4d632f68	2026-11-10T18:59:17.885Z								
+MSB6-R2S501866988	5bca9995d72d1fa9	2026-11-10T18:40:18.613Z								
+MSB6-R2S297540638	d4fabbea581ccd6a	2026-11-10T18:44:47.108Z								
+MSB9-R2S443656264	779a2165fa8fea49	2026-11-10T20:18:54.874Z								
+MSB12-beadplan-R1S666728707	a5f0e58c03edef98	2026-11-10T22:12:56.635Z								
+S916R2B-R1S685223462	8ae650b32e5e1009	2026-11-10T14:18:31.470Z								
+MSB2-R1S1494663071	fadcd98fca6bea05	2026-11-10T00:00:36.478Z								
+MSB6-R1S1628871127	693badb84c4892cd	2026-11-10T17:27:06.853Z								
+S916-R1S1704335642	829d9efa67c49d23	2026-11-10T13:34:41.894Z								
+MSB2-R2S103437527	95c7f5ac556956e5	2026-11-09T23:34:38.787Z								
+ADAPT-DEF-O5-s916	90caef56fc1ea7dd	2026-11-10T12:50:54.250Z								
+MSB2-R1S773345716	9af87c0242271767	2026-11-09T23:05:07.390Z								
+GD6b-TILT	c9f9445217230402	2026-11-12T23:26:32.041Z								
+MSB18-R1S826788378-seg2	063bf6f23e7b5cc2	2026-11-12T23:29:40.638Z								
+nov21-rod-tzt2d-r10	da2981d21406ca06	2026-11-21T13:24:51.726Z								
+L1B-S1200	1c5b2d627add3862	2026-11-27T16:47:27.700Z								
+L1B-S600	910b82ecbc976e0f	2026-11-27T17:02:13.308Z								
