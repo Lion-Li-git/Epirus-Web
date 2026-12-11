@@ -23,7 +23,7 @@
  * 用法：node tools/audit-register-coverage.mjs [--quiet] [--json=<落盘路径>] [--floor=<读数表>] [--selftest]
  *   exit 0 = 全绿；exit 7 = 有缺口（点名到包 × 表）；exit 2 = 参数写错（响亮失败，不静默兜底）
  */
-import { readFileSync, existsSync, writeFileSync, unlinkSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
@@ -181,6 +181,7 @@ if (SELFTEST) {
 
   /* 变异二（③）：拿一枚真包复制成"叠两块载荷"的样本文件 ⇒ 必须被点名并计入总分。
    *   样本从真 .bak 现场拼（把载荷段重复一次），不依赖任何在册文件本身有缺陷。 */
+  mkdirSync('scratch', { recursive: true });
   const real = readFileSync(row[iPath], 'utf8');
   const pStart = real.search(/window\.EPIRUS_CHAMPION_3P\s*=/);
   const DUP = 'scratch/audit-selftest-duppayload.bak';
