@@ -33,6 +33,7 @@
  * 用法：
  *   node tools/pool-add.mjs --id=E3 --pack=docs/artifacts/e234-out/E3.js --tier=hard [--note="困难档自动成员"]
  *        [--invite] [--run-promote] [--seat=pool-seat-90210.tsv,pool-seat-90211.tsv] [--arena=6] [--dry]
+ *   node tools/pool-add.mjs --id=NEW --pack=... --tier=soft --replace=OLD [--dry]   # 替换场景：参照排除 OLD，两步仍手动做
  *   node tools/pool-add.mjs --id=TA-R9 --tier=hard [--note="…"] [--dry]   # 跨档改级（不同步 --pack 时）
  *   node tools/pool-add.mjs --audit          # 给门 D234 用的机器可读一行（stdout 最后一个 {…}）
  *   node tools/pool-add.mjs --list [--tier=hard]
@@ -54,7 +55,7 @@ import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("pool-add.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier'], "pool-add");
+  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'replace', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier'], "pool-add");
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -146,6 +147,10 @@ const WARNED = new Set();   /* `--refresh` 会对每枚成员调一次 seatKillO
  * ⚠ 顺带纠正本文件里一处旧措辞（同一件事）：`promote` 那两道闸（送盾/G4/G5）在本文件里的角色是
  *   **入池体检**（"这枚会不会是池里的负担"），不是"要不要换掉上场的冠军"。 */
 const REF = arg('ref', 'band');
+/* `--replace=<id>`：替换场景的参照卫生 —— 被判的新成员按“**去掉被替换那枚**之后的带”算 seatKill。
+ * 不然退役一个弱成员会先把带均值抬高，新成员同一份读数从 0 变 4（2026-12-11 P31/P6 实测）。
+ * 本旗标只影响参照，不执行 retire/add；两步仍由调用者显式做。 */
+const REPLACE_ID = String(arg('replace', '')).trim();
 if (REF !== 'band' && REF !== 'incumbent') { console.error('⛔ --ref= 只能是 band|incumbent'); process.exit(2); }
 /* wid → 带（参照物要用"池成员"算；被判的新成员按它要进的档挂上，不能自己给自己定参照） */
 function widBandsMap(t, pendingWid, pendingTier) {
@@ -163,7 +168,13 @@ function widBandsMap(t, pendingWid, pendingTier) {
  *   所以这里按对切片，**每对独立出结论，取最坏的那一对**（同一枚在 A 对干净、B 对踩线 ⇒ 判踩线）。 */
 function seatKillOf(wid, seatFiles, pendingTier) {
   const tr = trackedSet();
-  const widBands = widBandsMap(loadMap(), wid, pendingTier);   /* 带内参照要用"池成员 + 待入池这枚"的带 */
+  const mapNow = loadMap();
+  const widBands = widBandsMap(mapNow, wid, pendingTier);   /* 带内参照要用"池成员 + 待入池这枚"的带 */
+  if (REPLACE_ID) {
+    const old = mapNow.rows.find(r => r[mapNow.h.id] === REPLACE_ID);
+    if (!old) { console.error('⛔ --replace：池表里没有 ' + REPLACE_ID); process.exit(2); }
+    delete widBands[old[mapNow.h.wid]];
+  }
   const readWid = rel => {
     const abs = resolvePath(rel, ROOT);
     if (!existsSync(abs) || !tr.has(rel)) return null;      /* 批表指向未在册/已消失的文件 ⇒ 这一行不参与身份对齐 */

@@ -65,7 +65,7 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 | `tier` | 取值域 `hard` \| `mid` \| `soft`（名单在 `tools/pool-add.mjs:TIERS`，环色在 `champion-map/viewer.mjs:346 POOL_COL`，两处必须同时改）。**11-06 在册池实际用两带**：`hard` 10 ‖ `soft` 10（2P 侧 hard 5 ‖ soft 4），`mid` 成员为零 ⇒ 那一档的环不画。分带的键是"这一组凑到桌上的实测强度"，不是逐枚分数；现读用 `node tools/pool-add.mjs --audit`（历史三带时期的读数与理由在 `docs/research/logs/2026-10-12-e596-three-tier.md`） | 抽签按带取；页面池环按带着色 |
 | `invited` | `1` = 用户点名（可越过行为门槛，但必须标警） ‖ `0` = 自动成员 | 沿用 DS 的分档门槛裁定（`docs/research/logs/2026-10-11-pool-screen-ds.md` §8） |
 | `promoteVerdict` | `pass` \| `block` \| `untested`（进池体检：送盾/G4/G5，真源 `champion-map/promote.tsv`） | `D234` ③：自动成员不许 `block`，`untested` 必须显式印出来 |
-| `seatKill` | 人席否决的格数（`两批同号 ≥20pt`，判据在 `champion-map/seat-rule.mjs`，`seatgap.mjs`/`pool-add`/`pool-screen` 共用这一份）；**`-1` = 没量过（不是干净）**，`0` = 真量过且零格 | `D234` ③ 同上；⑧ 钉"喂进去的批表必须带基准行"；引用时必须带 §E587 的检出力脚注 |
+| `seatKill` | 人席否决的格数（`两批同号 ≥20pt`，判据在 `champion-map/seat-rule.mjs`，`seatgap.mjs`/`pool-add`/`pool-screen` 共用这一份）；**`-1` = 没量过（不是干净）**，`0` = 真量过且零格。2026-12-11 起参照均值 **leave-one-out**（排除被判这枚自己）；替换场景必须用 `pool-add --replace=<旧id>`，让参照同时排除被替换那枚 | `D234` ③ 同上；⑧ 钉"喂进去的批表必须带基准行"；引用时必须带 §E587 的检出力脚注**和参照集**（哪一档、去掉了谁）；换成员会让旧 `0` 失效，不许裸引 |
 | `addedAt` | 入池那笔的 commit 时间（`git log -1 --format=%ai`，**不许估**） | 身份与谱系 |
 | `note` | 为什么进池（人读） | — |
 

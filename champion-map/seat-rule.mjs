@@ -82,14 +82,14 @@ export function killTotal(id, batches, baseId) {
 
 /** 一对批表里，各带各口径的「相对现役」均值 ⇒ `{band: {mode: [6 个数]}}`。
  *  `widBands`: wid → band（由调用方给，只有它知道池表）；`readWid(relPath)`: 路径 → wid。 */
-export function bandMeans(batches, widBands, readWid) {
+export function bandMeans(batches, widBands, readWid, excludeWid) {
   const out = {};
   const base = {};                                   /* batch idx → mode → row */
   batches.forEach((t, k) => { base[k] = {}; for (const m of MODES) base[k][m] = rowOf(t, BASE_ID, m); });
   for (const t of batches) {
     for (const r of t.rows) {
       const w = readWid(r[t.h.path]); const b = w ? widBands[w] : null;
-      if (!b) continue;
+      if (!b || w === excludeWid) continue;
       out[b] = out[b] || {};
       for (const m of MODES) {
         if (r[t.h.mode] !== m) continue;
@@ -148,19 +148,28 @@ export function killTotalBand(id, batches, ref) {
 export function seatKillIndexBand(batches, readWid, widBands) {
   const out = new Map();
   if (!batches || batches.length < 2) return out;
-  const refs = bandMeans(batches, widBands, readWid);
+  /* leave-one-out 会对每枚候选重算一次 bandMeans ⇒ 同一路径会 repeated read；缓存 wid 读取，
+   * 否则 27 枚池会把权重文件读 27×27 次（2026-12-11 check-canonical-seat 实测 >120s）。 */
+  const widCache = new Map();
+  const readWidCached = (p) => {
+    if (!widCache.has(p)) widCache.set(p, readWid(p));
+    return widCache.get(p);
+  };
   const per = batches.map(t => {
     const m = new Map();
-    for (const r of t.rows) { const w = readWid(r[t.h.path]); if (!w) continue; if (!m.has(w)) m.set(w, new Set()); m.get(w).add(r[t.h.id]); }
+    for (const r of t.rows) { const w = readWidCached(r[t.h.path]); if (!w) continue; if (!m.has(w)) m.set(w, new Set()); m.get(w).add(r[t.h.id]); }
     return m;
   });
   for (const [wid, set0] of per[0]) {
     const common = [...set0].filter(id => per.slice(1).every(m => m.has(wid) && m.get(wid).has(id)));
     if (!common.length) continue;
     const band = widBands[wid];
+    /* 2026-12-11：leave-one-out —— 参照均值必须排除被判的这枚自己；
+     * 旧实现把候选自己的高/低读数也算进 bandMeans，候选越偏离，参照被自己拉得越偏。 */
+    const refsOut = bandMeans(batches, widBands, readWidCached, wid);
     let kills = -1;
-    for (const id of common) { const k = killTotalBand(id, batches, band ? refs[band] : null); if (k >= 0) kills = Math.max(kills, k); }
-    if (kills >= 0) out.set(wid, { kills: kills, ids: common, band: band || null, refMode: band && refs[band] ? 'band' : 'incumbent' });
+    for (const id of common) { const k = killTotalBand(id, batches, band ? refsOut[band] : null); if (k >= 0) kills = Math.max(kills, k); }
+    if (kills >= 0) out.set(wid, { kills: kills, ids: common, band: band || null, refMode: band && refsOut[band] ? 'band' : 'incumbent' });
   }
   return out;
 }
