@@ -1535,7 +1535,7 @@ function collectInto(dst, srcParams, idBase) {
       : (nOut() >= Math.floor(NGRP * (1 - RARE_FRAC)));
     if (RARE.length && inRare && RARE.indexOf(again.key) < 0) { LABEL.rare++; return; }   /* 稀有期：只收稀有键组 */
     pend.push({ tape: fr.tape, keys, beads: cs2.map((c) => c.bead || null), wantKey: keys[wIdx], want0: t0.key, shp: curShp,
-      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0, _condOv: condOv });
+      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0, _condOv: condOv, _round: state.round });
     lastG = pend[pend.length - 1];
     /* keys/byKey/ok/moved 记账挪到 flushPend（X1）：采到 ≠ 留下 */
     if (_activeShapeSlot) {
@@ -1546,21 +1546,26 @@ function collectInto(dst, srcParams, idBase) {
   };
   /* oracleDef：选完/结算前看别人这一手打谁，回头把**上一组**的标签改成对应的防御（用户口径）。 */
   const oracleHook = TEACHER === 'oracleDef' ? function (state, picks, legals, seat) {
-    const g = lastG; if (!g) return null;
+    const g = lastG; if (!g || g._round !== state.round) return null;
     const me = state.p[seat]; if (!me || me.hp <= 0) return null;
-    let atk = null;
+    let atk = null, atkPid = -1;
     for (let pid = 0; pid < state.p.length; pid++) {
       if (pid === seat) continue;
       const pk = picks[pid]; if (!pk) continue;
-      if ((pk.target === seat || pk.target2 === seat) && ORC_ATTACKS.has(pk.key)) { atk = pk; break; }
+      if ((pk.target === seat || pk.target2 === seat) && ORC_ATTACKS.has(pk.key)) { atk = pk; atkPid = pid; break; }
     }
     if (!atk) return null;
-    if (ORC_SUBSET) { const op = state.p[atk.pid]; if (!op || !(ORC_ATTACKS.has(op.lastSkill) || op.lastTarget === seat)) return null; }
+    if (ORC_SUBSET) { const op = state.p[atkPid]; if (!op || !(ORC_ATTACKS.has(op.lastSkill) || op.lastTarget === seat)) return null; }
     const rep = ORC_REPLIES.get(atk.key); if (!rep) return null;
     const lg = (legals[seat] || []).find(function (c) { return c.key === rep && c.affordable; });
     if (!lg) return null;
-    const idx = g.keys.indexOf(rep); if (idx < 0) return null;
-    g.wantKey = rep; g.wantIdx = idx; g.wantBead = null;
+    let idx = -1;
+    if (g.tape && Array.isArray(g.tape.t1)) {
+      for (let i = 0; i < g.keys.length; i++) if (g.keys[i] === rep && g.tape.t1[i] === atkPid) { idx = i; break; }
+    }
+    if (idx < 0) idx = g.keys.indexOf(rep);
+    if (idx < 0) return null;
+    g.wantKey = rep; g.wantIdx = idx; g.wantBead = null; g._acctKey = rep;
     return null;
   } : undefined;
   const wrapPlay = (fn) => (state, pid, legal) => {
