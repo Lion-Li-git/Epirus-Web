@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 未发布 — 12-12（P0 技能效果量具 ‖ 8P 真池配对 ‖ 合波地雷训练归因）
+
+- **8P 真池只读栏**：`promote` 现印 8P multi/long 名次、防时、时机倍差、白防与样本数；父代在盘上时按公共对手名单、同 seed 印“本包 − 父代”，不进入阻断。正式探针 `tools/probe-seat-np.mjs` 默认落逐局 JSONL（规则指纹、对手签名、cell/game/pair）。
+- **地雷训练归因**：直击雷奖励不变；合波间接雷按 `sourceShares` 均分并记回原埋雷决策，非雷主不得领取；通用 `dmgW` 不再把延迟雷伤记到当前动作。该修复属于新训练口径，新旧臂不混表。
+- **复测结论**：CMINE 的 8P 退化分三段（蒸馏先伤 multi、首轮 2/5P PPO 再伤 long、后续继续恶化）；MINI-ARM8 只稳定复现 8P long 退化；P38 是高覆盖/高频率防御，ARM-CLEAN 才是漏防，不能用同一“补防/少防”处方。详见 `docs/research/FINDING-2026-12-12-p0-skill-effectiveness.md` 与原始 JSONL。
+- 池、权重、线上 `js/` 与版本号未动。定向验证：`probe-libs 4/4`、`ship-promote 19/19`、训练自证 38 条 + selftest3 + 浏览器 parity；不是整轮门禁。
+
 ## v2.3.12 — 12-12（规则边界修复 ‖ 悔棋记录一致性 ‖ 测试工具）
 
 - **回合末存活窗口**：`endTurn` 完成时清除 `_aliveAtPick` / `_roundAlive`；死者立即退出目标与多人专用卡判定，回合末行动槽仍保留供日志/复盘。修前实际只剩两人时，全息/双枪/镜面仍可点，选中死者会白丢一回合。

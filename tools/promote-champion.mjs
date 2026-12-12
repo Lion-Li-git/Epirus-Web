@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync, existsSync, writeSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 /* v1.5.202：UNRUN 的**处置**（哪个方向阻断）是单一来源纯函数 ⇒ 门可以喂合成输入验它。 */
 import { unrunDisposition, UNRUN_KINDS } from './unrun-policy.mjs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rulesFingerprint, fingerprintOfBundle } from './rules-fingerprint.mjs';
 /* v1.5.18：体检指标（B/C/E/F/G）改走**共享库** —— 与 `tools/champ-audit.mjs` 同一份实现。
@@ -113,6 +113,36 @@ if (EXAM_FIRST !== '') {
   const randPlace = (/\[名次·存活\]\s*place=([\d.]+)%/.exec(randBlk) || [])[1];
   const deltaStr = (place && randPlace) ? (' ‖ 对照 rand=' + randPlace + '% ⇒ Δ' + ((Number(place) - Number(randPlace)) >= 0 ? '+' : '') + (Number(place) - Number(randPlace)).toFixed(1) + 'pt（脚本桌 rand 天然 ~46–50%，真池单包名次看 probe-pool --place）') : '';
   console.log('   5P 名次(存活) place = ' + (place || '?') + '%（topHalf = ' + (topHalf || '?') + '%' + deltaStr + '）');
+}
+
+/* 8P 真池只读栏：候选与父代共用对手名单和逐局种子；不进入 fails，不改变既有准入。 */
+if (process.env.EPIRUS_NO_PLACE8 !== '1') {
+  const n8 = Math.max(1, Number(process.env.EPIRUS_PLACE8_GAMES || 20));
+  const subjects = [SRC];
+  const parentUp = typeof meta.up === 'string' && meta.up ? meta.up : '';
+  if (parentUp && existsSync(resolve(ROOT, parentUp))) subjects.push(parentUp);
+  const pr = spawnSync(process.execPath, ['tools/probe-seat-np.mjs',
+    '--subj=' + subjects.join(','), '--n=8', '--mode=multi,long', '--games=' + n8,
+    '--band=mixed', '--eps=0.1'], { cwd: ROOT, encoding: 'utf8', timeout: 900000, maxBuffer: 1 << 24 });
+  const cells = [], pairs = [];
+  for (const ln of String(pr.stdout || '').split(/\r?\n/)) {
+    try { const row = JSON.parse(ln); if (row.type === 'cell') cells.push(row); else if (row.type === 'pair') pairs.push(row); } catch (e) { /* 非 JSON 行由下方 raw 路径解析处理 */ }
+  }
+  const sid = cells.length ? cells[0].subj : null;
+  const own = cells.filter(r => r.subj === sid);
+  const fmt8 = r => r.mode + ' place=' + r.place.toFixed(1) + '±' + (r.ci == null ? '—' : r.ci.toFixed(1)) + '（n=' + r.games + ' · 防时=' + (r.pDefIfAtk == null ? '—' : r.pDefIfAtk.toFixed(1) + '%') +
+    ' · 时机倍差=' + (r.timingRatio == null ? '—' : r.timingRatio.toFixed(2)) + ' · 白防=' + r.defIdle.toFixed(1) + '%）';
+  console.log('   8P 名次(存活·真池混合档 · **只记录不阻断**)：' + (pr.status === 0 && own.length ? own.map(fmt8).join(' ‖ ') : '⚠️ 没量到（exit ' + pr.status + '，不许当 0）'));
+  if (subjects.length > 1 && pairs.length) {
+    const parentId = cells[cells.length - 1].subj;
+    const pd = pairs.filter(r => (r.a === sid && r.b === parentId) || (r.a === parentId && r.b === sid)).map(r => {
+      const sign = r.a === sid ? 1 : -1;
+      return r.mode + ' Δ=' + (sign * r.delta >= 0 ? '+' : '') + (sign * r.delta).toFixed(1) + '±' + (r.ci == null ? '—' : r.ci.toFixed(1)) + 'pt（配对 n=' + r.pairs + '）';
+    });
+    if (pd.length) console.log('   8P 配对差（本包 − 父代 ' + parentId + ' · 同对手同种子 · 只记录）：' + pd.join(' ‖ '));
+  }
+  const raw8 = /^# jsonl = (.+)$/m.exec(String(pr.stderr || ''));
+  if (raw8) console.log('   8P 原始账 = ' + raw8[1]);
 }
 /* v1.5.94（第九轮复核 §7-4）：**把 A 考卷降级为诊断量**，并在这里写明为什么 ——
  * 连续两轮它都与稳健性**反相关**：`role1w-31` A 53.4% ↔ 只枪格 90%；`densE-31` 49.6% ↔ 78%；

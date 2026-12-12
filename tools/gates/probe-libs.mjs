@@ -3,6 +3,7 @@
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 import { pairedStats } from '../audit-lib.mjs';
+import { damageCreditShare, minePayoffOf } from '../damage-attribution.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
 const {
   existsSync, readFileSync, readdirSync, statSync, mkdtempSync,
@@ -58,6 +59,11 @@ t('D64 狙击场探针：归因纯函数 + 混合场的靶向判据（复核 §4
   eq(a.targets, 2, '打过的人数 = 2（0 号=自伤，2 号=对手）');
   eq(attackAttribution(ev, 1).total, 1, '换成 1 号座视角只统计它自己那一次');
   eq(attackAttribution(null, 0).total, 0, '空事件必须安全返回 0');
+  const directMine = minePayoffOf({ type: 'damage', via: 'mine', attributedTo: 0, to: 1, amt: 2 }, 0, { payoffW: 0.5, alive: 5, paid: 0 });
+  const sharedMine = minePayoffOf({ type: 'damage', via: 'mine', sourceShares: [0, 1], attributedTo: null, to: 2, amt: 2 }, 0, { payoffW: 0.5, alive: 5, paid: 0 });
+  ok(directMine.share === 1 && directMine.inc === 0.9 && sharedMine.share === 0.5 && sharedMine.inc === 0.45 &&
+    damageCreditShare({ type: 'damage', sourceShares: [0, 1], to: 2, amt: 2 }, 2) === 0,
+    '地雷归因：直击雷旧奖励不变；合波 sourceShares 按份付给原雷主，非雷主不得领取');
   /* ② 判别力声明：混合场给"均匀乱打=25%"的基准，wall 场不得谎报基准 */
   ok(lib.indexOf("uniformRate: (K === 'mixed') ? 0.25 : null") >= 0,
     '混合场必须声明 uniformRate=0.25（4 席里 1 席是狙击手）；wall 场必须为 null（无靶向判别力）');

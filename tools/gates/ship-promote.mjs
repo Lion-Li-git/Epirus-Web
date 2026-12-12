@@ -709,6 +709,16 @@ t('D163 防御质量三档（用户 09-26 裁定：白防 / 被穿透=半 / 有�
   ok(on.stdout.indexOf('防御质量栏') >= 0 && on.stdout.indexOf('只记录不阻断') >= 0, '这一栏必须印出来，且自己说清"只记录不阻断"');
   ok(readFileSync('tools/probe-wasted-play.mjs', 'utf8').indexOf("from './defense-quality.mjs'") >= 0,
     '探针与 promote 必须共用同一个分类器（不许两处各写一遍"什么算打到我"）');
+  const on8 = spawnCached(['tools/promote-champion.mjs', one, '--dry', '--skip-gate-drafts'],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { EPIRUS_NO_DEFQ: '1', EPIRUS_PLACE8_GAMES: '1' }) });
+  const off8 = spawnCached(['tools/promote-champion.mjs', one, '--dry', '--skip-gate-drafts'],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { EPIRUS_NO_DEFQ: '1', EPIRUS_NO_PLACE8: '1', EPIRUS_PLACE8_GAMES: '1' }) });
+  eq(on8.status, off8.status, '8P 栏同样只记录：开/关退出码必须一致（' + on8.status + ' vs ' + off8.status + '）');
+  const strip8 = x => String(x || '').split(/\r?\n/).filter(l => !/^   8P /.test(l)).join('\n');
+  eq(strip8(on8.stdout + on8.stderr), strip8(off8.stdout + off8.stderr), '拿掉 8P 行后其余输出必须逐字相同');
+  ok(on8.stdout.indexOf('8P 名次') >= 0 && on8.stdout.indexOf('防时=') >= 0 && on8.stdout.indexOf('时机倍差=') >= 0 &&
+    on8.stdout.indexOf('白防=') >= 0 && on8.stdout.indexOf('n=1') >= 0 && on8.stdout.indexOf('只记录不阻断') >= 0,
+    '8P 真池栏必须实际印出 place、防御覆盖、时机倍差、白防与样本数');
 });
 
 t('D107 G4「1 席脚本 vs 4 席被测」装配只许有一份实现（v1.5.133 收拢 ‖ v1.8.11：八条文本 pin 换成真跑三个反事实钩子）', function () {

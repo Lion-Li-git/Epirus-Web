@@ -16,6 +16,7 @@ import { variantSandbox } from './rule-variants.mjs';
 import { OPP_SPECS } from '../server/opp-pool.mjs';
 import { P2_FNAME, P2_NAMES } from '../../tools/p2-baselines.mjs';
 import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
+import { minePayoffOf } from '../../tools/damage-attribution.mjs';
 
 /* 池对手预设（2026-12-07）：默认从 h24 旧代迁到现役 h64 代表。
  * 为什么加 preset：`--poolOppPaths` 只能整表覆盖，历史臂引用"默认池"时读到的是哪一批不可复核；
@@ -713,9 +714,9 @@ export function createRolloutEnv(opts) {
             }
           }
           if (e.type === 'damage') {
-            const dShare = (Array.isArray(e.sourceShares) && e.sourceShares.length)
+            const dShare = e.via === 'mine' ? 0 : ((Array.isArray(e.sourceShares) && e.sourceShares.length)
               ? (e.sourceShares.indexOf(seat) >= 0 ? 1 / e.sourceShares.length : 0)
-              : (e.source === seat ? 1 : 0);
+              : (e.source === seat ? 1 : 0));
             if (allowPosShape && dShare > 0 && e.to !== seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
               const sdAmt = (e.amt || 0) * dShare;
               if (dmgW > 0) { shape[ai] += dmgW * Math.min(2, sdAmt); batchStat.dmgAmt += sdAmt; }
@@ -746,14 +747,14 @@ export function createRolloutEnv(opts) {
                   if (payHit) payHit[ai] = 1;
                 }
               }
-            } else if (allowPosShape && effPayoffW > 0 && e.via === 'mine' && e.attributedTo === seat && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
-              const mAlive = ds[activeMineAi].alive || 0;
-              if (mAlive >= 4) {
-                const mult = mAlive >= 5 ? 0.9 : 0.6;
-                const inc = Math.min(2.0 * effPayoffW - minePaid, effPayoffW * mult * Math.min(2, e.amt));
-                if (inc > 0) { shape[activeMineAi] += inc; minePaid += inc; batchStat.payoffHits.mine++; }
-                if (payHit) payHit[activeMineAi] = 1;
+            } else if (allowPosShape && effPayoffW > 0 && e.via === 'mine' && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
+              const mp = minePayoffOf(e, seat, { payoffW: effPayoffW, alive: ds[activeMineAi].alive || 0, paid: minePaid });
+              if (mp.inc > 0) {
+                shape[activeMineAi] += mp.inc;
+                minePaid += mp.inc;
+                batchStat.payoffHits.mine += mp.share;
               }
+              if (payHit && mp.amt > 0) payHit[activeMineAi] = 1;
             }
           } else if (allowPosShape && effPayoffW > 0 && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.by === '藤甲' && ds[ai].key === R.SK.ARMOR) {
