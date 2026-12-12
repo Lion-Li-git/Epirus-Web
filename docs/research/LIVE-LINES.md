@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-11 21:1x（v2.3.11 缓存戳 `epirus257`）** · 当前版本 `v2.3.11` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-12 12:1x（v2.3.12 缓存戳 `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-12 12:1x（v2.3.12 · 规则边界修复）**：回合末死者存活窗口、双藤甲回滚、镜面挑衅履约、地雷转移豁免/落点链爆/均分归因、非有限人数与悔棋历史一致性修复；规则指纹 `a6f1d42d`（权重未动），27 枚池 skill-report 重扫，缓存戳 `epirus258`。定向门禁与 2P/8P 真机回归全绿。
 
 - **12-11 20:5x–21:1x（v2.3.11 · `Z0-P38-REFLECT` 替换 `Z0-P6-CLEAN`）**：P31（P6×P30 25/75 权重 soup；父边 `Z0-P6-CLEAN`，P30 记在 soup.sources）再做 1.5k 反弹专项（`reflectspam` + 强锚定）⇒ `seatKill=0`（去 P6 带、两批 canonical）、2P 95.13% 过门、5P 40g 34.5%、反弹格 multi 12/18 · long 26/30；白防 90.8% 基本未动。已 `promote --dry` 8/8、`measure-point --bake`、`pool-add --tier=soft`，池保持 27 枚（P6 退役）；`diff-ladder-claims` 按新池重测（5P multi 6.3/15.6/25.7、long 9.4/20.6/31.1、2P 39.5/43.4/50.3）；默认 `probe-diff-ladder --pool` 改为 1。
 

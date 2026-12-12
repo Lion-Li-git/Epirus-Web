@@ -1067,6 +1067,9 @@ function toast(msg, ms) {
     const at = B.roundStarted ? (B.resolvePending ? B.state.round + 1 : B.state.round) : B.state.round + 1;
     B.oppMid = (B.oppMid || []).concat(['第 ' + at + ' 回合起改 ' + label]);
   }
+  function rebaseOppChanges(entries, round) {
+    return entries.map(function (entry) { return entry.replace(/^第 \d+ 回合起改 /, '第 ' + round + ' 回合起改 '); });
+  }
 
   function aiInfo() {
     /* v1.6.6：一条阶梯、一种写法。原来这里是两分支（2 人看 `Champ.store`、多人看 `multiChampFrom`），
@@ -1590,7 +1593,10 @@ function toast(msg, ms) {
       B.state.rng.next.setState(B.roundStartRngState);
     }
     if (B.roundStartBotMem && Bots.restoreBotMem && typeof Bots.restoreBotMem === 'function') Bots.restoreBotMem(B.roundStartBotMem);
-    B.oppMid = B.roundStartOppMid ? B.roundStartOppMid.slice() : null;
+    const baseOppMid = B.roundStartOppMid || [];
+    const keptOppMid = (B.oppMid || []).slice(baseOppMid.length);
+    B.oppMid = (baseOppMid.length || keptOppMid.length)
+      ? baseOppMid.concat(rebaseOppChanges(keptOppMid, B.state.round + 1)) : null;
     B.roundStarted = false;
     B.roundEvStart = null;
     B.transcript.pop();

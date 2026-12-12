@@ -67,7 +67,7 @@
         suddenDeathDmg: (opts.suddenDeathDmg != null ? opts.suddenDeathDmg : baseMode.suddenDeathDmg)
       })
       : baseMode;
-    const N = (typeof n === 'number' && n >= 2) ? Math.floor(n) : 2;
+    const N = (typeof n === 'number' && Number.isFinite(n) && n >= 2) ? Math.floor(n) : 2;
     const names = defaultNames(N);
     const p = [];
     for (let i = 0; i < N; i++) p.push(freshPlayer(i, names[i], mode.hp));

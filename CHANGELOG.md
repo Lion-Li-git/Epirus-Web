@@ -4,6 +4,18 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.12 — 12-12（规则边界修复 ‖ 悔棋记录一致性 ‖ 测试工具）
+
+- **回合末存活窗口**：`endTurn` 完成时清除 `_aliveAtPick` / `_roundAlive`；死者立即退出目标与多人专用卡判定，回合末行动槽仍保留供日志/复盘。修前实际只剩两人时，全息/双枪/镜面仍可点，选中死者会白丢一回合。
+- **藤甲回滚**：同一目标的火弱改为共用第一张贴上前的基线；多张藤甲全部被激光眼作废后不再把火弱恢复回来。
+- **镜面挑衅**：镜面行动被同等级相抵作废时保留实际复制技能/目标，回合末按复制出的攻击判断履约，不再误扣 1 血。
+- **地雷**：合并间接波不得借转移击中豁免的间接雷主；旧雷波转移后的最终落点若持旧雷，照常成为间接雷主；合并波伤害用 `sourceShares` 由全体雷主均分，消除全灭胜负的首位偏置。
+- **建局 API**：`createState(..., Infinity/NaN)` 按非法人数回退为 2，不再进入不返回的建玩家循环。
+- **悔棋**：当前难度/冠军配置继续生效，但快照后的换档/换包历史重定位到实际重玩的回合；导出记录不再写“实际用新 AI、头部仍写旧对手且无换档记录”。
+- **测试工具**：二人终局按真实座位名计数；`battle-test --out` 支持绝对路径。新增 6 组规则回归与页面悔棋历史回归；`spec 109→115`。
+- 规则指纹 `e28d9ad2 → a6f1d42d`；两个线上包权重逐位未动，仅更新 meta；27 枚池成员 skill-report 与 `skill-report.html` 按新指纹重扫烘焙。缓存戳 `epirus257 → epirus258`。
+- 定向验证：`spec 115/115`、`engine-rules 64/64`、`engine-fuzz 13/13`、`ui-contract 9/9`、`probe-libs 4/4`、`ship-pool 1/1`、`ship-promote 19/19`；真 Chrome smoke、2P/8P 终局均 BATTLE OK。
+
 ## v2.3.11 — 12-11（池 27：Z0-P38-REFLECT 替换 P6-CLEAN ‖ 去 P6 带 seatKill 0 ‖ 缓存戳）
 
 - **软档替换**：`Z0-P38-REFLECT`（P31 + 反弹专项 1.5k，fam 27）替换 `Z0-P6-CLEAN`，池保持 27 枚（hard 13 / soft 14）。

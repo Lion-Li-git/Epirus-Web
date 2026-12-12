@@ -3,7 +3,7 @@
  * 用法：node tools/battle-test.mjs [chrome路径] [端口] [--players=5] [--max-ms=180000] [--out=docs/artifacts/battle-out]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 /* 起 Chrome / 等 CDP 的唯一实现（v1.7.5 S0） */
 import { launchChromeReady } from './cdp-boot.mjs';
@@ -33,7 +33,7 @@ const PLAYERS = Number(flag('players', 5));
  * 出招循环按 state.over 与回合日志推进，到终局立即收尾；墙上时间只作安全上限。 */
 const MAX_MS = Number(flag('max-ms', 300000));
 /* 截图默认写入未跟踪目录 docs/artifacts/battle-out。 */
-const OUT = join(ROOT, flag('out', 'docs/artifacts/battle-out'));
+const OUT = resolve(ROOT, flag('out', 'docs/artifacts/battle-out'));
 
 let BOOT;
 try {
@@ -259,8 +259,9 @@ async function main() {
     if (r > lastRound) { lastRound = r; rounds++; }
   }
   const txt0 = await logText();
-  const seatNames = (function () { const s = new Set(); const re = /玩家(\d)/g; let m; while ((m = re.exec(txt0))) s.add(m[1]); return s.size; })();
-  check('日志里出现 ' + PLAYERS + ' 名玩家', seatNames >= PLAYERS, '出现 ' + seatNames + ' 名');
+  const seatNames = await evalJS(`EpirusUI.B.state.p.map(function (p) { return p.name; })`);
+  const missingSeats = seatNames.filter(function (name) { return txt0.indexOf(name) < 0; });
+  check('日志里出现 ' + PLAYERS + ' 名玩家', missingSeats.length === 0, '缺少 ' + JSON.stringify(missingSeats));
   await shot(join(OUT, 'battle-02-mid.png'));
   const driveExtra = '推进 ' + rounds + ' 回合（日志里读到的）‖ 无攻击技可打 ' + idle + ' 次 ‖ 就绪等待超时 ' + stalled + ' 次 ‖ 弹窗已答 ' + modalAns + ' 次 ‖ 墙上 ' + Math.round((Date.now() - tDrive) / 1000) + 's';
   check('P0 能持续主动出招', rounds > 0, driveExtra);

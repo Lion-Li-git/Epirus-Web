@@ -41,6 +41,7 @@ t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function (
     eq(st.actions.length, n, n + ' 行动槽');
     eq(st.n, n, 'n 字段');
   }
+  eq(S.createState('multi', { next: mulberry32(9) }, Infinity).p.length, 2, 'Infinity 按非法人数回退为 2');
 });
 
 t('N2 多人模式含全部多人专用技能（双枪 + 镜面）', function () {
@@ -323,6 +324,18 @@ t('N12b 每回合重置行动槽：死人不会沿用上回合行动', function 
   st.p[1].hp = 0;
   X.startTurn(st);
   ok(st.actions[1] === null, '行动槽已清空');
+
+  const kill = S.createState('multi', { next: mulberry32(46) }, 3);
+  for (const p of kill.p) p.ep = 5;
+  kill.p[2].hp = 1;
+  X.startTurn(kill);
+  S.attemptAction(kill, 0, R.SK.GUN, { target: 2 });
+  S.attemptAction(kill, 1, R.SK.JI, {});
+  S.attemptAction(kill, 2, R.SK.JI, {});
+  X.resolveActions(kill); X.endTurn(kill);
+  eq(JSON.stringify(S.opponentsOf(kill, 0)), '[1]', 'endTurn 后死者必须立即退出目标列表');
+  ok(Play.legalActions(kill, 0).every(function (l) { return R.MULTI_ONLY.indexOf(l.key) < 0; }), '实际两人时多人专用卡立即禁用');
+  ok(kill.actions[2] && kill.actions[2].key === R.SK.JI, '行动槽仍保留供日志/复盘');
 });
 
 t('N6 大雷连带：攻击被雷劈中者 → 攻击者受 2 电伤且攻击作废', function () {
@@ -419,6 +432,34 @@ t('N20a 地雷直接触发：4 人 a/b/c 装雷、d 打 a → 除 a 外各 1；b
   eq(st.p[1].hp, 4, 'b：只挨 a 的直接波 1');
   eq(st.p[2].hp, 4, 'c：只挨 a 的直接波 1');
   eq(st.p[3].hp, 3, 'd：a 的直接波 1 + 间接触发波 1');
+
+  const merged = S.createState('multi', { next: mulberry32(8) }, 4);
+  for (const p of merged.p) { p.hp = 5; p.ep = 9; }
+  X.startTurn(merged);
+  for (const pid of [0, 1, 2]) { merged.p[pid].mineArmed = true; merged.p[pid].mineTurns = 3; merged.p[pid].mineRound = merged.round - 1; }
+  S.attemptAction(merged, 0, R.SK.JI, {});
+  S.attemptAction(merged, 1, R.SK.JI, {});
+  S.attemptAction(merged, 2, R.SK.GUN, { target: 0 });
+  S.attemptAction(merged, 3, R.SK.TRANSFER, { target: 1 });
+  X.resolveActions(merged);
+  eq(JSON.stringify(merged.p.map(function (p) { return p.hp; })), '[3,3,4,4]', '合并间接波不得借转移击中豁免雷主');
+  const mh = merged.events.filter(function (e) { return e.type === 'damage' && e.via === 'mine' && e.sourceShares; });
+  eq(mh.length, 2, '合并波命中两名非雷主');
+  ok(mh.every(function (e) { return JSON.stringify(e.sourceShares) === '[1,2]' && e.attributedTo == null; }), '合并波战功均分给全体雷主');
+
+  const land = S.createState('multi', { next: mulberry32(9) }, 4);
+  for (const p of land.p) { p.hp = 5; p.ep = 9; }
+  X.startTurn(land);
+  for (const pid of [0, 3]) { land.p[pid].mineArmed = true; land.p[pid].mineTurns = 3; land.p[pid].mineRound = land.round - 1; }
+  S.attemptAction(land, 0, R.SK.JI, {});
+  S.attemptAction(land, 1, R.SK.TRANSFER, { target: 3 });
+  S.attemptAction(land, 2, R.SK.GUN, { target: 0 });
+  S.attemptAction(land, 3, R.SK.JI, {});
+  X.resolveActions(land);
+  const landMines = land.events.filter(function (e) { return e.type === 'mine'; });
+  eq(landMines.length, 2, '落点旧雷应产生间接波');
+  eq(JSON.stringify(landMines[1].from), '[3]', '吃到转移雷波的 P3 必须成为间接雷主');
+  eq(JSON.stringify(land.p.map(function (p) { return p.hp; })), '[3,4,3,3]', '豁免雷主最终落点不吃合并波');
 });
 
 t('N20b 直接触发无上限：d 双枪打 a,b → a/b 各一波 + c 间接触发合并一波 = 共 3 波', function () {
@@ -1200,6 +1241,24 @@ t('D23 镜面反射：没有"无可复制" + 优先级裁定（大雷 pri4 先�
     X.resolveActions(s); X.endTurn(s);
     ok(s.actions[0].voided, '针对 t2 的激光眼应破除镜面施法者 P0 的镜面全息盾');
   }
+  {
+    // ⑨f 镜面复制枪相抵后，挑衅履约仍按实际复制的枪判断
+    const s = S.createState('multi', { next: mulberry32(52) }, 3);
+    for (const q of s.p) { q.ep = 9; q.hp = 5; }
+    X.startTurn(s);
+    S.attemptAction(s, 0, R.SK.TAUNT, { target: 1 });
+    S.attemptAction(s, 1, R.SK.JI, {});
+    S.attemptAction(s, 2, R.SK.JI, {});
+    X.resolveActions(s); X.endTurn(s);
+    X.startTurn(s);
+    S.attemptAction(s, 0, R.SK.GUN, { target: 1 });
+    S.attemptAction(s, 1, R.SK.MIRROR, { target: 2, target2: 0 });
+    S.attemptAction(s, 2, R.SK.GUN, { target: 0 });
+    X.resolveActions(s); X.endTurn(s);
+    ok(s.actions[0].voided && s.actions[1].voided, 'P0 的枪与镜面复制枪应相抵');
+    ok(s.events.some(function (e) { return e.type === 'tauntCheck' && e.pid === 1 && e.ok === true; }), '相抵后镜面复制枪必须算履约');
+    eq(s.p[1].hp, 5, '被挑者不得额外掉血');
+  }
 });
 
 t('D29 "只有指纹在响"的规则数据必须有**行为**断言（判定 p / 爆头 3 轮 / 小雷豁免名单 / 费用 / 雷系集合）', function () {
@@ -1666,6 +1725,25 @@ t('D94 R58 藤甲火弱覆盖当回合（用户裁定：贴上即生效、到下
   X.endTurn(st);
   eq(st.p[1].fireWeakNow, false, '回合末清 Now（到期由既有机制完成）');
   eq(st.p[1].fireWeakNext, true, 'Next 要留到下一回合开始被提升为 Now ⇒ 第三回合起失效');
+
+  const runArmor = function (breakSecond) {
+    const s = S.createState('multi', { next: mulberry32(61) }, 4);
+    for (const p of s.p) p.ep = 9;
+    s.p[2].boom = 1; s.p[3].boom = 1;
+    X.startTurn(s);
+    S.attemptAction(s, 0, R.SK.ARMOR, { target: 3 });
+    S.attemptAction(s, 1, R.SK.ARMOR, { target: 3 });
+    S.attemptAction(s, 2, R.SK.LASER_EYE, { target: 0 });
+    S.attemptAction(s, 3, breakSecond ? R.SK.LASER_EYE : R.SK.JI, breakSecond ? { target: 1 } : {});
+    X.resolveActions(s);
+    return s;
+  };
+  const partArmor = runArmor(false);
+  ok(partArmor.actions[0].voided && !partArmor.actions[1].voided, '前置：只应破第一张藤甲');
+  ok(partArmor.actions[1].outcome === 'ok' && partArmor.p[3].fireWeakNext, '仍有有效藤甲时火弱保持');
+  const allArmor = runArmor(true);
+  ok(allArmor.actions[0].voided && allArmor.actions[1].voided, '两张藤甲都应被作废');
+  ok(!allArmor.p[3].fireWeakNow && !allArmor.p[3].fireWeakNext, '全部作废后不得重新挂回火弱');
   /* §删（2026-10-16 · v1.7.69 · gate-sentinel 分诊）：这里原有三条**钉文本**的腿 ——
    *   ① `resolve.js` 里不许出现「只挂 Next」那一行**字面量**；② `docs/RULES-2P.md` 必须出现 `R58`；
    *   ③ 旧文「仅在下回合内有效」必须被标注成已被取代。三条都属 METHODOLOGY 第 89 条禁的

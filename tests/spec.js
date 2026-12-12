@@ -67,6 +67,14 @@
   function ok(cond, msg) { if (!cond) throw new Error(msg || 'assert failed'); }
 
   /* ============ 用例 ============ */
+  t('N1b 非有限人数按非法值回退为 2 人', function () {
+    const inf = S.createState('multi', noJudge(), Infinity);
+    eq(inf.p.length, 2, 'Infinity 不得进入建玩家循环');
+    eq(inf.actions.length, 2, '行动槽同步为 2');
+    const nan = S.createState('multi', noJudge(), NaN);
+    eq(nan.p.length, 2, 'NaN 回退为 2 人');
+  });
+
   t('R5 资源不足：大雷缺5ジ → 无法发动、不扣血', function () {
     const st = game(); setEp(st, 0, 0); st.p[0].hp = 3;
     const evs = play(st, SK.BIG_T, SK.JI);
@@ -309,6 +317,27 @@
     S.attemptAction(ctl, 0, SK.ARMOR, null); S.attemptAction(ctl, 1, SK.JI, null);
     X.resolveActions(ctl);
     ok(ctl.p[1].fireWeakNow && ctl.p[1].fireWeakNext, '正对照：没被作废的藤甲必须把火弱挂在**对手**身上（Now 与 Next 都亮）');
+  });
+
+  t('R58xN23b 多张藤甲贴同一目标：全部作废后恢复第一张贴上前的火弱基线', function () {
+    const run = function (breakSecond) {
+      const st = S.createState('multi', noJudge(), 4);
+      for (const p of st.p) p.ep = 9;
+      st.p[2].boom = 1; st.p[3].boom = 1;
+      st.events = []; X.startTurn(st);
+      S.attemptAction(st, 0, SK.ARMOR, { target: 3 });
+      S.attemptAction(st, 1, SK.ARMOR, { target: 3 });
+      S.attemptAction(st, 2, SK.LASER_EYE, { target: 0 });
+      S.attemptAction(st, 3, breakSecond ? SK.LASER_EYE : SK.JI, breakSecond ? { target: 1 } : null);
+      X.resolveActions(st);
+      return st;
+    };
+    const partial = run(false);
+    ok(partial.actions[0].voided && !partial.actions[1].voided, '只破第一张，另一张仍有效');
+    ok(partial.p[3].fireWeakNow && partial.p[3].fireWeakNext, '仍有有效藤甲时火弱必须保持');
+    const all = run(true);
+    ok(all.actions[0].voided && all.actions[1].voided, '两张藤甲都被作废');
+    ok(!all.p[3].fireWeakNow && !all.p[3].fireWeakNext, '全部作废后不得因逐张回滚重新挂上火弱');
   });
 
   t('N23 被激光眼作废的金刚盾**不挡也不触发判定伤害**（同族对照：它的副作用判在**消费侧** ⇒ 本来就对，钉住别再坏）', function () {
@@ -563,7 +592,27 @@
     ok(high.events.some(function (e) { return e.type === 'tauntCheck' && e.pid === 1 && e.ok === false; }), '高优先级阻止必须报 ok=false');
   });
 
-  t('R23d 过载炮反制必须"攻击指回炮手"（v1.5.138 指向盲：2P 恒等 ⇒ 3P 反证）', function () {
+  t('R54d 挑衅：镜面复制的攻击相抵后仍按实际技能履约', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) { p.ep = 9; p.hp = 5; }
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.TAUNT, { target: 1 });
+    S.attemptAction(st, 1, SK.JI, null);
+    S.attemptAction(st, 2, SK.JI, null);
+    X.resolveActions(st); X.endTurn(st);
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.GUN, { target: 1 });
+    S.attemptAction(st, 1, SK.MIRROR, { target: 2, target2: 0 });
+    S.attemptAction(st, 2, SK.GUN, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    ok(st.actions[0].voided && st.actions[1].voided, 'P0 的枪与 P1 镜面复制的枪应相抵');
+    eq(st.actions[1].voidReason, '相抵', '镜面行动必须保留相抵原因');
+    ok(st.events.some(function (e) { return e.type === 'tauntCheck' && e.pid === 1 && e.ok === true; }), '镜面复制枪相抵必须算履约');
+    eq(st.p[1].hp, 5, 'P1 不得因挑衅违约额外掉血');
+    eq(st.p[0].hp, 4, 'P2 的独立一枪仍应命中 P0');
+  });
+
+    t('R23d 过载炮反制必须"攻击指回炮手"（v1.5.138 指向盲：2P 恒等 ⇒ 3P 反证）', function () {
     /* A炮B、B枪**C**（B 没理 A）：旧实现只看 B 出了攻击卡就白废 A 的炮。修后 B 的枪不指向 A ⇒ 炮应照常打 B。 */
     const st = S.createState('multi', noJudge(), 3);
     for (let i = 0; i < 3; i++) st.p[i].ep = 9;
@@ -637,7 +686,7 @@
   t('R23b 地雷波的转移性（N6 裁定）：后续 buff 雷可被转移一跳；埋雷当回合即炸不可转移', function () {
     /* 4 人局：P0 埋雷（旧雷/新雷两组），P2 枪打 P0 直接引爆；P1 的转移指定 P3。
      * 波（除雷主外的所有人）：旧雷组 ⇒ P1 把这一跳转给 P3（P3 挨两跳：自己那跳+转来的一跳）；
-     * 新雷组 ⇒ P1 转移无效，一人一跳。落点不再连锁（source=null），P1 转走后也不作为间接触发者。 */
+     * 新雷组 ⇒ P1 转移无效，一人一跳。转移仍只走一跳；最终落点若持有旧雷，按 N20 照常成为间接雷主。 */
     function build(mineAsCurrentRound) {
       const st = S.createState('multi', noJudge(), 4);
       for (let i = 0; i < 4; i++) st.p[i].ep = 5;
@@ -664,6 +713,41 @@
     eq(fresh.p[1].hp, 2, '当回合埋当回合炸 ⇒ 不可转移，P1 自己挨');
     eq(fresh.p[3].hp, 2, 'P3 只吃自己那跳');
   });
+  t('N20f 合并间接波：转移不得绕过间接雷主豁免，战功由全体雷主均分', function () {
+    const st = S.createState('multi', noJudge(), 4);
+    for (const p of st.p) { p.hp = 5; p.ep = 9; }
+    st.events = []; X.startTurn(st);
+    for (const pid of [0, 1, 2]) { st.p[pid].mineArmed = true; st.p[pid].mineTurns = 3; st.p[pid].mineRound = st.round - 1; }
+    S.attemptAction(st, 0, SK.JI, null);
+    S.attemptAction(st, 1, SK.JI, null);
+    S.attemptAction(st, 2, SK.GUN, { target: 0 });
+    S.attemptAction(st, 3, SK.TRANSFER, { target: 1 });
+    X.resolveActions(st);
+    eq(JSON.stringify(st.p.map(function (p) { return p.hp; })), '[3,3,4,4]', 'P3 的转移不得把合并波送回豁免的 P1');
+    const merged = st.events.filter(function (e) { return e.type === 'damage' && e.via === 'mine' && e.sourceShares; });
+    eq(merged.length, 2, '合并波应命中 P0/P3 两名非雷主');
+    ok(merged.every(function (e) { return JSON.stringify(e.sourceShares) === '[1,2]' && e.attributedTo == null; }), '合并波归因必须列出全体雷主且不独占首位');
+    const tie = S.createState('multi', noJudge(), 3);
+    for (const p of tie.p) p.hp = 0;
+    tie.events = [{ type: 'damage', to: 0, amt: 1, source: null, sourceShares: [1, 2] }];
+    X.checkOver(tie);
+    eq(tie.winner, 'draw', '全灭时两名雷主各得 0.5 战功，不得偏向首位');
+  });
+  t('N20g 旧雷波转移后的最终落点若持有旧雷，照常成为间接雷主', function () {
+    const st = S.createState('multi', noJudge(), 4);
+    for (const p of st.p) { p.hp = 5; p.ep = 9; }
+    st.events = []; X.startTurn(st);
+    for (const pid of [0, 3]) { st.p[pid].mineArmed = true; st.p[pid].mineTurns = 3; st.p[pid].mineRound = st.round - 1; }
+    S.attemptAction(st, 0, SK.JI, null);
+    S.attemptAction(st, 1, SK.TRANSFER, { target: 3 });
+    S.attemptAction(st, 2, SK.GUN, { target: 0 });
+    S.attemptAction(st, 3, SK.JI, null);
+    X.resolveActions(st);
+    const mines = st.events.filter(function (e) { return e.type === 'mine'; });
+    eq(mines.length, 2, '应有一次直接触发与一次间接触发');
+    eq(JSON.stringify(mines[1].from), '[3]', '实际吃到转移雷波的 P3 应成为间接雷主');
+    eq(JSON.stringify(st.p.map(function (p) { return p.hp; })), '[3,4,3,3]', 'P1 的合并波转移指向豁免雷主 P3 时不生效');
+  });
   t('R62 多人局存活降到 2 人 ⇒ MULTI_ONLY（双枪/镜面/全息）动态禁用；回到 3 人恢复（用户 09-21 裁定）', function () {
     const Play = window.EpirusPlay;
     const has = function (st, key) { return Play.legalActions(st, 0).some(function (l) { return l.key === key; }); }
@@ -680,6 +764,23 @@
     ok(r && r.outcome !== 'ok', '硬闯也要被拒（attemptAction 不返回 ok）');
     st.p[2].hp = 1;                                     // 回到 3 人存活
     ok(has(st, SK.HOLO), '人数回到 3+ ⇒ 动态恢复可用');
+  });
+  t('R62b 回合结束后提交窗口标记失效：死者立即退出目标与多人卡判定', function () {
+    const Play = window.EpirusPlay;
+    const st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 5;
+    st.p[2].hp = 1;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.GUN, { target: 2 });
+    S.attemptAction(st, 1, SK.JI, null);
+    S.attemptAction(st, 2, SK.JI, null);
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[2].hp, 0, 'P2 已被击杀');
+    eq(JSON.stringify(S.opponentsOf(st, 0)), '[1]', '回合末不得再把死者列为目标');
+    eq(S.resolveTarget(st, 0, SK.GUN, { target: 2 }), 1, '显式指向死者应立即回退到存活对手');
+    const legal = Play.legalActions(st, 0).map(function (l) { return l.key; });
+    ok(R.MULTI_ONLY.every(function (k) { return legal.indexOf(k) < 0; }), '实际只剩两人时多人专用卡必须立即禁用');
+    ok(st.actions[2] && st.actions[2].key === SK.JI, '行动槽仍供日志与复盘展示');
   });
   t('R23c 转移伤害**不得**干扰狙击（用户裁定 09-20 深夜：可干扰的是激光眼等带攻击效果技能）', function () {
     /* v1.5.13 把旧口径里的 `|| ta.key===SK.TRANSFER` 收窄成"指向狙击手的转移才干扰"——但**转移本就不该

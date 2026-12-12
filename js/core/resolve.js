@@ -57,7 +57,11 @@
         state.p[pid].guardNext = acted.guardNextPrev;
         delete acted.guardNextPrev;
       }
-      if (state._mirrorResolved) delete state._mirrorResolved[pid];
+      if (state._mirrorResolved && state._mirrorResolved[pid]) {
+        const mr = state._mirrorResolved[pid];
+        acted._mirrorEff = { key: mr.key, target: mr.target };
+        delete state._mirrorResolved[pid];
+      }
       /* v1.8.29（用户裁定 10-23「失效技能应该都要给奖励」）：事件里补**被作废的是哪张卡**（`voids`）。
        * 为什么必须落在 `setVoid` 这一处而不是各调用点：这里是全仓**唯一**发 `voided` 的地方
        *   （miniT / 激光眼 / 成环 / 避雷针 / 狙击被干扰 都走它），分开写必然漏。
@@ -401,7 +405,11 @@
     }
     if ((opts.type === R.DMG.LIGHT || opts.type === R.DMG.FIRELIGHT) && p.vampire) hit += 1;      // R47/N18 吸血鬼
     p.hp -= hit;
-    ev(state, { type: 'damage', to, amt: hit, reason, via: via || reason, source: (opts.source != null ? opts.source : null), attributedTo: (opts.attributedTo != null ? opts.attributedTo : null) });
+    const shares = (Array.isArray(opts.sourceShares) && opts.sourceShares.length) ? opts.sourceShares.slice() : null;
+    const attributedTo = shares ? null : (opts.attributedTo != null ? opts.attributedTo : null);
+    const damageEvent = { type: 'damage', to, amt: hit, reason, via: via || reason, source: (opts.source != null ? opts.source : null), attributedTo: attributedTo };
+    if (shares) damageEvent.sourceShares = shares;
+    ev(state, damageEvent);
     if (opts.chain !== false && p.chains && p.chains.length && !opts.fromChain) {
       /* v1.5.18（用户裁定；第三方复核 §3-1 指出实现与原文不符）：
        * 原文是「**下一次**当其中一个角色受到伤害时，另一个也受到相同伤害」⇒ **一次性**：
@@ -415,7 +423,9 @@
         if (op && op.chains) op.chains = op.chains.filter(function (x) { return x !== to; });
         if (op && isAliveInRound(state, other)) {
           op.hp -= hit;
-          ev(state, { type: 'damage', to: other, amt: hit, reason: '铁索连环', via: 'chain', fromChain: true, source: (opts.source != null ? opts.source : null), attributedTo: (opts.attributedTo != null ? opts.attributedTo : null) });
+          const chainEvent = { type: 'damage', to: other, amt: hit, reason: '铁索连环', via: 'chain', fromChain: true, source: (opts.source != null ? opts.source : null), attributedTo: attributedTo };
+          if (shares) chainEvent.sourceShares = shares;
+          ev(state, chainEvent);
         }
       }
     }
@@ -496,15 +506,16 @@
    */
   /* v1.5.136（用户裁定 N6）："后续 buff 地雷触发时**跟随触发来源**" ⇒ 早于本回合埋下的雷，其波伤害
    * 可被挨到的人用【转移伤害】转给自己指定的目标；**当回合埋下当回合就炸**的仍不可转移
-   * （= 原口径"地雷优先级 0"只保护这一种）。连锁一并定（裁定③）：转移只走**一跳**——
-   * 落点按普通雷伤吃下（source 仍为 null ⇒ 不再触发落点自己的雷、不再二次转移、上限仍是 2 波）；
-   * 把伤害转走的挨打者**没有实际吃到**这波，因而**不再**作为间接触发者入列（返回落点供上层收集）。 */
-  function mineHit(state, to, mineFrom, transferable) {
+   * （= 原口径"地雷优先级 0"只保护这一种）。转移只走**一跳**：落点按普通雷伤吃下，不再二次转移；
+   * 落点若持有旧雷，仍按 N20「实际吃到地雷伤害」成为间接雷主。合并间接波不得借转移落到豁免的间接雷主，
+   * 此时转移不生效、伤害留在原非雷主身上；把伤害转走的挨打者**没有实际吃到**这波，因而不作为间接触发者入列。 */
+  function mineHit(state, to, mineFrom, transferable, sourceShares, exempt) {
     const p = state.p[to];
     if (!isAliveInRound(state, to)) return null;
     let hitTo = to;
     if (transferable) {
-      const dest = transferDestOf(state, to);
+      let dest = transferDestOf(state, to);
+      if (dest != null && exempt && exempt.indexOf(dest) >= 0) dest = null;
       if (dest != null) {
         ev(state, { type: 'transfer', to, from: mineFrom, dest, amt: 1, via: 'mine' });
         hitTo = dest;
@@ -519,7 +530,7 @@
      *   `rawDamage` 的链闸门在 :306、默认**开** ⇒ 地雷这一跳必须显式关掉。
      *   与 `RULES-NP.md:251` 的 N20⑥「无来源 ⇒ 不会被铁索连环共享」一致（`source: null` 只是归因面，
      *   真正挡住共享的是这一行的 `chain: false`）。 */
-    rawDamage(state, hitTo, amt, '地雷', 'mine', { source: null, attributedTo: mineFrom, mineFrom: mineFrom, chain: false });
+    rawDamage(state, hitTo, amt, '地雷', 'mine', { source: null, attributedTo: mineFrom, sourceShares: sourceShares, mineFrom: mineFrom, chain: false });
     return hitTo;
   }
   /* N20 mine resolution (called after the damage phase in resolveActions).
@@ -568,7 +579,7 @@
     ev(state, { type: 'mine', from: indirect.slice(), kind: 'indirect' });
     for (let i = 0; i < N; i++) {
       if (indirect.indexOf(i) >= 0 || !isAliveInRound(state, i)) continue;
-      mineHit(state, i, indirect[0], indirectTransferable);
+      mineHit(state, i, indirect[0], indirectTransferable, indirect, indirect);
     }
   }
 
@@ -984,7 +995,9 @@
   function applyArmorFireWeak(state, act, t) {
     const you = state.p[t];
     if (!you) return;
-    act.fireWeakPrev = { pid: t, now: !!you.fireWeakNow, next: !!you.fireWeakNext };
+    const bases = state._fireWeakBase || (state._fireWeakBase = {});
+    const base = bases[t] || (bases[t] = { pid: t, now: !!you.fireWeakNow, next: !!you.fireWeakNext });
+    act.fireWeakPrev = base;
     you.fireWeakNext = true; you.fireWeakNow = true;
   }
 
@@ -998,6 +1011,7 @@
     }
     state._mirrorResolved = {};
     state._mirrorHidden = {};
+    state._fireWeakBase = {};
 
     // ====== ① 避雷针 R31（当回合多避雷针均分能量回馈，防浮点取两位小数） ======
     const rodUsers = [];
@@ -1549,8 +1563,9 @@
         /* 挑主全员回合初已阵亡 ⇒ 义务物理不可履行 ⇒ 免罚（挑主若在义务回合中倒下，仍按当回合义务履约）。 */
         const impossible = p.tauntBy.every(function (c) { return !aliveAtPick(c); });
         const mr = (a && a.key === SK.MIRROR && state._mirrorResolved) ? state._mirrorResolved[i] : null;
-        const effKey = mr ? mr.key : (a && a.key);
-        const effTgt = mr ? mr.target : (a && a.target);
+        const mirrorEff = (a && a.key === SK.MIRROR && a._mirrorEff) ? a._mirrorEff : null;
+        const effKey = (mr || mirrorEff) ? (mr || mirrorEff).key : (a && a.key);
+        const effTgt = (mr || mirrorEff) ? (mr || mirrorEff).target : (a && a.target);
         const effTgt2 = (!mr && a && a.key === SK.DUAL_GUN) ? a.target2 : null;
         const mutualCancel = !!(a && a.voided && a.voidReason === '相抵');
         const ok = impossible || !!(a && a.outcome === 'ok' && (!a.voided || mutualCancel) && R.TAUNT_SATISFY.indexOf(effKey) >= 0
@@ -1619,6 +1634,9 @@
       else if (!dead) p.deadLogged = false;
     }
     checkOver(state);
+    for (const a of state.actions) if (a) delete a._aliveAtPick;
+    state._roundAlive = null;
+    state._fireWeakBase = null;
   }
 
   /* 胜负判定 R1 */
