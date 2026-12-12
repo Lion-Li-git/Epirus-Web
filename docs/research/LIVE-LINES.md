@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-12 20:0x（P1 消融、CMINE 8P 对照与 `hctx` 辅助头证伪；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-12 20:4x（P2 `obs6` `oracleDef` 与精确率实测；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,11 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-12 20:4x（P2 `obs6` `oracleDef` 重测与精确率实测 · `e172a189` · 池/线上产品未动）**：
+  - **`obs6` 公开精确率已大幅高于 11-02**：[`obs6-oracle-pr.mjs`](../../scratch/p0-seat-np/obs6-oracle-pr.mjs) 测 `obs6` `xin`（80 维）对同时被攻的预测精确率，`Z0-P38-REFLECT` 8P multi `@rec33%` 可格挡精确率达 **`82.9%`（`AUC=0.785`）**、`5P long` **`51.9%`**（旧版仅 10–12%）；`V2-ARM-CLEAN` 2P `79.0%`、8P multi `37.2%`（注意当前 `obs6` 仅末端 `hid2` 扩至 64，前端 `seatH=16/hid=32` 未扩）。
+  - **修 `supfit-gd` `oracleHook`（`e172a189`）**：修 `oracleSubset=1` 读 `atk.pid===undefined`、修 `snipe→gun`/`railgun→transfer` 目标匹配、补轮次与 `_acctKey` 同步。
+  - **`obs6` `oracleDef + selfTeacher=V2-ARM-CLEAN` 五臂对照（`DW10/DW04/DW02/DW10-PPO/SUBSET`）**：`defWeight<1` 连带压低母本自然防御致 `DW04` 塌到 19–22；`DW10`/`SUBSET`/`DW10-PPO` 的 8P 时机与名次仍均未超母本（`SUBSET` 8P multi `49.8` / long `44.4` vs 母本 `55.2 / 55.3`）。详见 [`FINDING-2026-12-12-p2-obs6-oracle-pr.md`](FINDING-2026-12-12-p2-obs6-oracle-pr.md)。
 
 - **12-12 20:0x（P1 实测完结 · `--auxThreatW` 证伪回滚 · 池/源码未动）**：
   - **P38 重归一化消融**（s4242/4243 × 200g）：去零威胁白防（`maxOppEp=0`）收益为 0；全禁 `reflect/guard` 让 `8P long` 掉 `−17.5 / −26.1pt`；**仅在 `maxOppEp≤1` 禁 `reflect`（`noReflectLow`）让 `8P multi` 两 seed 稳定 `+6.9±5.3 / +7.4±4.8pt`（`30.8→37.7 / 33.6→40.8`）**。
