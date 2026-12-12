@@ -10,6 +10,7 @@
 - **地雷训练归因**：直击雷奖励不变；合波间接雷按 `sourceShares` 均分并记回原埋雷决策，非雷主不得领取；通用 `dmgW` 不再把延迟雷伤记到当前动作。该修复属于新训练口径，新旧臂不混表。
 - **复测结论**：CMINE 的 8P 退化分三段（蒸馏先伤 multi、首轮 2/5P PPO 再伤 long、后续继续恶化）；MINI-ARM8 只稳定复现 8P long 退化；P38 是高覆盖/高频率防御，ARM-CLEAN 才是漏防，不能用同一“补防/少防”处方。详见 `docs/research/FINDING-2026-12-12-p0-skill-effectiveness.md` 与原始 JSONL。
 - 池、权重、线上 `js/` 与版本号未动。定向验证：`probe-libs 4/4`、`ship-promote 19/19`、训练自证 38 条 + selftest3 + 浏览器 parity；不是整轮门禁。
+- **训练桌形（用户 12-12 裁定）**：`arena2` 默认 `10:multi` → `8:long`，11 格与 13 训练槽不变；`ARENA2_VERSION 2→3`，旧 v2 arena 读数不得与新表混读；`selftest2` T19 钉住「缺省含 8:long、无 10P」。
 
 ## v2.3.12 — 12-12（规则边界修复 ‖ 悔棋记录一致性 ‖ 测试工具）
 

@@ -542,17 +542,21 @@ const O3 = await import('./obs3.mjs');
 }
 
 {
-  const weighted = shapesFromArg('2:multi@2,2:multi4@2,2:long@2,3:multi,3:multi4,3:long,5:multi,5:multi4,5:long,8:multi,10:multi', 'selftest2');
+  const weighted = shapesFromArg('2:multi@2,2:multi4@2,2:long@2,3:multi,3:multi4,3:long,5:multi,5:multi4,5:long,8:multi,8:long', 'selftest2');
   const keys = weighted.map((s) => s.n + ':' + s.mode);
   const aDefault = createArena2(W, { refParams: REF_V7, stratified: false });
   const aWeighted = createArena2(W, { refParams: REF_V7, stratified: false, shapes: weighted });
+  const defaultHas8Long = aDefault.shapes.some((s) => s.n === 8 && s.mode === 'long');
+  const defaultNo10 = !aDefault.shapes.some((s) => s.n === 10);
   let badThrew = false;
   try { createArena2(W, { refParams: REF_V7, stratified: false, shapes: [{ n: 2, mode: 'multi', weight: 0 }] }); } catch (e) { badThrew = true; }
   ok(weighted.length === 11 && new Set(keys).size === 11 && weighted.slice(0, 3).every((s) => s.weight === 2)
     && aWeighted.shapes.length === 11 && aWeighted.loopShapes.length === 14 && aWeighted.fp.includes('shapeW=')
-    && aDefault.loopShapes.length === 13 && aDefault.fp.includes('shapeW=') && aDefault.fp.includes('2:multi@3') && badThrew,
+    && aDefault.loopShapes.length === 13 && aDefault.fp.includes('shapeW=') && aDefault.fp.includes('2:multi@3')
+    && defaultHas8Long && defaultNo10 && badThrew,
     'T19 逐格权重只改训练环 ‖ 菜单 ' + aWeighted.shapes.length + ' 格且唯一 ' + new Set(keys).size + ' ‖ 训练槽 '
-    + aWeighted.loopShapes.length + '（2P 三格各 ×2）‖ 缺省槽 ' + aDefault.loopShapes.length + ' 且指纹带 shapeW（2P multi@3）‖ weight=0 当场抛 ' + badThrew);
+    + aWeighted.loopShapes.length + '（2P 三格各 ×2）‖ 缺省槽 ' + aDefault.loopShapes.length + ' 且指纹带 shapeW（2P multi@3）'
+    + ' ‖ 缺省含 8:long=' + defaultHas8Long + '、无 10P=' + defaultNo10 + ' ‖ weight=0 当场抛 ' + badThrew);
 }
 
 {

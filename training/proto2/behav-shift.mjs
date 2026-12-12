@@ -32,7 +32,7 @@ if (!PACKS.length) { console.error('⛔ 至少一个 --pack=（v7 用 --pack=v7�
 const G = Math.max(4, Number(arg('games', 40)) || 40);
 const TEMP = Number(arg('temp', 0.15)) || 0.15;
 const JSON_OUT = arg('json', '');
-const SHAPES_WANT = [0, 3, 6, 9, 10];                    /* arena2 SHAPES 里 multi/hp3 的五个：n=2,3,5,8,10 */
+const SHAPES_WANT = [0, 3, 6, 9];                       /* arena2 SHAPES 里 multi/hp3 的四个：n=2,3,5,8（索引 10 已是 8:long） */
 
 const W = sandbox();
 W.EpirusTrainer.setBigTPush(12);
@@ -106,4 +106,4 @@ if (out.length >= 2) {
   console.log('\n⇒ 结构下限（固定打法）= ' + floor.toFixed(3) + ' ‖ 判读：包的位移显著高于下限才算"打法随 N 变"；' +
     'v7 的读数是"会条件化"的活样本（§E815 的换手率随 N 升）。族版口径与测试 A 连续（2.0 现役系族版 ≈ 冻结）。');
 }
-if (JSON_OUT) { writeFileSync(JSON_OUT, JSON.stringify({ tool: 'training/proto2/behav-shift.mjs', games: G, temp: TEMP, shapes: 'multi hp3: n=2,3,5,8,10', rows: out }, null, 1) + '\n'); console.log('✔ 已写 ' + JSON_OUT); }
+if (JSON_OUT) { writeFileSync(JSON_OUT, JSON.stringify({ tool: 'training/proto2/behav-shift.mjs', games: G, temp: TEMP, shapes: 'multi hp3: n=2,3,5,8', rows: out }, null, 1) + '\n'); console.log('✔ 已写 ' + JSON_OUT); }

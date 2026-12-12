@@ -3,7 +3,7 @@
  *
  * 为什么：`results/**` 里那些 `epirus-battle-*.txt` 是 Web UI 导出的真实对局，读起来能一眼看出"它在干什么"；
  *   而 2.0 的臂只有聚合读数（clean/夺1/单卡/byShape），没有逐回合记录 ⇒ 讨论"这包到底怎么打"时只能猜。
- * 本工具用**同一条引擎**（`T.oneGameN`）+ arena2 v2 的对手表/坐席轮换，把一局写成与 UI 同形的纯文本。
+ * 本工具用**同一条引擎**（`T.oneGameN`）+ arena2 的对手表/坐席轮换，把一局写成与 UI 同形的纯文本。
  *
  * 用法：node tools/proto2/game-record.mjs --pack=scratch/arms/BONS-s11.bak --temp=0.15 --mode=multi --n=5 \
  *         --seed=777 --field=strat --out=results/BONS-s11/n5-seed777.txt [--focus=0]
@@ -143,7 +143,7 @@ function build(rm, label) {
   const st = rm.state;
   const tagged = tagRounds(st.events || []);
   let txt = "Epirus 拍手游戏 对局记录（研究·自动生成）\n";
-  txt += "模式=" + MODE + "(" + (st.mode && st.mode.hp) + "血)  对手表=" + (FIELD === "mirror" ? "镜像（全席同包=mirrorHealth 档）" : "arena2 v2 " + (FIELD === "strat" ? "分层场" : "平均场")) + "  温度=" + TEMP + "  ε=" + EPS + (EPS ? " k=" + EPSK + " " + EPSMODE : "") + "\n";
+  txt += "模式=" + MODE + "(" + (st.mode && st.mode.hp) + "血)  对手表=" + (FIELD === "mirror" ? "镜像（全席同包=mirrorHealth 档）" : "arena2 v3 " + (FIELD === "strat" ? "分层场" : "平均场")) + "  温度=" + TEMP + "  ε=" + EPS + (EPS ? " k=" + EPSK + " " + EPSMODE : "") + "\n";
   txt += "包=" + PACK.replace(/^.*[\\/]/, "") + "  种子=" + SEED + "  被测席=" + (FOCUS + 1) + "\n";
   const seats = [];
   for (let i = 0; i < N; i++) seats.push((i === FOCUS ? "" : "") + nameOf(i, st) + "(" + (seatNames[i] || "?") + ")");

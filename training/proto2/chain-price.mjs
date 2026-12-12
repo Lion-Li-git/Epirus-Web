@@ -16,7 +16,7 @@
  *
  * ⚑ 同批自证：本工具逐局走 `A.playOne(..., 5077)`（frozen 盐），跑完拿它的**聚合**去对 `A.evalChooser(phase:'frozen')`
  *   同一行的夺1；两者不一致就说明我抄错了局号/盐 ⇒ 当场 exit 8，不印任何判读（"我在测那张考卷"不能靠相信）。
- * ⚑ 装配：`arena2.v2` + `stratified=cap2~mix0.5`（mild，= 现役臂 meta 里的 `arena.fp` 同一套），
+ * ⚑ 装配：`arena2.v3` + `stratified=cap2~mix0.5`（mild，= 现役臂 meta 里的 `arena.fp` 同一套）；v3 起默认桌形含 8P long、不再含 10P multi，
  *   参照包 v7 必须在 `installArch2` **之前**读出（`createArena2` 的硬条款）。
  *
  * 用法：node tools/proto2/chain-price.mjs [--gamesPerShape=6] [--packs=a.bak,b.bak] [--keys=railgun,charge,ring,bigT]

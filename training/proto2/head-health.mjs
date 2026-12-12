@@ -34,7 +34,7 @@ export const HEAD_RND_SEEDS = [11, 22, 33];
 export function collectFixtures(W, opts) {
   const o = opts || {};
   const perShape = Math.max(1, Number(o.perShape) || 8);
-  const shapes = o.shapes || [{ n: 2, m: 'multi' }, { n: 3, m: 'long' }, { n: 5, m: 'multi' }, { n: 5, m: 'long' }, { n: 8, m: 'multi' }, { n: 10, m: 'multi' }];
+  const shapes = o.shapes || [{ n: 2, m: 'multi' }, { n: 3, m: 'long' }, { n: 5, m: 'multi' }, { n: 5, m: 'long' }, { n: 8, m: 'multi' }, { n: 8, m: 'long' }];
   const P = W.EpirusPolicy, S = W.EpirusState, Play = W.EpirusPlay, T = W.EpirusTrainer, R = W.EpirusRules;
   let seed = Number(o.seed) || 20261030;
   const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };

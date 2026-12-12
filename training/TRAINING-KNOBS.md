@@ -8,7 +8,7 @@
 > 运行时那套（`training/server/knob-guard.mjs` 的 `readKeysOf()` / `detectDarkKnobs()`，按**单个入口**的 import 闭包判）仍保留给门禁与工具复用。
 > 注解：v7 线（`train-3p.mjs`、`econ-env.mjs`、`train-env.mjs` 等）已于 2026-11-28 正式整体退役并移至仓外隔离区 `cleanup-2026-11-28`（随 git 史可考）；当前 `--check` 校验册子新鲜度与暗键。
 > 2.0 产线（pg-train / supfit-gd）是 **--flag** 接口（见 training/README.md §〇），不走 env 旋钮。
-> 数据账：全集 36 ‖ 在用（有读法）34 ‖ 仅动态提及 2 ‖ 暗键 0
+> 数据账：全集 38 ‖ 在用（有读法）36 ‖ 仅动态提及 2 ‖ 暗键 0
 
 ## 全量（按名排序）
 
@@ -36,10 +36,12 @@
 | `EPIRUS_MUT_MODE` | `tools/probe-cem-arm.mjs` | — | 在用（读法 1 处） |
 | `EPIRUS_NO_DEFQ` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_NO_GUARD` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
+| `EPIRUS_NO_PLACE8` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_NO_PROXY` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_NO_SHAPE` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_PAIRED` | `tools/probe-cem-arm.mjs` | — | 在用（读法 1 处） |
 | `EPIRUS_PASSIVE_FIELD` | — | — | 仅动态提及（不删） |
+| `EPIRUS_PLACE8_GAMES` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_PROXY_GAMES` | `tools/promote-champion.mjs` | promote-champion | 在用（读法 1 处） |
 | `EPIRUS_REPO` | `tools/probe-g4-anatomy.mjs` `tools/probe-ring-ablate.mjs` | — | 在用（读法 2 处） |
 | `EPIRUS_SEAT_GAMES` | `tools/audit-lib.mjs` | promote-champion | 在用（读法 1 处） |

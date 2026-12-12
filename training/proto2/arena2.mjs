@@ -9,8 +9,9 @@
  * 本尺的三条轴（全部同源、可指纹）：
  *   ① **对手表** = 20 只脚本 bot（`buildPoolSeeded`，与 profile2/ladder 同种子 20261029）+ 30 枚单技能固定打法
  *      + 均匀随机（地板）。每个非被测席按 (局号, 席位, 桌形) 确定性轮换 ⇒ 所有候选吃同一批对手。
- *   ② **桌形** = n∈{2,3,5,8,10} × multi(hp3)/multi4(hp4)/long(hp5) 的 11 格；n=8/10 只跑 multi（长程成本高）。
- *   ③ **货币** = 每局 `(wv − 1/n)/(1 − 1/n)`（wv：胜 1 / 平 0.5 / 负 0）⇒ 2P 与 10P 可比，平局不冒充失败；
+ *   ② **桌形** = n∈{2,3,5} 全交叉 multi(hp3)/multi4(hp4)/long(hp5)（9 格）+ n=8 的 multi/long（2 格）= 11 格；
+ *      10P multi 于 2026-12-12 按用户裁定换成 8P long（产品上限 8；旧 2–10 目标留下的 10P 不再进默认训练表）。
+ *   ③ **货币** = 每局 `(wv − 1/n)/(1 − 1/n)`（wv：胜 1 / 平 0.5 / 负 0）⇒ 2P 与高 n 可比，平局不冒充失败；
  *      同时打印**原始夺1**（与 ladder 在册读数同定义）、平局率、干净胜（winner=我 且 hp>0）与单卡占比。
  *
  * ⚠ 与旧 ladder 的关系（别混着引）：
@@ -32,12 +33,15 @@ import { sandbox, loadChamp, buildPoolSeeded, poolFingerprint } from '../../tool
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 
 /* v2（ZCode · 10-30 夜，P0-1）：每局前重置 bot 跨局记忆（见 createArena2 内 ⚑ 注释）⇒ 读数与 v1 不可比，指纹换轨 */
-export const ARENA2_VERSION = 2;
+/* v3（2026-12-12 用户裁定）：默认桌形 `10:multi` → `8:long` ⇒ 旧 v2 的 arena 读数不可与新表混读（`fp` 同时变） */
+export const ARENA2_VERSION = 3;
 export const POOL_SEED = 20261029;
 export const TEMP_DEFAULT = 0.15;
 export const REF_PACK = 'js/bundled-champion-3p.js';
-/* 桌形：2–10 人（用户 2.0 目标里写明的范围）。n=8/10 只跑 multi —— long 140 回合 × 10 席的成本不划算，
- * 而 hp 轴在 2/3/5 人已经各有一格，缺的那两格不改变"一包跨人数/血量"的判据。
+/* 桌形：2–8 人（产品范围）。2/3/5 全交叉 + 8P multi/long 两格。
+ * 旧 2.0 目标（2–10）留下的 `10:multi` 于 2026-12-12 按用户裁定换成 `8:long`：
+ *   两者同占 1 个训练槽；8 席 × 140 回合的席回合约为 10 席 × 60 的 1.9×，单槽变贵，
+ *   但总槽位仍是 13、其余 12 格不动 ⇒ 整轮增幅有限；而 8P long 是产品可点格，10P 不是。
  * 2026-12-04：默认 2P 配额 3/1/1（`2:multi@3`），依据 E2（JN-DR-w64 + 2P 配额）
  *   2P 考卷 20/20 全过、2P 阶梯 hard 1.1–1.5%、5P 59.5%；评测/冻结仍每格一次，权重只进训练环。 */
 export const SHAPES = [
@@ -45,7 +49,7 @@ export const SHAPES = [
   { n: 3, mode: 'multi' }, { n: 3, mode: 'multi4' }, { n: 3, mode: 'long' },
   { n: 5, mode: 'multi' }, { n: 5, mode: 'multi4' }, { n: 5, mode: 'long' },
   { n: 8, mode: 'multi' },
-  { n: 10, mode: 'multi' },
+  { n: 8, mode: 'long' },
 ];
 const SALT = { loop: 101, frozen: 5077, hold: 90001 };
 
@@ -119,7 +123,7 @@ export function createArena2(W, opts) {
    * ⚠ 补贴桌量出的分数**不可与补贴前横比** ⇒ 进指纹，跨口径对表当场可见。 */
   const REGEN = Math.max(0, Math.floor(Number(o.regen) || 0));
   /* `highN=`（10-29 夜）：**高人数课程**。只改**训练环**的桌形抽样权重（n≥8 每格重复 highN 次），
-   *   终局/冻结验证仍用**均匀的 11 格**（读数口径不能被课程改掉）。用来判 8P/10P 的弱是"训练里见得少"还是"表示/池化不行"。 */
+   *   终局/冻结验证仍用**均匀的 11 格**（读数口径不能被课程改掉）。用来判 8P 的弱是"训练里见得少"还是"表示/池化不行"。 */
   const highNW = Math.max(1, Math.floor(Number(o.highN) || 1));
   const loopShapes = [];
   for (let i = 0; i < shapes.length; i++) {
@@ -421,7 +425,7 @@ function main() {
     const vs = rows.filter((r) => r.tag.indexOf('参照v7') === 0);
     const bn = ps.slice().sort((a, b) => b.score - a.score)[0];
     const bc = ps.slice().sort((a, b) => b.cleanScore - a.cleanScore)[0];
-    /* P5（DS 10-29 夜）：**温度留出**——在 2P+3P 上选温度，在 5P/8P/10P 上评。
+    /* P5（DS 10-29 夜）：**温度留出**——在 2P+3P 上选温度，在 5P/8P 上评。
      * 全桌形最佳温度是"选温 + 评价同一批桌"的乐观值，不能单独当结论（§十二 实测差 0.103）。 */
     const shapeN = (k) => parseInt(k.split(':')[0], 10);
     const meanClean = (r, pred) => { let s = 0, c = 0; for (const k in r.byShape) if (pred(shapeN(k))) { s += r.byShape[k].cleanScore; c++; } return c ? s / c : NaN; };
@@ -430,7 +434,7 @@ function main() {
     const bl = ps.slice().sort((a, b) => lowN(b) - lowN(a))[0];
     const vlc = vs.length ? vs.slice().sort((a, b) => lowN(b) - lowN(a))[0] : null;
     console.log('\n⇒ 被测包最佳温度：按净胜 **t=' + bn.temp + '**（' + bn.score.toFixed(3) + ' / 夺1 ' + pct(bn.first) + '）‖ 按干净净胜 **t=' + bc.temp + '**（' + bc.cleanScore.toFixed(3) + ' / 夺1 ' + pct(bc.first) + '）');
-    console.log('   **温度留出**（2P+3P 选温 → 5P/8P/10P 评价）：选温 t=' + bl.temp + '，留出高 n 干净净胜 **' + highN(bl).toFixed(3) + '**' +
+    console.log('   **温度留出**（2P+3P 选温 → 5P/8P 评价）：选温 t=' + bl.temp + '，留出高 n 干净净胜 **' + highN(bl).toFixed(3) + '**' +
       (vlc ? ' ‖ v7 同规则：选温 t=' + vlc.temp + '，留出 ' + highN(vlc).toFixed(3) + ' ⇒ 差 ' + (highN(bl) - highN(vlc)).toFixed(3) : ''));
     if (RUN_V7) {
       const vc = vs.slice().sort((a, b) => b.cleanScore - a.cleanScore)[0];

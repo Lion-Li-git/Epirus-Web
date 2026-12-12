@@ -277,7 +277,7 @@ if (PLAYTEMP !== '') {
 }
 /* ===== `--arena2=1`（10-29 夜 · 用户裁定「扩 arena 之后再训练一批」）=====
  * 换掉 `scoreMemberN` 那套 shaped 适应度：每评估仍只打 GAMES 局（`--targetGames` 的记账口径不变），
- *   但**对手席**从扩表（20 脚本 bot + 30 单技能固定打法 + 均匀随机）轮换、**桌形**从 11 格（2/3/5/8/10 人 × 3/4/5 血）轮换。
+ *   但**对手席**从扩表（20 脚本 bot + 30 单技能固定打法 + 均匀随机）轮换、**桌形**从 11 格（2/3/5 全交叉 + 8P multi/long）轮换。
  * 货币是**净胜** `(wv−1/n)/(1−1/n)`（胜 1 / 平 0.5 / 负 0）而不是 shaped fit ⇒ 与旧臂的 `fit` 数值不可比，
  *   跨臂只比同一 arena2 档的读数。终局读数走 `--arenaHold=` 局/桌形（缺省 20）；`--fxSelect` 的冻结验证也走全桌形固定局号。
  * ⚠ v7 参照必须在 `installArch2` **之前**读出（arch2 的 unpack 只认 v90）；本工具用它与 profile2/ladder 同一张对手表。 */
@@ -339,7 +339,7 @@ const DIV_EVERY = Math.max(1, Math.floor(Number(arg('divEvery', 10)) || 10));
  * 组合臂从 CLEAN-s7（单卡 49%）出发 ⇒ 用 0.40 让多样性真正开始工作；纯 net 臂维持 0.5。 */
 const DIV_TRIGGER = Math.min(1, Math.max(0, Number(arg('divTrigger', 0.5)) || 0.5));
 /* `--arenaHighN=3`：**高人数课程**，只把训练环里 n≥8 的桌形重复 3 次（终局仍均匀 11 格）。
- * 用来判 8P/10P 的弱是"训练里见得少"还是"表示/池化不行"；不改变读数口径。 */
+ * 用来判 8P 的弱是"训练里见得少"还是"表示/池化不行"；不改变读数口径。 */
 const ARENA_HIGH_N = Math.max(1, Math.floor(Number(arg('arenaHighN', 1)) || 1));
 /* `--arenaStrat=1|full|mild`（DS P1）：分层场——每局非被测席优先塞 bigT/reflect/snipe/guard 轮换，
  *   让"只一招"每局都见到天敌，平均分不再被 51 项 roster 稀释。终局也用同一分层场（DS 提交的口径）。
