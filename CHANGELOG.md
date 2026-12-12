@@ -13,7 +13,7 @@
 - **建局 API**：`createState(..., Infinity/NaN)` 按非法人数回退为 2，不再进入不返回的建玩家循环。
 - **悔棋**：当前难度/冠军配置继续生效，但快照后的换档/换包历史重定位到实际重玩的回合；导出记录不再写“实际用新 AI、头部仍写旧对手且无换档记录”。
 - **测试工具**：二人终局按真实座位名计数；`battle-test --out` 支持绝对路径。新增 6 组规则回归与页面悔棋历史回归；`spec 109→115`。
-- 规则指纹 `e28d9ad2 → a6f1d42d`；两个线上包权重逐位未动，仅更新 meta；27 枚池成员 skill-report 与 `skill-report.html` 按新指纹重扫烘焙。缓存戳 `epirus257 → epirus258`。
+- 规则指纹 `e28d9ad2 → a6f1d42d`；两个线上包权重逐位未动，仅更新 meta；27 枚池成员 skill-report 与 `skill-report.html` 按新指纹重扫烘焙；Arena 地板 27 枚按新指纹重测（中位/极差/逐 seed 数值逐位不变，仅 `fp` 列换代）。缓存戳 `epirus257 → epirus258`。
 - 定向验证：`spec 115/115`、`engine-rules 64/64`、`engine-fuzz 13/13`、`ui-contract 9/9`、`probe-libs 4/4`、`ship-pool 1/1`、`ship-promote 19/19`；真 Chrome smoke、2P/8P 终局均 BATTLE OK。
 
 ## v2.3.11 — 12-11（池 27：Z0-P38-REFLECT 替换 P6-CLEAN ‖ 去 P6 带 seatKill 0 ‖ 缓存戳）
