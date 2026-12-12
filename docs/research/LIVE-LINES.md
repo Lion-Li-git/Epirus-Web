@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-12 20:4x（P2 `obs6` `oracleDef` 与精确率实测；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-12 21:1x（`Z0-P38-REFLECT` 全技能面与第 2 回合复盘；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,11 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-12 21:1x（`Z0-P38-REFLECT` 全技能面、第 2 回合与 `0/1 EP` 消融复盘 · 池/源码未动）**：
+  - **短程垫底（`soft` 档）**：纯 `soft` 池 `ε=0` 200g×2 测得 `5P multi place 36.7 / 1st 8.25%`、`long 48.8 / 14.5%`；混合池 `ε=0.1` 下 `5P/8P multi` 仅 `29.5/30.8`（同档 `V2-ARM-CLEAN 56.4/55.2`、`LEW64-SOFT-KIT 49.5/55.6`），仅 `8P long` 达 `58.7`；`JSD` 最近邻 `0.1299`（差异化成立）。
+  - **第 2 回合与 `0/1 EP` 拆解**：现役池对手在第 2 回合 `78–100%` 反弹，而 `P38` 第 2 回合 `0%` 反弹——`5P multi` 仍有 `48% gun`（`96/96` 全被弹回），**`8P multi/long` 仍 `91%/94% gun`**（`170/182` 与 `172/188` 被弹回）。拆分候选屏蔽证明：`reflect` 为免费 0-EP 技，`maxOppEp=1` 硬禁自保会让 `5P/8P long` 掉 `−12.4/−17.6pt`（`1 EP` 防枪是刚需）；P1 的 `noReflectLow` 涨分实为 `8P multi` 换 `bagua` 的局部红利（`5P/8P long` 反而转负）。
+  - **全技能面严重坍缩**：Stage-1 纸面 `Geff=9.80`（`cannon 76/120`、`laserEye 65/120`，缺 `tank 0`、`sword 2`、`firestorm 0`），但真池局因三键（`reflect+bagua+ji`）占 `70–78%`、`defRate 42–64%`，`myEp≥2` 窗口仅 `0.4–0.6/局`（少 `V2-ARM-CLEAN` 5.5–9×），输出 `76–85%` 退化成 `gun`，`sword/tank/firestorm=0`、`snipe` 200 局 2–27 次、`laserEye/cannon` 仅 `0.13–0.51/局`。详见 [`FINDING-2026-12-12-p38-full-audit.md`](FINDING-2026-12-12-p38-full-audit.md)。
 
 - **12-12 20:4x（P2 `obs6` `oracleDef` 重测与精确率实测 · `e172a189` · 池/线上产品未动）**：
   - **`obs6` 公开精确率已大幅高于 11-02**：[`obs6-oracle-pr.mjs`](../../scratch/p0-seat-np/obs6-oracle-pr.mjs) 测 `obs6` `xin`（80 维）对同时被攻的预测精确率，`Z0-P38-REFLECT` 8P multi `@rec33%` 可格挡精确率达 **`82.9%`（`AUC=0.785`）**、`5P long` **`51.9%`**（旧版仅 10–12%）；`V2-ARM-CLEAN` 2P `79.0%`、8P multi `37.2%`（注意当前 `obs6` 仅末端 `hid2` 扩至 64，前端 `seatH=16/hid=32` 未扩）。
