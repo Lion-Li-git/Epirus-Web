@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-12 14:5x（P0 技能效果量具；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-12 20:0x（P1 消融、CMINE 8P 对照与 `hctx` 辅助头证伪；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,11 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-12 20:0x（P1 实测完结 · `--auxThreatW` 证伪回滚 · 池/源码未动）**：
+  - **P38 重归一化消融**（s4242/4243 × 200g）：去零威胁白防（`maxOppEp=0`）收益为 0；全禁 `reflect/guard` 让 `8P long` 掉 `−17.5 / −26.1pt`；**仅在 `maxOppEp≤1` 禁 `reflect`（`noReflectLow`）让 `8P multi` 两 seed 稳定 `+6.9±5.3 / +7.4±4.8pt`（`30.8→37.7 / 33.6→40.8`）**。
+  - **CMINE `INJ` 8P 配对**：`CMINE-8P-ADD8`（追加 `8:multi@1,8:long@1`）将 `8P multi/long` 从 `CTRL` 的 `22.5–27.7` 拉到 **`57.2/53.6` & `53.9/52.9`**（地雷增 5–7×），`promote --dry` 8/8 全绿，但 `2P reflectmix=0%`；提高 2P 占比（`ADD8B`）修回 `2P 96.3%` 却把 `8P` 重新洗塌到 `24.5–25.0`。
+  - **`obs6` `hctx` 辅助威胁头证伪**：先验证默认路径 `--auxThreatW=0` 与改前 `wid` 逐位一致（`b7c925e0d0c01535`）；开 `--auxThreatW=0.15` 虽抬升 `AUC(hctx→blk)`，但在 `ARM-CLEAN`（`8P long −5.5/−9.0pt`）与 `CMINE`（`8P −23/−34pt`）均显著伤分。已回滚 `pg-lib`/`ppo-worker`/`ppo-train` 改动（补丁留 `scratch/p0-seat-np/aux-threat-head.patch`）。详见 [`FINDING-2026-12-12-p1-ablation-cmine-auxthreat.md`](FINDING-2026-12-12-p1-ablation-cmine-auxthreat.md)。
 
 - **12-12 14:5x（P0 技能效果量具与合波地雷归因）**：`promote` 新增 8P multi/long 真池只读栏与父代配对差；正式探针落逐局 JSONL；合波地雷按 `sourceShares` 记回原埋雷决策。两 seed×200 局复测显示 CMINE 退化须分模式分三段，MINI-ARM8 仅稳定复现 8P long 退化，P38 是高覆盖/高频率而非漏防。结论与后续臂见 [`FINDING-2026-12-12-p0-skill-effectiveness.md`](FINDING-2026-12-12-p0-skill-effectiveness.md)，原始账在 `evidence-2026-12-12-p0/`。**池、权重、线上产品未动。**
 
