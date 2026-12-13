@@ -155,6 +155,12 @@
 
   function newGame() {
     applyAxes();   // 人数 × 血量 → 模式键
+    /* 上一局若分片加载失败，本会话原先会永久回退；换局时带 30s 冷却重试一次原始分片路径。 */
+    try {
+      if (typeof window !== 'undefined' && window.EpirusPoolLoader && window.EpirusPoolLoader.resetForRetry) {
+        window.EpirusPoolLoader.resetForRetry(30000);
+      }
+    } catch (e) { /* ignore */ }
     const n = B.players || 2;
     /* 悔一步回到第 0 回合时要还原"开新局之前"的那份存档：persistBattle 每回合都会覆盖
      * epirus.lastBattle，所以必须在换局这一刻先把旧值留一份，否则单靠 undo 拿不回来。 */
@@ -861,19 +867,23 @@ function toast(msg, ms) {
      * 2026-12-13（审计 P1）：旧 catch 分支对 ids 一律 markPoolMemberBad —— 但 ensure 是 Promise.all，
      *   一个分片失败时其余分片/整表可能已经加载成功（L.get 拿得到）⇒ 旧写法会把它们一并永久踢出池。
      *   现在两条分支共用这一处「先吸收、再出局」。 */
-    const absorb = function () {
+    /* markMissing=true 只用于「加载成功但这一枚没拿到/解不开」⇒ 真损坏，判出局。
+     * 2026-12-13（审计 P1 收尾）：加载失败（脚本 404/超时/整表也挂）走 false —— 网络/服务端故障不是
+     *   「成员坏了」，旧实现把本局抽到的 7 枚全部永久踢出池，一次断网就让池从 27 缩到 9。现在只把
+     *   **确实加载到却解不开**的包判出局，其余留着下一局重试。 */
+    const absorb = function (markMissing) {
       for (const id of ids) {
         if (POOL.params[id]) continue;
         const pack = L.get(id);
         if (pack) {
-          try { POOL.params[id] = P.unpack(pack, true); continue; } catch (e) { /* 解不开 ⇒ 落到出局 */ }
+          try { POOL.params[id] = P.unpack(pack, true); continue; } catch (e) { markPoolMemberBad(id); continue; }
         }
-        markPoolMemberBad(id);
+        if (markMissing) markPoolMemberBad(id);
       }
     };
     const done = L.ensure(ids).then(function () {
       if (B.packToken !== token) return;
-      absorb();
+      absorb(true);
       B.packsReady = true;
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
@@ -885,11 +895,12 @@ function toast(msg, ms) {
       if (B.packToken !== token) return;
       B.packsReady = true;
       B.packLoadError = (e && e.message) ? e.message : String(e);
-      absorb();
+      absorb(false);
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
       const fallbackText = (B.players || 2) > V7_MAX_PLAYERS ? '6–8 人桌改用多人强档脚本，不使用 v7 单包' : '对应席位按契约回退内置单包';
-      addLog('div', 'ev dim', '⚠ 冠军包分片加载失败（' + esc(B.packLoadError) + '）⇒ ' + fallbackText);
+      addLog('div', 'ev dim', '⚠ 冠军包分片加载失败（' + esc(B.packLoadError) + '）⇒ ' + fallbackText +
+        '；本局成员未从池中除名（网络故障不等于成员损坏，冷却 30s 后的新局会重试分片路径）。');
       buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       if (B.state && !B.state.over && !B.locked) hint('冠军包加载失败，已按当前人数回退；可以先出招。');
     });

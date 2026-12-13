@@ -4,6 +4,10 @@
   const P = global.EpirusPolicy;
   const Trainer = global.EpirusTrainer;
   const LS_KEY = 'epirus.champion.v3';
+  /* 2026-12-13（审计 P2）：2P 每手会问两次 `load()`，而每次都要 JSON.parse + checkPack + unpack
+   * 一个 398KB 的本机包（实测 0.865ms/次，与整次前向同量级）。按 localStorage 原文缓存结果：
+   * 原文没变就直接返回同一份 params；save/clear（页面里仅这两处会改它）显式失效。 */
+  let _cacheReady = false, _cacheRaw = null, _cacheVal = null;
 
   const store = {
     // 最近一次“本地冠军被拒绝”的原因（供 UI 提示：版本不符/维度不符）。valid 加载后清空。
@@ -13,6 +17,23 @@
      * 在 ui.js 里重写一遍必然漂移（本仓"同一规则两处维护"栽过四次）。回传方式与 `lastInvalidReason` 同族。 */
     lastSource: null,
     load: function () {
+      let raw = null;
+      try { raw = localStorage.getItem(LS_KEY); } catch (e) { raw = null; }
+      if (_cacheReady && raw === _cacheRaw) {
+        store.lastInvalidReason = _cacheVal.invalid;
+        store.lastSource = _cacheVal.source;
+        return _cacheVal.params;
+      }
+      const params = store._loadUncached();
+      let nowRaw = null;
+      try { nowRaw = localStorage.getItem(LS_KEY); } catch (e) { nowRaw = null; }
+      _cacheRaw = nowRaw;
+      _cacheVal = { params: params, source: store.lastSource, invalid: store.lastInvalidReason };
+      _cacheReady = true;
+      return params;
+    },
+    /* 真正读盘+解包的那一段（load 的缓存外壳见上）。 */
+    _loadUncached: function () {
       // 1) 本地冠军（localStorage）
       try {
         const raw = localStorage.getItem(LS_KEY);
@@ -41,9 +62,10 @@
       return null;
     },
     save: function (params) {
+      _cacheReady = false;
       try { localStorage.setItem(LS_KEY, JSON.stringify(P.pack(params))); return true; } catch (e) { return false; }
     },
-    clear: function () { try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ } },
+    clear: function () { _cacheReady = false; try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ } },
     exportJSON: function (params) { return JSON.stringify(P.pack(params), null, 1); },
     // 返回 {ok, reason?, policy?} —— UI 据此区分“版本不符/维度不符/其它损坏”
     importJSON: function (text) {

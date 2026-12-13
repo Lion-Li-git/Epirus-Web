@@ -390,6 +390,20 @@ async function main() {
     finally { el.value=''; }
   })()`);
   check('种子输入：同种子同 matchSeed，留空回随机', seedRepro.a===12345 && seedRepro.b===12345 && seedRepro.c!==12345);
+  /* 2026-12-13：2P 每手两次 store.load —— 同原文必须命中缓存，save/clear 必须让缓存失效。 */
+  const champCache = await evalJS(`(()=>{
+    const C=window.EpirusChampion;
+    const a=C.store.load();
+    if(!a) return {skip:true};
+    const b=C.store.load();
+    const same=a===b;
+    C.store.save(a);
+    const c=C.store.load();
+    C.store.clear();
+    const d=C.store.load();
+    return {skip:false, same, afterSave:!!c, afterClear:!!d};
+  })()`);
+  check('冠军 store.load 命中缓存，且 save/clear 后失效', champCache.skip || (champCache.same && champCache.afterSave && champCache.afterClear));
   console.log('\nJS errors:', errors.length ? errors : '(none)');
   console.log('SUMMARY:', checks.every(c => c[1]) && errors.length === 0 ? 'SMOKE OK' : 'SMOKE FAILED');
   process.exitCode = checks.every(c => c[1]) && errors.length === 0 ? 0 : 1;

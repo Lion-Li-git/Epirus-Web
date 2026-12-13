@@ -17,6 +17,7 @@
   var REG = global.EpirusPoolPacks = global.EpirusPoolPacks || {};
   var pending = {};
   var failed = {};
+  var loadSeq = {};   /* 每个 id 的加载代（reset 换代后，旧加载的失败/回退不许覆盖新加载） */
   var monoPromise = null;
   var fellBack = false;
   var epoch = 0;
@@ -25,6 +26,9 @@
   var monoVerified = {};
   var monoMode = false;
   var origManifest = null;
+  /* 2026-12-13：失败时刻 + 可复位的重试口。旧实现 `failed[id]` / `fellBack` 一旦置位就活到刷新，
+   *   一次网络抖动会让这个会话剩下的新局永远走回退；现在换局时可显式 reset（带冷却，避免每局都卡 15s）。 */
+  var lastFailAt = 0;
 
   function manifest() { return global.EPIRUS_CHAMPION_POOL || null; }
   function isLazy() { return !!(monoMode || (manifest() && manifest().lazy === true)); }
@@ -147,6 +151,7 @@
       return true;
     }).catch(function (e) {
       monoPromise = null;
+      lastFailAt = Date.now();
       throw e;
     });
     return monoPromise;
@@ -178,6 +183,7 @@
     if (failed[id]) return Promise.reject(new Error('pack 已失败: ' + id));
     if (pending[id]) return pending[id];
     var myEpoch = epoch;
+    var mySeq = (loadSeq[id] = (loadSeq[id] || 0) + 1);
     /* v2.1.62：分片按成员 wid 做内容寻址（同 id 换权重时 URL 必变；旧 ver 不随权重走）。 */
     var want0 = memberOf(id);
     var packVer = (want0 && want0.wid) || (manifest() && manifest().ver) || '';
@@ -187,7 +193,7 @@
       if (!pack) throw new Error('分片脚本加载了但注册表里没有 ' + id);
       return widOf(pack).then(function (got) {
         if (myEpoch !== epoch) {
-          restoreInvalidated(id);
+          if (loadSeq[id] === mySeq) restoreInvalidated(id);
           throw new Error('分片已因回退作废：' + id);
         }
         var want = memberOf(id);
@@ -198,9 +204,13 @@
         return pack;
       });
     }).catch(function (e) {
-      if (myEpoch !== epoch) restoreInvalidated(id);
-      else delete REG[id];
+      if (myEpoch !== epoch) {   /* 已被 reset 换代：不许把这次失败写回新会话，也不许覆盖后一代已加载的包 */
+        if (loadSeq[id] === mySeq) restoreInvalidated(id);
+        throw e;
+      }
+      delete REG[id];
       failed[id] = true;
+      lastFailAt = Date.now();
       throw e;
     });
     return pending[id];
@@ -226,8 +236,27 @@
       return loadMonolith().then(function () { return verifyMonoIds(ids); }).then(function () { return ids.map(get); });
     });
   }
+  /* 换局时允许重试一次分片路径（冷却 30s）。返回 true = 这次真的复位了。 */
+  function resetForRetry(cooldownMs) {
+    var hasFail = fellBack || Object.keys(failed).length > 0;
+    if (!hasFail) return false;
+    var cd = (cooldownMs == null) ? 30000 : cooldownMs;
+    if (lastFailAt && Date.now() - lastFailAt < cd) return false;
+    epoch++;
+    failed = {};
+    pending = {};   /* 失败时 pending 里存的是 rejected promise；不清掉的话重试会直接复读旧失败 */
+    fellBack = false;
+    monoPromise = null;
+    monoPacks = {};
+    monoRaw = {};
+    monoVerified = {};
+    monoMode = false;
+    lastFailAt = 0;
+    return true;
+  }
   global.EpirusPoolLoader = {
     isLazy: isLazy, manifest: manifest, ensure: ensure, get: get, loadMonolith: loadMonolith,
     fellBack: function () { return fellBack; },
+    resetForRetry: resetForRetry,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
