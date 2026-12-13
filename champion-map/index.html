@@ -1360,6 +1360,32 @@ function buildBitmap(key, visSigNow) {
       if (nf9 > fieldRawHi) fieldRawHi = nf9;
     }
   }
+  /* 平滑全可见核粗网格（消除 KF=12 在稀疏空隙遇上 >=12 成员密集簇时产生的 Voronoi 切边）：
+   * 仅用 51×51 粗格算无截断正则化 RBF (1 / (d² + sR²)^1.5)，再按最近点距离平滑混入。 */
+  var CG9 = 51, CGX9 = new Float64Array(CG9 * CG9), sR2_9 = Math.pow(Math.max(fscale * 0.85, 14), 2);
+  var sGap2_9 = Math.pow(Math.max(nb.d12m * 0.90, 12), 2);
+  var vx9 = [], vy9 = [], vf9 = [];
+  for (var p9i = 0; p9i < N; p9i++) {
+    if (!SHOWN[p9i] || !isFinite(FV9[p9i])) continue;
+    vx9.push((P[p9i][nb.ax] - nb.x0) / (nb.x1 - nb.x0) * (nb.gx - 1));
+    vy9.push((P[p9i][nb.by] - nb.y0) / (nb.y1 - nb.y0) * (nb.gy - 1));
+    vf9.push(FV9[p9i]);
+  }
+  if (vf9.length) {
+    var csx9 = (nb.x1 - nb.x0) * nb.bx / (nb.gx - 1), csy9 = (nb.y1 - nb.y0) * nb.byy / (nb.gy - 1);
+    for (var cy9 = 0; cy9 < CG9; cy9++) {
+      var gy9 = cy9 * (nb.gy - 1) / (CG9 - 1);
+      for (var cx9 = 0; cx9 < CG9; cx9++) {
+        var gx9 = cx9 * (nb.gx - 1) / (CG9 - 1), sn9 = 0, sd9 = 0;
+        for (var k9 = 0; k9 < vf9.length; k9++) {
+          var dx9 = (vx9[k9] - gx9) * csx9, dy9 = (vy9[k9] - gy9) * csy9;
+          var wk9 = 1 / Math.pow(dx9 * dx9 + dy9 * dy9 + sR2_9, 1.5);
+          sn9 += wk9 * vf9[k9]; sd9 += wk9;
+        }
+        CGX9[cy9 * CG9 + cx9] = sd9 > 0 ? sn9 / sd9 : 0;
+      }
+    }
+  }
   /* p5/p95 只决定 Logistic 的中心与斜率；两端仍连续趋近 0/1，不产生全透或全实平台。 */
   if (COV_MED) {
     var __ws = new Float64Array(nb.gx * nb.gy), __TB0 = VIS_TB || nb;
@@ -1391,15 +1417,13 @@ function buildBitmap(key, visSigNow) {
      *   nShown === N ⇒ 用 buildNB 缓存好的全库表（两者逐字节相同）；否则现算可见表
      *   ⇒ 不再存在"候选全在窗外 ⇒ wsum=0 ⇒ 留空"的格子。 */
     var TB = VIS_TB || nb;
-    var bs9 = i * KF, wsum = 0, wVal = 0, cwVal = 0, fsum9 = 0, fraw9 = 0, nnb9 = 0;
+    var bs9 = i * KF, wsum = 0, wVal = 0, fraw9 = 0, nnb9 = 0;
     while (nnb9 < KF && TB.idx[bs9 + nnb9] >= 0) nnb9++;
-    var d129 = nnb9 ? Math.max(TB.dst[bs9 + nnb9 - 1], 1e-6) : 1;
     for (var u9 = 0; u9 < KF; u9++) { var pi9 = TB.idx[bs9 + u9]; if (pi9 < 0) break;
       if (nShown !== N && !SHOWN[pi9]) continue;
-      var dd9 = Math.max(TB.dst[bs9 + u9], 1e-6), w9 = 1 / Math.pow(dd9, KEXP), cw9 = w9;
-      if (nnb9 > 1 && d129 > 1e-6) { var rr9 = Math.min(1, dd9 / d129), tt9 = 1 - rr9 * rr9; cw9 = w9 * tt9 * tt9; }
+      var dd9 = Math.max(TB.dst[bs9 + u9], 1e-6), w9 = 1 / Math.pow(dd9, KEXP);
       wsum += w9;
-      if (isFinite(FV9[pi9])) { fsum9 += cw9 * FV9[pi9]; fraw9 += w9 * FV9[pi9]; cwVal += cw9; wVal += w9; }
+      if (isFinite(FV9[pi9])) { fraw9 += w9 * FV9[pi9]; wVal += w9; }
     }
     if (!(wsum > 0)) continue;
     /* §E331 覆盖度换成**核权重和**，不用「到最近点的距离」。旧写法 1/(1+(DM/fscale)^4) 在两枚点中间
@@ -1422,7 +1446,17 @@ function buildBitmap(key, visSigNow) {
      * 覆盖度仍用未收边的 wsum，避免稀疏外围被尺度补偿重新涂实。 */
     var ci9 = 128, rgb = [96, 108, 128], a = 0.30 * fade;
     if (wVal > 0) {
-      var Fav = cwVal > 0 ? fsum9 / cwVal : fraw9 / wVal;
+      var Fav = fraw9 / wVal;
+      if (vf9.length) {
+        var ux9 = gi / Math.max(1, nb.gx - 1) * (CG9 - 1), uy9 = gj / Math.max(1, nb.gy - 1) * (CG9 - 1);
+        var x0i = Math.min(CG9 - 2, ux9 | 0), y0i = Math.min(CG9 - 2, uy9 | 0);
+        var fx9 = ux9 - x0i, fy9 = uy9 - y0i;
+        var fGlobal9 = (CGX9[y0i * CG9 + x0i] * (1 - fx9) + CGX9[y0i * CG9 + x0i + 1] * fx9) * (1 - fy9) +
+                       (CGX9[(y0i + 1) * CG9 + x0i] * (1 - fx9) + CGX9[(y0i + 1) * CG9 + x0i + 1] * fx9) * fy9;
+        var dMin9 = nnb9 ? TB.dst[bs9] : 0;
+        var gapW9 = (dMin9 * dMin9) / (dMin9 * dMin9 + sGap2_9);
+        Fav = Fav * (1 - gapW9) + fGlobal9 * gapW9;
+      }
       var tt = fieldT(Fav, SP9);
       ci9 = Math.max(0, Math.min(255, Math.round(tt * 255)));
       rgb = fieldRGB(tt, SP9);
