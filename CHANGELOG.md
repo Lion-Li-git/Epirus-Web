@@ -7,10 +7,10 @@
 ## 12-13 晚补：v7n1 谱系骨架参照接回 ‖ 行为签名标量稳健化与各向同性径向投影
 
 - **v7n1 断带参照恢复（仅谱系图展示）**：自 `ef913fda~1` 恢复 7 枚失权上游骨架节点（`v7aim1f-31 → v7cur2-31 → v7s4-31 → v7s5-31 → v7s6-31 → v7s7-31 → v7s8-82`，`status=archived`，并补全 `archived-pack-meta.tsv` `SLOT-e379c62c → v7aim1f-31` 16 位 `wid` 链与 `lineage.tsv` 实线父指针），使 `v7n1-31` / `v7n1-93` 在谱系图重新接回 `SLOT-e379c62c`，不参与在役排名。
-- **消除方正鼓包边缘堆积与 2.0 离群尖刺**：
-  - `tools/behavior-signature-lib.mjs`：分块权重微调为 `cards=0.50 / seq=0.25 / ctx=0.13 / pace=0.12`；25 项连续标量改用 50% Winsorized Z-score（`P2..P98`，±2.8）+ 50% 均值秩正态分位（±2.5），压平长尾尖刺（原最高 `14.65 SD`）。
-  - `champion-map/proj-tsne.mjs`：消除 `N≥750` 阶跃，统一连续尺度参数（`DPOW=0.85`、`MIX_GLOBAL=0.45`、早夸大保留、真 Student-t `alpha=1.6` 核与均值归心），并用 `spreadRadialND`（Tukey 三分位均值归心 + 各向同性对数径向压缩 + 外缘 `tanh` 软封顶）替代逐轴 `softNormAxis` 钳制。
-  - 实测与重建：`ALL`（`1045` 行 / `1021` 在盘拟合）二维 `kNN@10` `0.355 → 0.488`（`49.8×`）、`Spearman=0.614`、对角/轴向比 `sqR=1.14 → 0.97`、`r>0.9` 边界点数 `353 → 80`；`1.8` `P10–P90=1.338/1.260`（`kNN@10=0.470`）；`2.0` `P10–P90=1.357/1.233`（`kNN@10=0.606`、`Spearman=0.703`）；`champion-map/index.html` 页内自检 `105 PASS / 0 FAIL`。
+- **自然有机边界重塑与去圆/去方正重构**：
+  - `tools/behavior-signature-lib.mjs`：分块权重微调为 `cards=0.50 / seq=0.25 / ctx=0.13 / pace=0.12`；25 项连续标量改用 70% Winsorized Z-score（`P1..P99`，±3.2）+ 30% 均值秩正态分位（±2.5），消除最高 `14.65 SD` 畸变同时保留真实差异触角。
+  - `champion-map/proj-tsne.mjs`：消除 `N≥750` 阶跃，采用连贯多尺度参数（`alpha=1.25`、`DPOW=1.0`、全局混比 `MIX_GLOBAL=0.30`、保留早夸大）与线性分位缩尺 `spreadOrganicND`（Tukey 三分位归心、`targetSpan=1.24 / minSpan=0.96`，去掉方形钳制与强收圆形封顶，仅按 `1.18 × r85` 起对极外约 5–8% 尖刺用 `+0.25 × tanh` 柔和限幅），在保留“小尖刺”同时防止个别离群小簇飞出半屏挤扁核心。
+  - 实测与重建：`ALL`（`1045` 行 / `1021` 在盘拟合）二维 `kNN@10` `0.355 → 0.543`（`55.4×`）、`Spearman=0.565`；三维 `kNN@10=0.585`（`59.7×`）、`Spearman=0.670`；`1.8` `P10–P90=1.313/1.152`；`2.0` `P10–P90=1.174/1.108`；`champion-map/index.html` 页内自检 `105 PASS / 0 FAIL`。
 
 ## v2.3.16 — 12-13（训练收口：Z0-P38-ZPEN 原位替换 Z0-P38-REFLECT ‖ 标志解耦复盘 ‖ 缓存戳 epirus261）
 

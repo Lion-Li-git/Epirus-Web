@@ -401,8 +401,8 @@ export function buildBlockFeatureVectors(rows, header, opts) {
       const vals = rows.map((r) => num(r, c));
       const s = vals.slice().sort((a, b) => a - b);
       if (s[N - 1] - s[0] <= 1e-9) continue;
-      // 50% Winsorized (P2..P98) Z-score + 50% 均值秩正态分位：压平极端长尾（如 14SD 离群刺）同时保留量级差异
-      const lo = s[Math.floor(N * 0.02)], hi = s[Math.min(N - 1, Math.floor(N * 0.98))];
+      // 70% Winsorized (P1..P99, ±3.2) + 30% 均值秩正态分位：抑制极端尖峰同时保留真实外扩触角
+      const lo = s[Math.floor(N * 0.01)], hi = s[Math.min(N - 1, Math.floor(N * 0.99))];
       const clipped = vals.map((x) => Math.max(lo, Math.min(hi, x)));
       const m0 = clipped.reduce((a, b) => a + b, 0) / Math.max(1, N);
       let v2 = 0;
@@ -418,7 +418,7 @@ export function buildBlockFeatureVectors(rows, header, opts) {
         for (let k = i; k <= j; k++) rz[idx[k][1]] = qz;
         i = j + 1;
       }
-      active.push(vals.map((x, i) => 0.5 * Math.max(-2.8, Math.min(2.8, (x - m0) / sd0)) + 0.5 * rz[i]));
+      active.push(vals.map((x, i) => 0.70 * Math.max(-3.2, Math.min(3.2, (x - m0) / sd0)) + 0.30 * rz[i]));
     }
     if (!active.length) return [];
     let sum = 0, cnt = 0;
