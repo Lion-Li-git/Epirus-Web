@@ -334,6 +334,62 @@ async function main() {
   const sessionPriority = await evalJS(`(async()=>{const U=window.EpirusUI,P=window.EpirusPolicy,origFetch=window.fetch,origSet=Storage.prototype.setItem;const members=window.EPIRUS_CHAMPION_POOL.members,oldPack=members[0].pack,fresh=window.EPIRUS_CHAMPION_3P;let calls=0;try{localStorage.setItem('epirus.champion3p',JSON.stringify(oldPack));document.getElementById('tr-token').value='smoke-token';window.fetch=function(url,opts){calls++;if(calls===1)return Promise.resolve({ok:true});const payload='data: '+JSON.stringify({type:'done',secs:0,champ:fresh,out:'scratch/arms/ui-train-latest.bak'})+'\\n\\n';return Promise.resolve(new Response(payload,{status:200}));};Storage.prototype.setItem=function(k,v){if(k==='epirus.champion3p')throw new Error('quota');return origSet.call(this,k,v);};document.getElementById('btn-train').click();for(let i=0;i<30;i++)await new Promise(r=>setTimeout(r,10));const expected=P.loadGame(fresh),actual=U.champForCount(5).params;return JSON.stringify(actual)===JSON.stringify(expected);}finally{window.fetch=origFetch;Storage.prototype.setItem=origSet;try{localStorage.removeItem('epirus.champion3p');}catch(e){}}})()`);
   check('session 新多人包在本地持久化失败时仍优先于旧包', sessionPriority === true);
 
+  /* 2026-12-13 审计回归：梦魇+0.5 血曾把 30 张卡全置灰、round 永不开始（ui.js buildSkillGrid 预演死亡）。
+   * 这里直接复现该状态：至少一张卡可点，且点下去回合能推进（随后进入自动观战/终局）。 */
+  const nightmareDeadlock = await evalJS(`(async()=>{
+    const U=window.EpirusUI;
+    document.getElementById('sel-diff').value='lv:regular';
+    document.getElementById('sel-players').value='2';
+    document.getElementById('sel-hp').value='3';
+    document.getElementById('btn-newgame').click();
+    for(let i=0;i<100 && (U.B.packsReady===false || !U.B.state);i++) await new Promise(r=>setTimeout(r,50));
+    const st=U.B.state; st.p[0].hp=0.5; st.p[0].nightmare=true; U.B.roundStarted=false; U.refresh();
+    const enabled=[].slice.call(document.querySelectorAll('.skillbtn')).filter(b=>!b.disabled).length;
+    const before=st.round;
+    const btn=document.querySelector('.skillbtn[data-key="ji"]');
+    if(btn && !btn.disabled) btn.click();
+    for(let i=0;i<150 && (U.B.locked || st.round===before);i++) await new Promise(r=>setTimeout(r,50));
+    return {enabled, advanced: st.round>before || !!st.over};
+  })()`);
+  check('梦魇+0.5 血不再卡死（技能可点、回合能推进）', nightmareDeadlock.enabled > 0 && nightmareDeadlock.advanced);
+
+  /* 2026-12-13 审计回归：悔一步曾抹掉开局首行、并在 transcript 空时删掉 lastBattle。
+   * 用哨兵值证明「开新局前的存档」被还原，而不是被 removeItem。 */
+  const undoKeeps = await evalJS(`(async()=>{
+    const U=window.EpirusUI, KEY='epirus.lastBattle', old=localStorage.getItem(KEY);
+    try{
+      localStorage.setItem(KEY,'SENTINEL-UNDO');
+      document.getElementById('sel-diff').value='lv:regular';
+      document.getElementById('sel-players').value='2';
+      document.getElementById('sel-hp').value='3';
+      document.getElementById('btn-newgame').click();
+      for(let i=0;i<100 && (U.B.packsReady===false || !U.B.state);i++) await new Promise(r=>setTimeout(r,50));
+      U.B.state.p[0].hp=9; U.refresh();
+      const jb=document.querySelector('.skillbtn[data-key="ji"]');
+      if(jb) jb.click();
+      for(let i=0;i<150 && (U.B.locked || U.B.transcript.length===0);i++) await new Promise(r=>setTimeout(r,50));
+      document.getElementById('btn-undo').click();
+      await new Promise(r=>setTimeout(r,80));
+      const first=document.getElementById('logbox').firstElementChild;
+      return {header: !!first && first.textContent.indexOf('新对局')===0, last: localStorage.getItem(KEY)};
+    } finally {
+      try { if(old===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, old); } catch(e) {}
+    }
+  })()`);
+  check('悔一步保留开局首行，并还原开新局前的对局存档', undoKeeps.header && undoKeeps.last === 'SENTINEL-UNDO');
+  /* 2026-12-13：种子输入是新产品能力（导出/复盘一直印种子，此前没有入口交回 newGame）。 */
+  const seedRepro = await evalJS(`(async()=>{
+    const U=window.EpirusUI, el=document.getElementById('inp-seed');
+    const start=async function(seed){
+      el.value=seed;
+      document.getElementById('btn-newgame').click();
+      for(let i=0;i<120 && (U.B.packsReady===false || !U.B.state);i++) await new Promise(r=>setTimeout(r,50));
+      return U.B.matchSeed;
+    };
+    try { return {a:await start('12345'), b:await start('12345'), c:await start('')}; }
+    finally { el.value=''; }
+  })()`);
+  check('种子输入：同种子同 matchSeed，留空回随机', seedRepro.a===12345 && seedRepro.b===12345 && seedRepro.c!==12345);
   console.log('\nJS errors:', errors.length ? errors : '(none)');
   console.log('SUMMARY:', checks.every(c => c[1]) && errors.length === 0 ? 'SMOKE OK' : 'SMOKE FAILED');
   process.exitCode = checks.every(c => c[1]) && errors.length === 0 ? 0 : 1;

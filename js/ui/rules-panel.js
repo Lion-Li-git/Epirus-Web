@@ -49,10 +49,17 @@
   function renderTiers(B) {
     var el = document.getElementById('rules-tiers'); if (!el || !B) return;
     var play = { 'lv:sparring': '探索率较高，适合熟悉规则', 'lv:regular': '正常探索发挥（默认）', 'lv:hard': '与普通档同探索剂量，全强席出战' };
+    /* 2026-12-13 审计：旧文案把 scriptMix.p 写成「整桌 35% / 10% 概率」，实际是**逐席**独立掷 p，
+     * 还受「全桌最多 seats 席、且至少留 1 席冠军」封顶（3P 最多 1 席、2P 根本掺不动）。
+     * 这里直接从档位的 scriptMix 现读数字，不再手抄一份概率。 */
     var who = function (x) {
-      if (x.poolMix) return '强/弱带混抽（另按 10% 概率掺杂货铺脚本）';
-      if (x.pool === 'soft') return '弱带冠军' + (x.scriptMix ? '（另按 35% 概率掺脚本对手）' : '');
-      if (x.pool === 'hard') return '强带冠军（不掺脚本）';
+      var sm = '';
+      if (x.scriptMix && typeof x.scriptMix.p === 'number') {
+        sm = '（逐席 ' + Math.round(x.scriptMix.p * 100) + '% 概率掺脚本，全桌最多 ' + (x.scriptMix.seats || 0) + ' 席）';
+      }
+      if (x.poolMix) return '强/弱带混抽' + sm;
+      if (x.pool === 'soft') return '弱带冠军' + sm;
+      if (x.pool === 'hard') return '强带冠军' + (x.scriptMix ? sm : '（不掺脚本）');
       return '';
     };
     var t = '<table><tr><th>难度</th><th>对手从哪来</th><th>说明</th></tr>';
@@ -105,7 +112,7 @@
     h += qa('镜面反射怎么结算？', '镜面反射在优先级 3 声明（若自身提前被小雷/大雷无效化则复制不生效），生效后按被复制技能原本的优先级与全部规则对输出目标完整结算；来源行动是否已被作废不影响复制。可链式复制他人镜面。两人互相复制时，除聚光炮/反复横跳外不产生额外效果。');
     h += qa('激光眼能一发破掉整套防御吗？', '能。单个激光眼即可让目标本回合所有防御类失效，并使【转移伤害】与无极变速次轮八卦一并失效；同回合多发激光眼打同一有防目标时，仅消耗一发破防，其余各打出 1 点光伤并由参与者均分战绩。');
     h += qa('回魂复活那回合能随便放技能吗？', '免除一切能量花费（ジ / 血债 / 电珠 / 爆珠均无限），仅保留非能量前置条件（如摄魂血量门槛、天火需有己方符咒、模式白名单）；回魂与梦魇独立判定。');
-    h += '<h2>难度与风格</h2><p>难度由两件事一起决定：<b>桌上坐的是哪一批冠军</b>（2~8 人共用同一套分级冠军池：简单档只抽弱带且 35% 掺脚本、普通档强弱混抽且 10% 掺杂货铺脚本、困难档只抽强带且不掺脚本），以及探索剂量（简单档探索率更高，普通档与困难档一致）。风格只是口味，不排强弱。</p><div id="rules-tiers"></div><div id="rules-styles"></div>';
+    h += '<h2>难度与风格</h2><p>难度由两件事一起决定：<b>桌上坐的是哪一批冠军</b>（2~8 人共用同一套分级冠军池：简单档只抽弱带、普通档强弱混抽、困难档只抽强带；前两档按<b>每个席位</b>的概率掺脚本，并受「全桌最多若干席、且至少留 1 席冠军」封顶，所以 2 人桌掺不动、3 人桌最多 1 席），以及探索剂量（简单档探索率更高，普通档与困难档一致）。风格只是口味，不排强弱。</p><div id="rules-tiers"></div><div id="rules-styles"></div>';
     box.innerHTML = h;
     renderModes(R); renderSkills(R); renderTiers(B); renderStyles(B);
     var extra = document.getElementById('rules-extra');

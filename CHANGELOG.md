@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 未发布 — 12-13（产品审计修复：梦魇死锁 / 池抽签冻结 / 悔棋存档 / 种子输入）
+
+- **梦魇 + 0.5 血对局卡死**：`buildSkillGrid` 预演回合开始死亡后不再把 30 张卡全部置灰；这一格改为按「还活着的当前状态」给合法表，点任意技能只用于推进 `startTurn`，随后正常进入自动观战（`js/ui/ui.js` 的 `diesAtNextStart` / `buildSkillGrid`）。`tools/smoke.mjs` 新增真机回归：注入 `hp=0.5 + nightmare` 后至少一张卡可点且回合能推进。
+- **池抽签局内冻结**：`poolPlan` 原每次决策都从当前 `POOL.members` 重算，而加载失败会把成员不可逆 `splice` ⇒ 同一局中途换对手。现按 `档位|人数|slotSalt` 冻结本局 draw（换局/换档才重抽），并把「加载失败先吸收已加载成功的包、再只把真拿不到的判出局」收成一处 `absorb()`。故障注入实测：同一局 3 回合内 `compose` 调用从 24 次降到 1 次。
+- **悔一步的记录一致性**：`rebuildLog` 补回开局首行（`B.headLine`）；悔到第 0 回合时还原开新局前的 `epirus.lastBattle`（`B.prevBattle`），不再 `removeItem`。smoke 用哨兵值钉住「首行在 + 旧存档回来」。
+- **对局种子输入**：工具栏新增 `#inp-seed`（留空随机；填 `0..4294967295` 用该种子，`slotSalt`/判定/AI 探索都由它派生）；`newGame` 读入并清空局内池缓存。smoke 钉住「同种子同 `matchSeed`、留空回随机」。
+- **玩家可见文案**：`skill-tip.js` 剥掉 `rules.js` desc 的 `**` 标记（悬停/左栏不再显示星号）；克制表「防御」列说明改为与表内单元格一致；规则页掺脚本概率改为「逐席概率 + 全桌上限」；`README` 同步这两处措辞。
+- **边界**：本批**未改** `js/core/rules.js` / `js/core/resolve.js`（规则指纹含注释，改动会触发 D16 并要求重烘 bundles）；2P 冠军重复解包、脚本席模块级记忆、引擎侧 `全息×无极` 规则归属等审计项留报告待裁。
+- **验证**：同树 2026-12-13 16:01 本机门禁 `np 170/170 · spec 115/115 · smoke OK · battle OK · map OK`；未改版本号、未提交、未推送。
 ## v2.3.14 — 12-13（撤除产品外挂启发 ‖ 1213 全库无外挂重跑 ‖ 85 维多尺度行为投影 ‖ 失权谱系保留与 v7 裁剪）
 
 - **撤除产品推理外挂**：[`js/train/evo.js`](js/train/evo.js) 将 `BIGT_PUSH / DRAIN_PUSH / SUPPORT_PRIOR` 置零，由权重本体与通用探索剂量决策；规则指纹 `a6f1d42d → 3680e5c4`。同步刷新 [`js/bundled-champion.js`](js/bundled-champion.js)（`2P` 平均 `98.75%` / 最差基准 `80.00%`）与 [`js/bundled-champion-3p.js`](js/bundled-champion-3p.js)（`1st 54.8%` / `严胜 54.0%`）元数据（权重未动），重扫烘焙 `27` 枚现役池 `skill-report`（`27/27`，`fail=0`）并生成 [`champion-map/data/arena-noise-floor-1213.tsv`](champion-map/data/arena-noise-floor-1213.tsv)（`27` 包 × `6` seeds，极差中位 `44.77 pt`）。

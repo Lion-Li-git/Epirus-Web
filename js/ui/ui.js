@@ -140,9 +140,25 @@
    *   ② 默认开 = **训练/评测/门禁也带着这一档跑** ⇒ 对照要显式 `--shipbigt=0`；
    *   ③ **回退 = 把 `evo.js` 里那个常数改成 0**（一行）。 */
 
+  /* 梦魇将在下一次 startTurn 击倒人类席（当前还活着、且那一下 -0.5 会归零）。
+   * 为什么需要它：buildSkillGrid 用 previewRoundState 预演回合开始，若预演后 HP<=0 就一张合法卡都
+   * 不生成、30 张全置灰；而真正的 startTurn 只有玩家点招才执行 ⇒ 玩家点不了、回合永不开始（对局卡死）。
+   * 2026-12-13 审计真机复现：2P 普通档 hp=0.5 + nightmare ⇒ 30/30 disabled、round 停在 0。
+   * 现在这一格改由本函数识别：技能格按"还活着的当前状态"给合法表，点任意一招只用于推进回合，
+   * 随后 startTurn 结算梦魇、endTurn 进入自动观战。 */
+  function diesAtNextStart(st) {
+    const me = st && st.p && st.p[0];
+    if (!me || st.over || !(me.hp > 0) || me.reviveNext || !me.nightmare) return false;
+    return me.hp - 0.5 <= 0;
+  }
+  const NIGHTMARE_HINT = '梦魇将在本回合开始时击倒你 —— 点任意技能推进本回合（本回合无法行动），随后自动观战。';
+
   function newGame() {
     applyAxes();   // 人数 × 血量 → 模式键
     const n = B.players || 2;
+    /* 悔一步回到第 0 回合时要还原"开新局之前"的那份存档：persistBattle 每回合都会覆盖
+     * epirus.lastBattle，所以必须在换局这一刻先把旧值留一份，否则单靠 undo 拿不回来。 */
+    try { B.prevBattle = localStorage.getItem('epirus.lastBattle') || ''; } catch (e) { B.prevBattle = ''; }
     /* 这根旗标只管版式：2 人用左右两块面板，3~8 人用右栏堆叠；AI 决策共用同一条路径。 */
     B.multi = n > 2;
     if (typeof syncDiffOptions === 'function') syncDiffOptions();
@@ -150,7 +166,16 @@
      * 此前这里传 `null` ⇒ 落到 `state.js` 的 `Math.random` 兜底，而页面没有对局种子输入
      * ⇒ 用户实机看到的那一局**没法回放**，只能靠口述（本仓所有读数都要求逐位可复现，唯独产品侧不满足）。
      * 种子本身仍是随机抽的（所以局局不同），只是从此可登记、可复现。 */
-    B.matchSeed = (Math.random() * 4294967296) >>> 0;
+    /* 2026-12-13：加"可输入种子"入口 —— 导出/复盘一直在印种子并声称同种子可复现，但此前没有
+     * 任何 UI 能把种子交回 newGame（注释写了"登记了种子就复现了盐"，产品路径不可达）。
+     * 规则：输入框留空/非法 ⇒ 仍每局随机；填 0..4294967295 的整数 ⇒ 本局用它（池抽签盐也由它派生）。 */
+    const seedEl = $('inp-seed');
+    /* 注意 Number('') === 0：留空必须当"没有种子"，不能当 seed=0（否则默认每局都是同一个种子）。 */
+    const seedRaw = seedEl ? String(seedEl.value == null ? '' : seedEl.value).trim() : '';
+    const typedSeed = seedRaw === '' ? NaN : Number(seedRaw);
+    const seedOk = Number.isFinite(typedSeed) && typedSeed >= 0 && typedSeed <= 0xFFFFFFFF && Math.floor(typedSeed) === typedSeed;
+    B.matchSeed = seedOk ? (typedSeed >>> 0) : ((Math.random() * 4294967296) >>> 0);
+    B._poolDraw = null; B._poolDrawKey = null;   // 新局重新抽签；局内由 poolPlan 冻结（见那里的注释）
     B.state = S.createState(B.modeKey, { next: Trainer.mulberry32(B.matchSeed) }, n, sdOpts());
     /* v1.5.66：**每局一个槽位/顺序盐** —— 让目标枚举顺序与结算相位在页面上也不再有身份
      * （训练与评测早就带盐；此前只有页面缺省 0 ⇒ 页面走确定性顺序）。
@@ -185,12 +210,14 @@
       return '新对局：' + n + ' 人 · ' + (MODE_NM[B.modeKey] || B.modeKey) + ' · 难度=' + headDiff +
         ' · 对手AI=' + B.oppInfo + ' · 每人初始 ' + B.state.mode.hp + ' 血';
     };
-    logClear(newGameHead());
+    B.headLine = newGameHead();                    /* 悔一步重建日志时要把它补回去（rebuildLog） */
+    logClear(B.headLine);
     const headEl = $('logbox') ? $('logbox').firstElementChild : null;
     if (B.packsReady === false && B.packsLoad && headEl) {
       B.packsLoad.then(function () {
         if (!headEl.parentNode) return;             /* 换局/清日志 ⇒ 这一行已不属于当前局 */
-        headEl.textContent = newGameHead();
+        B.headLine = newGameHead();
+        headEl.textContent = B.headLine;
       });
     }
     /* v1.8.45（11-06 晨，用户报"刚进入时 3P 未加载静默回退"）：defer 池 bundle 与首局点击的竞态窗口
@@ -205,7 +232,8 @@
       addLog('div', 'ev dim', '⚠ 冠军池还没就绪（' + (pst === 'not-yet' ? 'bundle 还没执行到，脚本顺序问题' : pst === 'no-bundle' ? 'bundle 未加载/形状不对' : pst) +
         '）⇒ 本局对手是回退装配（' + esc(B.oppInfo) + '）。池就绪后新开一局即恢复池装配。');
     })();
-    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）' : promptHint(oppInfo, n));
+    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）'
+      : (diesAtNextStart(B.state) ? NIGHTMARE_HINT : promptHint(oppInfo, n)));
   }
 
   function diffName(d) {
@@ -368,6 +396,7 @@
     // 不可用（ジ/珠子不足或条件不满足）的技能直接置灰
     const legalMap = {};
     let legalSt = st;
+    let diesAtStart = false;
     if (!st.over) {
       if (!B.roundStarted && st.p && st.p.some(function (p) { return p && (p.reviveNext || (p.nightmare && p.hp > 0)); })) {
         legalSt = S.cloneState(st);
@@ -376,6 +405,12 @@
           if (!lp) continue;
           if (lp.nightmare && lp.hp > 0) lp.hp = Math.max(0, +(lp.hp - 0.5).toFixed(2));
           if (lp.reviveNext) { lp.reviveNext = false; lp.hp = 1; lp.infiniteEnergy = true; }
+        }
+        /* 预演会死 ⇒ 不能用预演后的状态算合法表（那样 30 张全灰、startTurn 永远不发生 = 卡死）。
+         * 退回当前还活着的真实状态：本回合的唯一用途是把回合推进到 startTurn，让梦魇正常结算。 */
+        if (st.p[0] && st.p[0].hp > 0 && legalSt.p[0] && legalSt.p[0].hp <= 0) {
+          diesAtStart = true;
+          legalSt = st;
         }
       }
       if (!legalSt.over && legalSt.p[0] && legalSt.p[0].hp > 0) {
@@ -418,6 +453,7 @@
       else if (unaffordable) btn.title += s.key === R.SK.FIRESTORM && !la
         ? '\n（场上没有你贴出的可引爆符咒，天火不可发动 —— R64，2026-11-06）'
         : '\n（ジ/珠子不足或条件不满足，本回合无法发动）';
+      if (diesAtStart) btn.title += '\n（梦魇将在回合开始时击倒你：点任意技能推进本回合，随后自动观战）';
       btn.onclick = function () { pickSkill(s.key); };
       grid.appendChild(btn);
     }
@@ -697,8 +733,10 @@ function toast(msg, ms) {
   /* ===== v1.6.63（§E590）冠军池：≥3 人桌逐席各抽一枚 =====
    * 契约 `docs/POOL-CONTRACT.md` §3/§4。真源 `champion-map/pool-members.tsv`，页面只读它的派生物
    *   `js/bundled-champion-pool.js`（**内嵌不 fetch**：产品入口是双击 index.html，`file://` 取不到本地文件）。
-   * ⚠ 组成是**纯派生**（`compose(该档成员, n-1, rng(state.slotSalt))`）⇒ 同一局不论问第几席、第几回合答案都同，
-   *   所以这里**故意不设缓存**（有缓存就有"缓存与局不同步"这一类错）。`cloneState` 走 JSON 往返会带上 slotSalt。
+   * ⚠ 组成是**纯派生**（`compose(该档成员, n-1, rng(state.slotSalt))`）⇒ 同一局不论问第几席、第几回合答案都同。
+   *   2026-12-13 改：**按局冻结**这份纯派生的结果（键 = 档位|人数|slotSalt），不再每手重算 ——
+   *   原因不是"纯派生会变"，而是它的输入 POOL.members 会因加载失败被不可逆缩小（审计 P1）；
+   *   换局/换档键就变，仍然每局重抽。`cloneState` 走 JSON 往返会带上 slotSalt。
    * ⚠ 抽签实现不在本文件重写 —— 走 `js/pool-draw.js` 那一份（门 `D234` 与量具 `tools/probe-pool.mjs` 用的是同一份）。 */
   /** 池不可用时区分初始化、加载与名单状态，并使用内置单包。 */
   function poolOffReasonOf(k, tier, two) {
@@ -819,14 +857,23 @@ function toast(msg, ms) {
     B.packsReady = false;
     hint('本局冠军包加载中…（技能格暂时置灰）');
     buildSkillGrid(); decorateSkillGrid();
-    const done = L.ensure(ids).then(function () {
-      if (B.packToken !== token) return;
+    /* 把「加载结束后仍拿得到的包」尽量收进 params，再只把真的拿不到的判出局。
+     * 2026-12-13（审计 P1）：旧 catch 分支对 ids 一律 markPoolMemberBad —— 但 ensure 是 Promise.all，
+     *   一个分片失败时其余分片/整表可能已经加载成功（L.get 拿得到）⇒ 旧写法会把它们一并永久踢出池。
+     *   现在两条分支共用这一处「先吸收、再出局」。 */
+    const absorb = function () {
       for (const id of ids) {
         if (POOL.params[id]) continue;
         const pack = L.get(id);
-        if (!pack) { markPoolMemberBad(id); continue; }
-        try { POOL.params[id] = P.unpack(pack, true); } catch (e) { markPoolMemberBad(id); }
+        if (pack) {
+          try { POOL.params[id] = P.unpack(pack, true); continue; } catch (e) { /* 解不开 ⇒ 落到出局 */ }
+        }
+        markPoolMemberBad(id);
       }
+    };
+    const done = L.ensure(ids).then(function () {
+      if (B.packToken !== token) return;
+      absorb();
       B.packsReady = true;
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
@@ -838,7 +885,7 @@ function toast(msg, ms) {
       if (B.packToken !== token) return;
       B.packsReady = true;
       B.packLoadError = (e && e.message) ? e.message : String(e);
-      for (const id of ids) if (!POOL.params[id]) markPoolMemberBad(id);
+      absorb();
       const oi = aiInfo();
       if (B.state) { B.oppInfo = oi.source; B.oppSeats = seatOppLabel(oi); }
       const fallbackText = (B.players || 2) > V7_MAX_PLAYERS ? '6–8 人桌改用多人强档脚本，不使用 v7 单包' : '对应席位按契约回退内置单包';
@@ -910,7 +957,18 @@ function toast(msg, ms) {
     /* v2.0.9：2P 槽空时 champForCount 回传的是 `local·回退(2P 槽空)` —— 旧实现用等值比较
      * `=== 'local'` 判不中 ⇒ 手工载入的 3P 包在 2P 桌被池盖掉（README 的"本机包优先"在 2P 不成立）。 */
     if (single.from && String(single.from).indexOf('local') === 0) return { on: false, local: true, two: two, why: '本机导入优先 ⇒ 池不生效（' + (two ? '对手用你这枚' : aiSeatWord() + '都用你这枚') + '）', draw: null };
-    const draw = poolDrawFor(state, tier, n);
+    /* ===== 2026-12-13（审计 P1）：一局内冻结抽签结果 =====
+     * 病：这里原先每次调用都 poolDrawFor（注释还写着「故意不设缓存」）⇒ 抽签是纯的，但它的输入
+     *   POOL.members 会被 markPoolMemberBad 不可逆缩小（加载失败时）⇒ 同一局第 N 回合重算会
+     *   抽到另一张桌，而只有开局那批 id 走过 ensure；未预载的新席位直接回退脚本/旧包。
+     * 现在：同一个 (档位, 人数, 本局 slotSalt) 复用同一份 draw；换局/换档才重抽。
+     *   slotSalt 由本局种子派生（newGame），所以冻结不会影响「新局不同桌」。 */
+    const key = (tier.id || '') + '|' + (n || 2) + '|' + ((state && state.slotSalt != null ? state.slotSalt : 0) >>> 0);
+    let draw = (B._poolDrawKey === key) ? B._poolDraw : null;
+    if (!draw) {
+      draw = poolDrawFor(state, tier, n);
+      if (draw && draw.seats && draw.seats.length) { B._poolDraw = draw; B._poolDrawKey = key; }
+    }
     if (!draw || !draw.seats.length) {
       return { on: false, local: false, two: two, draw: null,
         why: poolOffReason(tier, two) || '池未生效（原因未归类）⇒ 退回单包' };
@@ -1540,7 +1598,8 @@ function toast(msg, ms) {
           } else autoRunRest();
           return;
         }
-        hint('第 ' + (B.state.round + 1) + ' 回合准备 —— 请出招（出招前可“悔一步”）。');
+        hint(diesAtNextStart(B.state) ? NIGHTMARE_HINT
+          : ('第 ' + (B.state.round + 1) + ' 回合准备 —— 请出招（出招前可“悔一步”）。'));
       } catch (err) {
         battleFatal(err);
       }
@@ -1566,6 +1625,9 @@ function toast(msg, ms) {
   }
   function rebuildLog() {
     const lb = $('logbox'); lb.innerHTML = '';
+    /* 开局首行（对手/难度/种子）不在 transcript 里 —— 旧实现悔一步后只重建回合，
+     * 这行被永久抹掉（真机实测 194B → 14B，只剩悔棋提示）。现在先补回首行。 */
+    if (B.headLine) addLog('div', 'rnd', esc(B.headLine));
     addLog('div', 'rnd', '（悔一步）回到上一回合开始前');
     for (const r of B.transcript) {
       addLog('div', 'rnd', '第 ' + r.round + ' 回合：' + (r.line ? r.line : '你=【' + r.human + '】 电脑=【' + r.ai + '】'));
@@ -1604,11 +1666,18 @@ function toast(msg, ms) {
     B.evCursor = B.state.events.length;
     B.aiHistory = [];
     if (B.transcript.length) persistBattle();
-    else { try { localStorage.removeItem('epirus.lastBattle'); } catch (e) { /* ignore */ } }
+    else {
+      /* 悔到第 0 回合：本局没有内容可存 ⇒ 还原「开新局之前」的那一份（newGame 在换局时留在 B.prevBattle），
+       * 而不是删掉存档。旧实现是 removeItem：把上一局记录一起清了。 */
+      try {
+        if (B.prevBattle) localStorage.setItem('epirus.lastBattle', B.prevBattle);
+        else localStorage.removeItem('epirus.lastBattle');
+      } catch (e) { /* ignore */ }
+    }
     rebuildLog();
     buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
     syncUndoBtn();
-    hint('已悔一步：回到上一回合开始前，请重新出招。');
+    hint(diesAtNextStart(B.state) ? NIGHTMARE_HINT : '已悔一步：回到上一回合开始前，请重新出招。');
   }
 
   function finish() {

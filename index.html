@@ -61,6 +61,9 @@
           <input type="number" id="inp-sd" min="0" max="500" step="10" placeholder="跟随模式" style="width:72px">
           <input type="number" id="inp-sd-dmg" min="1" max="5" step="1" value="1" style="width:42px">血/回合
         </label>
+        <label title="对局种子：留空 = 每局随机；填 0..4294967295 的整数 = 用这个种子（判定/池抽签/AI 探索都由它派生，可复现）。复盘里也能复制种子。">种子
+          <input type="number" id="inp-seed" min="0" max="4294967295" step="1" placeholder="随机" style="width:96px">
+        </label>
         <button class="ctl" id="btn-undo">悔一步（重开本回合）</button>
         <button class="ctl" id="btn-exportlog">导出对局记录</button>
         <button class="ctl" id="btn-lastlog">上局记录</button>
