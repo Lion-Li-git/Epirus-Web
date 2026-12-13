@@ -41,15 +41,15 @@
    "snipe": 387,
    "reflect": 1383,
    "taunt": 2975,
-   "drain": 259,
-   "ring": 6832,
+   "drain": 260,
+   "ring": 6835,
    "bigT": 290,
    "armor": 61,
    "proto": 117,
    "holo": 42,
    "sword": 540,
    "guard": 115,
-   "tank": 304,
+   "tank": 303,
    "charge": 18,
    "rod": 1,
    "railgun": 21,
@@ -59,7 +59,7 @@
    "laserEye": 2
   },
   "totalCells": 120,
-  "decN": 23766,
+  "decN": 23769,
   "closure": {
    "transfer": {
     "uses": 119,
@@ -768,14 +768,14 @@
     "readable": true
    },
    "tank": {
-    "uses": 246,
-    "paid": 229,
+    "uses": 245,
+    "paid": 228,
     "wasted": 17,
     "unit": "games",
     "byShape": {
      "5:long": {
-      "uses": 19,
-      "paid": 18,
+      "uses": 18,
+      "paid": 17,
       "wasted": 1,
       "rate": null
      },
@@ -822,7 +822,7 @@
       "rate": 0.8571428571428571
      }
     },
-    "rate": 0.9308943089430894,
+    "rate": 0.9306122448979591,
     "readable": true
    },
    "rod": {
@@ -1012,7 +1012,7 @@
     "readable": false
    }
   },
-  "switchJs": 0.0492,
+  "switchJs": 0.0491,
   "switchJsCells": 12,
   "winRate": 0.4308,
   "bead": {
@@ -8063,11 +8063,11 @@
     "keys": {
      "ji": 66,
      "reflect": 14,
-     "ring": 62,
+     "ring": 65,
      "taunt": 22,
-     "tank": 2,
+     "tank": 1,
      "bigT": 5,
-     "drain": 4,
+     "drain": 5,
      "sword": 1,
      "snipe": 1,
      "holo": 1,
@@ -8093,7 +8093,7 @@
      },
      "3": {
       "ring": 23,
-      "taunt": 13,
+      "taunt": 12,
       "ji": 1,
       "bigT": 1
      },
@@ -8108,13 +8108,13 @@
      },
      "6": {
       "ji": 6,
-      "ring": 3,
+      "ring": 4,
       "snipe": 1,
       "transfer": 1
      },
      "7": {
-      "ring": 12,
-      "taunt": 3,
+      "ring": 14,
+      "taunt": 4,
       "ji": 2,
       "bigT": 3,
       "sword": 1,
@@ -8122,7 +8122,7 @@
       "drain": 2
      },
      "8": {
-      "ji": 4
+      "ji": 3
      },
      "9": {
       "ring": 3,
@@ -8132,16 +8132,16 @@
       "ji": 1
      },
      "10": {
-      "tank": 2,
+      "tank": 1,
       "ring": 1,
-      "ji": 1,
+      "ji": 2,
       "taunt": 1
      },
      "11": {
       "ring": 6,
       "taunt": 3,
       "bigT": 1,
-      "drain": 2,
+      "drain": 3,
       "curse": 1
      }
     }
@@ -8793,10 +8793,10 @@
  "id": "V2-COMBO2P-ARM-PPO",
  "wid": "7c785afbf242aa06",
  "tier": "hard",
- "rulesFingerprint": "3680e5c4",
+ "rulesFingerprint": "e5a3c84f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-13T04:32:18.597Z",
- "stageSec": 19,
+ "measuredAt": "2026-12-13T10:58:06.051Z",
+ "stageSec": 15,
  "stage2": {
   "shortlist": [
    "tank",
@@ -9000,8 +9000,8 @@
       "kind": "forced",
       "econ": "native",
       "games": 48,
-      "delta": -0.16666666666666666,
-      "se": 0.061980703166484165,
+      "delta": -0.14583333333333334,
+      "se": 0.06650856696625959,
       "forceHit": 1
      }
     ]
@@ -9336,8 +9336,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": -0.020833333333333332,
-      "se": 0.03633940836712691,
+      "delta": 0,
+      "se": 0.029774566708770683,
       "forceHit": 0.0019305019305019305
      },
      {
@@ -9362,7 +9362,7 @@
       "games": 12,
       "delta": -0.9166666666666666,
       "se": 0.08333333333333338,
-      "forceHit": 0.9024390243902439
+      "forceHit": 0.9032258064516129
      },
      {
       "kind": "forced",
@@ -9370,7 +9370,7 @@
       "games": 12,
       "delta": -0.16666666666666666,
       "se": 0.11236664374387367,
-      "forceHit": 0.9024390243902439
+      "forceHit": 0.9032258064516129
      }
     ]
    },

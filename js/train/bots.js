@@ -48,16 +48,22 @@
   /* 轻量跨回合记忆：跟踪“对手最近一次防御的回合”，区分循环防御者(每2回合防一次)与真激进者(从不防)。
    * bots 默认无状态；因 UI 预决策用 cloneState(会丢 state 上的字段)，这里用模块级、每局(round==1)重置。 */
   let __mem = { lastDefRound: -1000, oppMightDefend: false };
+  /* 2026-12-13：`round===1` 在**每一席**的 noteOpp 里都会成立；旧实现每个脚本席各 reset 一次，
+   *   后一席把前一席刚记下的“对手刚防过”抹掉（同桌脚本席互相清记忆）。改成每局只在**第一次**进
+   *   round 1 时 reset：用模块级上一回合号判，不依赖 state 对象身份（各席可能拿到不同 clone）。 */
+  let __memRound = 0;
   function resetBotMem() { __mem = { lastDefRound: -1000, oppMightDefend: false }; }
   /* §E209（**只给研究侧仪器用**，默认无人调用 ⇒ 出厂路径逐字不变）：
    * `__mem` 是模块级、只在 `state.round === 1` 自重置的。任何"在母局中途插入 rollout"的量具都会把
    * **rollout 的回合号**写进 `lastDefRound`，母局下一手读到的是别的轨迹的历史
    * （实测：rollout 跑到 20 回合 ⇒ 回到母局第 5 手时 `(5 - 19) <= 2` 成立 ⇒ bot 以为对手刚防过）。
    * ⇒ 加一对快照/恢复，让仪器能把这段历史**围起来**。`--resetmem`（只抹不还原）不够：它把母局自己的真历史也抹了。 */
-  function snapshotBotMem() { return { lastDefRound: __mem.lastDefRound, oppMightDefend: __mem.oppMightDefend }; }
-  function restoreBotMem(s) { if (s) __mem = { lastDefRound: s.lastDefRound | 0, oppMightDefend: !!s.oppMightDefend }; }
+  function snapshotBotMem() { return { lastDefRound: __mem.lastDefRound, oppMightDefend: __mem.oppMightDefend, memRound: __memRound }; }
+  function restoreBotMem(s) { if (s) { __mem = { lastDefRound: s.lastDefRound | 0, oppMightDefend: !!s.oppMightDefend }; __memRound = s.memRound | 0; } }
   function noteOpp(state, pid) {
-    if (state.round === 1) resetBotMem();
+    /* 新局（round 1 第一次）或悔棋回到更早回合：都重置，避免拿“未来回合”的记忆。 */
+    if (state.round < __memRound || (state.round === 1 && __memRound !== 1)) resetBotMem();
+    __memRound = state.round;
     const you = oppOf(state, pid);
     if (stanceOf(you) !== 'none') __mem.lastDefRound = state.round - 1;
     __mem.oppMightDefend = (state.round - __mem.lastDefRound) <= 2;  // 最近2回合内防过 → 可能再防

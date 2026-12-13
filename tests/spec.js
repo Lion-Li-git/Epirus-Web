@@ -2013,18 +2013,33 @@
     eq(st.p[1].hp, 3, '破防消消耗激光眼，不造成光伤');
     ok(st.events.some(function (e) { return e.type === 'voided' && e.pid === 1 && e.voids === SK.SHIFT; }), '应发出破除无极变速的 voided 事件');
 
-    // ② 破目标自盾 + 队友全息双层盾
+    // ② 一发只破最外层全息，目标自身防御不被顶掉（2026-12-13 用户裁定：一发破一层）
     st = S.createState('multi', noJudge(), 4);
     for (const p of st.p) p.ep = 5;
-    st.p[0].boom = 1; st.p[3].boom = 1;
+    st.p[0].boom = 1;
     st.events = []; X.startTurn(st);
     S.attemptAction(st, 0, SK.LASER_EYE, { target: 1 });
     S.attemptAction(st, 1, SK.GUARD, null);
     S.attemptAction(st, 2, SK.HOLO, { target: 1 });
     S.attemptAction(st, 3, SK.GUN, { target: 1 });
     X.resolveActions(st); X.endTurn(st);
-    ok(st.actions[1].voided && st.actions[2].voided, '单发激光眼应同时破除自盾与全息屏障');
-    eq(st.p[1].hp, 2, '双层盾均破后，P3 的枪命中 P1');
+    ok(!st.actions[1].voided, '一发激光只破最外层全息，自身防御仍在');
+    ok(st.actions[2].voided, '全息屏障被破');
+    eq(st.p[1].hp, 3, '自身防御仍在 ⇒ P3 的枪被挡住');
+
+    // ③ 两发：一发破全息、一发破自身防御；两层全破但激光本身不造成光伤
+    st = S.createState('multi', noJudge(), 5);
+    for (const p of st.p) p.ep = 5;
+    st.p[0].boom = 1; st.p[3].boom = 1;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.LASER_EYE, { target: 1 });
+    S.attemptAction(st, 1, SK.GUARD, null);
+    S.attemptAction(st, 2, SK.HOLO, { target: 1 });
+    S.attemptAction(st, 3, SK.LASER_EYE, { target: 1 });
+    S.attemptAction(st, 4, SK.GUN, { target: 1 });
+    X.resolveActions(st); X.endTurn(st);
+    ok(st.actions[1].voided && st.actions[2].voided, '两发各破一层后，自盾与全息都应被破');
+    eq(st.p[1].hp, 2, '两层破后 P5 的枪命中；两发激光本身无光伤');
   });
 
   t('N6d 大雷打目标 + 队友套全息屏障：B 挡下、C 受连带 2 电并禁全息、A 不被反伤；藤甲/金刚盾不转嫁连带', function () {

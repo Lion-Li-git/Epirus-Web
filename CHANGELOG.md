@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 未发布 — 12-13（规则裁定：激光眼一发破一层）
+
+- **用户裁定（2026-12-13）**：全息屏障只是盖在别人技能上的额外层，**不顶掉任何技能**；激光眼**一发只破一层**，层序为 全息屏障（按施放者顺序）→ 自身架势/转移伤害 → 无极变速次轮八卦；未轮到的层保持有效，激光本身不造成光伤。同回合 k 发打同一目标：前 min(k,L) 发各破一层，剩余 k−L 发才各打 1 光伤。取代 2026-09-11「单发破全族」与 2026-12-08「仅 1 发破全部、其余 k−1 发打光伤」。
+- **引擎**：`js/core/resolve.js` 激光眼段改为按 `layers` 逐发消耗（`broken=min(k,L)`），HOLO 不再算施放者自身架势（`guardOf` 的 `baguaExtra` 判定同步排除 HOLO，p10 实测施放者次轮八卦保留）。
+- **文档/卡面**：`docs/RULES-2P.md` §激光眼、`docs/RULES-NP.md` N23、`rules.js` 卡面 desc、规则页 FAQ、`guide.js` 摘要同步新口径；N23 旧裁定保留为历史。
+- **用例**：`tests/spec.js` R32b 改为“一发只破全息、自盾仍在；两发两层全破且无光伤”；`tools/gates/engine-rules.mjs` D258 改为逐层消耗、多余发才打光伤，并补 GUARD+HOLO 两层 2/3 发对照。
+- **指纹与阶梯电平**：`rulesFingerprint 3680e5c4 → e5a3c84f`；`js/bundled-champion.js` / `js/bundled-champion-3p.js` 的 meta 同步（权重未动）。**阶梯电平换尺**：`humanAnchor` 28.5% → 30.0%（同命令 n=5 · multi · 200 局 · seed 77000；激光眼逐层 + 脚本席记忆修复两项一起换尺），旧 28.5% 读数就此成 vintage，不与新数比大小；D234 ⑮b 在册值同步。
+- **验证**：`np 170/170 · spec 115/115 · smoke OK · battle OK · map OK`（2026-12-13 19:20 本机；含 D16、D234、D237）。规则指纹换代后按门禁要求重扫 27 枚池成员 skill-report（fixture `fx-pool1212a`）并重算 Arena 地板（27 枚 × 6 seeds，191s；min 11.32 / 中位 42.71 / max 85.83pt），`humanAnchor` 按换尺流程 28.5%→30.0%。
 ## 未发布 — 12-13（产品审计修复：梦魇死锁 / 池抽签冻结 / 悔棋存档 / 种子输入）
 
 - **梦魇 + 0.5 血对局卡死**：`buildSkillGrid` 预演回合开始死亡后不再把 30 张卡全部置灰；这一格改为按「还活着的当前状态」给合法表，点任意技能只用于推进 `startTurn`，随后正常进入自动观战（`js/ui/ui.js` 的 `diesAtNextStart` / `buildSkillGrid`）。`tools/smoke.mjs` 新增真机回归：注入 `hp=0.5 + nightmare` 后至少一张卡可点且回合能推进。
@@ -14,7 +22,9 @@
 - **池失败不再误杀成员**：`startPoolPackLoad` 的失败分支区分「加载失败（网络/404/超时）」与「加载到却解不开（真损坏）」；前者不再 `markPoolMemberBad`，本局只是按席回退，成员留给下一局重试（旧实现一次断网把本局抽到的 7 枚永久踢出池）。
 - **2P 冠军解包缓存**：`Champ.store.load()` 按 localStorage 原文缓存 `{params,source,invalid}`，`save/clear` 显式失效；同一手两次 `load()` 不再各解包一次 398KB 本机包（0.865ms/次）。smoke 钉住「同原文返回同一对象、save/clear 后失效」。
 - **README 覆盖更正**：6P/7P 终局回归其实已在 `gates.yml` 的 browser 档（`battle-test --players=6/7`），原「6/7 仍只有 smoke」作废。
-- **边界**：本批**未改** `js/core/rules.js` / `js/core/resolve.js`（规则指纹含注释，改动会触发 D16 并要求重烘 bundles）；脚本席模块级记忆、引擎侧 `全息×无极` 规则归属、池加载 15s 超时/会话级回退等审计项留报告待裁。
+- **脚本席记忆互相清空**：`bots.js` 的 `noteOpp` 原在每席 `round===1` 都 `resetBotMem`，后一席会抹掉前一席刚记的“对手刚防过”；改成每局只在第一次进 round 1 时 reset，并在悔棋回到更早回合时重置；`snapshotBotMem/restoreBotMem` 带上回合计，研究仪器回滚不丢母局历史。
+- **池加载超时与孤儿分片**：`loadScript` 超时 15s→10s（分片 + 整表两步，最坏灰屏 30s→20s；正常加载实测 <1.5s）。本机 `js/pool-packs` 比清单多出的 3 个旧分片（CMINE-BAL-2p31-8p23-s9101 / V2-CMINE-CLEAN4 / Z0-P6-CLEAN）按仓规挪到仓外隔离目录，不物理删除。
+- **边界**：产品审计这批本身未动 `js/core/rules.js` / `js/core/resolve.js`；规则改动见上一节（2026-12-13 激光眼裁定，指纹已换代并重烘 bundles 元数据）。`全息×无极` 的施放者八卦问题一并由该裁定修掉；池加载的会话级回退仍留报告。
 - **验证**：2026-12-13 16:01 整轮 `np 170/170 · spec 115/115 · smoke OK · battle OK · map OK`；18:31 剩余项定向 `np/probe 84/84 · np/engine-fuzz 13/13 · spec 115/115 · smoke/battle/map 全绿`（map 并行后 27.7s）。本批以 CI 的 16 路整轮兜底；版本号未动。
 ## v2.3.14 — 12-13（撤除产品外挂启发 ‖ 1213 全库无外挂重跑 ‖ 85 维多尺度行为投影 ‖ 失权谱系保留与 v7 裁剪）
 

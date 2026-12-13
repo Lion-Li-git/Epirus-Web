@@ -90,7 +90,9 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      var timer = setTimeout(function () { reject(new Error('script load timeout: ' + src)); }, 15000);
+      /* 2026-12-13：15s → 10s。分片与整表各有一次超时，旧上限最坏让技能区灰 30s；
+       *   10s 对 27 枚 ~400KB 分片已很宽松（实测正常 <1.5s），慢网则更早回退。 */
+      var timer = setTimeout(function () { reject(new Error('script load timeout: ' + src)); }, 10000);
       s.src = src;
       s.async = false;
       s.onload = function () { clearTimeout(timer); resolve(); };

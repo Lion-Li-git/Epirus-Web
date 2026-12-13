@@ -620,7 +620,7 @@ t('N22c 【覆盖传导链中的防御】链上成员用藤甲/金刚盾：本�
     ok((st2.p[2].cooldown[defKey] || 0) === 0, defKey + ': C 挡下连带后不进 3 回合禁用');
   }
 });
-t('N23 单个激光眼即失效原型制御（用户裁定：单发破全防御族）', function () {
+t('N23 单个激光眼即失效原型制御（一发破一层；2026-12-13 现行口径）', function () {
   const st = S.createState('multi', { next: mulberry32(53) }, 3);
   for (let i2 = 0; i2 < 3; i2++) { st.p[i2].hp = 8; st.p[i2].ep = 9; st.p[i2].boom = 2; }
   X.startTurn(st);
@@ -2093,8 +2093,8 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
   }
 });
 
-t('D258 多发激光眼打同一有防目标：仅 1 发破防，其余各打出 1 光伤且归因均分（防座位偏置）', function () {
-  /* ① 2 发激光眼打同一 GUARD 目标：1 次 voided(byPids:[0,1]) + 1 点光伤(sourceShares:[0,1]) */
+t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打光伤（2026-12-13 裁定）', function () {
+  /* ① 2 发激光眼打 1 层 GUARD：第 1 发破盾(byPid=0)，第 2 发打 1 光伤(sourceShares=[1]) */
   const s2 = S.createState('multi', { next: mulberry32(901) }, 3);
   for (let i = 0; i < 3; i++) { s2.p[i].hp = 5; s2.p[i].ep = 9; s2.p[i].boom = 2; }
   X.startTurn(s2);
@@ -2103,21 +2103,20 @@ t('D258 多发激光眼打同一有防目标：仅 1 发破防，其余各打出
   S.attemptAction(s2, 2, R.SK.GUARD, {});
   X.resolveActions(s2);
   const v2 = s2.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; });
-  eq(v2.length, 1, '双激光眼打同目标只触发 1 次破盾');
-  eq(v2[0].byPid, undefined, '合破时不独占 byPid（防座位 0 偏置）');
-  eq(JSON.stringify(v2[0].byPids), '[0,1]', '合破记录全体参与者 byPids=[0,1]');
-  eq(s2.p[2].hp, 4, '第 2 发打出 1 点光伤（5→4）');
+  eq(v2.length, 1, '两层防御中只有 1 层可破，事件 1 条');
+  eq(v2[0].byPid, 0, '破层归因第 1 发（排序后 pid 0）');
+  eq(s2.p[2].hp, 4, '第 2 发是多余发，打出 1 点光伤（5→4）');
   const d2 = s2.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
   eq(d2.length, 1, '只产生 1 条光伤事件');
   eq(d2[0].source, null, '均摊光伤不独占 source');
-  eq(JSON.stringify(d2[0].sourceShares), '[0,1]', '均摊归因 sourceShares=[0,1]');
+  eq(JSON.stringify(d2[0].sourceShares), '[1]', '光伤归因多余发 [1]');
 
   /* ② 全灭平分裁决 & rankOf 消除座位偏置 */
   const tieSt = S.createState('multi', { next: mulberry32(902) }, 3);
   for (let i = 0; i < 3; i++) tieSt.p[i].hp = 0;
-  tieSt.events = d2.slice();
+  tieSt.events = [{ type: 'damage', to: 2, amt: 1, source: null, sourceShares: [0, 1], via: R.SK.LASER_EYE }];
   X.checkOver(tieSt);
-  eq(tieSt.winner, 'draw', 'P0 与 P1 合打共造成 0.5 vs 0.5 伤害，全灭时必须平局，不得偏袒 P0');
+  eq(tieSt.winner, 'draw', '同一伤害按 sourceShares 均摊时 0.5 vs 0.5，全灭必须平局，不得偏袒 P0');
 
   /* ③ 3 发激光眼打 PROTO 目标：1 次破防 + 2 点光伤；2 发打全息盾同样破盾 + 1 光伤 */
   const s3 = S.createState('multi', { next: mulberry32(903) }, 4);
@@ -2151,6 +2150,35 @@ t('D258 多发激光眼打同一有防目标：仅 1 发破防，其余各打出
   S.attemptAction(sNoDef, 2, R.SK.JI, {});
   X.resolveActions(sNoDef);
   eq(sNoDef.p[2].hp, 3, '无防目标受两发 1 光伤（5→3）');
+
+  /* ④b 2 发打 GUARD+HOLO 两层：两层各破一层，0 光伤（旧实现会多打 1 伤） */
+  const sL2 = S.createState('multi', { next: mulberry32(907) }, 4);
+  for (let i = 0; i < 4; i++) { sL2.p[i].hp = 5; sL2.p[i].ep = 9; sL2.p[i].boom = 2; }
+  X.startTurn(sL2);
+  S.attemptAction(sL2, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sL2, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sL2, 2, R.SK.GUARD, {});
+  S.attemptAction(sL2, 3, R.SK.HOLO, { target: 2 });
+  X.resolveActions(sL2);
+  ok(sL2.actions[2].voided && sL2.actions[3].voided, '2 发应破掉自盾与全息两层');
+  eq(sL2.p[2].hp, 5, '两层刚好各消耗 1 发 ⇒ 无多余发，不造成光伤');
+  eq(sL2.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; }).length, 0, '不得产生光伤事件');
+
+  /* ④c 3 发打 GUARD+HOLO：两层破 + 1 点光伤，归因第 3 发 */
+  const sL3 = S.createState('multi', { next: mulberry32(908) }, 5);
+  for (let i = 0; i < 5; i++) { sL3.p[i].hp = 5; sL3.p[i].ep = 9; sL3.p[i].boom = 2; }
+  X.startTurn(sL3);
+  S.attemptAction(sL3, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sL3, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(sL3, 2, R.SK.GUARD, {});
+  S.attemptAction(sL3, 3, R.SK.HOLO, { target: 2 });
+  S.attemptAction(sL3, 4, R.SK.LASER_EYE, { target: 2 });
+  X.resolveActions(sL3);
+  ok(sL3.actions[2].voided && sL3.actions[3].voided, '3 发的前两发应破掉两层');
+  eq(sL3.p[2].hp, 4, '第 3 发是多余发，造成 1 点光伤');
+  const dL3 = sL3.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
+  eq(dL3.length, 1, '只产生 1 条光伤事件');
+  eq(JSON.stringify(dL3[0].sourceShares), '[4]', '光伤归因多余发 [4]');
 
   /* ⑤ 过载炮第 3 次命中清空目标 ep 时记录 byPid（供辅助统计归因） */
   const sCan = S.createState('multi', { next: mulberry32(906) }, 3);

@@ -41,14 +41,14 @@
    "gun": 1552,
    "reflect": 1622,
    "snipe": 690,
-   "taunt": 2837,
+   "taunt": 2835,
    "jinshield": 14,
    "ring": 3715,
    "shift": 5,
    "guard": 189,
    "proto": 381,
    "railgun": 38,
-   "bagua": 415,
+   "bagua": 414,
    "armor": 416,
    "sword": 131,
    "bigT": 233,
@@ -59,7 +59,7 @@
    "laserEye": 4
   },
   "totalCells": 120,
-  "decN": 23535,
+  "decN": 23532,
   "closure": {
    "transfer": {
     "uses": 103,
@@ -634,8 +634,8 @@
     "readable": true
    },
    "bagua": {
-    "uses": 302,
-    "paid": 81,
+    "uses": 301,
+    "paid": 80,
     "wasted": 221,
     "unit": "games",
     "byShape": {
@@ -652,10 +652,10 @@
       "rate": 0
      },
      "5:long": {
-      "uses": 58,
-      "paid": 20,
+      "uses": 57,
+      "paid": 19,
       "wasted": 38,
-      "rate": 0.3448275862068966
+      "rate": 0.3333333333333333
      },
      "8:multi": {
       "uses": 20,
@@ -688,7 +688,7 @@
       "rate": null
      }
     },
-    "rate": 0.2682119205298013,
+    "rate": 0.26578073089701,
     "readable": true
    },
    "armor": {
@@ -8191,14 +8191,14 @@
      "ji": 93,
      "reflect": 16,
      "ring": 41,
-     "taunt": 25,
+     "taunt": 23,
      "tank": 1,
      "snipe": 3,
      "holo": 1,
      "gun": 11,
      "drain": 8,
      "proto": 1,
-     "bagua": 5,
+     "bagua": 4,
      "curse": 1,
      "bigT": 6,
      "laserEye": 1,
@@ -8230,7 +8230,7 @@
      "4": {
       "reflect": 3,
       "ji": 16,
-      "bagua": 3,
+      "bagua": 2,
       "guard": 2
      },
      "5": {
@@ -8244,12 +8244,11 @@
      "6": {
       "snipe": 1,
       "ji": 8,
-      "taunt": 1,
       "bagua": 1,
       "gun": 1
      },
      "7": {
-      "taunt": 10,
+      "taunt": 9,
       "ji": 2,
       "ring": 9,
       "drain": 2,
@@ -8953,10 +8952,10 @@
  "id": "V2-COMBO5K-P2",
  "wid": "6705a04634263aa5",
  "tier": "soft",
- "rulesFingerprint": "3680e5c4",
+ "rulesFingerprint": "e5a3c84f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-13T04:32:32.654Z",
- "stageSec": 18.3,
+ "measuredAt": "2026-12-13T10:58:25.695Z",
+ "stageSec": 19.3,
  "stage2": {
   "shortlist": [
    "tank",
@@ -9168,16 +9167,16 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": -0.375,
-      "se": 0.08744299054666807,
+      "delta": -0.3958333333333333,
+      "se": 0.08283316209294914,
       "forceHit": 1
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 48,
-      "delta": -0.041666666666666664,
-      "se": 0.051211677709348154,
+      "delta": -0.0625,
+      "se": 0.0625,
       "forceHit": 1
      }
     ]
@@ -9474,7 +9473,7 @@
       "games": 48,
       "delta": 0.0625,
       "se": 0.05495202614376438,
-      "forceHit": 0.0012845215157353885
+      "forceHit": 0.001287001287001287
      },
      {
       "kind": "forced",
@@ -9482,7 +9481,7 @@
       "games": 48,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.0012845215157353885
+      "forceHit": 0.001287001287001287
      }
     ]
    },
@@ -9498,7 +9497,7 @@
       "games": 12,
       "delta": -1,
       "se": 0,
-      "forceHit": 0.9024390243902439
+      "forceHit": 0.9032258064516129
      },
      {
       "kind": "forced",
@@ -9506,7 +9505,7 @@
       "games": 12,
       "delta": -0.3333333333333333,
       "se": 0.1421338109037403,
-      "forceHit": 0.9024390243902439
+      "forceHit": 0.9032258064516129
      }
     ]
    },

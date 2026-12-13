@@ -320,7 +320,11 @@
     if (holoFrom != null) return { kind: 'proto', viaHolo: true, from: holoFrom };
     // 无极变速第二回合：本回合自己若没有"防御类"行动，则无极变速的八卦阵仍应生效（R21/R7）
     if (state.p[pid].baguaExtra) {
-      const ownGuard = a && R.GUARD_FAMILY.indexOf(a.key) >= 0;
+      /* 2026-12-13（用户裁定）：全息屏障只是盖在别人技能上的额外层，**不顶掉任何技能** ⇒
+       *   它不能算作「本回合又用了新防御技能」而吃掉无极变速的次轮八卦（GUARD_FAMILY 里含 HOLO，
+       *   旧实现因此把施放者自己的八卦静默跳过；p10 实测 hp2 vs 对照 hp3）。
+       *   自身架势仍只看 guardKindOfKey / 镜面复制出的架势。 */
+      const ownGuard = a && (guardKindOfKey(a.key) != null || (a.isMirror && copiedGuardKind(a.key)));
       if (!ownGuard) return { kind: 'bagua', extra: true };
     }
     return null;
@@ -1232,7 +1236,7 @@
       }
     }
 
-    // 激光眼破防快照：所有激光眼按目标分组；同一有防目标仅 1 发用于破防，其余 k-1 发在 ④d 打出 1 点光伤并均摊归因
+    // 激光眼破防快照：所有激光眼按目标分组；每发只消耗最外层 1 层（2026-12-13），多余发才在 ④d 打出 1 点光伤
     const laserConsumed = {};
     const laserMultiHits = [];
     const laserByTgt = {};
@@ -1245,29 +1249,40 @@
       laserByTgt[t].push({ pid: i, srcMirror: ea.isMirror, from: ea.from, to: t });
     }
     for (let t = 0; t < playerCount(state); t++) {
-      const cs = laserByTgt[t];
-      if (!cs || !cs.length) continue;
+      const cs0 = laserByTgt[t];
+      if (!cs0 || !cs0.length) continue;
       const tb = effectiveAction(state, t);
       const hfs = holoShieldsFrom(state, t);
-      const hasGuardDef = !!(tb && (tb.key === SK.TRANSFER || R.GUARD_FAMILY.indexOf(tb.key) >= 0 || (tb.isMirror && copiedGuardKind(tb.key))));
+      /* 2026-12-13（用户裁定）：**一发激光眼只破一层**，不再“一发破全部”。
+       *   层级顺序按“最外层先破”：全息屏障（按施放者顺序）→ 目标自身架势/转移 → 次轮八卦。
+       *   例：目标有自盾 + 队友全息 ⇒ 1 发只破全息、自盾仍在；2 发才两层全破且都无光伤；
+       *   3 发才有 1 点光伤。旧实现 `hits = pids.length - 1` 与层数无关（2 发就会多打 1 伤）。
+       *   HOLO 施放者自己不再被算成“自身架势”（激光打施放者不会拆掉他套给别人的盾）。 */
+      const hasGuardDef = !!(tb && (tb.key === SK.TRANSFER || guardKindOfKey(tb.key) != null || (tb.isMirror && copiedGuardKind(tb.key))));
       const hasBaguaExtra = !!(state.p[t] && state.p[t].baguaExtra);
-      if (!hasGuardDef && !hfs.length && !hasBaguaExtra) continue;
-      const pids = cs.map(function (c) { return c.pid; }).sort(function (a, b) { return a - b; });
-      const byArg = pids.length === 1 ? pids[0] : pids;
+      const layers = [];
+      for (const hf of hfs) layers.push({ kind: 'holo', pid: hf });
+      if (hasGuardDef) layers.push({ kind: 'guard' });
+      if (hasBaguaExtra) layers.push({ kind: 'bagua' });
+      if (!layers.length) continue;
+      const cs = cs0.slice().sort(function (a, b) { return a.pid - b.pid; });
       for (const c of cs) {
         laserConsumed[c.pid] = true;
         if (c.srcMirror) ev(state, { type: 'mirror', pid: c.pid, from: c.from, to: c.to, key: SK.LASER_EYE });
       }
-      if (hasGuardDef) setVoid(state, t, SK.LASER_EYE, byArg);
-      for (const hf of hfs) setVoid(state, hf, SK.LASER_EYE, byArg);
-      if (hasBaguaExtra) {
-        state.p[t].baguaExtra = false;
-        const baguaEv = { type: 'voided', pid: t, by: SK.LASER_EYE, voids: SK.SHIFT };
-        if (pids.length === 1) baguaEv.byPid = pids[0];
-        else baguaEv.byPids = pids.slice();
-        ev(state, baguaEv);
+      const broken = Math.min(cs.length, layers.length);
+      for (let k = 0; k < broken; k++) {
+        const layer = layers[k], shot = cs[k];
+        if (layer.kind === 'holo') setVoid(state, layer.pid, SK.LASER_EYE, shot.pid);
+        else if (layer.kind === 'guard') setVoid(state, t, SK.LASER_EYE, shot.pid);
+        else {
+          state.p[t].baguaExtra = false;
+          ev(state, { type: 'voided', pid: t, by: SK.LASER_EYE, voids: SK.SHIFT, byPid: shot.pid });
+        }
       }
-      if (pids.length > 1) laserMultiHits.push({ to: t, hits: pids.length - 1, pids: pids });
+      if (cs.length > broken) {
+        laserMultiHits.push({ to: t, hits: cs.length - broken, pids: cs.slice(broken).map(function (c) { return c.pid; }) });
+      }
     }
 
     // ====== ④d pri3 攻击 / 特殊动作（真实与镜面统一执行） ======
