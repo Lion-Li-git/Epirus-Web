@@ -8,7 +8,7 @@ const H = L[0].split('\t');
 const idx = (c) => H.indexOf(c);
 const regL = readFileSync(join(ROOT, 'champion-map', 'data', 'registry.tsv'), 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
 const rh = regL[0].split('\t'); const reg = new Map();
-for (const l of regL.slice(1)) { const c = l.split('\t'); if (c[0]) reg.set(c[0], { ts: c[rh.indexOf('ts')] || '', fam: c[rh.indexOf('fam')] || '' }); }
+for (const l of regL.slice(1)) { const c = l.split('\t'); if (c[0]) reg.set(c[0], { ts: c[rh.indexOf('ts')] || '', fam: c[rh.indexOf('fam')] || '', status: c[rh.indexOf('status')] || 'active' }); }
 const rulersL = readFileSync(join(ROOT, 'champion-map', 'data', 'rulers.tsv'), 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
 const rulH = rulersL[0].split('\t');
 const curRuler = {};
@@ -21,9 +21,11 @@ const bLabel = curRuler.B || 'B 轴';
 const rows = [];
 for (const l of L.slice(1)) {
   const c = l.split('\t'); if (!c[idx('id')]) continue;
+  const g = reg.get(c[idx('id')]) || {};
+  if (g.status === 'archived') continue;
   const o = { id: c[idx('id')], ts: c[idx('ts')] || '', fam: c[idx('fam')] || '' };
   for (const k of ['P5','P5L','P5R','P5RL','C5R','C5RL']) o[k] = c[idx(k)] || '';
-  const g = reg.get(o.id) || {}; o.ts = o.ts || g.ts || ''; o.fam = o.fam || g.fam || '';
+  o.ts = o.ts || g.ts || ''; o.fam = o.fam || g.fam || '';
   o.t = Date.parse(o.ts);
   rows.push(o);
 }

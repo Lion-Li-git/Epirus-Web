@@ -26,7 +26,7 @@ const HEAD = ['id'].concat(PCOLS, BCOLS, CCOLS);
 function toNum(v) { if (v === '' || v === undefined || v === null) return null; const n = Number(v); return isFinite(n) ? n : null; }
 function put(row, ix, v) { if (v === null) return; row[ix] = String(v); }
 
-export const DEFAULT_COMPARE = 'champion-map/archive/2026-11-18-de/coords-gen10-de-1118.tsv';
+export const DEFAULT_COMPARE = 'champion-map/archive/2026-12-13-unpushed/coords-gen11-1213.tsv';
 
 export function buildView(opts) {
   opts = opts || {};
@@ -38,6 +38,11 @@ export function buildView(opts) {
   const rulers = loadRulers(join(data, 'rulers.tsv'));
   const A = currentRuler(rulers, 'A')[rulers.ix.ruler_id];
   const B = currentRuler(rulers, 'B')[rulers.ix.ruler_id];
+  const rulerSet = new Set(rd.rows.map((r) => r[rd.ix.ruler_id]));
+  const AX_CAND = A.replace('-page-', '-exam-');
+  const BX_CAND = B.replace('-page-', '-pl-');
+  const AX = rulerSet.has(AX_CAND) ? AX_CAND : 'a-v2coop-exam-1118';
+  const BX = rulerSet.has(BX_CAND) ? BX_CAND : 'b-arena-pl-1118';
   const X = '';   /* X 轴已退役：不填 X 列 */
   for (const c of ['pack_id', 'ruler_id', 'cell', 'horizon', 'value']) if (rd.ix[c] === undefined) throw new Error('readings 缺列 ' + c);
   const vals = new Map(), nvals = new Map();
@@ -144,6 +149,11 @@ export function buildCoordsView(opts) {
   const rulers = loadRulers(join(data, 'rulers.tsv'));
   const A = currentRuler(rulers, 'A')[rulers.ix.ruler_id];
   const B = currentRuler(rulers, 'B')[rulers.ix.ruler_id];
+  const rulerSet = new Set(rd.rows.map((r) => r[rd.ix.ruler_id]));
+  const AX_CAND = A.replace('-page-', '-exam-');
+  const BX_CAND = B.replace('-page-', '-pl-');
+  const AX = rulerSet.has(AX_CAND) ? AX_CAND : 'a-v2coop-exam-1118';
+  const BX = rulerSet.has(BX_CAND) ? BX_CAND : 'b-arena-pl-1118';
   const X = '';   /* X 轴已退役：不填 X 列 */
   const head = tpl.header.slice();
   const ix = Object.fromEntries(head.map((h, i) => [h, i]));
@@ -194,13 +204,14 @@ export function buildCoordsView(opts) {
         let sw = 0, acc = 0;
         for (const cell of CELLS) {
           const ap = get(pid, A, cell, hor), bp = get(pid, B, cell, hor);
-          const ag = get(pid, 'a-v2coop-exam-1118', cell, hor), bg = get(pid, 'b-arena-pl-1118', cell, hor);
+          const ag = get(pid, AX, cell, hor), bg = get(pid, BX, cell, hor);
           if (ap !== undefined && bp !== undefined && ag !== undefined && bg !== undefined) {
             const cp = (Number(ap) + Number(bp)) / 2, cg = (Number(ag) + Number(bg)) / 2;
             acc += W4[cell] * (cp - cg); sw += W4[cell];
           }
         }
-        set(row, hor === 'long' ? 'DeL' : 'De', sw > 0 ? (acc / sw).toFixed(4) : '');
+        if (sw > 0) set(row, hor === 'long' ? 'DeL' : 'De', (acc / sw).toFixed(4));
+        else if (r[reg.ix.status] !== 'archived') set(row, hor === 'long' ? 'DeL' : 'De', '');
       }
     }
     rows.push(row);

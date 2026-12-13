@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.14 — 12-13（撤除产品外挂启发 ‖ 1213 全库无外挂重跑 ‖ 85 维多尺度行为投影 ‖ 失权谱系保留与 v7 裁剪）
+
+- **撤除产品推理外挂**：[`js/train/evo.js`](js/train/evo.js) 将 `BIGT_PUSH / DRAIN_PUSH / SUPPORT_PRIOR` 置零，由权重本体与通用探索剂量决策；规则指纹 `a6f1d42d → 3680e5c4`。同步刷新 [`js/bundled-champion.js`](js/bundled-champion.js)（`2P` 平均 `98.75%` / 最差基准 `80.00%`）与 [`js/bundled-champion-3p.js`](js/bundled-champion-3p.js)（`1st 54.8%` / `严胜 54.0%`）元数据（权重未动），重扫烘焙 `27` 枚现役池 `skill-report`（`27/27`，`fail=0`）并生成 [`champion-map/data/arena-noise-floor-1213.tsv`](champion-map/data/arena-noise-floor-1213.tsv)（`27` 包 × `6` seeds，极差中位 `44.77 pt`）。
+- **`1213` 纪元全库重跑与可复刻包恢复**：修复 `coords.tsv` 内 `29` 条过期 `scratch/...` 路径，完成 `1,020` 枚在盘活跃包无外挂全量重测（`1020/1020`，`fail=0`、`skip=0`；[`champion-map/data/rulers.tsv`](champion-map/data/rulers.tsv) 切至 `A=a-v2coop-page-1213`、`B=b-arena-page-1213`）；恢复 [`docs/artifacts/L1B-S600.bak`](docs/artifacts/L1B-S600.bak) 等可复刻包（另同步记账前序 `v2.3.13` 池成员 `CMB-9101`）。
+- **85 维行为签名与多尺度 t-SNE**：[`tools/behavior-signature-lib.mjs`](tools/behavior-signature-lib.mjs) 提取 `30` 技能出手分布、状态转移、序列标量、语境防御与节奏共 `85` 维特征落盘 [`champion-map/data/behavior-signatures.tsv`](champion-map/data/behavior-signatures.tsv)，[`champion-map/proj-tsne.mjs`](champion-map/proj-tsne.mjs) 按规模自适应 `LR` 与多尺度困惑度（跨代总图 `2D Spearman = 0.664 / kNN@10 = 0.480`，`3D Spearman = 0.725 / kNN@10 = 0.535`；`1.8` `P10–P90 = 1.586/1.495`，`2.0` `1.449/1.471`）。
+- **失权谱系治理与 `v7` 裁剪**：裁除 `135` 枚 `ver=1.8, status=archived` 失权叶子（快照隔离至仓外 `pre-v7-prune`）并清理 [`champion-map/lineage.mjs`](champion-map/lineage.mjs) 对应 `23` 个锚点；保留 `17` 枚失权 `2.0` 归档包仅在 `谱系图` 用作家族链条参照（[`champion-map/viewer.mjs`](champion-map/viewer.mjs) 恢复其正常配色与虚线外框、悬停/详情卡标出「已丢失权重的旧数据参考」，排除出排名及非谱系视图并在非谱系 `追溯链` 桥接标出 `存在缺失`）。复盘发现与后续建议见 `docs/research/FINDING-2026-12-13-noheuristic-behav-map.md`。
+- **发版对齐**：版本 `v2.3.14`（接续 `v2.3.13` 提交）；缓存戳 `epirus258 → epirus259`（`index.html` 全量 23 处 ‖ `pages.yml` 的 `--ver=` ‖ `js/pool-manifest.js`）。
+
 ## 未发布 — 12-12（P0 技能效果量具 ‖ 8P 真池配对 ‖ 合波地雷训练归因）
 
 - **8P 真池只读栏**：`promote` 现印 8P multi/long 名次、防时、时机倍差、白防与样本数；父代在盘上时按公共对手名单、同 seed 印“本包 − 父代”，不进入阻断。正式探针 `tools/probe-seat-np.mjs` 默认落逐局 JSONL（规则指纹、对手签名、cell/game/pair）。

@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -131,8 +131,25 @@ const PFSP_TEAM_FRAC = Math.max(0, Math.min(1, Number(arg('pfspTeamFrac', 0)) ||
 const MOTHER = String(arg('mother', '') || '').trim();
 const IS_FIX = arg('isFix', '0') === '1';
 const PAYOFF_DECAY = arg('payoffDecay', '0') === '1';
-const SHAPE_NORM = arg('shapeNorm', '0') === '1';
+const SHAPE_NORM_RAW = String(arg('shapeNorm', '0')).trim();
+if (SHAPE_NORM_RAW !== '0' && SHAPE_NORM_RAW !== '1' && SHAPE_NORM_RAW !== 'bucket') {
+  console.error('⛔ --shapeNorm 只认 0|1|bucket（收到 ' + SHAPE_NORM_RAW + '）');
+  process.exit(2);
+}
+const SHAPE_NORM = SHAPE_NORM_RAW === '1' || SHAPE_NORM_RAW === 'bucket';
+const SHAPE_NORM_BUCKET = SHAPE_NORM_RAW === 'bucket';
 const SEQ_OUT_V2 = arg('seqOutV2', '0') === '1';
+const BAG_FIX = arg('bagFix', '0') === '1';
+const PLACE_W = Number(arg('placeW', 0));
+if (!Number.isFinite(PLACE_W) || PLACE_W < 0 || PLACE_W > 1) { console.error('⛔ --placeW 需在 0..1'); process.exit(2); }
+const PRIV_CRITIC = arg('privCritic', '0') === '1';
+const DEF_CREDIT_W = Math.max(0, Number(arg('defCreditW', 0)));
+if (!Number.isFinite(DEF_CREDIT_W)) { console.error('⛔ --defCreditW 非有限'); process.exit(2); }
+const ZERO_THREAT_DEF_PEN = Math.max(0, Number(arg('zeroThreatDefPen', 0)));
+if (!Number.isFinite(ZERO_THREAT_DEF_PEN)) { console.error('⛔ --zeroThreatDefPen 非有限'); process.exit(2); }
+if (UNLOCK_PROB > 0 && !IS_FIX) {
+  console.warn('  ⚠ unlockProb=' + UNLOCK_PROB + ' 但未传 --isFix=1（unlock 下仍按原策略重要性采样缺省；建议加 --isFix=1 纠偏 off-policy 偏差）');
+}
 if (!RULE_VARIANTS[RULE_VARIANT]) {
   console.error('⛔ 未知 --ruleVariant=' + RULE_VARIANT + '（可选：' + Object.keys(RULE_VARIANTS).join(',') + '）');
   process.exit(2);
@@ -144,7 +161,8 @@ const got = packCfgExit(raw, UP);
 assertObsArch(got.cfg, OBS_SPEC, 'ppo-train', UP);
 const W = variantSandbox(RULE_VARIANT);
 const seqOutV2Cfg = (SEQ_OUT_V2 || Number(got.cfg.seqOutV2 || 0) > 0) ? { seqOutV2: 1 } : {};
-installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}, seqOutV2Cfg));
+const bagFixCfg = (BAG_FIX || Number(got.cfg.bagFix || 0) > 0) ? { bagFix: 1 } : {};
+installArch2(W, Object.assign({ mutMode: 'seg' }, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}, seqOutV2Cfg, bagFixCfg));
 const P = W.EpirusPolicy, R = W.EpirusRules;
 const needTacUpgrade = TAC_BIAS && !got.cfg.tacBias;
 const unpackSrc = needTacUpgrade
@@ -324,15 +342,20 @@ class MlpCritic {
 
 /* ---- 3. 环境 / 并行 Worker 初始化 ---- */
 const envOpts = {
-  cfg: Object.assign({}, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}, seqOutV2Cfg),
+  cfg: Object.assign({}, got.cfg, TAC_BIAS ? { tacBias: 1 } : {}, seqOutV2Cfg, bagFixCfg),
   tacBias: TAC_BIAS,
   pfsp: PFSP,
   pfspTeamFrac: PFSP_TEAM_FRAC,
   mother: MOTHER,
   isFix: IS_FIX,
   payoffDecay: PAYOFF_DECAY,
-  shapeNorm: SHAPE_NORM,
+  shapeNorm: SHAPE_NORM_BUCKET ? 'bucket' : SHAPE_NORM,
   seqOutV2: SEQ_OUT_V2 ? 1 : (Number(got.cfg.seqOutV2 || 0) > 0 ? 1 : 0),
+  bagFix: BAG_FIX ? 1 : (Number(got.cfg.bagFix || 0) > 0 ? 1 : 0),
+  placeW: PLACE_W,
+  privCritic: PRIV_CRITIC,
+  defCreditW: DEF_CREDIT_W,
+  zeroThreatDefPen: ZERO_THREAT_DEF_PEN,
   ruleVariant: RULE_VARIANT,
   arenaPool: ARENA_POOL,
   arenaShapes: ARENA_SHAPES,
@@ -354,7 +377,7 @@ const mainEnv = createRolloutEnv(envOpts);
  * 只能靠人回忆 —— 与 `state.js` 的 `drainHpMax`、`resolve.js` 的 `maxRounds` 同一族 `||` 病，长在记录层。
  * ⇒ 两处落盘都从 `envOpts` 派生；`undefined` 显式写成 `null`（键必须在，0 必须还是 0）。
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
-const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'ruleVariant', 'arenaPool', 'arenaShapes',
+const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes', 'crossFireW',
@@ -504,7 +527,8 @@ const anchorBuf = buildAnchorBuffer();
 const t0 = Date.now();
 const DIM = pv.length;
 const adam = { m: new Float64Array(DIM), v: new Float64Array(DIM), t: 0 };
-const critic = new MlpCritic(ly.hid + 16, CRITIC_HID, Math.max(16, Math.floor(CRITIC_HID / 2)), (SEED * 9973 + 17) >>> 0);
+const CRITIC_PRIV_DIM = PRIV_CRITIC ? 12 : 0;
+const critic = new MlpCritic(ly.hid + 16 + CRITIC_PRIV_DIM, CRITIC_HID, Math.max(16, Math.floor(CRITIC_HID / 2)), (SEED * 9973 + 17) >>> 0);
 const mbRng = mulberry32((SEED * 65537 + 11) >>> 0);
 
 const spRing = pvMother ? [Float64Array.from(pvMother), Float64Array.from(pv0)] : [Float64Array.from(pv0)];
@@ -546,8 +570,10 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   ' ‖ freezeCand=' + FREEZE_BASE_CAND +
   (RULE_VARIANT !== 'V0' ? ' ‖ rule=' + RULE_VARIANT : '') +
   (PFSP ? ' ‖ pfsp=1' + (PFSP_TEAM_FRAC > 0 ? '(齐刷 ' + PFSP_TEAM_FRAC + ')' : '') : '') + (MOTHER ? ' ‖ mother=' + MOTHER.replace(/^.*[\\/]/, '') : '') +
-  (IS_FIX ? ' ‖ isFix=1' : '') + (PAYOFF_DECAY ? ' ‖ payoffDecay=1' : '') + (SHAPE_NORM ? ' ‖ shapeNorm=1' : '') +
-  (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + ' ‖ seed=' + SEED);
+  (IS_FIX ? ' ‖ isFix=1' : '') + (PAYOFF_DECAY ? ' ‖ payoffDecay=1' : '') + (SHAPE_NORM ? ' ‖ shapeNorm=' + SHAPE_NORM_RAW : '') +
+  (PLACE_W > 0 ? ' ‖ placeW=' + PLACE_W : '') + (PRIV_CRITIC ? ' ‖ privCritic=1' : '') +
+  (DEF_CREDIT_W > 0 ? ' ‖ defCredit=' + DEF_CREDIT_W : '') + (ZERO_THREAT_DEF_PEN > 0 ? ' ‖ zeroThreatPen=' + ZERO_THREAT_DEF_PEN : '') +
+  (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + (BAG_FIX ? ' ‖ bagFix=1' : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
 const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, shapeHits: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, mirror: 0 } };
@@ -608,9 +634,10 @@ while (games < GAMES) {
     const xs = new Array(Tlen), vs = new Float64Array(Tlen);
     for (let t = 0; t < Tlen; t++) {
       const stp = ep.steps[t];
-      const x = new Float64Array(ly.hid + 16);
+      const x = new Float64Array(ly.hid + 16 + CRITIC_PRIV_DIM);
       x.set(stp.hctx, 0);
       x.set(stp.feat16, ly.hid);
+      if (CRITIC_PRIV_DIM > 0 && stp.priv12) x.set(stp.priv12, ly.hid + 16);
       xs[t] = x;
       vs[t] = useCritic ? critic.predict(x).v : 0;
     }
@@ -634,7 +661,7 @@ while (games < GAMES) {
     }
     for (let t = 0; t < Tlen; t++) {
       const stp = ep.steps[t];
-      tmpSteps.push({ stp, n: ep.n, x: xs[t], vOld: vs[t], adv: advs[t], ret: rets[t] });
+      tmpSteps.push({ stp, n: ep.n, mode: ep.mode, x: xs[t], vOld: vs[t], adv: advs[t], ret: rets[t] });
       criticXs.push(xs[t]);
       criticYs.push(rets[t]);
     }
@@ -653,7 +680,6 @@ while (games < GAMES) {
     lastR2 = ssTot > 1e-12 ? (1 - ssRes / ssTot) : 0;
 
     if (SHAPE_NORM) {
-      const g2 = tmpSteps.filter((s) => s.n === 2), gN = tmpSteps.filter((s) => s.n !== 2);
       const normGroup = (arr) => {
         if (arr.length < 2) return false;
         let m = 0, v = 0;
@@ -668,13 +694,36 @@ while (games < GAMES) {
         }
         return true;
       };
-      if (g2.length >= 2 && gN.length >= 2) {
-        normGroup(g2);
-        normGroup(gN);
+      if (SHAPE_NORM_BUCKET) {
+        const buckets = new Map();
+        for (const s of tmpSteps) {
+          const bk = s.n + ':' + (s.mode || '');
+          let a = buckets.get(bk);
+          if (!a) { a = []; buckets.set(bk, a); }
+          a.push(s);
+        }
+        const fb = [];
+        for (const arr of buckets.values()) {
+          if (arr.length >= 8) normGroup(arr);
+          else fb.push(...arr);
+        }
+        if (fb.length >= 2) {
+          const fg2 = fb.filter((s) => s.n === 2), fgN = fb.filter((s) => s.n !== 2);
+          if (fg2.length >= 2 && fgN.length >= 2) { normGroup(fg2); normGroup(fgN); }
+          else normGroup(fb);
+        } else if (fb.length === 1) {
+          flat.push({ stp: fb[0].stp, A: 0 });
+        }
       } else {
-        normGroup(tmpSteps);
+        const g2 = tmpSteps.filter((s) => s.n === 2), gN = tmpSteps.filter((s) => s.n !== 2);
+        if (g2.length >= 2 && gN.length >= 2) {
+          normGroup(g2);
+          normGroup(gN);
+        } else {
+          normGroup(tmpSteps);
+        }
+        if (!flat.length && tmpSteps.length === 1) flat.push({ stp: tmpSteps[0].stp, A: 0 });
       }
-      if (!flat.length && tmpSteps.length === 1) flat.push({ stp: tmpSteps[0].stp, A: 0 });
     } else {
       let meanAdv = 0;
       for (const s of tmpSteps) meanAdv += s.adv;

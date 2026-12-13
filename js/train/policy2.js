@@ -215,7 +215,7 @@
   }
 
   /* ---- 局面侧（与候选无关 ⇒ 一次决策只算一遍；ver='obs3b'|'obs4'|'obs5'|'obs6'）---- */
-  function scene(W, state, pid, ver, seqOutV2) {
+  function scene(W, state, pid, ver, seqOutV2, bagFix) {
     const R = W.EpirusRules;
     const b = ver === 'obs3b';
     const is6 = ver === 'obs6';
@@ -270,11 +270,11 @@
       let cdMax = 0; if (me.cooldown) for (const k in me.cooldown) if (me.cooldown[k] > cdMax) cdMax = me.cooldown[k];
       selfPhase = [cp === 0 ? 1 : 0, cp === 1 ? 1 : 0, cp === 2 ? 1 : 0, Math.min(cdMax, 3) / 3, sums[0], Math.min(ownActSt, 4) / 4, Math.min(ownExpSt, 4) / 4];
     }
-    return { R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2) };
+    return { R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2, bagFix), bagFix: bagFix ? 1 : 0 };
   }
 
   /* 自己最近 K=4 次出手：类别 ‖ 语义家族 ‖（obs3b：键身份 30，块连续）‖ 结果类 */
-  function selfSeq(state, pid, R, ver, seqOutV2) {
+  function selfSeq(state, pid, R, ver, seqOutV2, bagFix) {
     const BLOCK_TYPES = ['blocked', 'curseBlock', 'cancel', 'clash'];
     const NULL_TYPES = ['voided', 'voidedBy', 'rodBlock', 'cannonCountered', 'thunderRing', 'bigTChain'];
     const EFFECT_TYPES = ['damage', 'heal', 'ep', 'bead', 'curse', 'mineArm', 'guardSet', 'holoSet', 'taunt', 'revive', 'vampire', 'headshot', 'hidden', 'purify', 'transfer', 'reflect'];
@@ -377,8 +377,8 @@
       const lsAt = me.lastSkill ? R.skills.findIndex((s) => s.key === me.lastSkill) : -1;
       if (lsAt >= 0) lsKey[lsAt] = 1;
       const bag23 = new Array(S).fill(0);
-      if (acts.length > 1) { const i1 = R.skills.findIndex((s) => s.key === acts[1].key); if (i1 >= 0) bag23[i1] += 0.5; }
-      if (acts.length > 2) { const i2 = R.skills.findIndex((s) => s.key === acts[2].key); if (i2 >= 0) bag23[i2] += 0.25; }
+      if (acts.length > 1) { const k1 = bagFix ? acts[1].e.key : acts[1].key; const i1 = R.skills.findIndex((s) => s.key === k1); if (i1 >= 0) bag23[i1] += 0.5; }
+      if (acts.length > 2) { const k2 = bagFix ? acts[2].e.key : acts[2].key; const i2 = R.skills.findIndex((s) => s.key === k2); if (i2 >= 0) bag23[i2] += 0.25; }
       return out.concat(lsKey, [me.lastSkill ? 0 : 1], bag23);
     }
     if (!b) {
@@ -409,7 +409,11 @@
     const dmg = (def.dmg && def.dmg.amt) || 0;
     const t1 = cand.target != null ? sc.state.p[cand.target] : null;
     const t2 = cand.target2 != null ? sc.state.p[cand.target2] : null;
-    const beadAfford = cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1);
+    const beadAfford = sc.bagFix
+      ? (cand.bead === 'elec' ? Math.min(me.elec || 0, 1)
+        : cand.bead === 'boom' ? Math.min(me.boom || 0, 1)
+        : (((me.elec || 0) >= (cost.elec || 0) && (me.boom || 0) >= (cost.boom || 0)) ? 1 : 0))
+      : (cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1));
     const hiddenReady = ((me.chains || []).length > 0 && cand.key === R.SK.DRAIN) || (me.hp <= 1 && (me.vampire || me.nightmare));
     const oppN = sc.seats.length - 1;
     const base = [Math.min(c, 6) / 6, (def.pri || 0) / 5,
@@ -455,7 +459,7 @@
     const is5 = d.input === 'obs5';
     const is6 = d.input === 'obs6';
     const keySplit = (d.keySplit == null) ? 1 : (Number(d.keySplit) > 0 ? 1 : 0);
-    const L = { keySplit, seqOutV2: Number(d.seqOutV2 || 0) > 0 ? 1 : 0,
+    const L = { keySplit, seqOutV2: Number(d.seqOutV2 || 0) > 0 ? 1 : 0, bagFix: Number(d.bagFix || 0) > 0 ? 1 : 0,
       input: d.input, seatH: d.seatH, actH: d.actH, hid: d.hid, hid2: d.hid2, interK: d.inter || 0, tinterK: d.tinter || 0, keyHeadOn: d.keyHead || 0, skills,
       seatIn: is6 ? (51 + 2 * skills) : (is4 || is5) ? SEAT_IN_4 : isB ? SEAT_IN_B : SEAT_IN,
       actIn: CAND_BASE + skills,
@@ -574,6 +578,7 @@
     if (L.modeBiasOn) { dims.modeBias = 1; dims.modeKeys = L.modeKeys.slice(); }   // 11-16 obs6.5：模式偏置段随包走
     if (L.tacBiasOn) dims.tacBias = 1;                                              // 11-29 obs6.5：通用战术偏置段随包走
     if (L.seqOutV2) dims.seqOutV2 = 1;
+    if (L.bagFix) dims.bagFix = 1;
     if (L.norm) dims.norm = L.norm;
     return {
       v: V_GEN3, arch: 'S1o', n: L.n, dims,
@@ -664,7 +669,7 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
     const L = params.p2, R = W.EpirusRules;
     const CHARGE_KEY = (R.SK && R.SK.CHARGE) || 'charge';
     const DK = (c) => (c && L.keySplit && c.key === CHARGE_KEY && c.bead) ? (c.key + '#' + c.bead) : (c ? c.key : null);
-    const sc = scene(W, state, pid, 'obs6', L.seqOutV2);
+    const sc = scene(W, state, pid, 'obs6', L.seqOutV2, L.bagFix);
     const segOff = (nm) => L.seg.find((sg) => sg.name === nm).off;
     const H6 = L.seatH, FFH = 2 * H6;
     const oSelf = segOff('selfEnc'), oSeat = segOff('seatEnc');
@@ -848,7 +853,7 @@ function forwardObs6(W, state, pid, cands, params, opts2) {
     /* Stage A：决策键的唯一实现（与 arch2 的 DK 同式）——键层分组决定"目标函数与门看得见什么" */
     const CHARGE_KEY = (R.SK && R.SK.CHARGE) || 'charge';
     const DK = (c) => (c && L.keySplit && c.key === CHARGE_KEY && c.bead) ? (c.key + '#' + c.bead) : (c ? c.key : null);
-    const sc = scene(W, state, pid, L.input, L.seqOutV2);
+    const sc = scene(W, state, pid, L.input, L.seqOutV2, L.bagFix);
     /* 11-10：一律按段名查——obs5 在 seatEnc 后插了 attn/pma 两段，seg[1..4] 的下标假设已不成立
      *   （obs3 族名字与下标恰好同值，逐位不变）。 */
     const segOff = (nm) => L.seg.find((sg) => sg.name === nm).off;

@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-12 21:1x（`Z0-P38-REFLECT` 全技能面与第 2 回合复盘；线上仍为 v2.3.12 / `epirus258`）** · 当前版本 `v2.3.12` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-13 13:2x（v2.3.14：撤除产品外挂启发、`1213` 全库重跑、85 维多尺度行为投影与失权谱系治理；`epirus259`）** · 当前版本 `v2.3.14` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,10 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-13 13:2x（v2.3.14 · 撤除产品外挂、`1213` 全库重跑与 85 维行为地图）**：
+  - **产品推理无外挂化**：[`js/train/evo.js`](../../js/train/evo.js) 移除 `BIGT_PUSH / DRAIN_PUSH / SUPPORT_PRIOR` 硬编码偏置；规则指纹 `a6f1d42d → 3680e5c4`，重扫 27 枚池成员 `skill-report` 与 [`arena-noise-floor-1213.tsv`](../../champion-map/data/arena-noise-floor-1213.tsv)（`44.77pt` 中位极差），刷新内置 `2P/3P` 元数据；缓存戳 `epirus258 → epirus259`。
+  - **`1213` 全库重测与 `85` 维多尺度 t-SNE**：完成 `1,020` 枚在盘活跃包全量重跑（`A=a-v2coop-page-1213`、`B=b-arena-page-1213`）；以 `85` 维行为签名替换旧 `12` 维坐标并按样本规模自适应 `LR`/困惑度（总图 `2D Spearman 0.664 / 3D 0.725`）；裁除 `135` 枚 `v7` 失权叶子，`17` 枚 `2.0` 失权归档包仅留 `谱系图` 并恢复正常配色与悬停旧数据提示。新发现与后续建议详见 [`FINDING-2026-12-13-noheuristic-behav-map.md`](FINDING-2026-12-13-noheuristic-behav-map.md)。
 
 - **12-12 21:1x（`Z0-P38-REFLECT` 全技能面、第 2 回合与 `0/1 EP` 消融复盘 · 池/源码未动）**：
   - **短程垫底（`soft` 档）**：纯 `soft` 池 `ε=0` 200g×2 测得 `5P multi place 36.7 / 1st 8.25%`、`long 48.8 / 14.5%`；混合池 `ε=0.1` 下 `5P/8P multi` 仅 `29.5/30.8`（同档 `V2-ARM-CLEAN 56.4/55.2`、`LEW64-SOFT-KIT 49.5/55.6`），仅 `8P long` 达 `58.7`；`JSD` 最近邻 `0.1299`（差异化成立）。

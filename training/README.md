@@ -169,4 +169,9 @@ node tools/card-usage.mjs --packs=<包> --games=30 --mode=multi             # �
 
 旋钮怎么调：全部走 `EPIRUS_*`（pg-train/supfit-gd 用 `--flag`），逐键含义查 `TRAINING-KNOBS.md`；新旋钮必须带注解登记（铁律
 **2.0 产线的 `--flag` 旋钮（该册不收 env 键，注解就写在这里与旗标自己的注释里）**：`--crossFireW=<w>`（2026-12-08）＝奖励"我这一手激光眼确实 void 掉防御之后，同回合他人打进该目标的伤害之和"（封顶 3），缺省 0 = 关；
-为什么需要：实测把训练桌换成真桌阵容（集火密度 4%→32%）对学出来的东西**没有影响**（E1≈E1c），因为集火实现的价值在奖励里一分不给。同笔**退掉** `--forceBoom` / `--laserSeedBoom`（AGENTS §2 加一删二；两者只在训练日志生效、推理 0 次）。 1）。
+为什么需要：实测把训练桌换成真桌阵容（集火密度 4%→32%）对学出来的东西**没有影响**（E1≈E1c），因为集火实现的价值在奖励里一分不给。同笔**退掉** `--forceBoom` / `--laserSeedBoom`（AGENTS §2 加一删二；两者只在训练日志生效、推理 0 次）。
+- `--bagFix=0|1`（2026-12-13，缺省 0）：修复 `obs6` `self.bag23`（`acts[1].e.key`）与 `railgun`/`laserEye` 的 `beadAfford`（按 `cost.elec`/`cost.boom` 判断，维度不变，仅带 `dims.bagFix=1` 的包启用）。
+- `--placeW=<0..1>`（2026-12-13，缺省 0）：N 人局终局回报与名次分 `2*placeScore - 1` 线性混合（2P 净分逐位不变），缓解多人局 1st-only 稀疏信号。
+- `--shapeNorm=0|1|bucket`（2026-12-13，缺省 `0`）：`bucket` 按 `(n, mode)` 分桶标准化优势（样本 `<8` 回落 `2P/N>2`），消除不同人数/模式间回报方差混叠。
+- `--privCritic=0|1`（2026-12-13，缺省 0）：仅在训练期给 `MlpCritic` 拼接 12 维对手隐藏珠数/存活血量分布等特权特征（不进 Actor 与 `.bak`）。
+- `--defCreditW=<w>` / `--zeroThreatDefPen=<w>`（2026-12-13，缺省 0）：对称奖励常规防牌成功挡/反/消诅咒（`defCreditW`），并惩罚 `oppMaxEp=0` 全无威胁时的空防（`zeroThreatDefPen`）。 1）。

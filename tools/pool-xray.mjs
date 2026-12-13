@@ -10,6 +10,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { FLOOR_PATH } from './arena-noise-floor.mjs';
 if (process.argv[1] && process.argv[1].endsWith('pool-xray.mjs')) {
   rejectUnknownFlags(process.argv.slice(2), ['cov-th', 'ledger'], 'pool-xray');
 }
@@ -18,7 +19,7 @@ const COV_TH = Number(arg('cov-th', 3));
 const rd = (p) => readFileSync(p, 'utf8').replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
 const pm = rd('champion-map/data/page/pool-members.tsv');
 const h = Object.fromEntries(pm[0].map((c, i) => [c, i]));
-const fl = rd('champion-map/data/arena-noise-floor-1118.tsv');
+const fl = rd(FLOOR_PATH);
 const fh = Object.fromEntries(fl[0].map((c, i) => [c, i]));
 const B = new Map(fl.slice(1).map(r => [r[fh.pack_id], Number(r[fh.arenaB])]));
 const rows = pm.slice(1).map(r => ({ id: r[h.id], tier: r[h.tier] }));

@@ -28,6 +28,9 @@ import { execFileSync } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { rulesFingerprint, FINGERPRINT_FILES } from './rules-fingerprint.mjs';
+import { FLOOR_PATH, ARENA_EPOCH } from './arena-noise-floor.mjs';
+import { relative } from 'node:path';
+const FLOOR_REL = relative(process.cwd(), FLOOR_PATH).replace(/\\/g, '/');
 
 if (process.argv[1] && process.argv[1].endsWith('audit-register-coverage.mjs')) {
   rejectUnknownFlags(process.argv.slice(2), ['pool', 'json', 'quiet', 'selftest', 'floor'], 'audit-register-coverage');
@@ -48,8 +51,8 @@ const TABLES = [
   ['champion-map/data/registry.tsv', 0],
   ['champion-map/data/arenaB-conditions-1118.tsv', 1],
   ['champion-map/data/arenaB-conditions-1118-page.tsv', 1],
-  ['champion-map/data/exam4n-arena-1118.tsv', 0],
-  ['champion-map/data/arena-noise-floor-1118.tsv', 0],
+  ['champion-map/data/exam4n-arena-' + ARENA_EPOCH + '.tsv', 0],
+  [FLOOR_REL, 0],
 ];
 
 function loadTable(file, col) {
@@ -153,7 +156,7 @@ function audit(poolText) {
     }
   }
   return { packs: rows.length, gaps, badSrc, dupPayload, lostArchived, missingTables,
-    arena: arenaFingerprint(rows.map((r) => r.split('\t')[ix.id]).filter(Boolean), arg('floor', 'champion-map/data/arena-noise-floor-1118.tsv')) };
+    arena: arenaFingerprint(rows.map((r) => r.split('\t')[ix.id]).filter(Boolean), arg('floor', FLOOR_REL)) };
 }
 
 /* 缺口计数只在一处定义（①②③④⑤ 都算缺陷，缺一枚就不许报"全绿"）
@@ -198,7 +201,7 @@ if (SELFTEST) {
 
   /* 变异三（⑤）：把一枚在册件的 `fp` 写成假指纹 ⇒ 必须进"不符"清单（有牙）；原表必须仍是 0（不误报）。
    *   只验"有 fp 却错"这一档——旧行没有 fp 那一档靠 `at` 推断，本来就设计成不计分，拿它验牙等于自证。 */
-  const FLR = arg('floor', 'champion-map/data/arena-noise-floor-1118.tsv');
+  const FLR = arg('floor', FLOOR_REL);
   let teeth5 = false, fpNote = '⛔ 读不到 ' + FLR;
   if (existsSync(FLR)) {
     const FL = readFileSync(FLR, 'utf8').replace(/\r/g, '').split('\n');

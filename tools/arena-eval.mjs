@@ -29,7 +29,7 @@ import {
 } from './arena-lib.mjs';
 
 if (isMainThread) {
-  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'only-ids', 'pack', 'id', 'jobs', 'seed', 'dose', 'eps-tier'], 'arena-eval');
+  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'only-ids', 'pack', 'id', 'jobs', 'seed', 'dose', 'eps-tier', 'epoch'], 'arena-eval');
 }
 
 const arg = (k, d) => {
@@ -153,12 +153,13 @@ if (isMainThread) {
   const EPS_TIER = String(arg('eps-tier', 'lv:regular'));
   const DOSE_OBJ = DOSE === 'page' ? { tierId: EPS_TIER } : null;
   const DOSE_SUF = DOSE === 'page' ? '-page' : '';
-  const LEAGUE_FILE = join(ROOT, 'champion-map/data/arena-league-1118' + DOSE_SUF + '.tsv');
-  const OUT_ALL = join(ROOT, 'champion-map/data/exam4n-arena' + DOSE_SUF + '-1118.tsv');
+  const EPOCH = String(arg('epoch', '1118'));
+  const LEAGUE_FILE = join(ROOT, 'champion-map/data/arena-league-' + EPOCH + DOSE_SUF + '.tsv');
+  const OUT_ALL = join(ROOT, 'champion-map/data/exam4n-arena' + DOSE_SUF + '-' + EPOCH + '.tsv');
   /* §E597：exam 与 page 两套口径不许混表 ⇒ 条件留痕也跟着分档（同一个 DOSE_SUF 后缀）。
    * 为什么要有这张账：`--pack` 那条路只把读数打到 stdout，而读数赖以成立的 seedBase/dose/联盟表**没有产物级留痕**
    * ⇒ 同一枚包换个 --seed 再跑，输出行分不出是哪档条件跑出来的（#75 剩下的那一处）。 */
-  const CONDS = join(ROOT, 'champion-map/data/arenaB-conditions-1118' + DOSE_SUF + '.tsv');
+  const CONDS = join(ROOT, 'champion-map/data/arenaB-conditions-' + EPOCH + DOSE_SUF + '.tsv');
   const t0 = Date.now();
   const regMap = loadRegistryPaths(ROOT);
 
@@ -278,6 +279,7 @@ if (isMainThread) {
         (gone !== ONLY.length ? ' ⚠ 差额：' + ONLY.filter((x) => !L.slice(1).some((l) => l.split('\t')[0] === x)).join(' ') : ''));
     }
     const RESUME = (hasFlag('resume') || ONLY.length > 0) && existsSync(OUT_ALL);
+    let done = 0, fail = 0, PRESERVED = [];
     /* HEADER 的声明在 `doneSet` 之前（`--only-ids` 摘行时就要拿它核对列数，放后面是 TDZ 空引用）。 */
     if (RESUME) {
       for (const l of readFileSync(OUT_ALL, 'utf8').trim().split('\n').slice(1)) {
@@ -296,7 +298,6 @@ if (isMainThread) {
     }
     const todo = allItems.filter((x) => !doneSet.has(x.id));
     console.log('\n=== 全库 Arena 并行评估：' + todo.length + '/' + allItems.length + ' 包（' + JOBS + ' 线程）===');
-    let done = 0, fail = 0, PRESERVED = [];
     await runWorkers('eval', league, SEED, JOBS, todo, 8, (m) => {
       const rows = [];
       for (const r of m.results) {

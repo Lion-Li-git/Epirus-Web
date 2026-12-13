@@ -9,7 +9,7 @@
  *       `--dose=page` 透传给子进程（页面剂量，DIFF_TIERS 的 lv:regular）；dose 进表头 ⇒ 两批不可能混成一张表。
  * 产物: id / h2 / h3 / h5 / h8 / x2 / x3 / x5 / x8 / n2 / n3 / n5 / n8 / seed / rounds / mode / sec
  */
-import { readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -19,7 +19,7 @@ import { EXAM_POOL_VERSIONS } from '../training/server/opp-pool.mjs';   // 考�
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
-rejectUnknownFlags(process.argv.slice(2), ['out', 'extra', 'only', 'jobs', 'rounds', 'seed', 'mode', 'dose', 'eps-tier', 'exam', 'champ', 'champn', 'expool', 'plan', 'coop'], 'exam-4n-full');
+rejectUnknownFlags(process.argv.slice(2), ['out', 'extra', 'only', 'jobs', 'rounds', 'seed', 'mode', 'dose', 'eps-tier', 'exam', 'champ', 'champn', 'expool', 'plan', 'coop', 'behavior-dir', 'skip-archived', 'resume'], 'exam-4n-full');
 
 const OUT = join(ROOT, 'champion-map', arg('out', ''));
 if (!arg('out', '')) { console.error('⛔ 必须 --out=<表>（四格卷读数落盘处）'); process.exit(2); }
@@ -38,6 +38,16 @@ if (EXAM_POOL_VERSIONS.indexOf(EXPOOL) < 0) { console.error('⛔ --expool 只认
 const EPS_TIER = arg('eps-tier', '');
 const ONLY_FILE = arg('only', '');
 const EXTRA = arg('extra', '');
+const BEHAVIOR_DIR = arg('behavior-dir', '');
+const SKIP_ARCHIVED = process.argv.includes('--skip-archived');
+const RESUME = process.argv.includes('--resume');
+if (BEHAVIOR_DIR) mkdirSync(join(ROOT, BEHAVIOR_DIR), { recursive: true });
+const ARCHIVED_SET = new Set();
+if (SKIP_ARCHIVED) {
+  const regL = readFileSync(join(ROOT, 'champion-map/data/registry.tsv'), 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
+  const rh = regL[0].split('\t'), iId = rh.indexOf('pack_id'), iSt = rh.indexOf('status');
+  for (const l of regL.slice(1)) { const c = l.split('\t'); if (c[iId] && c[iSt] === 'archived') ARCHIVED_SET.add(c[iId]); }
+}
 
 /* 名单：coords.tsv 面板 + extra（与 eps-full 同一条路径解析链：extra 映射 → 在册 path → .bak 兜底） */
 const CO = readFileSync(join(ROOT, 'champion-map/data/page/coords.tsv'), 'utf8').trim().split('\n').map((l) => l.split('\t'));
@@ -62,11 +72,24 @@ if (ONLY_FILE) {
   console.error('--only ⇒ 名单 ' + before + ' → ' + ids.length + ' 枚');
   if (!ids.length) { console.error('⛔ --only 把名单砍空了'); process.exit(2); }
 }
-if (existsSync(OUT)) { console.error('⛔ ' + OUT + ' 已存在 ⇒ 先删再跑，别把两批混成一张表'); process.exit(2); }
+if (ARCHIVED_SET.size) {
+  for (let i = ids.length - 1; i >= 0; i--) if (ARCHIVED_SET.has(ids[i])) ids.splice(i, 1);
+}
+const DONE_SET = new Set();
+if (RESUME && existsSync(OUT)) {
+  for (const l of readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n').trim().split('\n').slice(1)) {
+    const k = l.split('\t')[0];
+    if (k) DONE_SET.add(k);
+  }
+  console.error('--resume ⇒ 已有 ' + DONE_SET.size + ' 行，跳过已测');
+} else {
+  if (existsSync(OUT)) { console.error('⛔ ' + OUT + ' 已存在 ⇒ 先删再跑，别把两批混成一张表（或加 --resume）'); process.exit(2); }
+}
 
 /* 11-11：行里原先漏写 pool ⇒ 19 格对 20 列表头，sec 串进 pool 列（所有历史批表都带着这个错位）；顺手补 champ 列（B 夹具戳——不同夹具的 B 读数不许混一张表，FINDING-2026-11-11 §三）。 */
 const HDR = ['id', 'h2', 'h3', 'h5', 'h8', 'x2', 'x3', 'x5', 'x8', 'n2', 'n3', 'n5', 'n8', 'seed', 'rounds', 'mode', 'dose', 'exam', 'pool', 'champ', 'sec', 'skU', 'skE'];   // 11-16：跨环境技能数骑进考卷（skU=出过的键数；skE=≥3手且≥3格的有效键数）
-writeFileSync(OUT, HDR.join('\t') + '\n', 'utf8');
+if (!RESUME || !existsSync(OUT)) writeFileSync(OUT, HDR.join('\t') + '\n', 'utf8');
+for (let i = ids.length - 1; i >= 0; i--) if (DONE_SET.has(ids[i])) ids.splice(i, 1);
 
 function one(id) {
   const cand = [PATHOF[id], CO_PATH[id], ('docs/artifacts/' + id + '.bak')].filter(Boolean);
@@ -89,6 +112,7 @@ const PLAN_V = arg('plan', '');   /* 11-10：v3 分层抽席（不传 = 旧 plan
 if (PLAN_V) a.push('--plan=' + PLAN_V);
 const COOP_V = arg('coop', '');   /* 2026-11-18：A 轴配合剧本局（与 measure-point 的 a-* 同协议） */
 if (COOP_V) a.push('--coop=' + COOP_V);
+if (BEHAVIOR_DIR) a.push('--behavior-out=' + join(BEHAVIOR_DIR, id + '.json'));
   return new Promise((res) => {
     const t0 = Date.now();
     execFile(process.execPath, a, { cwd: ROOT, maxBuffer: 1 << 26, timeout: 600000 },

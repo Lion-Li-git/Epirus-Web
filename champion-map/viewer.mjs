@@ -316,11 +316,11 @@ if (existsSync(linP)) {
 /* 归档脱离盘的旧 pack（e1-*, g14-*, D1-77000 等 18 枚）在 lineage.tsv 中 ts 为空，registry.tsv 仍保留真实 ts ⇒ 缺省回退。
  *   11-17 起 registry 还多担一件事：**家族号的唯一真源**（`REGFAM`）——见下面 §G3 那段。 */
 const regP = join(HERE, 'data/registry.tsv');
-const REGTS = {}, REGFAM = {};
+const REGTS = {}, REGFAM = {}, REGSTATUS = {};
 if (existsSync(regP)) {
   const rl = readFileSync(regP, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
   const rh = rl[0].split('\t');
-  const iId = rh.indexOf('pack_id'), iTs = rh.indexOf('ts');
+  const iId = rh.indexOf('pack_id'), iTs = rh.indexOf('ts'), iSt = rh.indexOf('status');
   const iFam = rh.indexOf('fam'), iLab = rh.indexOf('fam_label');
   if (iId >= 0 && iFam >= 0) for (const l of rl.slice(1)) {
     const c = l.split('\t');
@@ -329,6 +329,10 @@ if (existsSync(regP)) {
   if (iId >= 0 && iTs >= 0) for (const l of rl.slice(1)) {
     const c = l.split('\t');
     if (c[iId] && c[iTs]) REGTS[c[iId]] = c[iTs];
+  }
+  if (iId >= 0 && iSt >= 0) for (const l of rl.slice(1)) {
+    const c = l.split('\t');
+    if (c[iId] && c[iSt]) REGSTATUS[c[iId]] = c[iSt];
   }
 }
 /* 2026-11-23：lineage-g3 已退役。2.0 血统字段并入 registry，lineage.tsv 已由 lineage.mjs 直接生成；
@@ -652,6 +656,7 @@ const DATA = rows.map(r => ({
   /* §E304 家族：`fam` = 方法/目标等价类编号（按最早 ts 排 ⇒ 号大 = 训得晚）；`ms` = META 里真正的 RNG seed
    *   （和包名后缀那个数**不是一回事**，实测 META.seed 有 84 个取值、名字后缀只有 14 个）。*/
   fam: LIN[r.id] ? +LIN[r.id].fam : 0, ms: LIN[r.id] ? LIN[r.id].metaSeed : '',
+  archived: REGSTATUS[r.id] === 'archived' ? 1 : 0,
   ts: (LIN[r.id] && LIN[r.id].ts) || REGTS[r.id] || '', par: LIN[r.id] ? LIN[r.id].parent : '', pof: mainOf(LIN[r.id] ? LIN[r.id].parentOf : ''),
   /* §E363：wid = 这枚自己的**权重哈希** ⇒ 用来证"倒挂的那条边确实连的是同一份权重"（页内自检里判），
    *   没有它就只能拿 ts 说话，而"ts 倒挂"这件事本身有两种相反的解释（槽位时刻 vs 数据错）。*/
@@ -875,10 +880,12 @@ function RSUBSRC() { return RLONG() ? (LSRCJ || '（没读到全腿长程的腿�
 function recomputePV(verFilter) {
   var xa = [], ya = [];
   for (var i = 0; i < N; i++) {
+    if (P[i].archived) continue;
     if (verFilter && verFilter !== 'all' && batchOf(P[i]) !== verFilter) continue;
     xa.push(P[i].x2); ya.push(P[i].y2);
   }
-  if (!xa.length) for (var j = 0; j < N; j++) { xa.push(P[j].x2); ya.push(P[j].y2); }
+  if (!xa.length) for (var j = 0; j < N; j++) { if (P[j].archived) continue; xa.push(P[j].x2); ya.push(P[j].y2); }
+  if (!xa.length) for (var k = 0; k < N; k++) { xa.push(P[k].x2); ya.push(P[k].y2); }
   PV = { x0: pct(xa, .005), x1: pct(xa, .995), y0: pct(ya, .005), y1: pct(ya, .995) };
 }
 recomputePV('all');
@@ -888,7 +895,7 @@ recomputePV('all');
 var RKEY = '';
 function ringTally() { var k = 'ring#' + st.ftab; if (RKEY === k) return; RKEY = k;
   OKL = []; POKJ = 0; var nHas = 0, nPass = 0;
-  for (var i = 0; i < N; i++) { var o = RSUBJ(P[i]);
+  for (var i = 0; i < N; i++) { if (P[i].archived) continue; var o = RSUBJ(P[i]);
     if (o === 1 || o === 0) { nHas++; if (o === 1) { nPass++; OKL.push([P[i].x2, P[i].y2]); } } }
   POKJ = nHas; BASEP = nHas ? nPass / nHas : 0.15; }
 /* §E308 实测过进池体检的枚数（分母只算实测过的，别把"没测"说成"没过"）*/
@@ -1119,7 +1126,7 @@ function batchOf(d) { return d.ver || (d.ts ? String(d.ts).slice(0, 10) : ''); }
 var BATCH = [];                                    /* [{k:'1.8'|'2.0', n:枚数, no:第几批}] 按版本正序 */
 (function () { var m = {}; for (var i = 0; i < N; i++) { var k = batchOf(P[i]); if (!k) continue; m[k] = (m[k] || 0) + 1; }
   Object.keys(m).sort().forEach(function (k, ix) { BATCH.push({ k: k, n: m[k], no: ix + 1 }); }); })();
-var VIS = new Uint8Array(N), NVIS = N;
+var VIS = new Uint8Array(N), NVIS = N, NACTIVE = P.filter(function (d) { return !d.archived; }).length || N, LAST_VIS_MODE = '';
 /* ===== §E371 强度窗口（用户 10-06 深夜：「默认显示全范围，然后可以手动拉强度上下顶点，
  *   用满色域渲染中间的点而超出范围的不显示」）=====
  *   切的是**头号尺 F**（= Hp/100 + T·S），不是"当前颜色那一档" —— 标签上就写 F窗口，
@@ -1143,7 +1150,7 @@ function deriveW(tilt) {
 }
 function applyW(tilt) { var w = deriveW(tilt); st.w2 = w[0]; st.w3 = w[1]; st.w5 = w[2]; st.w8 = w[3]; }
 function FR() { var k = FKEY(); if (_FR.k === k) return _FR.v; _FR.k = k;
-  var a = Infinity, b = -Infinity; for (var i = 0; i < N; i++) { var v = Fv(P[i]); if (v < a) a = v; if (v > b) b = v; }
+  var a = Infinity, b = -Infinity; for (var i = 0; i < N; i++) { if (P[i].archived) continue; var v = Fv(P[i]); if (v < a) a = v; if (v > b) b = v; }
   _FR.v = [a, b]; return _FR.v; }
 function winLo() { var r = FR(); return r[0] + st.flo * (r[1] - r[0]); }
 function winHi() { var r = FR(); return r[0] + st.fhi * (r[1] - r[0]); }
@@ -1156,14 +1163,9 @@ function winEps() { var r = FR(); return (r[1] - r[0]) * 1e-9; }   /* §E569：�
  *   修法只有一处：两边的边界判定共用同一个 epsilon，不靠运气对齐浮点。 */
 function inWin(d) { if (!fKnown(d)) return false;   /* v1.8.27：当前桌形这档没读数 ⇒ **不画**（旧行为是静默退回另一张桌） */
   if (winFull()) return true; var v = Fv(d), e = winEps(); return v >= winLo() - e && v <= winHi() + e; }
-function recomputeVIS() { NVIS = 0;
+function recomputeVIS() { NVIS = 0; LAST_VIS_MODE = st.mode;
   for (var i = 0; i < N; i++) { var d = P[i];
-    /* 冠军与"加进对比的那几枚"**永远钉在图上**：切批次不能把参照物一起切没，
-     *   否则绿红分界（= 现役那一档）与对比表会各自读到不同的分母。
-     *   11-15 深夜（ZCode · 用户令"老版本图应冻结"）：血统钉住**只许钉非 2.0 行**——11-12/11-14 的
-     *   进图把族名文本写进了 lineage 列（add-point 缺省行为，违反 11-07"血统列不再兼记产物来源"裁定），
-     *   19 枚 2.0 新点借 (st.batch!=='2.0' && !!d.lin) 全部漏进「1.8 及以前」图。数据侧已清列 +
-     *   add-point 缺省不再写 lineage；这里再加页面防线：2.0 行无论 lin 装什么都不得借道回流。 */
+    if (d.archived && st.mode !== 'tree') { VIS[i] = 0; continue; }
     var keep = st.batch === 'all' || batchOf(d) === st.batch || (st.batch !== '2.0' && !!d.lin && batchOf(d) !== '2.0') || st.cmp.indexOf(d.id) >= 0;
     /* §G3：'2.0 系'模式**严格只画 2.0 点**——v7 的冠军记录行（d.lin）不再钉住（用户令"只包含2.0点"；
      *   '1.8 及以前'与'全部'两模式里冠军钉住的老规矩不变：分界参照物不能被切没）。 */
@@ -1271,7 +1273,7 @@ function Ftxt(d) { return fKnown(d) ? Fv(d).toFixed(3) : '未测'; }
  *   epsagg 那份"**两 seed 配对均值**"仍然只服务 Δε 那条腿（de）—— 它必须同批成对，不能换成 coords 的单批值。 */
 /* 11-07 H5 撤场：hpNow（旧页面口径读数）整台退出（体随头一起删） */
 /* 当前桌形这一档"有读数"的枚数：图例与页头都读它，**不再拿 NEPS 顶替**（NEPS 管的是 Δε 那条腿的分母）。 */
-function NHP() { let n = 0; for (let i = 0; i < N; i++) if (X4(P[i]) !== null) n++; return n; }
+function NHP() { let n = 0; for (let i = 0; i < N; i++) if (!P[i].archived && X4(P[i]) !== null) n++; return n; }
 /* 名次必须跟着尺重算：coords.tsv 的 rank 列是**考卷口径 + 出厂 T** 下算的，沿用就会把"第 N 名"读成旧尺。
  *   §E617 抽成函数：换桌形（st.ftab）之后名次要重排，否则卡片上那句"第 N 名"还是默认桌的。
  *   rkExam 只在**第一次**跑时从表里的 rank 抄走（那是出厂账），之后再跑不许覆盖 —— 否则第二遍抄的是自己算出来的数，
@@ -1279,11 +1281,13 @@ function NHP() { let n = 0; for (let i = 0; i < N; i++) if (X4(P[i]) !== null) n
 var RKX_DONE = false;
 /* v1.8.27：比较子先过一层 rkKey ⇒ 当前桌形**没读数**的那几枚垫到底，而不是让 NaN 把排序变成"维持原序"
  *   （NaN 参与减法返回 NaN，sort 把它当 0 ⇒ 旧写法下这几枚会散落在中间，卡片却写"第 N 名"= 显示错的）。 */
-function rkKey(d) { var v = Fv(d); return isFinite(v) ? v : -Infinity; }
-function recalcRank() { var o = DATA.map(function (d, i) { return i; }).sort(function (a, b) { return rkKey(DATA[b]) - rkKey(DATA[a]); });
+function rkKey(d) { if (d.archived) return -Infinity; var v = Fv(d); return isFinite(v) ? v : -Infinity; }
+function recalcRank() { var o = []; for (var i = 0; i < DATA.length; i++) if (!DATA[i].archived) o.push(i); else { if (!RKX_DONE) DATA[i].rkExam = null; DATA[i].rk = null; }
+  o.sort(function (a, b) { return rkKey(DATA[b]) - rkKey(DATA[a]); });
+  NACTIVE = o.length;
   for (var k = 0; k < o.length; k++) { if (!RKX_DONE) DATA[o[k]].rkExam = DATA[o[k]].rk; DATA[o[k]].rk = k + 1; } RKX_DONE = true; }
 recalcRank();
-function fRange() { var a = Infinity, b = -Infinity; for (var i = 0; i < N; i++) { var v = Fv(P[i]); if (v < a) a = v; if (v > b) b = v; } return [a, b]; }
+function fRange() { var a = Infinity, b = -Infinity; for (var i = 0; i < N; i++) { if (P[i].archived) continue; var v = Fv(P[i]); if (v < a) a = v; if (v > b) b = v; } return [a, b]; }
 /* §E297：顶/底由用户选。**只翻高度方向，不翻颜色**（颜色恒为"红 = F 高"，与点色同向）：
  *   goodTop=true  ⇒ 高度 = F（能量高的在上，冠军在峰顶）；false ⇒ 高度 = F_max − F（冠军在阱底）。*/
 function u01(F, fr) { var rng = (fr[1] - fr[0]) || 1; if (!isFinite(F)) return 0;   /* v1.8.27：没读数不许把 NaN 灌进几何（这批点在长程档本来就不画，这里只兜底） */
@@ -1341,7 +1345,7 @@ function p90(a) { var n = a.length; if (n < 2) return 0; return a[Math.min(n - 1
 function splitSets() { var key = FKEY() + '@' + st.flo.toFixed(3) + ',' + st.fhi.toFixed(3) + '@' + st.batch;
   if (FSRT.key === key) return FSRT;
   var iv = Fv(INC), all = [], up = [], dn = [], win = [], vis = [];
-  for (var i = 0; i < N; i++) { var v = Fv(P[i]); all.push(v); if (inWin(P[i])) win.push(v); if (v >= iv) up.push(v - iv); else dn.push(iv - v);
+  for (var i = 0; i < N; i++) { if (P[i].archived) continue; var v = Fv(P[i]); all.push(v); if (inWin(P[i])) win.push(v); if (v >= iv) up.push(v - iv); else dn.push(iv - v);
     /* §E379（用户 10-07 第三遍口径）：**色带读的是"当下真画出来的那批点"** —— 批次筛掉的与被窗口切掉的都算"摘出去"，
      *   它们不许参与定标（否则拉一下范围就把一批点钉到纯色，用户看到的"红/蓝占比变多"就是这么来的）。 */
     if (VIS[i] && inWin(P[i])) vis.push(v); }
@@ -1656,7 +1660,7 @@ function famShort(d, n) { var s = String(famLab(d)).split(' ‖ ')[0] || ('家�
  *   （§E491 那一族：不许把缺测读成 0）。分位数组按维惰性烘一次并缓存：DATA 全程不变 ⇒ 悬停帧只做二分。*/
 var PC = {};
 function pcol(key) { var a = PC[key]; if (!a) { a = [];
-  for (var i = 0; i < DATA.length; i++) { var v = DATA[i][key]; if (typeof v === 'number' && isFinite(v)) a.push(v); }
+  for (var i = 0; i < DATA.length; i++) { if (DATA[i].archived) continue; var v = DATA[i][key]; if (typeof v === 'number' && isFinite(v)) a.push(v); }
   a.sort(function (x, y) { return x - y; }); PC[key] = a; } return a; }
 function pctl(key, v) { var a = pcol(key); if (!a.length || typeof v !== 'number' || !isFinite(v)) return null;
   var lo = 0, hi = a.length; while (lo < hi) { var m = (lo + hi) >> 1; if (a[m] <= v) lo = m + 1; else hi = m; } return lo * 100 / a.length; }
@@ -1693,7 +1697,7 @@ function tip(d) {
   *   §E571（用户 10-10 21:1x：「我们的考卷目标是分析冠军的特性而不是单纯拿几个数字比」）
   *   ⇒ 卡片 = **身份 + 特性剖面**。总分那一行（F 与"高于地板"）与所有解释性旁注都拿掉了：
   *     F 是图上那根轴，名次行已经带着它；剖面才是这张卡要回答的问题。 */
-  return d.id + (d.lin ? ' 【' + d.lin + '】' : (!d.pt && d.ph ? ' 【曾入冠军池】' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '') +
+  return d.id + (d.archived ? ' 【已丢失权重的旧数据参考】' : '') + (d.lin ? ' 【' + d.lin + '】' : (!d.pt && d.ph ? ' 【曾入冠军池】' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '') +
     (d.dn > 1 ? '\\n本枚代表 ' + d.dn + ' 份同一权重（面板原占 ' + d.dn + ' 行）：' + d.dups : '') +
     '\\n家族 ' + d.fam +
     '\\nRNG seed 后缀=' + d.seed + ' ‖ META.seed=' + (d.ms || '—') + ' ‖ 训出 ' + (d.ts || '—') +
@@ -1712,7 +1716,7 @@ function tip(d) {
       + ' ‖ 混合闸 ' + RYESNO(d.ok) + (d.ok === 0 && d.why ? '（' + String(d.why).slice(0, 40) + '）' : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
-    '\\n名次 ' + d.rk + '/' + N + ' ‖ 四格卷 · A=${A_SHORT} · B ' + '${B_SHORT} ${CHAMP_SHORT}' +
+    '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名（已丢失权重的旧数据参考）') + ' ‖ 四格卷 · A=${A_SHORT} · B ' + '${B_SHORT} ${CHAMP_SHORT}' +
     (d.pv === null || d.pv === undefined ? '' : '\\npromote --dry：' + (d.pv === 1 ? '✅ 三条腿全过' : '⛔ ' + d.pb)) +
     /* §E590 池层：只印读数，口径那句话（"两批同号 ≥20pt"）留给图例，卡片不写旁注（用户 10-10 的排版裁定）。 */
     (d.pt ? '\\n冠军池 · ' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
@@ -1755,9 +1759,9 @@ var POTK = '', POTREF = -1;
 function potRef() { var k = FKEY() + '@' + visSig3();   /* Fv 的全部自由度（尺/T/权重/桌形）与当前可见集 ⇒ 键必须都带上（§E617 同一条规矩）*/
   if (POTK === k) return POTREF; POTK = k;
   var lo = Infinity, hi = -Infinity, i, v;
-  for (i = 0; i < N; i++) { if (!VIS[i]) continue; v = Fv(P[i]); if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  for (i = 0; i < N; i++) { if (P[i].archived || !VIS[i]) continue; v = Fv(P[i]); if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
   var fr = isFinite(lo) ? [lo, hi] : fRange(), span = (fr[1] - fr[0]) || 1, s = 0, n = 0;
-  for (i = 0; i < N; i++) { if (!VIS[i]) continue; v = (Fv(P[i]) - fr[0]) / span; if (isFinite(v)) { s += v; n++; } }
+  for (i = 0; i < N; i++) { if (P[i].archived || !VIS[i]) continue; v = (Fv(P[i]) - fr[0]) / span; if (isFinite(v)) { s += v; n++; } }
   POTREF = n ? s / n : 0.5; return POTREF; }
 function THRLBL(v) { ringTally(); var t = (v === undefined || !isFinite(v)) ? st.isoT : v, pc = Math.round(t * 100);
   if (st.isoField === 'pot') { var pr = potRef() * 100;
@@ -2199,7 +2203,9 @@ function putLabel(txt, x, y, force, rot, idx) {
     }
     return false;
   }
-  /* 横向标签也要卡进画布：右缘/下缘外的名字以前就直接画没了 */
+  /* 横向标签也要卡进画布，但缩放后已完全移出视口外且非点名钉住的标签不再硬挂在右缘 */
+  var _isPin = idx != null && P[idx] && pinLabel(P[idx]);
+  if (!_isPin && (x < -12 * devicePixelRatio || x > cv.width + 12 * devicePixelRatio || y < -12 * devicePixelRatio || y > cv.height + 12 * devicePixelRatio)) return false;
   var bx = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), by = Math.min(Math.max(y - 5, 2), cv.height - bh - 2), hit2 = false;
   for (var b2 = 0; b2 < boxes.length; b2++) if (bx < boxes[b2][0] + boxes[b2][2] && bx + bw > boxes[b2][0] &&
     by < boxes[b2][1] + boxes[b2][3] && by + bh > boxes[b2][1]) { hit2 = true; break; }
@@ -2267,10 +2273,13 @@ function labelSet() {
   /* §E338 批次过滤在这里生效（不在 wantLabel 里，因为 wantLabel 拿的是枚、这里拿的是下标 ⇒ VIS 按下标算）。
    *   选中的那枚与"加进对比"的那几枚**永远要标出来**，否则切了批次就找不到刚点的那张卡。 */
   for (var i = 0; i < N; i++) { if (!VIS[i]) continue; if (!wantLabel(P[i])) continue;
-    var pri = pinLabel(P[i]) ? -1 : (isLabOn(P[i]) ? 0 : (P[i].rk <= 12 ? 1 : 2));
+    var rkSort = P[i].rk != null ? P[i].rk : 999999;
+    var pri = pinLabel(P[i]) ? -1 : (isLabOn(P[i]) ? 0 : (rkSort <= 12 ? 1 : 2));
       /* §E606-D 用户点名的那几枚排在最前占位（挤了也要画 ⇒ 该先挑地方），常驻名单其次；名次那一档只剩 labels=all 时才进得来 */
     out.push({ i: i, pri: pri }); }
-  out.sort(function (a, b) { return a.pri - b.pri || P[a.i].rk - P[b.i].rk; });
+  out.sort(function (a, b) {
+    var ra = P[a.i].rk != null ? P[a.i].rk : 999999, rb = P[b.i].rk != null ? P[b.i].rk : 999999;
+    return a.pri - b.pri || ra - rb; });
   return out;
 }
 
@@ -2295,9 +2304,10 @@ function labelSet() {
  *     ⇒ 在这个六千行的单文件里加全局，先 grep 同名，再谈功能。 */
 var LCH = null, LCHKEY = '';
 function chainOf(id) {
-  var out = { deep: {}, ed: [], orphan: 0 };
+  var out = { deep: {}, ed: [], orphan: 0, bridged: 0, missingNames: [], stubMissing: [] };
   if (!id) return out;
-  var seen = {}, Q = [[id, 0]];
+  var seen = {}, Q = [[id, 0]], missSeen = {};
+  var noteMiss = function (mid) { if (mid && !missSeen[mid]) { missSeen[mid] = 1; out.missingNames.push(mid); } };
   while (Q.length) {
     var it = Q.shift(), cur = it[0], dep = it[1];
     if (seen[cur] !== undefined) continue;
@@ -2305,13 +2315,46 @@ function chainOf(id) {
     var i = nOf(cur); if (i < 0) continue;
     var d = P[i], ps = [];
     if (d.pof) ps.push([d.pof, d.psrc || '']);
-    if (d.pof2) ps.push([d.pof2, d.psrc2 || 'soup']);   /* 融合粒多父全追（三条边是同一种关系，§E490）*/
+    if (d.pof2) ps.push([d.pof2, d.psrc2 || 'soup']);
     if (d.pof3) ps.push([d.pof3, d.psrc3 || 'soup']);
     for (var k = 0; k < ps.length; k++) {
       var pid = ps[k][0];
       if (!pid || seen[pid] !== undefined) continue;
-      if (nOf(pid) < 0) { out.orphan++; continue; }   /* 父边写着图上没有的那一粒 ⇒ 响亮数出来，不静默少画一根 */
-      out.ed.push([cur, pid, ps[k][1]]);
+      var pi = nOf(pid);
+      if (pi < 0) { out.orphan++; noteMiss(pid); continue; }
+      if (P[pi].archived && st.mode !== 'tree') {
+        /* 非谱系图不画 archived 节点：沿祖先跨过缺失点直连现存节点并标「存在缺失」 */
+        var archQ = [[pid, [pid]]], archSeen = {}, hitSurv = false;
+        while (archQ.length) {
+          var ait = archQ.shift(), ac = ait[0], apath = ait[1];
+          if (archSeen[ac]) continue;
+          archSeen[ac] = 1;
+          var ai = nOf(ac); if (ai < 0) continue;
+          if (!P[ai].archived) {
+            hitSurv = true;
+            for (var mx = 0; mx < apath.length - 1; mx++) noteMiss(apath[mx]);
+            out.bridged += apath.length - 1;
+            out.ed.push([cur, ac, 'bridged', apath.slice(0, -1)]);
+            if (seen[ac] === undefined && dep < 24) Q.push([ac, dep + 1]);
+            continue;
+          }
+          noteMiss(ac);
+          var ad = P[ai], aps = [];
+          if (ad.pof) aps.push(ad.pof);
+          if (ad.pof2) aps.push(ad.pof2);
+          if (ad.pof3) aps.push(ad.pof3);
+          for (var ak = 0; ak < aps.length; ak++) {
+            var np = aps[ak];
+            if (np && !archSeen[np] && apath.length < 24) archQ.push([np, apath.concat([np])]);
+          }
+        }
+        if (!hitSurv) {
+          out.orphan++;
+          out.stubMissing.push(cur);
+        }
+        continue;
+      }
+      out.ed.push([cur, pid, ps[k][1], null]);
       if (dep < 24) Q.push([pid, dep + 1]);
     }
   }
@@ -2319,7 +2362,7 @@ function chainOf(id) {
 }
 /* 选中改了或开关翻了才重算（纯查表，≤24 跳）；平移/缩放复用同一份拓扑，每帧只重取坐标。 */
 function ensureChain() {
-  var k = (st.chain ? '1' : '0') + '|' + (st.sel || '');
+  var k = (st.chain ? '1' : '0') + '|' + (st.sel || '') + '|' + (st.mode === 'tree' ? 'tree' : 'non');
   if (k !== LCHKEY) { LCH = (st.chain && st.sel) ? chainOf(st.sel) : null; LCHKEY = k; }
   return LCH;
 }
@@ -2347,17 +2390,25 @@ var LCH_COL = '#b8f53a';
 var LCH_A = 0.60, LCH_AA = 0.60;
 function drawChain() {
   var c = ensureChain();
-  if (!c || !c.ed.length || !scr) return 0;
+  if (!c || !scr) return 0;
   var dpr = devicePixelRatio, n = 0, i;
   for (i = 0; i < c.ed.length; i++) {
     var a = scr[nOf(c.ed[i][1])], b = scr[nOf(c.ed[i][0])];   /* a = 父，b = 子（箭头指着 b） */
     if (!a || !b) continue;
+    var bridged = c.ed[i][3];
     var vx = b[0] - a[0], vy = b[1] - a[1], L = Math.sqrt(vx * vx + vy * vy) || 1;
     if (L < 2 * dpr) continue;                                 /* 父子叠在同一个像素上 ⇒ 这一跳画不出方向，不硬涂一团 */
     var bow = Math.min(34 * dpr, L * 0.18);
     var cx = (a[0] + b[0]) / 2 - (vy / L) * bow, cy = (a[1] + b[1]) / 2 + (vx / L) * bow;
     g.globalAlpha = LCH_A; g.strokeStyle = LCH_COL; g.lineWidth = 1.5 * dpr;
+    if (bridged && bridged.length) g.setLineDash([5 * dpr, 4 * dpr]);
     g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(cx, cy, b[0], b[1]); g.stroke();
+    g.setLineDash([]);
+    if (bridged && bridged.length) {
+      var mx = 0.25 * a[0] + 0.5 * cx + 0.25 * b[0], my = 0.25 * a[1] + 0.5 * cy + 0.25 * b[1];
+      g.globalAlpha = 0.9; g.fillStyle = LCH_COL; g.font = (10 * dpr) + 'px system-ui,sans-serif';
+      g.fillText('存在缺失(' + bridged.length + ')', mx + 4 * dpr, my - 4 * dpr);
+    }
     /* 箭头落在离子点 7.5px 之外：压着选中环就读不出"这枚是我点的"与"这枚是链上的" */
     var t = Math.max(0.35, 1 - (7.5 * dpr) / L), s = 1 - t;
     var hx = s * s * a[0] + 2 * s * t * cx + t * t * b[0];
@@ -2372,6 +2423,16 @@ function drawChain() {
     g.closePath(); g.globalAlpha = LCH_AA; g.fillStyle = LCH_COL; g.fill();
     n++;
   }
+  if (c.stubMissing && c.stubMissing.length) {
+    for (i = 0; i < c.stubMissing.length; i++) {
+      var ps = scr[nOf(c.stubMissing[i])]; if (!ps) continue;
+      g.globalAlpha = 0.9; g.strokeStyle = LCH_COL; g.lineWidth = 1.3 * dpr; g.setLineDash([4 * dpr, 3 * dpr]);
+      g.beginPath(); g.moveTo(ps[0], ps[1]); g.lineTo(ps[0] - 24 * dpr, ps[1] - 18 * dpr); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = LCH_COL; g.font = (10 * dpr) + 'px system-ui,sans-serif';
+      g.fillText('存在缺失(' + c.missingNames.length + ')', ps[0] - 26 * dpr, ps[1] - 22 * dpr);
+    }
+  }
   g.globalAlpha = 1;
   return n;
 }
@@ -2380,9 +2441,10 @@ function chainNote() {
   var c = ensureChain();
   if (!st.chain) return '追溯链：关';
   if (!st.sel) return '追溯链：开';
-  if (!c || !c.ed.length) return '追溯链：开（无父边' + (c && c.orphan ? '+' + c.orphan + '缺' : '') + '）';
+  var missInfo = (c && c.missingNames && c.missingNames.length) ? '·存在缺失(' + c.missingNames.length + ')' : (c && c.orphan ? '+' + c.orphan + '缺' : '');
+  if (!c || !c.ed.length) return '追溯链：开（无现存父边' + missInfo + '）';
   var lv = 0; for (var k in c.deep) if (c.deep[k] > lv) lv = c.deep[k];
-  return '追溯链：开（' + Object.keys(c.deep).length + '枚·' + lv + '级' + (c.orphan ? '+' + c.orphan + '缺' : '') + '）';
+  return '追溯链：开（' + Object.keys(c.deep).length + '枚·' + lv + '级' + missInfo + '）';
 }
 
 function draw1(fr) {
@@ -2540,7 +2602,8 @@ function paintChrome(t, w, h, fams, rowH, padL, padT, padB, tmin, tmax, X, ff, d
   for (i = 0; i < fams.length; i++) {
     var f = fams[i], mem = P.filter(function (d, mi) { return d.fam === f && VIS[mi]; });
     var nOk = mem.filter(function (d) { return RSUBJ(d) === 1; }).length, nCh = mem.filter(isEverChamp).length;
-    var best = Math.min.apply(null, mem.map(function (d) { return d.rk; }));
+    var bestVal = Math.min.apply(null, mem.map(function (d) { return d.rk != null ? d.rk : 999999; }));
+    var best = bestVal < 999999 ? bestVal : '—';
     t.fillStyle = i % 2 ? bandFillFor(st.bg) : 'rgba(255,255,255,.0)';
     t.fillRect(0, padT + i * rowH, w, rowH);
     /* E396 DS：名字优先（最多 2 行），装得下才在第二行带计数 —— 不硬塞、不溢出。
@@ -2919,11 +2982,14 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
   for (i = 0; i < N; i++) { var d = P[i], p = pos[d.id]; if (!p) continue; scr[i] = p;
     if (NOPTS) continue;   /* §E451 落点表照记（判据要按位置取样），只跳过"画"这一步 */
     var al = alphaOf(d); g.globalAlpha = al;
-    /* §E338 半径 = 名次（第 1 名最小）× 点大小滑杆 × 缩放因子（用户 ②④）；
-     *   冠军那圈墨环与"最优"绿环都改成**跟着半径走**，否则小点会被环吞掉。 */
     var rr = dotR(d, TKX);
     g.beginPath(); g.arc(p[0], p[1], rr, 0, 6.284);
-    g.fillStyle = colOf(d); g.fill();   /* §E347：这里原来硬写 rampF(fCol(...))，等于**绕过颜色下拉**（切到「家族」也画成 F 色）⇒ 改走 colOf */
+    g.fillStyle = colOf(d); g.fill();
+    if (d.archived && al > 0.25) {
+      g.save(); g.setLineDash([2.2 * devicePixelRatio, 2 * devicePixelRatio]);
+      g.strokeStyle = st.ink; g.lineWidth = 1.1 * devicePixelRatio; g.stroke();
+      g.restore();
+    }
     if (isShipped(d) && al > 0.5) { g.strokeStyle = st.ink; g.lineWidth = 1.4; g.stroke(); }
     if (RSUBJ(d) === 1 && al > 0.3) { g.globalAlpha = al * 0.72; g.strokeStyle = '#39d98a'; g.lineWidth = 1.15 * devicePixelRatio;
       g.beginPath(); g.arc(p[0], p[1], rr + 2.2 * st.size, 0, 6.284); g.stroke(); }   /* §E677 环 = 当前桌形那把闸过了 */
@@ -3575,13 +3641,13 @@ function drawIso(cx, cy, base, w, h, cb, shell) {
 function draw3b(fr) {
   var w = cv.width, h = cv.height, i;
   clear(w, h);
-  var cb = cam(), xs = [], ys = [];
-  for (i = 0; i < N; i++) { xs.push(P[i].x3); ys.push(P[i].y3); }
+  var cb = cam(), xs = [], ys = [], zs = [];
+  for (i = 0; i < N; i++) { if (P[i].archived) continue; xs.push(P[i].x3); ys.push(P[i].y3); zs.push(P[i].z3); }
+  if (!xs.length) for (i = 0; i < N; i++) { xs.push(P[i].x3); ys.push(P[i].y3); zs.push(P[i].z3); }
   /* 地板/跨度用截尾范围（不被离群点压扁）；但**旋转轴心**要跟着云团质心（中位数）走，否则拖动时云团绕偏轴扫 */
   var xl = pct(xs, .005), xh = pct(xs, .995), yl = pct(ys, .005), yh = pct(ys, .995);
   var cx = pct(xs, .5), cy = pct(ys, .5);
   var span = Math.max(xh - xl, yh - yl) || 1;
-  var zs = P.map(function (d) { return d.z3; });
   var zmin = pct(zs, .005), zspan = (pct(zs, .995) - zmin) || 1;
   var base = Math.min(w * 0.86, h * 1.30) / span * st.zoom3;
   var zBase = span * 0.26;   /* 第三轴的高度只用来"看得出分层"，抬太高就变成一片森林而不是一个云团 */
@@ -3686,6 +3752,7 @@ function draw() { try { var _ft0 = performance.now(); drawBody();
   throw e; } }
 var scr = [];
 function drawBody() {
+  if (LAST_VIS_MODE !== st.mode) recomputeVIS();
   /* §E333 逐枚取底片亮度的缓存按帧作废（拖一次 60 个标签 × getImageData 是看得出来的开销）；
      表本身按 400 帧清一次，免得长时间挂着越积越大。*/
   LUMQ.frame++; if (LUMQ.frame % 400 === 0) LUMQ.box = {};
@@ -3700,8 +3767,8 @@ function drawBody() {
     if (_sp && _lg && _sp.style.display !== 'none') _sp.style.top = (_lg.offsetTop + _lg.offsetHeight + 10) + 'px'; }
   var n = 0; for (var kk in st.hi) if (st.hi[kk]) n++;
   ringTally();   /* §E677 表头要说得出"当前这圈环是哪把闸"，顺带把计数刷新（按桌形缓存 ⇒ 仍是状态的纯函数，§E622 那条判得住）*/
-  document.getElementById('stat').textContent = N + ' 种打法（同一份权重只画一枚 ‖ 面板原始 ' + NRAW + ' 行）· 投影 xt/yt（轴无固定含义 ‖ t-SNE）· 真当过线上冠军 ' + P.filter(isEverChamp).length +
-    ' 枚 · 父链 ' + P.filter(function (d) { return d.kin === '父链'; }).length + ' 枚 · 父边 ' + P.filter(function (d) { return !!d.pof && d.pof !== d.id; }).length + ' 条可画 · T = ' + st.T.toFixed(2) + ' · ' + (st.ftab === 'long' ? ('F = 长程桌（5血；已测 ' + NHP() + '/' + N + '）') : 'F = 默认桌（3血）') + ' · 环 = ' + RSUBNAME() + '（过 ' + OKL.length + '/' + POKJ + ' ‖ 没量 ' + (N - POKJ) + '）' + ' · ' + (st.mode === 'map' && st.color !== 'fam' ? ('底图 = ' + colorTitle() + '（点=素点）') : ('颜色 = ' + colorTitle())) +
+  document.getElementById('stat').textContent = NACTIVE + ' 种活跃打法（含 ' + (N - NACTIVE) + ' 枚失权旧谱系节点 ‖ 原始 ' + NRAW + ' 行）· 投影 xt/yt（多维行为签名 t-SNE）· 真当过线上冠军 ' + P.filter(isEverChamp).length +
+    ' 枚 · 父链 ' + P.filter(function (d) { return d.kin === '父链'; }).length + ' 枚 · 父边 ' + P.filter(function (d) { return !!d.pof && d.pof !== d.id; }).length + ' 条可画 · T = ' + st.T.toFixed(2) + ' · ' + (st.ftab === 'long' ? ('F = 长程桌（5血；已测 ' + NHP() + '/' + NACTIVE + '）') : 'F = 默认桌（3血）') + ' · 环 = ' + RSUBNAME() + '（过 ' + OKL.length + '/' + POKJ + ' ‖ 没量 ' + (NACTIVE - POKJ) + '）' + ' · ' + (st.mode === 'map' && st.color !== 'fam' ? ('底图 = ' + colorTitle() + '（点=素点）') : ('颜色 = ' + colorTitle())) +
     (st.mode === 'map' || st.mode === 'tree' ? ' · ' + (st.elev < 0.5 ? '平面' : '立体') : '') +
     /* §E371 窗口不是"关着"的状态就必须报出来：只画了 312 枚却写着"901 枚候选"，读图人会把一张局部图当全库。
      *   现役被切掉时额外点名 —— 那时图上的绿红分界（rel 档）与色带上的针都指向一个**不在图上**的东西。 */
@@ -3919,12 +3986,10 @@ function nOf(id) { for (var i = 0; i < N; i++) if (P[i].id === id) return i; ret
  *   F 是训练目标那一把尺、Hp 是页面口径、名次是全库秩；§E336 实测这三把与配对决斗的秩相关只有 0.39~0.53。 */
 function relLines(d) {
   if (!INC) return [];
+  if (d.archived) return ['历史参考对照：F ' + (Fv(d) >= Fv(INC) ? '+' : '') + (Fv(d) - Fv(INC)).toFixed(3) + '（已丢失权重 · 不计入当前排名与非谱系图）'];
   var out = [];
   out.push('vs 最强一批均值：F ' + (Fv(d) >= Fv(INC) ? '+' : '') + (Fv(d) - Fv(INC)).toFixed(3) +
-    ' ‖ 名次 第 ' + d.rk + ' vs 第 ' + INC.rk + '（' + (d.rk < INC.rk ? '强 ' + (INC.rk - d.rk) + ' 位' : '落后 ' + (d.rk - INC.rk) + ' 位') + '）');
-  /* 11-07 H5 撤场："页面口径配对差"那行随 hpNow 一起退（四格卷的相对读数 = 上面那行 F 差） */
-  /* §E600-A 两行一起撤：'当选键配对差'（对某一枚参照包取差）与 '对现役配对决斗'（同一族，且不传递）。
-   *   绝对值 'Sc' 那行仍在特性剖面里给（'sc' 列本来就在剖面表里）。 */
+    ' ‖ 名次 ' + (d.rk != null ? ('第 ' + d.rk + ' vs 第 ' + INC.rk + '（' + (d.rk < INC.rk ? '强 ' + (INC.rk - d.rk) + ' 位' : '落后 ' + (d.rk - INC.rk) + ' 位') + '）') : '未计入排名'));
   return out;
 }
 function paintCard() {
@@ -3932,14 +3997,14 @@ function paintCard() {
   var i = st.sel === null ? -1 : nOf(st.sel);
   if (i < 0 || !P[i]) { el.style.display = 'none'; el.textContent = ''; return; }
   var d = P[i];
-  var head = d.id + (d.lin ? ' 【' + d.lin + '】' : '') + (d.pt ? ' ‖ ' + d.pt + ' 带成员' : (d.ph ? ' ‖ 曾入冠军池' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '')
+  var head = d.id + (d.archived ? ' 【已丢失权重的旧数据参考】' : '') + (d.lin ? ' 【' + d.lin + '】' : '') + (d.pt ? ' ‖ ' + d.pt + ' 带成员' : (d.ph ? ' ‖ 曾入冠军池' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '')
     + (d.sv && String(d.id).indexOf('SLOT-') === 0 ? '（版本号 ' + d.sv + ' ‖ 标签上写的就是它）' : '');   /* §E463 卡上给全身份 */
-  /* 家族标签用**截断版**：famLab 全串里带一整列"父"权重哈希（实测 20 个 ≈ 700 字符），
-   *   直接拼进来这张卡会横贯整个画布，把下面的页脚与投影判据全盖住（第一版截图就是这样）。
-   *   §E449 之后卡会自己折行 ⇒ "撑宽"这件事已经不会发生，但 700 字符折出来是二十行，所以总结式照用。*/
+  var _ch = (st.chain && st.mode !== 'tree') ? ensureChain() : null;
+  var _missChain = (_ch && _ch.missingNames && _ch.missingNames.length)
+    ? ['⚠ 追溯链存在缺失（已跨越/略过失权祖先直连现存节点）：' + _ch.missingNames.join(' → ')] : [];
   var body = [head,
     '家族 ' + d.fam + '（' + (famSummary(famLab(d)) || '—') + '）· 版本 ' + (batchOf(d) || '—') + ' · 训出 ' + (d.ts || '—') + (d.sh ? ' ‖ 上线 ' + d.sh + ' ' + d.sv : ''),
-    'F = ' + Ftxt(d) + '（' + BANDLBL + ' ' + Fv(INC).toFixed(3) + '）· 四格夺1率（当前桌）= ' + H4STR(d) + ' · S = ' + d.S.toFixed(2),
+    (d.archived ? '[旧数据参考] ' : '') + 'F = ' + Ftxt(d) + '（' + BANDLBL + ' ' + Fv(INC).toFixed(3) + '）· 四格夺1率（当前桌）= ' + H4STR(d) + ' · S = ' + d.S.toFixed(2),
     /* §E449 这两处原来写 slice(0, 90) / slice(0, 60)：卡是 white-space:pre（不折行），长句会把卡撑到横贯画布，
      *   当时拿截断挡住那件事。现在卡改成 pre-wrap（400px 内自己折行、超高滚），截断就只剩坏处了：
      *   实测全库 why 最长 131 字符（R391）‖ pb 最长 128（v7tgt4-63）⇒ 折行后最多 4 行，装得下；
@@ -3956,7 +4021,7 @@ function paintCard() {
     /* §E590 池层（读 pool-members.tsv，不重算）：这一行回答的是"玩家现在这局会不会遇到它、遇上了算哪一档"。 */
     (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名越过门槛）' : '') +
       ' · 人席否决 ' + (d.psk === null || d.psk < 0 ? '没量过' : d.psk + ' 格') : '')
-  ].concat(relLines(d)).concat(d.dn > 1 ? ['⚠ 同一份权重占 ' + d.dn + ' 行：' + String(d.dups).split(',').slice(0, 4).join(' ‖ ') + (d.dn > 4 ? ' 等 ' + d.dn + ' 行' : '')] : []);
+  ].concat(_missChain).concat(relLines(d)).concat(d.dn > 1 ? ['⚠ 同一份权重占 ' + d.dn + ' 行：' + String(d.dups).split(',').slice(0, 4).join(' ‖ ') + (d.dn > 4 ? ' 等 ' + d.dn + ' 行' : '')] : []);
   el.style.display = 'block'; el.textContent = body.join('\\n');
   floatApply(el, 'cardPos');   /* §E462 卡是盖住数据最多的那块（实测 39 枚，含 12 枚历代冠军）⇒ 也要能拖走 */
 }
@@ -3991,7 +4056,7 @@ function paintSide() {
       ' ‖ ' + (labOf(d) === d.sv ? d.id : (d.sv || (d.sh ? '' : '未上槽'))) + ' ‖ ' + (d.sh ? d.sh.slice(5, 10) : (d.ts || '').slice(5, 10)) +
       ' ‖ F ' + Ftxt(d) + ' ‖ 四格 h2/h3/h5/h8 ' + H4STR(d);
     b.title = ('id ' + d.id + (d.wid ? ' ‖ 权重 ' + d.wid : '') + '\\n' + (d.sh ? '上线 ' + d.sh : 'git 里没找到上槽提交 ⇒ 按训出时刻 ' + (d.ts || '—') + ' 排（这枚从没真进过槽）')) +
-      '\\n名次 第 ' + d.rk + ' ‖ 权重 ' + WSTR() +
+      '\\n名次 ' + (d.rk != null ? '第 ' + d.rk : '未排名') + ' ‖ 权重 ' + WSTR() +
       '\\n短程四格 h2/h3/h5/h8 ' + H4STR(d, '') + ' ‖ X̄₄短 ' + X4F(d, '') +
       '\\n长程四格 h2/h3/h5/h8 ' + H4STR(d, 'L') + ' ‖ X̄₄长 ' + X4F(d, 'L') + ' ‖ 加权差(长−短) ' + X4D(d) +
       '\\nS ' + d.S.toFixed(2);
@@ -4007,7 +4072,7 @@ function paintSide() {
       for (var q = 0; q < st.cmp.length; q++) { var td = document.createElement('td'); var d = P[nOf(st.cmp[q])];
         td.textContent = d ? fn(d) : '—'; tr.appendChild(td); } tb.appendChild(tr); }
     row('上线', function (d) { return d.sh ? d.sh.slice(5, 10) : '未上槽'; });
-    row('名次', function (d) { return '第' + d.rk; });
+    row('名次', function (d) { return d.rk != null ? '第' + d.rk : '未排名'; });
     row('X̄₄（四格加权）', function (d) { var x = X4(d); return x === null ? '未测' : x.toFixed(3) + (X4miss(d).length ? '（缺N:' + X4miss(d).join(',') + '）' : ''); });
     row('四格原值 X2/X3/X5/X8', function (d) { var f = function (v) { return v === null || v === undefined ? '–' : (+v).toFixed(3); }; return f(d.X2) + ' / ' + f(d.X3) + ' / ' + f(d.X5) + ' / ' + f(d.X8); });
     row('F', function (d) { return Ftxt(d); });
@@ -4064,7 +4129,7 @@ function setProj(kind) {
  *   整根 = 全库 F 值域的比例 [0,1]（顶 = 高 F）‖ 亮段 = 当前窗口 ‖ 两个黄柄 = 窗口的两端，可拖、双击回全范围。
  *   两端不许交叉（交叉就顶住对方留最小缝 ⇒ 图上永远有东西可看，不会出现"拉到看不见还以为是数据没了"的空图），
  *   但**各自必须能拉到 0 与 1** —— 窗口存的是比例，所以换 T 之后不漂移。 */
-function nWin() { var n = 0; for (var i = 0; i < N; i++) if (inWin(P[i])) n++; return n; }
+function nWin() { var n = 0; for (var i = 0; i < N; i++) if (!P[i].archived && inWin(P[i])) n++; return n; }
 var WINAX = null;                       /* 图例里那根轴的 canvas（paintLegend 每次重建图例 ⇒ 这里跟着换一份）*/
 var AXW = 26, AXH = 150;                /* CSS 尺寸；位图按 dpr（§E372 的教训：指针换算必须按实际盒子，不是按 dpr 反推）*/
 function axY(f, H) { return (1 - f) * H; }
@@ -4185,9 +4250,9 @@ function oldBand() {
   for (i = 0; i < N; i++) if (P[i].old) { var v = Fv(P[i]); if (v < lo) lo = v; if (v > hi) hi = v; n++; }
   if (!n) return [0, 1, 0, 0];
   var a = Infinity, b = -Infinity;
-  for (i = 0; i < N; i++) { var w = Fv(P[i]); if (w < a) a = w; if (w > b) b = w; }
+  for (i = 0; i < N; i++) { if (P[i].archived) continue; var w = Fv(P[i]); if (w < a) a = w; if (w > b) b = w; }
   var sp = (b - a) || 1, eps = sp * 1e-9, inb = 0;
-  for (i = 0; i < N; i++) { var v2 = Fv(P[i]); if (v2 >= lo - eps && v2 <= hi + eps) inb++; }   /* §E569：与 inWin 同一条边界判定（共用 epsilon），否则"段里的枚数"和"点下去窗内的枚数"永远差一枚压线的 */
+  for (i = 0; i < N; i++) { if (P[i].archived) continue; var v2 = Fv(P[i]); if (v2 >= lo - eps && v2 <= hi + eps) inb++; }   /* §E569：与 inWin 同一条边界判定（共用 epsilon），否则"段里的枚数"和"点下去窗内的枚数"永远差一枚压线的 */
   return [(lo - a) / sp, (hi - a) / sp, n, inb];
 }
 function toFrac(lo, hi) { var r = FR(), w = (r[1] - r[0]) || 1; return [(lo - r[0]) / w, (hi - r[0]) / w]; }
@@ -4573,6 +4638,7 @@ function syncColorUi() {
 }
 function setMode(m) {
   st.mode = m; st.color = DEF_COLOR[m] || 'fam';
+  recomputeVIS();
   barVis();   /* §E620 第三段（本图特有）随视图显隐 */
   buildGroups();   /* 分组的键随颜色口径变 ⇒ 每次换模式都要重建，否则上一口径的颜色表会串色 */
   var cs = document.getElementById('color'); if (cs) cs.value = st.color;
@@ -4793,7 +4859,8 @@ var CHKDETAIL = 0;
     if (kv[0] === 'elaw' && (kv[1] === 'log' || kv[1] === 'attr')) st.elaw = kv[1];   /* §E673 A/B 用：#elaw=attr 回到旧法律 */
     if (kv[0] === 'edges' && (kv[1] === 'all' || kv[1] === 'hash' || kv[1] === 'off')) {
       st.edges = kv[1]; document.getElementById('edges').value = kv[1]; }
-    if (kv[0] === 'bg') { st.bg = decodeURIComponent(kv[1]); } 
+    if (kv[0] === 'bg') { st.bg = decodeURIComponent(kv[1]); }
+    if (kv[0] === 'ver' && (kv[1] === 'all' || kv[1] === '1.8' || kv[1] === '2.0')) { st.batch = kv[1]; var _vb = document.getElementById('batch'); if (_vb) _vb.value = kv[1]; }
     if (kv[0] === 'chrome') CHROMEVEC = kv[1] === 'bmp' ? 0 : 1;
     if (kv[0] === 'cov' && isFinite(+kv[1])) COV_MED = (+kv[1] === 0 ? 0 : 1);   /* A/B：#cov=0 回到按点间距定尺的旧法律 */
     if (kv[0] === 'detail') CHKDETAIL = +kv[1] ? 1 : 0;   /* §E605-B 只给页内自检用（#check=1&detail=1）*/
@@ -5732,9 +5799,9 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   setWin(SNAPW2.flo, SNAPW2.fhi);
   var HASWIN = (location.hash || '').indexOf('flo=') >= 0 || (location.hash || '').indexOf('fhi=') >= 0;
   T('强度窗口：不带深链时出厂态就是全范围，且一枚都不切（带 flo= 跑时这一条不适用，明细会说明）',
-    HASWIN || (winFull() && nWin() === N),
+    HASWIN || (winFull() && nWin() === NACTIVE),
     HASWIN ? '本次 hash 带了窗口 ⇒ 出厂态这一条不适用（下面三条才是本次要量的）'
-      : 'flo=' + st.flo + ' fhi=' + st.fhi + ' ‖ 窗内 ' + nWin() + ' / 全库 ' + N);
+      : 'flo=' + st.flo + ' fhi=' + st.fhi + ' ‖ 窗内 ' + nWin() + ' / 活跃 ' + NACTIVE);
   st.flo = 0.8; st.fhi = 1; recomputeVIS(); draw();
   var outN = 0, wVs = [];
   for (var q5 = 0; q5 < N; q5++) { var v5 = Fv(P[q5]);
@@ -6111,15 +6178,20 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     function restore() { st.sel = bakSel; st.chain = bakChain; st.labels = bakLabels; st.color = bakColor; tw = bakTw; LCHKEY = '#reset'; draw(); }
     try {
       tw = null; st.labels = 'none'; st.color = 'fam'; /* 与 st.labels 同样隔离无关图层底色（避免 G/ske 暖黄高绿地形稀释 dG > dR+6 差分方向） */
-      var idPick = '', i, j;
+      var idPick = '', bestLen = -1, i, j;
       for (i = 0; i < N; i++) {
-        var d = P[i]; if (!d.pof) continue;
-        j = nOf(d.pof); if (j < 0) continue;
+        var d = P[i]; if (!d.pof || d.archived) continue;
+        j = nOf(d.pof); if (j < 0 || P[j].archived) continue;
         st.sel = d.id; st.chain = 1; LCHKEY = '#reset'; draw();
         if (!scr || !scr[i] || !scr[j]) continue;
         var dx0 = scr[i][0] - scr[j][0], dy0 = scr[i][1] - scr[j][1];
         if (Math.sqrt(dx0 * dx0 + dy0 * dy0) < 4 * devicePixelRatio) continue;   /* 父子叠在一起 ⇒ 这一枚不是合格分母 */
-        idPick = d.id; break;
+        var c0 = ensureChain(), totLen = 0, ei;
+        if (c0 && c0.ed) for (ei = 0; ei < c0.ed.length; ei++) {
+          var ea = scr[nOf(c0.ed[ei][1])], eb = scr[nOf(c0.ed[ei][0])];
+          if (ea && eb) totLen += Math.hypot(eb[0] - ea[0], eb[1] - ea[1]);
+        }
+        if (totLen > bestLen) { bestLen = totLen; idPick = d.id; }
       }
       if (!idPick) { TS('§E763 追溯链层跟着开关进出画布（几何腿 ‖ 标签腿）',
         '这张图里找不到一枚"自己与父都有位置且相距 ≥4px"的点 ⇒ 分母为 0'); restore(); return; }
@@ -6285,7 +6357,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
       for (var q2 = 0; q2 < 2; q2++) {
         var tab = q2 ? 'long' : 'multi', ind = 0, indHas = 0;
         st.ftab = tab; ringTally();
-        for (var i2 = 0; i2 < N; i2++) { var rr = (tab === 'long') ? P[i2].okl : P[i2].oks;
+        for (var i2 = 0; i2 < N; i2++) { if (P[i2].archived) continue; var rr = (tab === 'long') ? P[i2].okl : P[i2].oks;
           if (rr === 1) ind++; if (rr === 1 || rr === 0) indHas++; }
         if (OKL.length !== ind) bad.push(tab + ' 档图例印 ' + OKL.length + ' 枚，独立数出来 ' + ind + ' 枚 ⇒ 环的主语没跟着桌形换');
         if (POKJ !== indHas) bad.push(tab + ' 档分母印 ' + POKJ + '，独立 ' + indHas + ' ⇒ 没量/没过混了');

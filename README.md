@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.3.12** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 27 枚全 `v:92 / obs6 / S1o / hid2=64` ‖ 19,681 参数），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.3.14** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 27 枚全 `v:92 / obs6 / S1o / hid2=64` ‖ 19,681 参数），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
@@ -92,7 +92,7 @@ Epirus-Web/
 │   ├─ index.html                  ★ 产物（双击打开；由 viewer.mjs 烘焙，支持鼠标/触屏手势与紧凑折叠顶栏，不许手改）
 │   ├─ trends.html                 ★ A/B/C 考卷趋势独立页
 │   ├─ skill-report.html           ★ 池成员两级技能覆盖普查页（build-skill-page.mjs 烘焙）
-│   ├─ viewer.mjs                  ★ 生成器与 104 项页内自检（tree / 1d / 3db / map）
+│   ├─ viewer.mjs                  ★ 生成器与 105 项页内自检（tree / 1d / 3db / map）
 │   ├─ rebuild-map.mjs             一键重算编译并烘焙 index.html
 │   ├─ shot.mjs                    无头 Chrome 截图与自检跑手（--hash=... --dump）
 │   ├─ data/                       数据模型真源（registry / batches / rulers / readings / projections / page/pool-members.tsv）

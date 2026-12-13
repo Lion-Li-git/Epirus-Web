@@ -56,6 +56,9 @@ const curRuler = (axis) => {
 /* 11-14 白班（ZCode）：尺 id 从 rulers.tsv 现役行取——旧硬编码 a-v2-page-1109/b-f2-page-1111 已冻结，
  *   add-point 对 frozen 尺拒写；换尺后这里就是唯一要跟的地方。 */
 const RID_A = curRuler('A'), RID_B = curRuler('B');
+const ARENA_EPOCH = (/(\d{4})$/.exec(RID_B) || ['', '1118'])[1];
+const RID_AX = RID_A.replace('-page-', '-exam-');
+const RID_BX = RID_B.replace('-page-', '-pl-');
 const _xrow = rul.rows.find((r) => r[rul.ix.axis] === 'X' && r[rul.ix.status] === 'current');
 const RID_X = _xrow ? String(_xrow[rul.ix.ruler_id]) : '';   /* X 轴退役后为空 ⇒ 不跑 x 复测 */
 const bRow = rul.rows.find((r) => r[rul.ix.axis] === 'B' && r[rul.ix.status] === 'current');
@@ -160,17 +163,17 @@ if (!FROM_STAGING) {
       tasks.push(async () => {
         /* 2026-11-18：Arena 分两半测——页面剂量（B 轴）+ 贪心（X 半边），同赛程同种子（176 局/包） */
         const runArena = async (dose) => {
-          const { stdout } = await execFileP('node', ['tools/arena-eval.mjs', '--pack=' + rel, '--id=' + ID, '--dose=' + dose], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
+          const { stdout } = await execFileP('node', ['tools/arena-eval.mjs', '--pack=' + rel, '--id=' + ID, '--dose=' + dose, '--epoch=' + ARENA_EPOCH], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
           const jsonLine = stdout.trim().split('\n').reverse().find((l) => l.trim().startsWith('{'));
           return JSON.parse(jsonLine || stdout.trim().split('\n').pop());
         };
         const ar = await runArena('page');
         const arX = await runArena('exam');
         for (const [tag, mode, obj, doseTag, axis, fix] of [
-          ['b-multi', 'multi', ar.short, 'page', 'B', 'ARENA24-PL-1118-PAGE'],
-          ['b-long', 'long', ar.long, 'page', 'B', 'ARENA24-PL-1118-PAGE'],
-          ['x-multi', 'multi', arX.short, 'exam', 'x', 'ARENA24-PL-1118'],
-          ['x-long', 'long', arX.long, 'exam', 'x', 'ARENA24-PL-1118'],
+          ['b-multi', 'multi', ar.short, 'page', 'B', 'ARENA24-PL-' + ARENA_EPOCH + '-PAGE'],
+          ['b-long', 'long', ar.long, 'page', 'B', 'ARENA24-PL-' + ARENA_EPOCH + '-PAGE'],
+          ['x-multi', 'multi', arX.short, 'exam', 'x', 'ARENA24-PL-' + ARENA_EPOCH],
+          ['x-long', 'long', arX.long, 'exam', 'x', 'ARENA24-PL-' + ARENA_EPOCH],
         ]) {
           const c = obj.cells;
           const row = [ID, '', '', '', '', c[2].x.toFixed(4), c[3].x.toFixed(4), c[5].x.toFixed(4), c[8].x.toFixed(4),
@@ -181,7 +184,7 @@ if (!FROM_STAGING) {
         writeFileSync(join(ST, ID + '-bp.json'), JSON.stringify(metaAr) + '\n', 'utf8');
         if (!NO_ADD) {
           for (const [arObj, suffix] of [[ar, '-page'], [arX, '']]) {
-            const arFile = join(HERE, 'data/exam4n-arena' + suffix + '-1118.tsv');
+            const arFile = join(HERE, 'data/exam4n-arena' + suffix + '-' + ARENA_EPOCH + '.tsv');
             const prev = existsSync(arFile) ? readFileSync(arFile, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').filter((l) => l && !l.startsWith(ID + '\t')) : [];
             const rowLine = [ID, arObj.short.cells[2].x.toFixed(4), arObj.short.cells[3].x.toFixed(4), arObj.short.cells[5].x.toFixed(4), arObj.short.cells[8].x.toFixed(4), arObj.short.x4.toFixed(4),
               arObj.long.cells[2].x.toFixed(4), arObj.long.cells[3].x.toFixed(4), arObj.long.cells[5].x.toFixed(4), arObj.long.cells[8].x.toFixed(4), arObj.long.x4.toFixed(4),
@@ -321,7 +324,7 @@ if (EXT_READINGS) {
     for (const c of cell) {
       const x = row[t.ix['x' + c]], n = row[t.ix['n' + c]];
       if (x === undefined || x === '') continue;
-      const rid = axis === 'a' ? RID_A : axis === 'ax' ? 'a-v2coop-exam-1118' : axis === 'b' ? RID_B : (ARENA_B ? 'b-arena-pl-1118' : RID_X);
+      const rid = axis === 'a' ? RID_A : axis === 'ax' ? RID_AX : axis === 'b' ? RID_B : (ARENA_B ? RID_BX : RID_X);
       if (!rid) continue;
       const hor = horizon === 'multi' ? 'short' : 'long';
       rd.push([rid, String(c), hor, x, n]);

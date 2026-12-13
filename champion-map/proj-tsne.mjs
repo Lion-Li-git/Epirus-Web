@@ -31,6 +31,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildBlockFeatureVectors } from '../tools/behavior-signature-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const a = process.argv.find(x => x.indexOf('--' + k + '=') === 0); return a ? a.slice(k.length + 3) : d; };
@@ -47,6 +48,8 @@ const CF = CAND.find(p => existsSync(p)) || '';
 if (!CF) { console.error('⛔ --in=' + IN + ' 三个候选路径都不存在：\n   ' + CAND.join('\n   ') + '\n   ⇒ 宁可报错，不许退回 coords.tsv 投影另一批点'); process.exit(2); }
 const PERP_ARG = arg('perp', '');   /* 显式给了就用给的；没给 ⇒ 见下面按 N 自适应 */
 const ITERS = +arg('iters', 500), SEED = +arg('seed', 7), WRITE = arg('write', '1') !== '0';
+const LEGACY_12D = process.argv.includes('--legacy-12d');
+const SIG_ARG = arg('sig', '');
 
 const FEAT = ['dmg', 'heavy', 'holo', 'rounds', 'drawRate', 'zeroRate', 'seatSpread', 'distinctKeys',
   'charges', 'waste', 'noThreatStance', 'fieldAAtk'];
@@ -57,23 +60,46 @@ const raw = readFileSync(CF, 'utf8').replace(/\r\n/g, '\n');
 const EOL = readFileSync(CF, 'utf8').indexOf(String.fromCharCode(13)) >= 0 ? String.fromCharCode(13, 10) : String.fromCharCode(10);
 const lines = raw.split('\n').filter(l => l.length);
 const H = lines[0].split('\t').map(s => s.replace(/^#/, '').trim());
-const miss = FEAT.filter(k => H.indexOf(k) < 0);
-if (miss.length) { console.error('⛔ coords.tsv 缺特征列: ' + miss.join(' ')); process.exit(2); }
 const rows = lines.slice(1).map(l => l.split('\t'));
-const N = rows.length;
-/* §G3（11-05 中午 · 千问）**困惑度必须跟着 N 走**。原来写死 30，那是"800+ 枚"年代的取值；
- *   逐视图重投影（用户："投影是局域性的不是绝对坐标"）之后，2.0 那张只有 **39 枚** ⇒
- *   困惑度 30 = 每点的高斯要摊到 38 个邻居里的 30 个 ⇒ P 矩阵几乎不含局部结构 ⇒
- *   t-SNE 把 37 枚压成一坨、2 枚弹出去（实测 kNN@10=0.31，而**瞎猜就有 10/38=0.26** ⇒ 等于没分）。
- *   现在默认 `N/5` 夹在 [4,30]：870 枚那张算出 174 ⇒ 夹回 30 ⇒ **大表逐字不变**；39 枚 ⇒ 7。
- *   `--perp=` 显式给了就不自适应。 */
-const PERP = PERP_ARG !== '' ? +PERP_ARG : Math.max(4, Math.min(30, Math.floor(N / 5)));
-/* kNN 的 k 同理：N 小的时候 k=10 已经快把全集当邻居了 ⇒ k 也按 N/5 夹在 [3,10] */
+const N_ALL = rows.length;
+const idCol = Math.max(0, H.indexOf('id') >= 0 ? H.indexOf('id') : H.indexOf('pack_id'));
+const allIds = rows.map(r => r[idCol]);
+
+/* 行为签名路径（多维牌型+顺序+条件+目标+节奏）自动发现：默认优先 behavior-signatures.tsv（除非显式 --legacy-12d） */
+const sigCand = SIG_ARG
+  ? [SIG_ARG, join(HERE, SIG_ARG), join(dirname(CF), SIG_ARG)]
+  : [join(HERE, 'data/behavior-signatures.tsv'), join(dirname(CF), 'behavior-signatures.tsv'), join(dirname(CF), '../behavior-signatures.tsv')];
+const SIG_FILE = LEGACY_12D ? '' : (sigCand.find(p => existsSync(p)) || '');
+let sigTable = null;
+let fitIndices = rows.map((_, i) => i);
+let unmeasuredIndices = [];
+if (SIG_FILE) {
+  const sl = readFileSync(SIG_FILE, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
+  const sh = sl[0].split('\t');
+  const sMap = new Map();
+  for (const l of sl.slice(1)) { const c = l.split('\t'); if (c[0]) sMap.set(c[0], c); }
+  const covered = allIds.filter(id => sMap.has(id));
+  if (SIG_ARG || covered.length >= Math.max(4, Math.floor(N_ALL * 0.5))) {
+    sigTable = { header: sh, byId: sMap };
+    fitIndices = [];
+    unmeasuredIndices = [];
+    for (let i = 0; i < N_ALL; i++) {
+      if (sMap.has(allIds[i])) fitIndices.push(i);
+      else unmeasuredIndices.push(i);
+    }
+    console.log('  [behavior-sig] 采用多维行为签名：' + SIG_FILE + ' ‖ 在盘拟合 ' + fitIndices.length + '/' + N_ALL + ' 枚' +
+      (unmeasuredIndices.length ? '（' + unmeasuredIndices.length + ' 枚缺权重合入同家族质心，不扭曲拟合）' : ''));
+  }
+}
+
+const N = fitIndices.length;
+const PERP = PERP_ARG !== '' ? +PERP_ARG : (sigTable ? Math.max(4, Math.min(40, Math.floor(N / 4))) : Math.max(4, Math.min(30, Math.floor(N / 5))));
+const PERP_GLOBAL = (PERP_ARG === '' && sigTable && N >= 40) ? Math.max(PERP, N >= 750 ? Math.floor(N * 0.55) : Math.min(260, Math.floor(N / 2.5))) : 0;
+const MIX_GLOBAL = N >= 750 ? 0.65 : 0.55;
+const DPOW = (sigTable && N >= 750) ? 0.50 : 1.0;
 const KN = Math.max(3, Math.min(10, Math.floor(N / 5)));
-console.log('  N=' + N + ' ‖ 困惑度=' + PERP + (PERP_ARG === '' ? '（自适应 N/5，夹 [4,30]）' : '（--perp= 指定）') + ' ‖ kNN 的 k=' + KN + ' ‖ 瞎猜基线 k/(N−1)=' + (KN / (N - 1)).toFixed(3));
+console.log('  N=' + N + ' ‖ 困惑度=' + PERP + (PERP_GLOBAL ? '+' + PERP_GLOBAL + '（多尺度混合）' : (PERP_ARG === '' ? '（自适应 N/5，夹 [4,30]）' : '（--perp= 指定）')) + ' ‖ kNN 的 k=' + KN + ' ‖ 瞎猜基线 k/(N−1)=' + (KN / Math.max(1, N - 1)).toFixed(3));
 const num = v => { const x = +v; return isFinite(x) ? x : NaN; };
-const X = FEAT.map(k => { const j = H.indexOf(k); return rows.map(r => num(r[j])); });
-if (X.some(c => c.some(v => !isFinite(v)))) { console.error('⛔ 有特征列含非数值（NaN）⇒ 先修数据'); process.exit(2); }
 
 /* 秩 → 正态分（与 e287-figs.mjs 的 normalScores 同族：抗离群，且让各特征同权）
  * §E605-C **并列必须给中位秩**。上一版按"稳定排序后依次发秩"，而这 12 根轴里 0 一大堆
@@ -106,23 +132,31 @@ function erfinv(x) {   /* Acklam 近似，够用（只用于单调变换） */
   const r = t * (d[0] + t * (d[1] + t * d[2])) / (1 + t * (c[1] + t * (c[2] + t * c[3])));
   return s * (u + r);
 }
-const Z = X.map(normalScores);
-const Zc = Z.map(c => { const m = c.reduce((s, v) => s + v, 0) / N; return c.map(v => v - m); });
-/* §E605-C 把"为什么必须中位秩"印出来：并列越多，旧写法注入的假差异越大 */
-{ const tie = X.map(c => { const s = new Set(c); return N - s.size; });
-  const any = FEAT.map((k, i) => tie[i] > 0 ? k + ' ' + tie[i] + '/' + N : null).filter(Boolean);
-  console.log('  §E605-C 中位秩 ‖ 有并列的轴：' + (any.length ? any.join(' ‖ ') : '一根都没有（这一改对本表不产生差别）')); }
+let Zc, D2;
+if (sigTable) {
+  const sigRows = fitIndices.map(i => sigTable.byId.get(allIds[i]));
+  const built = buildBlockFeatureVectors(sigRows, sigTable.header);
+  Zc = built.Zc;
+  D2 = built.D2;
+  console.log('  [behavior-sig] 分块特征维：' + JSON.stringify(built.stats) + '（总 Hilbert 维 ' + Zc.length + '）');
+} else {
+  const miss = FEAT.filter(k => H.indexOf(k) < 0);
+  if (miss.length) { console.error('⛔ coords.tsv 缺特征列: ' + miss.join(' ')); process.exit(2); }
+  const X = FEAT.map(k => { const j = H.indexOf(k); return fitIndices.map(i => num(rows[i][j])); });
+  if (X.some(c => c.some(v => !isFinite(v)))) { console.error('⛔ 有特征列含非数值（NaN）⇒ 先修数据'); process.exit(2); }
+  const Z = X.map(normalScores);
+  Zc = Z.map(c => { const m = c.reduce((s, v) => s + v, 0) / N; return c.map(v => v - m); });
+  { const tie = X.map(c => { const s = new Set(c); return N - s.size; });
+    const any = FEAT.map((k, i) => tie[i] > 0 ? k + ' ' + tie[i] + '/' + N : null).filter(Boolean);
+    console.log('  §E605-C 中位秩 ‖ 有并列的轴：' + (any.length ? any.join(' ‖ ') : '一根都没有（这一改对本表不产生差别）')); }
+  D2 = new Float64Array(N * N);
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    let s = 0; for (let d = 0; d < Z.length; d++) { const q = Zc[d][i] - Zc[d][j]; s += q * q; }
+    D2[i * N + j] = D2[j * N + i] = s;
+  }
+}
 
 function mulberry(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-
-function dist2(a, b, D) { let s = 0; for (let d = 0; d < D; d++) { const q = a[d] - b[d]; s += q * q; } return s; }
-
-/* 点到点距离平方矩阵（N=917 ⇒ 84 万个数，够用）*/
-const D2 = new Float64Array(N * N);
-for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-  let s = 0; for (let d = 0; d < Z.length; d++) { const q = Zc[d][i] - Zc[d][j]; s += q * q; }
-  D2[i * N + j] = D2[j * N + i] = s;
-}
 
 /* 每点的高斯带宽（二分到目标困惑度）⇒ P[j|i] */
 function condP(targetPerp) {
@@ -131,7 +165,7 @@ function condP(targetPerp) {
     let lo = 1e-8, hi = 1e4, beta = 1.0, Pi = null, s = 0;
     for (let it = 0; it < 60; it++) {
       Pi = new Float64Array(N); s = 0;
-      for (let j = 0; j < N; j++) { if (j === i) continue; const v = Math.exp(-D2[i * N + j] * beta); Pi[j] = v; s += v; }
+      for (let j = 0; j < N; j++) { if (j === i) continue; const d = DPOW === 1.0 ? D2[i * N + j] : Math.sqrt(D2[i * N + j]); const v = Math.exp(-d * beta); Pi[j] = v; s += v; }
       if (!(s > 0)) { beta *= 4; continue; }
       let ent = 0; for (let j = 0; j < N; j++) if (Pi[j] > 0) ent -= (Pi[j] / s) * Math.log(Pi[j] / s);
       if (Math.abs(ent - target) < 1e-4) break;
@@ -163,29 +197,38 @@ function pcaInit(DIM) {
 }
 
 function tsne(DIM, targetPerp, iters, seed) {
-  const P = condP(targetPerp);
+  const p1 = condP(targetPerp);
+  const P = PERP_GLOBAL > targetPerp ? (() => {
+    const p2 = condP(PERP_GLOBAL), out = new Float64Array(N * N);
+    for (let i = 0; i < N * N; i++) out[i] = (1 - MIX_GLOBAL) * p1[i] + MIX_GLOBAL * p2[i];
+    return out;
+  })() : p1;
   /* 对称化 + 下限（数值稳定）*/
   const Q0 = new Float64Array(N * N);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) Q0[i * N + j] = Math.max((P[i * N + j] + P[j * N + i]) / (2 * N), 1e-12);
-  /* PCA 初始化：全局距离保真显著更高且消除随机旋角，无需任何权重重算（只读 12 维已有列）。 */
+  /* PCA 初始化：全局距离保真显著更高且消除随机旋角，无需任何权重重算。 */
   let Y = new Float64Array(N * DIM), V = new Float64Array(N * DIM);
-  const pcaScale = N >= 60 ? 0.2 : 0.05;
+  const pcaScale = (sigTable && N >= 750) ? 0.05 : (N >= 60 ? 0.2 : 0.05);
   const pca = pcaInit(DIM);
   for (let d = 0; d < DIM; d++) for (let i = 0; i < N; i++) Y[i * DIM + d] = pca[d][i] * pcaScale;
-  const LR = N >= 600 ? 180 : 50;
+  const LR = sigTable ? (N >= 60 ? Math.max(120, Math.min(200, Math.round(N * 0.38))) : 50) : (N >= 600 ? 180 : 50);
+  const exagEnd = (sigTable && N < 750) ? Math.floor(iters * 0.2) : 0;
+  const exagMul = (sigTable && N < 750) ? 1.8 : 1.0;
+  const alpha = sigTable ? (N >= 750 ? 2.5 : 1.8) : 1.0;
   for (let t = 0; t < iters; t++) {
+    const ex = t < exagEnd ? exagMul : 1.0;
     const num = new Float64Array(N * N); let s = 0;
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
       let d2 = 0; for (let d = 0; d < DIM; d++) { const q = Y[i * DIM + d] - Y[j * DIM + d]; d2 += q * q; }
-      const v = 1 / (1 + d2); num[i * N + j] = num[j * N + i] = v; s += 2 * v;
+      const v = 1 / (1 + d2 / alpha); num[i * N + j] = num[j * N + i] = v; s += 2 * v;
     }
     const oneOver = 1 / s;
     const rowSum = new Float64Array(N);
-    for (let i = 0; i < N; i++) { let rs = 0; for (let j = 0; j < N; j++) { const g = (Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; rowSum[i] += g; } }
+    for (let i = 0; i < N; i++) { let rs = 0; for (let j = 0; j < N; j++) { const g = (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; rs += g; } rowSum[i] = rs; }
     for (let i = 0; i < N; i++) for (let d = 0; d < DIM; d++) {
       let g = 0;
-      for (let j = 0; j < N; j++) { if (j === i) continue; const w = (Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; g += w * Y[j * DIM + d]; }
-      g = 4 * (rowSum[i] * Y[i * DIM + d] - g);
+      for (let j = 0; j < N; j++) { if (j === i) continue; const w = (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; g += w * Y[j * DIM + d]; }
+      g = (4 / alpha) * (rowSum[i] * Y[i * DIM + d] - g);
       V[i * DIM + d] = 0.8 * V[i * DIM + d] - LR * g;
       Y[i * DIM + d] += V[i * DIM + d];
     }
@@ -255,7 +298,7 @@ function softNormAxis(arr, tail) {
   const s = arr.slice().sort((a, b) => a - b);
   const lo = s[Math.floor(N * tail)], hi = s[Math.min(N - 1, Math.floor(N * (1 - tail)))];
   const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
-  const knee = 0.80, pad = 0.22;
+  const knee = 0.82, pad = sigTable ? 0.08 : 0.22;
   const raw = arr.map((v) => {
     const u = (v - mid) / half, a = Math.abs(u), sg = u < 0 ? -1 : 1;
     return a <= knee ? u : sg * (knee + pad * Math.log1p((a - knee) / pad));
@@ -309,7 +352,7 @@ if (METHOD !== 'tsne') {
   process.exit(2);
 }
 /* 小表的 0.5% 尾部只有约 1 枚，极端点会撑满纵轴并把主云压成一条带。 */
-const TAIL = N <= 300 ? 0.05 : 0.025;
+const TAIL = N <= 360 ? 0.05 : (sigTable ? 0.035 : 0.025);
 const [x2, y2] = smoothSpread2D(T2.slice(0, N), T2.slice(N, 2 * N), TAIL);
 const [x3, y3, z3] = smoothSpread3D(T3.slice(0, N), T3.slice(N, 2 * N), T3.slice(2 * N, 3 * N), TAIL);
 const m = metrics([x2, y2]);
@@ -322,6 +365,41 @@ console.log('  ⇒ 落盘 xt3/yt3/zt3 用 3D PCA-tSNE+软膝舒展（无 ±1.05 
   ' ⇒ 高出 ' + (m3.knn / chance).toFixed(1) + '×');
 
 if (WRITE) {
+  const fullX2 = new Array(N_ALL), fullY2 = new Array(N_ALL);
+  const fullX3 = new Array(N_ALL), fullY3 = new Array(N_ALL), fullZ3 = new Array(N_ALL);
+  for (let k = 0; k < N; k++) {
+    const idx = fitIndices[k];
+    fullX2[idx] = x2[k]; fullY2[idx] = y2[k];
+    fullX3[idx] = x3[k]; fullY3[idx] = y3[k]; fullZ3[idx] = z3[k];
+  }
+  if (unmeasuredIndices.length) {
+    const regFam = new Map();
+    const regCand = [join(HERE, 'data/registry.tsv'), join(dirname(CF), 'registry.tsv'), join(dirname(CF), '../registry.tsv')].find(p => existsSync(p));
+    if (regCand) {
+      const rl = readFileSync(regCand, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
+      const rh = rl[0].split('\t'), iId = rh.indexOf('pack_id'), iFam = rh.indexOf('fam');
+      for (const l of rl.slice(1)) { const c = l.split('\t'); if (c[iId]) regFam.set(c[iId], c[iFam] || ''); }
+    }
+    const meanArr = (arr) => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+    const gx2 = meanArr(x2), gy2 = meanArr(y2), gx3 = meanArr(x3), gy3 = meanArr(y3), gz3 = meanArr(z3);
+    for (const ui of unmeasuredIndices) {
+      const fam = regFam.get(allIds[ui]) || '';
+      const peers = fitIndices.filter(fi => fam && regFam.get(allIds[fi]) === fam);
+      const src = peers.length ? peers : fitIndices;
+      let sx2 = 0, sy2 = 0, sx3 = 0, sy3 = 0, sz3 = 0;
+      for (const fi of src) { sx2 += fullX2[fi]; sy2 += fullY2[fi]; sx3 += fullX3[fi]; sy3 += fullY3[fi]; sz3 += fullZ3[fi]; }
+      const d = Math.max(1, src.length);
+      let h = 2166136261;
+      for (let q = 0; q < allIds[ui].length; q++) { h ^= allIds[ui].charCodeAt(q); h = Math.imul(h, 16777619); }
+      const rng = mulberry(h);
+      const jit = () => (rng() - 0.5) * 0.012;
+      fullX2[ui] = (peers.length ? sx2 / d : gx2) + jit();
+      fullY2[ui] = (peers.length ? sy2 / d : gy2) + jit();
+      fullX3[ui] = (peers.length ? sx3 / d : gx3) + jit();
+      fullY3[ui] = (peers.length ? sy3 / d : gy3) + jit();
+      fullZ3[ui] = (peers.length ? sz3 / d : gz3) + jit();
+    }
+  }
   let hx = H.indexOf('xt'), hy = H.indexOf('yt'), hx3 = H.indexOf('xt3'), hy3 = H.indexOf('yt3'), hz3 = H.indexOf('zt3');
   const add = [];
   if (hx < 0) { hx = H.length + add.length; add.push('xt'); }
@@ -330,10 +408,10 @@ if (WRITE) {
   if (hy3 < 0) { hy3 = H.length + add.length; add.push('yt3'); }
   if (hz3 < 0) { hz3 = H.length + add.length; add.push('zt3'); }
   const fill = (r, idx, v) => { while (r.length <= idx) r.push(''); r[idx] = v; };
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < N_ALL; i++) {
     const r = rows[i];
-    fill(r, hx, x2[i].toFixed(6)); fill(r, hy, y2[i].toFixed(6));
-    fill(r, hx3, x3[i].toFixed(6)); fill(r, hy3, y3[i].toFixed(6)); fill(r, hz3, z3[i].toFixed(6));
+    fill(r, hx, fullX2[i].toFixed(6)); fill(r, hy, fullY2[i].toFixed(6));
+    fill(r, hx3, fullX3[i].toFixed(6)); fill(r, hy3, fullY3[i].toFixed(6)); fill(r, hz3, fullZ3[i].toFixed(6));
   }
   const head = H.concat(add);
   writeFileSync(CF, [head.join('\t')].concat(rows.map(r => r.join('\t'))).join(EOL) + EOL);

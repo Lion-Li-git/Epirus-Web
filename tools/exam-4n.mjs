@@ -27,7 +27,8 @@
  * 输出: [冠军4N] h2=..% h3=..% h5=..% h8=..% x2=... x3=... x5=... x8=... n2=.. n3=.. n5=.. n8=.. sec=..
  *   （h 缺格子不会出现：planN 对每个 N 都有局；--onlyN 只用于调试，正式读数四格必须齐）
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import vm from 'node:vm';
 import { OPP_SPECS, examPool } from '../training/server/opp-pool.mjs';
 import { createHash } from 'node:crypto';
@@ -35,6 +36,7 @@ import { planN, planN3 } from './exam-pool.mjs';
 import { makeAsChooser } from './bot-chooser-lib.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { planCoop, coopSlots, makeRoleChooser } from './exam-coop.mjs';
+import { createSigAcc, createGameTracker, observeDecision, finishGameObs } from './behavior-signature-lib.mjs';
 
 const ARGV = process.argv.slice(2).filter((a) => !/^--/.test(a));
 const FLAG = {};
@@ -42,9 +44,12 @@ for (const a of process.argv.slice(2)) {
   const m = /^--([a-z0-9-]+)=?(.*)$/i.exec(a);
   if (m) FLAG[m[1]] = m[2] === '' ? '1' : m[2];
 }
-rejectUnknownFlags(process.argv.slice(2), ['mode', 'onlyn', 'dose', 'eps-tier', 'champ', 'champn', 'exam', 'expool', 'plan', 'coop'], 'exam-4n');
+rejectUnknownFlags(process.argv.slice(2), ['mode', 'onlyn', 'dose', 'eps-tier', 'champ', 'champn', 'exam', 'expool', 'plan', 'coop', 'behavior-out'], 'exam-4n');
 /* --coop=v3：A 轴追加配合剧本局（夜6班 2026-11-14，用户令「配合脚本只能是 A 轴的一部分，原本的脚本轮保留」）。
  * rotation 局逐字不动；每格 n≥3 追加 COOP_G 局整队剧本（n=2 无配合）。换尺语义：带 --coop 的批 = 新尺。 */
+const BEHAVIOR_OUT = FLAG['behavior-out'] || '';
+const BEHAVIOR_ACC = BEHAVIOR_OUT ? createSigAcc() : null;
+let CUR_GT = null;
 const COOP = String(FLAG.coop || '');
 const COOP_G = 40;
 if (COOP && COOP !== 'v3') { console.error('⛔ --coop 只认 v3（在册剧本集），收到 `' + COOP + '`'); process.exit(2); }
@@ -179,6 +184,12 @@ const SUBJW = function (state, pid, legal) {
     const cs = SKUSE.cell[key] = SKUSE.cell[key] || {};
     cs[CUR_CELL] = (cs[CUR_CELL] || 0) + 1;
   }
+  if (BEHAVIOR_ACC && CUR_GT) observeDecision(BEHAVIOR_ACC, CUR_GT, R0, MODE || 'multi', state, pid, legal, got);
+  return got;
+};
+const COOP_SUBJ = function (state, pid, legal) {
+  const got = SUBJ(state, pid, legal);
+  if (BEHAVIOR_ACC && CUR_GT) observeDecision(BEHAVIOR_ACC, CUR_GT, R0, MODE || 'multi', state, pid, legal, got);
   return got;
 };
 function skStats() {
@@ -214,7 +225,9 @@ for (const n of NS) {
       oi++;
     }
     const gseed = SEED + n * 1000003 + j * 977;
+    CUR_GT = BEHAVIOR_ACC && champN === 0 ? createGameTracker() : null;
     const r = T.oneGameN(choosers, gseed, n, MODE ? { mode: MODE } : undefined);
+    if (BEHAVIOR_ACC && CUR_GT && champN === 0) { finishGameObs(BEHAVIOR_ACC, CUR_GT, r.state, seat, MODE || 'multi'); CUR_GT = null; }
     const rank = T.rankOf(r.state, seat, gseed);
     if (rank === 1) { first++; seatFirst[seat]++; }
     seatGames[seat]++;
@@ -232,12 +245,14 @@ for (const n of NS) {
       const choosers = [];
       let ti = 0;
       for (let pid = 0; pid < n; pid++) {
-        if (pid === seat) { choosers.push(SUBJ); continue; }
+        if (pid === seat) { choosers.push(BEHAVIOR_ACC ? COOP_SUBJ : SUBJ); continue; }
         const s = slots[ti++];
         choosers.push(asChooser(s.kind === 'fn' ? FN[s.name] : makeRoleChooser(s.role, { team: teamPids, foes: [seat] })));
       }
       const gseed = SEED + n * 1000003 + j2 * 977;
+      CUR_GT = BEHAVIOR_ACC && champN === 0 ? createGameTracker() : null;
       const r = T.oneGameN(choosers, gseed, n, MODE ? { mode: MODE } : undefined);
+      if (BEHAVIOR_ACC && CUR_GT && champN === 0) { finishGameObs(BEHAVIOR_ACC, CUR_GT, r.state, seat, MODE || 'multi'); CUR_GT = null; }
       const rank = T.rankOf(r.state, seat, gseed);
       if (rank === 1) { first++; seatFirst[seat]++; }
       seatGames[seat]++;
@@ -281,4 +296,8 @@ else {
       G: a[n].G + b[n].G, first: a[n].first + b[n].first, seatFirst, seatGames };
   }
   emit('[冠军4N-v2]', mix);
+}
+if (BEHAVIOR_OUT && BEHAVIOR_ACC) {
+  mkdirSync(dirname(BEHAVIOR_OUT), { recursive: true });
+  writeFileSync(BEHAVIOR_OUT, JSON.stringify({ file: FILE, mode: MODE || 'multi', seed: SEED, rounds: R, acc: BEHAVIOR_ACC }), 'utf8');
 }

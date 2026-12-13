@@ -478,7 +478,7 @@ function outcomeBits(state, pid, keyOrIdx, v2) {
  *   Q.seq|Q.out 连续块声明不对齐，那是在册消融读数的语义，动它 = 破坏可比性，账记在 10-31 回执）。
  *  obs3b：**块连续**发射 [cat4 fam4]×4 ‖ 自身键 bag 30（2^-age 衰减，与席位 bag 同公式）‖ [out4]×4
  *   ⇒ 与 manifest 的 Q.seq|Q.bag|Q.out 严格对齐（Q.id 120 全量身份被 bag 替换——用户 07:2x 拍板瘦身）。 */
-function selfSeq(state, pid, R, ver, seqOutV2) {
+function selfSeq(state, pid, R, ver, seqOutV2, bagFix) {
   const is6 = ver === 'obs6';
   const b = ver === 'obs3b' || ver === 'obs3c';
   const ev = state.events || [];
@@ -510,8 +510,8 @@ function selfSeq(state, pid, R, ver, seqOutV2) {
     const lsAt = me.lastSkill ? R.skills.findIndex((s) => s.key === me.lastSkill) : -1;
     if (lsAt >= 0) lsKey[lsAt] = 1;
     const bag23 = new Array(S).fill(0);
-    if (acts.length > 1) { const i1 = R.skills.findIndex((s) => s.key === acts[1].key); if (i1 >= 0) bag23[i1] += 0.5; }
-    if (acts.length > 2) { const i2 = R.skills.findIndex((s) => s.key === acts[2].key); if (i2 >= 0) bag23[i2] += 0.25; }
+    if (acts.length > 1) { const k1 = bagFix ? acts[1].e.key : acts[1].key; const i1 = R.skills.findIndex((s) => s.key === k1); if (i1 >= 0) bag23[i1] += 0.5; }
+    if (acts.length > 2) { const k2 = bagFix ? acts[2].e.key : acts[2].key; const i2 = R.skills.findIndex((s) => s.key === k2); if (i2 >= 0) bag23[i2] += 0.25; }
     return out.concat(lsKey, [me.lastSkill ? 0 : 1], bag23);
   }
   if (!b) {
@@ -532,7 +532,7 @@ function selfSeq(state, pid, R, ver, seqOutV2) {
 
 /** 局面侧部件（与候选无关 ⇒ 一次决策只算一遍；arch2 的逐席集合编码与池化都从这里取）
  *  ver：'obs3'（缺省，逐字旧路）| 'obs3b'（席位 81 + 序列 168 + 键/目标 bag）| 'obs6' */
-export function scene(W, state, pid, ver, seqOutV2) {
+export function scene(W, state, pid, ver, seqOutV2, bagFix) {
   const R = W.EpirusRules;
   const me = state.p[pid];
   const modeHp = (state.mode && state.mode.hp) || 3;
@@ -589,7 +589,7 @@ export function scene(W, state, pid, ver, seqOutV2) {
     selfPhase = [cp === 0 ? 1 : 0, cp === 1 ? 1 : 0, cp === 2 ? 1 : 0, Math.min(cdMax, 3) / 3, sums[0], Math.min(ownActSt, 4) / 4, Math.min(ownExpSt, 4) / 4];
   }
   const seatN = is6 ? (44 + 2 * R.skills.length) : (ver === 'obs3c' ? SEAT_NC : (b ? SEAT_NB : (ver === 'obs4' || ver === 'obs5') ? 29 : SEAT_N));
-  return { W, R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2), SEAT_W: seatN + (is6 ? 7 : 6), seatN, ver };
+  return { W, R, state, pid, me, modeHp, maxR, sd, alive, g, priv, seats, sums, sit, selfPhase, seq: selfSeq(state, pid, R, ver, seqOutV2, bagFix), SEAT_W: seatN + (is6 ? 7 : 6), seatN, ver, bagFix: bagFix ? 1 : 0 };
 }
 /** 由 scene 派生一个候选的部件（目标走 h_t ⇒ 这里**不再**给目标标量，除非装配平面向量） */
 export function candOf(sc, cand) {
@@ -603,7 +603,11 @@ export function candOf(sc, cand) {
   const dmg = (def.dmg && def.dmg.amt) || 0;
   const t1 = cand.target != null ? sc.state.p[cand.target] : null;
   const t2 = cand.target2 != null ? sc.state.p[cand.target2] : null;
-  const beadAfford = cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1);
+  const beadAfford = sc.bagFix
+    ? (cand.bead === 'elec' ? Math.min(me.elec || 0, 1)
+      : cand.bead === 'boom' ? Math.min(me.boom || 0, 1)
+      : (((me.elec || 0) >= (cost.elec || 0) && (me.boom || 0) >= (cost.boom || 0)) ? 1 : 0))
+    : (cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1));
   const hiddenReady = ((me.chains || []).length > 0 && cand.key === R.SK.DRAIN) || (me.hp <= 1 && (me.vampire || me.nightmare));
   const oppN = sc.seats.length - 1;
   const base = [Math.min(c, 6) / 6, (def.pri || 0) / 5,

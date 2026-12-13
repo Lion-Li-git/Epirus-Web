@@ -24,7 +24,7 @@
  * 退出码：0=跑完 ‖ 2=输入/口径不齐（宁可红也不许假绿）。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { rejectUnknownFlags } from './audit-lib.mjs';
@@ -34,7 +34,22 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const DATA = join(ROOT, 'champion-map', 'data');
 const ARENA = join(HERE, 'arena-eval.mjs');
-const OFFICIAL = join(DATA, 'exam4n-arena-page-1118.tsv');
+function detectArenaEpoch() {
+  const rp = join(DATA, 'rulers.tsv');
+  if (!existsSync(rp)) return '1118';
+  const L = readFileSync(rp, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
+  const h = Object.fromEntries(L[0].split('\t').map((c, i) => [c, i]));
+  for (const l of L.slice(1)) {
+    const c = l.split('\t');
+    if (c[h.axis] === 'B' && c[h.status] === 'current') {
+      const m = /-(\d+)$/.exec(c[h.ruler_id] || '');
+      if (m) return m[1];
+    }
+  }
+  return '1118';
+}
+export const ARENA_EPOCH = detectArenaEpoch();
+const OFFICIAL = join(DATA, 'exam4n-arena-page-' + ARENA_EPOCH + '.tsv');
 const POOL = join(DATA, 'page', 'pool-members.tsv');
 const SEED0 = 82200, SEED_STRIDE = 1000;
 const TOL_PT = 0.01;   /* 在册表存 4 位小数 ⇒ 小于半个末位的差是舍入，不是分歧 */
@@ -49,13 +64,28 @@ const has = (k) => process.argv.includes('--' + k);
 
 /* ---------- 一份实现的第一处：跑一枚 × 一粒 seedBase，拿 rAll ---------- */
 export function arenaOnce(packPath, id, seedBase) {
-  const r = spawnSync('node', [ARENA, '--pack=' + packPath, '--id=' + id, '--seed=' + String(seedBase), '--dose=page'],
+  const r = spawnSync('node', [ARENA, '--pack=' + packPath, '--id=' + id, '--seed=' + String(seedBase), '--dose=page', '--epoch=' + ARENA_EPOCH],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 24 });
   if (r.status !== 0) return { err: 'rc=' + r.status + ' ' + String(r.stderr || '').trim().slice(0, 120) };
   let j;
   try { j = JSON.parse(String(r.stdout).trim()); } catch (e) { return { err: '输出不是 JSON：' + String(r.stdout).slice(0, 80) }; }
   if (typeof j.rAll !== 'number' || !isFinite(j.rAll)) return { err: '读不出 rAll' };
   return { rAll: j.rAll, short: j.short.r, long: j.long.r, games: j.short.games + j.long.games };
+}
+function arenaOnceAsync(packPath, id, seedBase) {
+  return new Promise((res) => {
+    const ch = spawn('node', [ARENA, '--pack=' + packPath, '--id=' + id, '--seed=' + String(seedBase), '--dose=page', '--epoch=' + ARENA_EPOCH], { cwd: ROOT });
+    let out = '', err = '';
+    ch.stdout.on('data', d => { out += d; });
+    ch.stderr.on('data', d => { err += d; });
+    ch.on('close', code => {
+      if (code !== 0) return res({ err: 'rc=' + code + ' ' + err.trim().slice(0, 120) });
+      let j;
+      try { j = JSON.parse(out.trim()); } catch (e) { return res({ err: '输出不是 JSON：' + out.slice(0, 80) }); }
+      if (typeof j.rAll !== 'number' || !isFinite(j.rAll)) return res({ err: '读不出 rAll' });
+      res({ rAll: j.rAll, short: j.short.r, long: j.long.r, games: j.short.games + j.long.games });
+    });
+  });
 }
 
 /* ---------- 接线自证：复算必须等于在册表，否则后面全是废数 ---------- */
@@ -93,7 +123,7 @@ export function arenaFloorOf(packPath, id, k) {
 }
 
 /* ---------- 这张表的读者（`tools/pool-add.mjs` 用它做引用，不复制读数） ---------- */
-export const FLOOR_PATH = join(DATA, 'arena-noise-floor-1118.tsv');
+export const FLOOR_PATH = join(DATA, 'arena-noise-floor-' + ARENA_EPOCH + '.tsv');
 /** ⇒ Map<id, {med, spread, seeds, values}>；表不存在返回空 Map（调用方自己决定"没量过"怎么处置）。 */
 export function readFloor(p) {
   const file = p || FLOOR_PATH;
@@ -150,7 +180,7 @@ function poolPairs() {
 
 /* ---------- CLI ---------- */
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  rejectUnknownFlags(process.argv.slice(2), ['selfcheck', 'selfcheck-n', 'packs', 'seeds', 'out', 'json', 'id', 'pack'], 'arena-noise-floor');
+  rejectUnknownFlags(process.argv.slice(2), ['selfcheck', 'selfcheck-n', 'packs', 'seeds', 'out', 'json', 'id', 'pack', 'jobs'], 'arena-noise-floor');
   const pairs = arg('packs', '') ? arg('packs', '').split(',').map(id => {
     const hit = poolPairs().find(p => p[0] === id);
     if (!hit) { console.error('⛔ --packs 里的 ' + id + ' 不在池成员表（要测不在池里的件用 --json --pack=）'); process.exit(2); }
@@ -167,7 +197,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
 
   const k = Number(arg('seeds', 6));
-  const OUT = resolve(arg('out', 'champion-map/data/arena-noise-floor-1118.tsv'));
+  const OUT = resolve(arg('out', FLOOR_PATH));
   /* 口径先于算力：`appendFloor` 到**写盘时**才抛"剂量不符"，那时整批 seed 已经跑完（12-07 实测白等 24s）。
      放在接线自证**之前**——自证本身要跑 3 枚 ≈ 12s，也不该为必败的口径花掉。 */
   if (existsSync(OUT)) {
@@ -185,18 +215,42 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (sc.bad.length || sc.n === 0) { console.error('⛔ 接线对不上 ⇒ 地板不可引用：\n   · ' + sc.bad.join('\n   · ')); process.exit(2); }
   if (has('selfcheck')) { console.log('✅ 仅自证模式，未跑地板'); process.exit(0); }
 
+  const JOBS = Math.max(1, Number(arg('jobs', 1)));
   const t0 = Date.now();
   const rows = [];
   for (const [id, path] of pairs) {
     if (!existsSync(resolve(ROOT, path))) { console.error('⛔ ' + id + ' 的权重不在盘上：' + path + '（记录腿不许写"没量过=0"，但也不许假装算过 ⇒ 整批停）'); process.exit(2); }
-    const f = arenaFloorOf(path, id, k);
-    if (f.err) { console.error('⛔ ' + id + ' 跑失败：' + f.err); process.exit(2); }
-    rows.push([id, String(f.med), String(f.spread), String(f.n)].concat(f.values.map(String), [f.fp || rulesFingerprint()]));
-    /* 一枚一枚就地落表（12-07 夜班改）：原来是**整表 writeFileSync(rows)**，
-     *   用 `--packs=` 只跑几枚时会把这张 149 行的在册表截成那几行——而 `--out=` 指回默认路径时无人提醒。
-     *   `appendFloor` 按 id 替换本枚、其余行保留，并且表头不符直接抛 ⇒ 截表这条路被堵死。 */
+  }
+  const results = new Array(pairs.length);
+  if (JOBS <= 1) {
+    for (let i = 0; i < pairs.length; i++) {
+      const [id, path] = pairs[i], f = arenaFloorOf(path, id, k);
+      if (f.err) { console.error('⛔ ' + id + ' 跑失败：' + f.err); process.exit(2); }
+      results[i] = f;
+    }
+  } else {
+    const tasks = [];
+    for (let pi = 0; pi < pairs.length; pi++) for (let si = 0; si < k; si++) tasks.push({ pi, si, seed: SEED0 + si * SEED_STRIDE });
+    const valsByPack = Array.from({ length: pairs.length }, () => new Array(k));
+    let ptr = 0;
+    await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => {
+      while (ptr < tasks.length) {
+        const t = tasks[ptr++], [id, path] = pairs[t.pi];
+        const g = await arenaOnceAsync(path, id, t.seed);
+        if (g.err) { console.error('⛔ ' + id + ' seed ' + t.seed + ' 跑失败：' + g.err); process.exit(2); }
+        valsByPack[t.pi][t.si] = g.rAll * 100;
+      }
+    }));
+    for (let pi = 0; pi < pairs.length; pi++) {
+      const [id] = pairs[pi], vals = valsByPack[pi], s = vals.slice().sort((a, b) => a - b);
+      const med = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+      results[pi] = { id, med: Number(med.toFixed(4)), spread: Number((s[s.length - 1] - s[0]).toFixed(4)), values: vals.map(v => Number(v.toFixed(4))), n: k };
+    }
+  }
+  for (const f of results) {
+    rows.push([f.id, String(f.med), String(f.spread), String(f.n)].concat(f.values.map(String), [f.fp || rulesFingerprint()]));
     appendFloor(Object.assign({}, f, { fp: rulesFingerprint() }), OUT);
-    console.log('  ' + id + ' ‖ 中位 ' + f.med.toFixed(2) + ' ‖ 极差 ' + f.spread.toFixed(2) + 'pt ‖ 已用 ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
+    console.log('  ' + f.id + ' ‖ 中位 ' + f.med.toFixed(2) + ' ‖ 极差 ' + f.spread.toFixed(2) + 'pt ‖ 已用 ' + ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }
   const sp = rows.map(r => Number(r[2])).sort((a, b) => a - b);
   console.log('✅ 已写 ' + OUT + '（' + rows.length + ' 枚 × ' + k + ' 粒 seed ‖ 其余行保留 ‖ ' + ((Date.now() - t0) / 1000).toFixed(0) + 's）');

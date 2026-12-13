@@ -761,7 +761,7 @@
    *   更猛的 N=8 是每 5.2 ‖ 3.2 局一张、−0.52 ‖ −0.40pt；N=6 每 4.2 局一张、−0.85 ±0.19pt。
    * ⚠ 这与"改规则"不是一回事：**不动** `BIG_T` 的 5 珠单价与 3 回合封锁（`js/core/*` 一字未动、指纹仍 `ebdbff36`），
    *    只是给冠军的出牌加一条部署层的抽样；**回退 = 把下面这个常数改成 0**（门 **D224** 钉"默认值在册 / 关掉要显式 / 开档真改落点 / 两条路径必须同意"）。 */
-  let BIGT_PUSH = 12;
+  let BIGT_PUSH = 0;
   function setBigTPush(v) {
     const n = (v == null || v === '') ? 0 : Number(v);
     if (!(n === 0 || (Number.isInteger(n) && n >= 1 && n <= 12))) {
@@ -872,7 +872,7 @@ function supportPriorRand(state, pid, salt) {
    * ⚠ 为什么"默认开"对测量世界是**零影响**（与大雷那一档的关键区别）：钩子埋在 `epsMode === 'soft'` 且 `eps > 0` 的分支里，
    *   而训练 / 考卷 / 门禁一律 `eps=0` ⇒ 结构上走不到 ⇒ 既有读数逐字不变（大雷那档反过来：它是硬兑现，默认开就进了所有读数，所以要显式 `--shipbigt=0` 才拿得到出厂形状）。
    * ⇒ 回退 = 这个常数改成 0（其余一律不动）；**要关也要能显式关**：`--shipdrain=0`（评测）/ `EPIRUS_DRAIN_PUSH=0`（训练入口）/ `setDrainPush(0)`。 */
-  let DRAIN_PUSH = 1;
+  let DRAIN_PUSH = 0;
   function setDrainPush(v) {
     const n = (v == null || v === '') ? 0 : Number(v);
     if (!(n === 0 || (Number.isInteger(n) && n >= 1 && n <= 12))) {

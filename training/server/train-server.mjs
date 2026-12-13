@@ -168,9 +168,9 @@ function killActive() {
   return stopPromise;
 }
 
-function parseStepLine(mode, line, stepsPerRound, totalAll) {
+export function parseStepLine(mode, line, stepsPerRound, totalAll) {
   if (mode === 'pg' || mode === 'ppo') {
-    const m = /局\s+(\d+)\s+‖\s+步\s+(\d+)\s+‖\s+平?均净分\s+([-\d.]+)/.exec(line);
+    const m = /局\s+(\d+)\s+‖\s+步\s+(\d+)\s+‖(?:\s+cond=\d+\/\d+\s+‖)?\s+平?均净分\s+([-\d.]+)/.exec(line);
     if (m) {
       return {
         step: Number(m[1]),

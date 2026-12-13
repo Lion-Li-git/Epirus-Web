@@ -11,6 +11,7 @@ import { loadChamp, mulberry32, preShrinkClearStats } from '../../tools/audit-li
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { createArena2 } from './arena2.mjs';
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';
+import { makePlacementTrack, placeScoreOf } from '../../tools/placement-lib.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dEntropy } from './pg-lib.mjs';
 import { variantSandbox } from './rule-variants.mjs';
 import { OPP_SPECS } from '../server/opp-pool.mjs';
@@ -203,6 +204,7 @@ export function createRolloutEnv(opts) {
    *   默认 0 时**一次 RNG 都不消耗** ⇒ 默认路径逐位不变（`scratch/arms/FTBASE.bak` 同 seed 双跑钉住）。 */
   const pfspTeamFrac = pfspOn ? Math.max(0, Math.min(1, Number(o.pfspTeamFrac || 0))) : 0;
   const isFixOn = Boolean(o.isFix);
+  const placeW = Math.max(0, Math.min(1, Number(o.placeW || 0)));
 
   const pfspBank = [];
   const pfspNames2p = [];
@@ -244,7 +246,7 @@ export function createRolloutEnv(opts) {
   }
 
   function playMixedGame(sel, slotIdx, gameSeq, spChoosers, spFrac, poolFrac, seed, pfspW2p, pfspWN) {
-    if (!pfspOn && spFrac <= 0 && poolFrac <= 0 && ecoMix <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
+    if (!pfspOn && spFrac <= 0 && poolFrac <= 0 && ecoMix <= 0 && placeW <= 0) return A2.playOne(sel, slotIdx, gameSeq, 101);
     Bots.resetBotMem();
     const shape = A2.shapes[slotIdx];
     const n = shape.n;
@@ -348,13 +350,22 @@ export function createRolloutEnv(opts) {
     }
 
     const playOpts = { regen: shape.regen != null ? shape.regen : 0, mode: shape.mode };
+    const trk = placeW > 0 ? makePlacementTrack() : null;
+    if (trk) playOpts.onTurn = trk.onTurn;
     const rm = T.oneGameN(choosers, gameSeed, n, playOpts);
     const st = rm.state;
     const win = rm.winner === seat;
     const draw = rm.winner === 'draw';
     const wv = win ? 1 : (draw ? 0.5 : 0);
-    const scoreNet = (wv - 1 / n) / (1 - 1 / n);
-    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreNet, rounds: rm.rounds || 0, oppNames, team: teamSel ? teamSel.name : null, evs: st.events || [] };
+    const scoreFirst = (wv - 1 / n) / (1 - 1 / n);
+    let scoreNet = scoreFirst;
+    if (trk) {
+      const rk = trk.ranks(st)[seat];
+      const ps = (draw && n === 2) ? 0.5 : placeScoreOf(rk, n);
+      const placeNorm = 2 * ps - 1;
+      scoreNet = (1 - placeW) * scoreFirst + placeW * placeNorm;
+    }
+    return { shape: shape.n + ':' + shape.mode, n, mode: shape.mode, win, draw, scoreFirst, scoreNet, rounds: rm.rounds || 0, oppNames, team: teamSel ? teamSel.name : null, evs: st.events || [] };
   }
 
   function runBatch(req) {
@@ -380,6 +391,11 @@ export function createRolloutEnv(opts) {
     const condW = Number(o.condW || 0);
     const pairW = Number(o.pairW || 0);
     const wastePen = Math.max(0, Number(o.wastePen || 0));
+    const defCreditW = Math.max(0, Number(o.defCreditW || 0));
+    const zeroThreatDefPen = Math.max(0, Number(o.zeroThreatDefPen || 0));
+    const privCritic = Boolean(o.privCritic);
+    const PURE_DEF_KEYS = new Set([R.SK.GUARD, R.SK.BAGUA, R.SK.JINSHIELD, R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO, R.SK.SHIFT]);
+    const ALL_DEF_KEYS = new Set([R.SK.GUARD, R.SK.BAGUA, R.SK.JINSHIELD, R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO, R.SK.SHIFT, R.SK.TRANSFER]);
 
     const spChoosers = (req.spPacks || []).map((buf) => T.policyChooserN(Float64Array.from(buf), 0.15));
 
@@ -403,6 +419,8 @@ export function createRolloutEnv(opts) {
       const me = state.p[pid];
       const modeHp = (state.mode && state.mode.hp) || 3;
       let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0, oppStickers = 0, chipOppCnt = 0;
+      let oppElecTot = 0, oppBoomTot = 0, oppWithBeadCnt = 0, oppMinHp = 99, oppHpSqSum = 0, oppMineSum = 0, oppCanHitCnt = 0, oppHighEpCnt = 0, higherHpCnt = 0;
+      const myHpVal = me ? (me.hp || 0) : 0;
       for (let i = 0; i < state.p.length; i++) {
         const q = state.p[i];
         if (!q || q.hp <= 0) continue;
@@ -414,7 +432,32 @@ export function createRolloutEnv(opts) {
         if (qep >= 1 && qep <= 3) chipOppCnt++;
         oppStickers += (q.stickers ? q.stickers.length : 0);
         sumOppHp += q.hp; oppN++;
+        if (privCritic) {
+          const qe = q.elec || 0, qb = q.boom || 0;
+          oppElecTot += qe; oppBoomTot += qb;
+          if (qe > 0 || qb > 0) oppWithBeadCnt++;
+          if (q.hp < oppMinHp) oppMinHp = q.hp;
+          oppHpSqSum += q.hp * q.hp;
+          oppMineSum += (q.mine || 0);
+          if (qep >= 1 || qe > 0 || qb > 0) oppCanHitCnt++;
+          if (qep >= 3) oppHighEpCnt++;
+          if (q.hp > myHpVal) higherHpCnt++;
+        }
       }
+      const priv12 = privCritic ? Float64Array.from([
+        oppElecTot / 4,
+        oppBoomTot / 4,
+        oppWithBeadCnt / Math.max(1, oppN),
+        leadHp / modeHp,
+        (oppN > 0 ? oppMinHp : 0) / modeHp,
+        oppN > 1 ? Math.sqrt(Math.max(0, oppHpSqSum / oppN - (sumOppHp / oppN) * (sumOppHp / oppN))) / modeHp : 0,
+        oppMineSum / 4,
+        oppCanHitCnt / Math.max(1, oppN),
+        oppHighEpCnt / Math.max(1, oppN),
+        (me ? ((me.elec || 0) + (me.boom || 0)) : 0) / 4,
+        oppN > 0 ? (1 - higherHpCnt / oppN) : 1,
+        Math.min(1, oppMaxEp / 12),
+      ]) : null;
       const threat = protoThreat(state, pid);
       let sampleProbs = fr.probs;
       let isExplored = false;
@@ -569,6 +612,7 @@ export function createRolloutEnv(opts) {
         H,
         hctx: Float64Array.from(act.hctx),
         feat16,
+        ...(priv12 ? { priv12 } : {}),
       });
       return asAct(cands[idx]);
     }
@@ -590,7 +634,7 @@ export function createRolloutEnv(opts) {
       const row = playMixedGame(collector, slot.idx, gameSeq, spChoosers, spFrac, poolFrac, seed, pfspW2p, pfspWN);
       const ds = curGame.decs;
       curGame = null;
-      batchStat.score += row.scoreNet;
+      batchStat.score += (row.scoreFirst != null ? row.scoreFirst : row.scoreNet);
       if (row.team) batchStat.teamGames++;
 
       const evs = (row.evs || []).filter((e) => e.type === 'action' && e.pid === seat);
@@ -671,10 +715,11 @@ export function createRolloutEnv(opts) {
           }
         }
       }
-      if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0 || pierceW > 0))) {
+      if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0 || pierceW > 0 || defCreditW > 0 || zeroThreatDefPen > 0))) {
         let ai = -1;
         let activeMineAi = -1, minePaid = 0, protoPaid = 0, armorPaid = 0, transferPaid = 0;
         const payHit = wastePen > 0 ? new Uint8Array(ds.length) : null;
+        const defBlocked = (defCreditW > 0 || zeroThreatDefPen > 0) ? new Float64Array(ds.length) : null;
         const lastChg = { elec: -1, boom: -1 };
         for (const e of (row.evs || [])) {
           if (wastePen > 0 && allowPosShape && e.type === 'firestorm' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.FIRESTORM) {
@@ -692,23 +737,26 @@ export function createRolloutEnv(opts) {
               if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.45; batchStat.payoffHits.mirror++; }
             }
           }
-          if (allowPosShape && effPayoffW > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          if (allowPosShape && (effPayoffW > 0 || payHit || defBlocked) && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (e.type === 'taunt' && e.pid === seat && ds[ai].key === R.SK.TAUNT) {
               if ((ds[ai].targetEp || 0) <= 1 || (ds[ai].ep || 0) >= 4) {
-                shape[ai] += effPayoffW * 0.35; batchStat.payoffHits.taunt++;
+                if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.35; batchStat.payoffHits.taunt++; }
                 if (payHit) payHit[ai] = 1;
               }
             } else if (e.type === 'transfer' && e.to === seat && (e.amt || 0) > 0 && ds[ai].key === R.SK.TRANSFER) {
-              const inc = Math.min(2.0 * effPayoffW - transferPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
-              if (inc > 0) { shape[ai] += inc; transferPaid += inc; batchStat.payoffHits.transfer++; }
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - transferPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
+                if (inc > 0) { shape[ai] += inc; transferPaid += inc; batchStat.payoffHits.transfer++; }
+              }
               if (payHit) payHit[ai] = 1;
+              if (defBlocked) defBlocked[ai] += Math.min(2, e.amt || 1);
             } else if (e.type === 'voided' && e.byPid === seat && e.by === R.SK.MINI_T && ds[ai].key === R.SK.MINI_T && e.voids !== R.SK.JI) {
-              shape[ai] += effPayoffW * 0.7; batchStat.payoffHits.miniT++;
+              if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.7; batchStat.payoffHits.miniT++; }
               if (payHit) payHit[ai] = 1;
             } else if (e.type === 'voided' && e.by === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
               const lShare = Array.isArray(e.byPids) ? (e.byPids.indexOf(seat) >= 0 ? 1 / e.byPids.length : 0) : (e.byPid === seat ? 1 : 0);
               if (lShare > 0) {
-                shape[ai] += effPayoffW * 0.8 * lShare; batchStat.payoffHits.laserEye += lShare;
+                if (effPayoffW > 0) { shape[ai] += effPayoffW * 0.8 * lShare; batchStat.payoffHits.laserEye += lShare; }
                 if (payHit) payHit[ai] = 1;
               }
             }
@@ -727,66 +775,87 @@ export function createRolloutEnv(opts) {
                 const isPierce = !!(card && card.pierce && card.pierce.defense) || e.via === R.SK.CANNON || e.via === R.SK.LASER_EYE;
                 if (defTarget && isPierce) { shape[ai] += pierceW * Math.min(2, sdAmt); batchStat.pierceDmg = (batchStat.pierceDmg || 0) + sdAmt; }
               }
-              if (effPayoffW > 0 && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
-                const mult = TANK_SHIELD.has(ds[ai].targetLastSkill) ? 1.2 : 0.4;
-                shape[ai] += effPayoffW * mult;
-                batchStat.payoffHits.tank++;
+              if ((effPayoffW > 0 || payHit) && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
+                if (effPayoffW > 0) {
+                  const mult = TANK_SHIELD.has(ds[ai].targetLastSkill) ? 1.2 : 0.4;
+                  shape[ai] += effPayoffW * mult;
+                  batchStat.payoffHits.tank++;
+                }
                 if (payHit && TANK_SHIELD.has(ds[ai].targetLastSkill)) payHit[ai] = 1;
-              } else if (effPayoffW > 0 && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
+              } else if ((effPayoffW > 0 || payHit) && e.via === R.SK.CANNON && ds[ai].key === R.SK.CANNON) {
                 if ((ds[ai].cannonCount % 3) !== 2) {
                   const worthCannon = (ds[ai].oppMaxEp || 0) >= 3 || ds[ai].targetLastSkill === R.SK.REFLECT || R.GUARD_FAMILY.includes(ds[ai].targetLastSkill);
                   if (worthCannon) {
-                    shape[ai] += effPayoffW * 0.4;
+                    if (effPayoffW > 0) shape[ai] += effPayoffW * 0.4;
                     if (payHit && ((ds[ai].targetEp || 0) >= 2 || (ds[ai].ep || 0) >= 2)) payHit[ai] = 1;
                   }
                 }
-              } else if (effPayoffW > 0 && e.via === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
+              } else if ((effPayoffW > 0 || payHit) && e.via === R.SK.LASER_EYE && ds[ai].key === R.SK.LASER_EYE) {
                 if (Array.isArray(e.sourceShares) && e.sourceShares.length) {
-                  shape[ai] += effPayoffW * 0.8 * Math.min(2, sdAmt);
-                  batchStat.payoffHits.laserEye += dShare;
+                  if (effPayoffW > 0) {
+                    shape[ai] += effPayoffW * 0.8 * Math.min(2, sdAmt);
+                    batchStat.payoffHits.laserEye += dShare;
+                  }
                   if (payHit) payHit[ai] = 1;
                 }
               }
-            } else if (allowPosShape && effPayoffW > 0 && e.via === 'mine' && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
-              const mp = minePayoffOf(e, seat, { payoffW: effPayoffW, alive: ds[activeMineAi].alive || 0, paid: minePaid });
-              if (mp.inc > 0) {
+            } else if (allowPosShape && (effPayoffW > 0 || payHit) && e.via === 'mine' && e.to !== seat && (e.amt || 0) > 0 && activeMineAi >= 0 && activeMineAi < ds.length) {
+              const mp = minePayoffOf(e, seat, { payoffW: effPayoffW || 1, alive: ds[activeMineAi].alive || 0, paid: minePaid });
+              if (effPayoffW > 0 && mp.inc > 0) {
                 shape[activeMineAi] += mp.inc;
                 minePaid += mp.inc;
                 batchStat.payoffHits.mine += mp.share;
               }
               if (payHit && mp.amt > 0) payHit[activeMineAi] = 1;
             }
-          } else if (allowPosShape && effPayoffW > 0 && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          } else if (allowPosShape && (effPayoffW > 0 || payHit || defBlocked) && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (defBlocked && ALL_DEF_KEYS.has(ds[ai].key)) defBlocked[ai] += Math.min(2, e.amt || 1);
             if (e.by === '藤甲' && ds[ai].key === R.SK.ARMOR) {
-              const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
-              if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
+                if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+              }
               if (payHit) payHit[ai] = 1;
             } else if (e.by === '原型制御' && ds[ai].key === R.SK.PROTO) {
-              const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
-              if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.9 * Math.min(2, e.amt));
+                if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              }
               if (payHit) payHit[ai] = 1;
             }
-          } else if (allowPosShape && effPayoffW > 0 && e.type === 'reflect' && e.to === seat && e.by === 'proto' && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PROTO) {
-            const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * Math.min(2, e.amt || 1));
-            if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
-            if (payHit) payHit[ai] = 1;
-          } else if (allowPosShape && effPayoffW > 0 && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
+          } else if (allowPosShape && (effPayoffW > 0 || payHit || defBlocked) && e.type === 'reflect' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (defBlocked && (ds[ai].key === R.SK.REFLECT || ds[ai].key === R.SK.PROTO || ds[ai].key === R.SK.ARMOR)) defBlocked[ai] += Math.min(2, e.amt || 1);
+            if (e.by === 'proto' && ds[ai].key === R.SK.PROTO) {
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * Math.min(2, e.amt || 1));
+                if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              }
+              if (payHit) payHit[ai] = 1;
+            }
+          } else if (allowPosShape && (effPayoffW > 0 || payHit) && e.type === 'ep' && e.reason === '过载炮' && (e.delta || 0) < 0 && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.CANNON && ds[ai].target === e.pid) {
             const drained = Math.abs(e.delta);
             const tEp = ds[ai].targetEp || 0;
             const mxEp = ds[ai].oppMaxEp || 0;
             if (drained >= 2 && tEp >= mxEp) {
-              shape[ai] += effPayoffW * (0.8 + 0.25 * Math.min(4, drained));
-              batchStat.payoffHits.cannon++;
+              if (effPayoffW > 0) {
+                shape[ai] += effPayoffW * (0.8 + 0.25 * Math.min(4, drained));
+                batchStat.payoffHits.cannon++;
+              }
               if (payHit) payHit[ai] = 1;
             }
-          } else if (allowPosShape && effPayoffW > 0 && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
+          } else if (allowPosShape && (effPayoffW > 0 || payHit || defBlocked) && e.type === 'curseBlock' && e.pid === seat && ai >= 0 && ai < ds.length && !ds[ai].push) {
+            if (defBlocked && ALL_DEF_KEYS.has(ds[ai].key)) defBlocked[ai] += 0.5;
             if (e.by === 'armor' && ds[ai].key === R.SK.ARMOR) {
-              const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.5);
-              if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * 0.5);
+                if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
+              }
               if (payHit) payHit[ai] = 1;
             } else if (e.by === 'proto' && ds[ai].key === R.SK.PROTO) {
-              const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.5);
-              if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * 0.5);
+                if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              }
               if (payHit) payHit[ai] = 1;
             }
           }
@@ -849,6 +918,14 @@ export function createRolloutEnv(opts) {
             }
           }
         }
+        if (defBlocked && allowPosShape) {
+          for (let k = 0; k < ds.length; k++) {
+            const dk = ds[k];
+            if (dk.push || !evs[k] || evs[k].outcome !== 'ok') continue;
+            if (defCreditW > 0 && defBlocked[k] > 0) shape[k] += defCreditW * Math.min(2, defBlocked[k]);
+            else if (zeroThreatDefPen > 0 && defBlocked[k] === 0 && PURE_DEF_KEYS.has(dk.key) && (dk.oppMaxEp || 0) === 0) shape[k] -= zeroThreatDefPen;
+          }
+        }
         if (clearW > 0 && allowPosShape) {
           const cs = preShrinkClearStats(row.evs || [], seat, ds.length);
           for (const r of cs.rewards) shape[r.decision] += clearW;
@@ -876,6 +953,7 @@ export function createRolloutEnv(opts) {
             pairIdx: ds[i].pairIdx,
             hctx: ds[i].hctx,
             feat16: ds[i].feat16,
+            ...(ds[i].priv12 ? { priv12: ds[i].priv12 } : {}),
             reward: shape[i] + pendingTailShape,
           });
           pendingTailShape = 0;

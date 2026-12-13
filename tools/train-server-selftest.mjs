@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
-import { validateTeacher } from '../training/server/train-server.mjs';
+import { validateTeacher, parseStepLine } from '../training/server/train-server.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PORT = 18991;
@@ -13,6 +13,8 @@ assert.equal(validateTeacher('toolkit'), 'toolkit');
 assert.equal(validateTeacher('pack:docs/artifacts/PG-DR.bak'), 'pack:docs/artifacts/PG-DR.bak');
 assert.equal(validateTeacher('pack:docs/artifacts/not-here.bak'), null);
 assert.equal(validateTeacher('pack:../outside.bak'), null);
+assert.deepEqual(parseStepLine('pg', '  局 192 ‖ 步 4 ‖ 平均净分 0.125 ‖ ...', 48, 24000), { step: 192, upd: 4, total: 24000, best: 0.125 });
+assert.deepEqual(parseStepLine('ppo', '  局 384 ‖ 步 4 ‖ cond=12/34 ‖ 均净分 -0.042 ‖ ...', 96, 6000), { step: 384, upd: 4, total: 6000, best: -0.042 });
 
 const child = spawn(process.execPath, ['training/server/train-server.mjs', '--port=' + PORT, '--token=' + TOKEN], {
   cwd: ROOT,
