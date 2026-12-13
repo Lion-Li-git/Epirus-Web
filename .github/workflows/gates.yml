@@ -100,7 +100,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/epirus-npcache
-          key: npcache-${{ runner.os }}-${{ matrix.part }}-${{ hashFiles('tools/**/*.mjs', 'tools/**/*.js', 'js/**/*.js', 'js/**/*.mjs', 'tests/**/*.js') }}
+          key: npcache-${{ runner.os }}-${{ matrix.part }}-${{ hashFiles('tools/**/*.mjs', 'tools/**/*.js', 'js/**/*.js', 'js/**/*.mjs', 'tests/**/*.js', 'training/**/*.mjs', 'training/**/*.js', 'champion-map/**/*.mjs') }}
           restore-keys: |
             npcache-${{ runner.os }}-${{ matrix.part }}-
       # `--part=` 与 `--only`/`--group` 同罪：少跑了就是少跑了，np-test 收尾会自己响亮印出

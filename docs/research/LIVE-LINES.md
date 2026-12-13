@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-13 13:2x（v2.3.14：撤除产品外挂启发、`1213` 全库重跑、85 维多尺度行为投影与失权谱系治理；`epirus259`）** · 当前版本 `v2.3.14` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-13 19:5x（v2.3.15：激光眼逐层破盾 ‖ 产品审计与池容错 ‖ 规则页校正；`epirus260`）** · 当前版本 `v2.3.15` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,10 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-13 19:5x（v2.3.15 · 规则与产品收口发布 · 指纹 `e5a3c84f` · 戳 `epirus260`）**：
+  - **规则与产品上线**：落地激光眼逐层破盾 + 全息不顶掉施放者次轮八卦（`5a990411`）、产品审计修复（梦魇死锁 / 池局内冻结与容错冷却重试 / `#inp-seed` / 2P 解包缓存 / 脚本席记忆修复），补正 [`js/ui/rules-panel.js`](../../js/ui/rules-panel.js) 全息 FAQ 矛盾与 `**` 字面星号、补全 [`.github/workflows/gates.yml`](../../.github/workflows/gates.yml) `np` 缓存键范围，发版 `v2.3.15`（`epirus260`）。
+  - **激光眼新规则对全库影响评估**：`1,020` 枚包 `sk_laserEye` 均值仅 `0.067%`、`sk_holo` `0.367%`；`27` 枚池 `skill-report` 22/27 轨迹零变化、`Stage-2` 663 项 `verdict/pass` 0 变；Arena 6-seed 地板 `MAE = 1.166 pt`（`mean = -0.305 pt`，`9/27` 逐位不变），暂无需重跑全库图谱。
 
 - **12-13 13:2x（v2.3.14 · 撤除产品外挂、`1213` 全库重跑与 85 维行为地图）**：
   - **产品推理无外挂化**：[`js/train/evo.js`](../../js/train/evo.js) 移除 `BIGT_PUSH / DRAIN_PUSH / SUPPORT_PRIOR` 硬编码偏置；规则指纹 `a6f1d42d → 3680e5c4`，重扫 27 枚池成员 `skill-report` 与 [`arena-noise-floor-1213.tsv`](../../champion-map/data/arena-noise-floor-1213.tsv)（`44.77pt` 中位极差），刷新内置 `2P/3P` 元数据；缓存戳 `epirus258 → epirus259`。
