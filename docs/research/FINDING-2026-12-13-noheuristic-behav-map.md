@@ -11,7 +11,7 @@
    - 裁剪 `135` 枚 `ver=1.8, status=archived` 失权叶子节点（裁前快照隔离至仓外 `D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-12-13/pre-v7-prune`），清理 [`champion-map/lineage.mjs`](../../champion-map/lineage.mjs) 对应的 `23` 个叶子锚点。
    - 保留 `17` 枚失权 `2.0` 归档包（`obs5` 课程链 `15` 枚 + `GD6` 线 `2` 枚）仅作 `谱系图` 历史链条参照：在 [`champion-map/viewer.mjs`](../../champion-map/viewer.mjs) 中恢复其树节点正常家族/强度配色（`colOf(d)` + 虚线外框），悬停与详情卡标注 `【已丢失权重的旧数据参考】`，剔除出当前排名及非谱系视图，非谱系 `追溯链` 对缺失环节直接桥接并标注 `存在缺失(N)`。
 3. **85 维行为签名与多尺度 t-SNE 投影**：
-   - 以 [`tools/behavior-signature-lib.mjs`](../../tools/behavior-signature-lib.mjs) 统一提取 `85` 维局内行为分布（30 技能出手占比 `sk_*`、转移矩阵 `tr_*`、序列标量 `8` 维、威胁/非威胁防等语境 `10` 维、节奏 `7` 维；块权 `{ cards: 0.45, seq: 0.25, ctx: 0.15, pace: 0.15 }`），替换旧 12 维启发坐标，产出 [`champion-map/data/behavior-signatures.tsv`](../../champion-map/data/behavior-signatures.tsv)（`1,020` 实测 + `17` 家族质心回填）。
+   - 以 [`tools/behavior-signature-lib.mjs`](../../tools/behavior-signature-lib.mjs) 统一提取 `85` 维局内行为分布（30 技能出手占比 `sk_*`、转移矩阵 `tr_*`、序列标量 `8` 维、威胁/非威胁防等语境 `10` 维、节奏 `7` 维；块权 `{ cards: 0.45, seq: 0.25, ctx: 0.15, pace: 0.15 }`），替换旧 12 维启发坐标，产出 [`champion-map/data/behavior-signatures.tsv`](../../champion-map/data/behavior-signatures.tsv)（`1,020` 实测行；`17` 个失权家族质心只在投影/谱系视图回填，不单独落 TSV 行）。
    - 在 [`champion-map/proj-tsne.mjs`](../../champion-map/proj-tsne.mjs) 中按规模自适应 `LR` 与多尺度困惑度：跨代总图（`N >= 750`）使用 `PERP_GLOBAL = floor(N * 0.55)`、`DPOW = 0.50`（距离平方根 `Math.sqrt(D2)`）、`alpha = 2.5` 消除代际两极挤压；单版本视图（`N < 750`）兼顾局部流形。调优后全库 `1,020` 实测点 2D `xt/yt` `Spearman = 0.664`、`kNN@10 = 0.480`（`48.9×` 随机基线），3D `xt3/yt3/zt3` `Spearman = 0.725`、`kNN@10 = 0.535`（`54.5×`）；`1.8`（`696` 行）`P10–P90 x/y = 1.586/1.495`，`2.0`（`341` 行）`P10–P90 x/y = 1.449/1.471`。
 
 ## 二、改完图后发现的新信息
