@@ -4,6 +4,16 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.16 — 12-13（训练收口：Z0-P38-ZPEN 原位替换 Z0-P38-REFLECT ‖ 标志解耦复盘 ‖ 缓存戳 epirus261）
+
+- **新包入池替换（`docs/artifacts/Z0-P38-ZPEN.bak` · `soft` 档一换一 `Z0-P38-REFLECT`）**：
+  - 配方：自 `Z0-P38-REFLECT` 续训 4500 局（`placeW=0.35 + privCritic=1 + zeroThreatDefPen=0.12`，不加 `defCreditW`，保持 `bagFix=0`；`seed=26121`）。
+  - 核验：血统 `v=92 / S1o / 19681`；`promote --dry` 0 block（`E 19%` / `F 含反弹 20.9%` / `G_eff=8.56`）；`2P` 考卷 `97.63% / min 65.00%`（母本 `95.00% / 52.50%`）；`eval-5p` `1st 33.1%→36.5%` / `严胜 31.3%→35.3%` / `含深经济Δ -3.9→+4.1pt`；真池 `probe-seat-np` `seed=4242` 六格全正（`+8.05 / +3.40 / +1.25 \| +4.03 / +1.83 / +0.86`）；`Arena` 6-seed 中位 `-38.7978→-11.5711pt`（极差 `85.83→37.25pt`）；`90210/90211 seatKill=0`；`Stage-1` 并集 `20/30`（`js=0.1069`、`wr=45.3%`、`miniT 5→6`、`taunt 11→10`，蓄能/天火闭环 `11/7` 不动）。
+  - 退役与复盘：`Z0-P38-REFLECT` 由 `--retire` 移出池表、原始 JSON 隔离至仓外；同期 7 臂解耦实验（证 `defCreditW=0.18` 致被动 `proto` 膨胀、`bagFix=0→1` 不得半途切换、`V2-MINI-CAN-ARM8` 2 臂拒入因 `seatKill=4`/短程掉点）见 `docs/research/FINDING-2026-12-13-training-p38-zpen-arm8.md`。
+- **全图与流水线对齐**：
+  - 补全 `champion-map/data/page/promote.tsv` 第 428 行缺列、`champion-map/data/rulers.tsv` 的 `a-v2coop-exam-1213` 参考尺，重跑 85 维 `behavior-signatures.tsv`（`1021` 枚 × `87` 列）与 `1.8/2.0` 分版投影（`2.0` 二维 `kNN@10 = 0.595`、`P10–P90 = 1.360/1.522`）及 `champion-map/` 全套烘焙。
+  - 重跑 27 枚池 `probe-diff-ladder`（`seed=77000 × 1500g`：`pool:multi` `6.5/15.4/27.3%`、`pool:long` `9.5/17.1/30.0%`、`pool:2p` `39.7/41.5/48.4%`）并更新 [`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs) 与 `js/pool-manifest.js` / `js/bundled-champion-pool.js`；版本号 `v2.3.15 → v2.3.16`，缓存戳 `epirus260 → epirus261`。
+
 ## v2.3.15 — 12-13（规则：激光眼一发破一层 ‖ 产品审计修复与池容错 ‖ 规则页校正 ‖ 缓存戳 epirus260）
 
 - **用户裁定（2026-12-13）**：全息屏障只是盖在别人技能上的额外层，**不顶掉任何技能**；激光眼**一发只破一层**，层序为 全息屏障（按施放者顺序）→ 自身架势/转移伤害 → 无极变速次轮八卦；未轮到的层保持有效，激光本身不造成光伤。同回合 k 发打同一目标：前 min(k,L) 发各破一层，剩余 k−L 发才各打 1 光伤。取代 2026-09-11「单发破全族」与 2026-12-08「仅 1 发破全部、其余 k−1 发打光伤」。
