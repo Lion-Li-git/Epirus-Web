@@ -94,8 +94,8 @@ if (SIG_FILE) {
 
 const N = fitIndices.length;
 const PERP = PERP_ARG !== '' ? +PERP_ARG : (sigTable ? Math.max(4, Math.min(32, N >= 350 ? 32 : Math.round(N / 10))) : Math.max(4, Math.min(30, Math.floor(N / 5))));
-const PERP_GLOBAL = (PERP_ARG === '' && sigTable && N >= 40) ? Math.max(PERP, Math.min(300, Math.round(N * 0.32))) : 0;
-const MIX_GLOBAL = 0.30;
+const PERP_GLOBAL = (PERP_ARG === '' && sigTable && N >= 40) ? Math.max(PERP, Math.min(320, Math.round(N * 0.34))) : 0;
+const MIX_GLOBAL = 0.40;
 const DPOW = 1.0;
 const KN = Math.max(3, Math.min(10, Math.floor(N / 5)));
 console.log('  N=' + N + ' ‖ 困惑度=' + PERP + (PERP_GLOBAL ? '+' + PERP_GLOBAL + '（多尺度混合）' : (PERP_ARG === '' ? '（自适应 N/5，夹 [4,30]）' : '（--perp= 指定）')) + ' ‖ kNN 的 k=' + KN + ' ‖ 瞎猜基线 k/(N−1)=' + (KN / Math.max(1, N - 1)).toFixed(3));
@@ -213,8 +213,8 @@ function tsne(DIM, targetPerp, iters, seed) {
   for (let d = 0; d < DIM; d++) for (let i = 0; i < N; i++) Y[i * DIM + d] = pca[d][i] * pcaScale;
   const LR = sigTable ? (N >= 60 ? Math.max(130, Math.min(190, Math.round(N * 0.42))) : 50) : (N >= 600 ? 180 : 50);
   const exagEnd = sigTable ? Math.floor(iters * 0.20) : 0;
-  const exagMul = sigTable ? 2.0 : 1.0;
-  const alpha = sigTable ? 1.25 : 1.0;
+  const exagMul = sigTable ? 1.9 : 1.0;
+  const alpha = sigTable ? 1.60 : 1.0;
   const gradCoef = (2 * (alpha + 1)) / alpha;
   const invBuf = alpha === 1 ? null : new Float64Array(N * N);
   for (let t = 0; t < iters; t++) {
@@ -307,10 +307,11 @@ function pcaAlign3D(xs, ys, zs) {
 }
 
 /**
- * 自然有机线性缩尺（2D/3D 共用）：主体（约 94% 点）保持 1:1 欧氏比例，不做方形截断也不强收圆形；
- * 仅当最外围约 5% 极端尖刺超过 1.08 × r92 时用 tanh 柔和限在 +0.26 伸展余量内，保留“小尖刺”而不至于飞出半屏挤扁核心。
+ * 纯线性有机缩尺（2D/3D 共用）：完全移除 tanh 径向封顶，所有群落与外扩尖刺保持 1:1 欧氏二维几何（绝不压成贴边直线）；
+ * 仅作 Tukey 三分位归心与按主云 P10..P90 几何均跨度缩至 targetSpan=1.24（保护小轴 >=0.96），
+ * 并保留 r>1.75 的非饱和 log1p 应急软护栏（正常布局 maxAbs≈1.1~1.3 完全不触发，且满足 viewer ±2.0 上限）。
  */
-function spreadOrganicND(axes, targetSpan = 1.24, minSpan = 0.96, tailQuant = 0.85, spurMul = 1.18, spurHead = 0.25) {
+function spreadOrganicND(axes, targetSpan = 1.24, minSpan = 0.96, safeKnee = 1.75, safePad = 0.25) {
   const spans = [];
   const centered = axes.map((arr) => {
     const s = arr.slice().sort((a, b) => a - b);
@@ -340,18 +341,12 @@ function spreadOrganicND(axes, targetSpan = 1.24, minSpan = 0.96, tailQuant = 0.
       for (let i = 0; i < N; i++) out[d][i] *= g;
     }
   }
-  const rs = new Array(N);
   for (let i = 0; i < N; i++) {
     let nr2 = 0;
     for (let d = 0; d < out.length; d++) nr2 += out[d][i] * out[d][i];
-    rs[i] = Math.sqrt(nr2);
-  }
-  const r92 = rs.slice().sort((a, b) => a - b)[Math.min(N - 1, Math.floor(N * tailQuant))] || 1;
-  const cut = r92 * spurMul;
-  for (let i = 0; i < N; i++) {
-    const nr = rs[i];
-    if (nr > cut) {
-      const target = cut + spurHead * Math.tanh((nr - cut) / (spurHead * 1.4));
+    const nr = Math.sqrt(nr2);
+    if (nr > safeKnee) {
+      const target = safeKnee + safePad * Math.log1p((nr - safeKnee) / safePad);
       const sc = target / nr;
       for (let d = 0; d < out.length; d++) out[d][i] *= sc;
     }
