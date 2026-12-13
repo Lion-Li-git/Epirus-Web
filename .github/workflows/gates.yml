@@ -92,9 +92,23 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      # 2026-12-13：np 探针缓存（`tools/np-cache.mjs`，落地 `os.tmpdir()/epirus-npcache`，本机实测 2.7MB）。
+      #   每个 part 独立 key（13 个作业同一把 key 会互相覆盖，只有先写的生效）；源码变 ⇒ hash 变，
+      #   restore-keys 只兜底同 part 的旧条目（np-cache 自己还按 argv+env+源树内容再校验，旧条目只会 miss，不会假绿）。
+      #   本地实测 10 次命中省 112.8 秒；CI 冷机正是最缺这份缓存的地方。
+      - name: 恢复 np 探针缓存（${{ matrix.part }}）
+        uses: actions/cache@v4
+        with:
+          path: /tmp/epirus-npcache
+          key: npcache-${{ runner.os }}-${{ matrix.part }}-${{ hashFiles('tools/**/*.mjs', 'tools/**/*.js', 'js/**/*.js', 'js/**/*.mjs', 'tests/**/*.js') }}
+          restore-keys: |
+            npcache-${{ runner.os }}-${{ matrix.part }}-
       # `--part=` 与 `--only`/`--group` 同罪：少跑了就是少跑了，np-test 收尾会自己响亮印出
       #   「本部分共 N 条，跑了 M 条 ⇒ 不许当整轮全绿引用」。**整轮全绿这句话只属于聚合作业 ③。**
       - name: np --part=${{ matrix.part }}
+        # 固定 TMPDIR：np-cache 落在 `os.tmpdir()/epirus-npcache`，缓存 step 的 path 必须与它对齐。
+        env:
+          TMPDIR: /tmp
         run: node tools/np-test.mjs --part=${{ matrix.part }}
 
   # ── ③ gates：聚合成**一个**判定（作业名与旧版相同 ⇒ 分支保护/required check 不用改）──
