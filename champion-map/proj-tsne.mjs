@@ -93,10 +93,10 @@ if (SIG_FILE) {
 }
 
 const N = fitIndices.length;
-const PERP = PERP_ARG !== '' ? +PERP_ARG : (sigTable ? Math.max(4, Math.min(40, Math.floor(N / 4))) : Math.max(4, Math.min(30, Math.floor(N / 5))));
-const PERP_GLOBAL = (PERP_ARG === '' && sigTable && N >= 40) ? Math.max(PERP, N >= 750 ? Math.floor(N * 0.55) : Math.min(260, Math.floor(N / 2.5))) : 0;
-const MIX_GLOBAL = N >= 750 ? 0.65 : 0.55;
-const DPOW = (sigTable && N >= 750) ? 0.50 : 1.0;
+const PERP = PERP_ARG !== '' ? +PERP_ARG : (sigTable ? Math.max(4, Math.min(36, N >= 400 ? 36 : Math.round(N / 9.5))) : Math.max(4, Math.min(30, Math.floor(N / 5))));
+const PERP_GLOBAL = (PERP_ARG === '' && sigTable && N >= 40) ? Math.max(PERP, Math.min(340, Math.round(N * 0.34))) : 0;
+const MIX_GLOBAL = 0.45;
+const DPOW = sigTable ? 0.85 : 1.0;
 const KN = Math.max(3, Math.min(10, Math.floor(N / 5)));
 console.log('  N=' + N + ' ‖ 困惑度=' + PERP + (PERP_GLOBAL ? '+' + PERP_GLOBAL + '（多尺度混合）' : (PERP_ARG === '' ? '（自适应 N/5，夹 [4,30]）' : '（--perp= 指定）')) + ' ‖ kNN 的 k=' + KN + ' ‖ 瞎猜基线 k/(N−1)=' + (KN / Math.max(1, N - 1)).toFixed(3));
 const num = v => { const x = +v; return isFinite(x) ? x : NaN; };
@@ -208,29 +208,44 @@ function tsne(DIM, targetPerp, iters, seed) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) Q0[i * N + j] = Math.max((P[i * N + j] + P[j * N + i]) / (2 * N), 1e-12);
   /* PCA 初始化：全局距离保真显著更高且消除随机旋角，无需任何权重重算。 */
   let Y = new Float64Array(N * DIM), V = new Float64Array(N * DIM);
-  const pcaScale = (sigTable && N >= 750) ? 0.05 : (N >= 60 ? 0.2 : 0.05);
+  const pcaScale = sigTable ? 0.16 : 0.05;
   const pca = pcaInit(DIM);
   for (let d = 0; d < DIM; d++) for (let i = 0; i < N; i++) Y[i * DIM + d] = pca[d][i] * pcaScale;
-  const LR = sigTable ? (N >= 60 ? Math.max(120, Math.min(200, Math.round(N * 0.38))) : 50) : (N >= 600 ? 180 : 50);
-  const exagEnd = (sigTable && N < 750) ? Math.floor(iters * 0.2) : 0;
-  const exagMul = (sigTable && N < 750) ? 1.8 : 1.0;
-  const alpha = sigTable ? (N >= 750 ? 2.5 : 1.8) : 1.0;
+  const LR = sigTable ? (N >= 60 ? Math.max(120, Math.min(180, Math.round(N * 0.4))) : 50) : (N >= 600 ? 180 : 50);
+  const exagEnd = sigTable ? Math.floor(iters * 0.2) : 0;
+  const exagMul = sigTable ? (N >= 500 ? 1.8 : 1.6) : 1.0;
+  const alpha = sigTable ? 1.6 : 1.0;
+  const gradCoef = (2 * (alpha + 1)) / alpha;
+  const invBuf = alpha === 1 ? null : new Float64Array(N * N);
   for (let t = 0; t < iters; t++) {
     const ex = t < exagEnd ? exagMul : 1.0;
+    const mom = t < Math.floor(iters * 0.35) ? 0.5 : 0.8;
     const num = new Float64Array(N * N); let s = 0;
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
       let d2 = 0; for (let d = 0; d < DIM; d++) { const q = Y[i * DIM + d] - Y[j * DIM + d]; d2 += q * q; }
-      const v = 1 / (1 + d2 / alpha); num[i * N + j] = num[j * N + i] = v; s += 2 * v;
+      const inv = 1 / (1 + d2 / alpha);
+      const v = alpha === 1 ? inv : Math.pow(inv, 0.5 * (alpha + 1));
+      num[i * N + j] = num[j * N + i] = v; s += 2 * v;
+      if (invBuf) invBuf[i * N + j] = invBuf[j * N + i] = inv;
     }
-    const oneOver = 1 / s;
+    const oneOver = 1 / Math.max(s, 1e-12);
+    const invA = invBuf || num;
     const rowSum = new Float64Array(N);
-    for (let i = 0; i < N; i++) { let rs = 0; for (let j = 0; j < N; j++) { const g = (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; rs += g; } rowSum[i] = rs; }
+    for (let i = 0; i < N; i++) {
+      let rs = 0;
+      for (let j = 0; j < N; j++) { if (j !== i) rs += (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * invA[i * N + j]; }
+      rowSum[i] = rs;
+    }
     for (let i = 0; i < N; i++) for (let d = 0; d < DIM; d++) {
       let g = 0;
-      for (let j = 0; j < N; j++) { if (j === i) continue; const w = (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * num[i * N + j]; g += w * Y[j * DIM + d]; }
-      g = (4 / alpha) * (rowSum[i] * Y[i * DIM + d] - g);
-      V[i * DIM + d] = 0.8 * V[i * DIM + d] - LR * g;
+      for (let j = 0; j < N; j++) { if (j === i) continue; const w = (ex * Q0[i * N + j] - num[i * N + j] * oneOver) * invA[i * N + j]; g += w * Y[j * DIM + d]; }
+      g = gradCoef * (rowSum[i] * Y[i * DIM + d] - g);
+      V[i * DIM + d] = mom * V[i * DIM + d] - LR * g;
       Y[i * DIM + d] += V[i * DIM + d];
+    }
+    for (let d = 0; d < DIM; d++) {
+      let m = 0; for (let i = 0; i < N; i++) m += Y[i * DIM + d]; m /= N;
+      for (let i = 0; i < N; i++) Y[i * DIM + d] -= m;
     }
   }
   const out = [];
@@ -291,32 +306,69 @@ function pcaAlign3D(xs, ys, zs) {
   });
 }
 
-function softNormAxis(arr, tail) {
-  /* §E820 无硬截断、无平直边界的 C¹ 软膝归一：
-   *   主体 [P_tail, P_{1-tail}] 保持 1:1 欧氏比例（局部簇不被拉变形），
-   *   极少数离群点平滑过 log1p 软膝（既不压扁主云、也不像 clamp / tanh 那样在边角排队成直线）。 */
-  const s = arr.slice().sort((a, b) => a - b);
-  const lo = s[Math.floor(N * tail)], hi = s[Math.min(N - 1, Math.floor(N * (1 - tail)))];
-  const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
-  const knee = 0.82, pad = sigTable ? 0.08 : 0.22;
-  const raw = arr.map((v) => {
-    const u = (v - mid) / half, a = Math.abs(u), sg = u < 0 ? -1 : 1;
-    return a <= knee ? u : sg * (knee + pad * Math.log1p((a - knee) / pad));
+/**
+ * 各向同性径向软压缩（2D/3D 共用）：替代逐轴独立钳制（后者在边角排队造成鼓包正方形），
+ * 用 Tukey 三分位均值 (P25+2*P50+P75)/4 稳健归心（防 5% 离群簇拖偏原点）并温和平衡次轴跨度，
+ * 再对欧氏半径做平滑对数回缩，并在外缘 r>0.94 用 tanh 软封顶，保证主体 P10..P90 >= 0.86 且圆润不扁。
+ */
+function spreadRadialND(axes, tailR = 0.90, knee = 0.72, pad = 0.16, maxCap = 0.98, minSpan = 0.88) {
+  const spans = [];
+  const centered = axes.map((arr) => {
+    const s = arr.slice().sort((a, b) => a - b);
+    const mid = (s[Math.floor(N * 0.25)] + 2 * s[Math.floor(N * 0.50)] + s[Math.min(N - 1, Math.floor(N * 0.75))]) / 4;
+    spans.push((s[Math.min(N - 1, Math.floor(N * 0.90))] - s[Math.floor(N * 0.10)]) || 1);
+    return arr.map((v) => v - mid);
   });
-  let mx = 0;
-  for (let i = 0; i < N; i++) if (Math.abs(raw[i]) > mx) mx = Math.abs(raw[i]);
-  const cap = mx > 1.04 ? 1.04 / mx : 1;
-  return raw.map((v) => v * cap);
+  const s0 = spans[0];
+  for (let d = 1; d < centered.length; d++) {
+    const ratio = s0 / spans[d];
+    if (ratio > 1.08) {
+      const k = Math.min(1.45, Math.pow(ratio, 0.70));
+      centered[d] = centered[d].map((v) => v * k);
+    }
+  }
+  const rs = new Array(N);
+  for (let i = 0; i < N; i++) {
+    let r2 = 0;
+    for (let d = 0; d < centered.length; d++) r2 += centered[d][i] * centered[d][i];
+    rs[i] = Math.sqrt(r2);
+  }
+  const rRef = rs.slice().sort((a, b) => a - b)[Math.min(N - 1, Math.floor(N * tailR))] || 1;
+  const out = centered.map(() => new Array(N));
+  for (let i = 0; i < N; i++) {
+    const r = rs[i], u = r / rRef;
+    const f = u <= knee ? u : knee + pad * Math.log1p((u - knee) / pad);
+    const sc = r > 1e-12 ? f / r : 0;
+    for (let d = 0; d < centered.length; d++) out[d][i] = centered[d][i] * sc;
+  }
+  for (let d = 0; d < out.length; d++) {
+    const s = out[d].slice().sort((a, b) => a - b);
+    const sp = (s[Math.min(N - 1, Math.floor(N * 0.90))] - s[Math.floor(N * 0.10)]) || 1;
+    if (sp < minSpan) {
+      const g = minSpan / sp;
+      for (let i = 0; i < N; i++) out[d][i] *= g;
+    }
+  }
+  const ceiling = 0.94, head = maxCap + 0.04 - ceiling;
+  for (let i = 0; i < N; i++) {
+    let nr2 = 0;
+    for (let d = 0; d < out.length; d++) nr2 += out[d][i] * out[d][i];
+    const nr = Math.sqrt(nr2);
+    if (nr > ceiling) {
+      const target = ceiling + head * Math.tanh((nr - ceiling) / (head * 1.8));
+      const sc = target / nr;
+      for (let d = 0; d < out.length; d++) out[d][i] *= sc;
+    }
+  }
+  return out;
 }
 
-function smoothSpread2D(xs, ys, tail) {
-  const [ax, ay] = pcaAlign2D(xs, ys);
-  return [softNormAxis(ax, tail), softNormAxis(ay, tail)];
+function smoothSpread2D(xs, ys) {
+  return spreadRadialND(pcaAlign2D(xs, ys));
 }
 
-function smoothSpread3D(xs, ys, zs, tail) {
-  const [ax, ay, az] = pcaAlign3D(xs, ys, zs);
-  return [softNormAxis(ax, tail), softNormAxis(ay, tail), softNormAxis(az, tail)];
+function smoothSpread3D(xs, ys, zs) {
+  return spreadRadialND(pcaAlign3D(xs, ys, zs));
 }
 
 /* ===== 指标（与"先定度量"一致）===== */
@@ -351,10 +403,8 @@ if (METHOD !== 'tsne') {
   console.error('⛔ MDS 自动回退已退役；--method 只认 tsne');
   process.exit(2);
 }
-/* 小表的 0.5% 尾部只有约 1 枚，极端点会撑满纵轴并把主云压成一条带。 */
-const TAIL = N <= 360 ? 0.05 : (sigTable ? 0.035 : 0.025);
-const [x2, y2] = smoothSpread2D(T2.slice(0, N), T2.slice(N, 2 * N), TAIL);
-const [x3, y3, z3] = smoothSpread3D(T3.slice(0, N), T3.slice(N, 2 * N), T3.slice(2 * N, 3 * N), TAIL);
+const [x2, y2] = smoothSpread2D(T2.slice(0, N), T2.slice(N, 2 * N));
+const [x3, y3, z3] = smoothSpread3D(T3.slice(0, N), T3.slice(N, 2 * N), T3.slice(2 * N, 3 * N));
 const m = metrics([x2, y2]);
 const m3 = metrics([x3, y3, z3]);
 const chance = KN / (N - 1);

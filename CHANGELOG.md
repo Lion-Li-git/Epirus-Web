@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-13 晚补：v7n1 谱系骨架参照接回 ‖ 行为签名标量稳健化与各向同性径向投影
+
+- **v7n1 断带参照恢复（仅谱系图展示）**：自 `ef913fda~1` 恢复 7 枚失权上游骨架节点（`v7aim1f-31 → v7cur2-31 → v7s4-31 → v7s5-31 → v7s6-31 → v7s7-31 → v7s8-82`，`status=archived`，并补全 `archived-pack-meta.tsv` `SLOT-e379c62c → v7aim1f-31` 16 位 `wid` 链与 `lineage.tsv` 实线父指针），使 `v7n1-31` / `v7n1-93` 在谱系图重新接回 `SLOT-e379c62c`，不参与在役排名。
+- **消除方正鼓包边缘堆积与 2.0 离群尖刺**：
+  - `tools/behavior-signature-lib.mjs`：分块权重微调为 `cards=0.50 / seq=0.25 / ctx=0.13 / pace=0.12`；25 项连续标量改用 50% Winsorized Z-score（`P2..P98`，±2.8）+ 50% 均值秩正态分位（±2.5），压平长尾尖刺（原最高 `14.65 SD`）。
+  - `champion-map/proj-tsne.mjs`：消除 `N≥750` 阶跃，统一连续尺度参数（`DPOW=0.85`、`MIX_GLOBAL=0.45`、早夸大保留、真 Student-t `alpha=1.6` 核与均值归心），并用 `spreadRadialND`（Tukey 三分位均值归心 + 各向同性对数径向压缩 + 外缘 `tanh` 软封顶）替代逐轴 `softNormAxis` 钳制。
+  - 实测与重建：`ALL`（`1045` 行 / `1021` 在盘拟合）二维 `kNN@10` `0.355 → 0.488`（`49.8×`）、`Spearman=0.614`、对角/轴向比 `sqR=1.14 → 0.97`、`r>0.9` 边界点数 `353 → 80`；`1.8` `P10–P90=1.338/1.260`（`kNN@10=0.470`）；`2.0` `P10–P90=1.357/1.233`（`kNN@10=0.606`、`Spearman=0.703`）；`champion-map/index.html` 页内自检 `105 PASS / 0 FAIL`。
+
 ## v2.3.16 — 12-13（训练收口：Z0-P38-ZPEN 原位替换 Z0-P38-REFLECT ‖ 标志解耦复盘 ‖ 缓存戳 epirus261）
 
 - **新包入池替换（`docs/artifacts/Z0-P38-ZPEN.bak` · `soft` 档一换一 `Z0-P38-REFLECT`）**：

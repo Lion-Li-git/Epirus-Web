@@ -339,7 +339,7 @@ export function summarizeSig(acc, skillKeys) {
  */
 export function buildBlockFeatureVectors(rows, header, opts) {
   opts = opts || {};
-  const weights = opts.weights || { cards: 0.45, seq: 0.25, ctx: 0.15, pace: 0.15 };
+  const weights = opts.weights || { cards: 0.50, seq: 0.25, ctx: 0.13, pace: 0.12 };
   const N = rows.length;
   const ix = Object.fromEntries(header.map((c, i) => [c, i]));
   const num = (r, col) => {
@@ -378,16 +378,47 @@ export function buildBlockFeatureVectors(rows, header, opts) {
     });
   };
 
+  // 近似标准正态分位函数 (Beasley-Springer-Moro)，供秩分位变换使用
+  const invNorm = (p) => {
+    if (p <= 0) return -3;
+    if (p >= 1) return 3;
+    const q = p - 0.5;
+    if (Math.abs(q) <= 0.42) {
+      const r = q * q;
+      return q * (((-25.44106049637 * r + 41.39119773534) * r - 18.61500062529) * r + 2.50662823884)
+        / ((((3.13082909833 * r - 21.06224101826) * r + 23.08336743743) * r - 8.47351093090) * r + 1);
+    }
+    const r = Math.sqrt(-Math.log(q < 0 ? p : 1 - p));
+    const v = (((2.32121276858 * r + 4.85014127135) * r - 2.29796479134) * r - 2.78718931138)
+      / ((1.63706781897 * r + 3.54388924762) * r + 1);
+    return q < 0 ? -v : v;
+  };
+
   const scalarCols = (cols, wBlock) => {
     if (!cols.length || !(wBlock > 0)) return [];
     const active = [];
     for (const c of cols) {
       const vals = rows.map((r) => num(r, c));
-      const m = vals.reduce((a, b) => a + b, 0) / Math.max(1, N);
+      const s = vals.slice().sort((a, b) => a - b);
+      if (s[N - 1] - s[0] <= 1e-9) continue;
+      // 50% Winsorized (P2..P98) Z-score + 50% 均值秩正态分位：压平极端长尾（如 14SD 离群刺）同时保留量级差异
+      const lo = s[Math.floor(N * 0.02)], hi = s[Math.min(N - 1, Math.floor(N * 0.98))];
+      const clipped = vals.map((x) => Math.max(lo, Math.min(hi, x)));
+      const m0 = clipped.reduce((a, b) => a + b, 0) / Math.max(1, N);
       let v2 = 0;
-      for (const x of vals) v2 += (x - m) * (x - m);
-      const sd = Math.sqrt(v2 / Math.max(1, N));
-      if (sd > 1e-9) active.push(vals.map((x) => Math.max(-4, Math.min(4, (x - m) / sd))));
+      for (const x of clipped) v2 += (x - m0) * (x - m0);
+      const sd0 = Math.sqrt(v2 / Math.max(1, N));
+      if (sd0 <= 1e-9) continue;
+      const idx = vals.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+      const rz = new Array(N);
+      for (let i = 0; i < N;) {
+        let j = i;
+        while (j + 1 < N && idx[j + 1][0] === idx[i][0]) j++;
+        const qz = Math.max(-2.5, Math.min(2.5, invNorm(((i + j) / 2 + 0.5) / N)));
+        for (let k = i; k <= j; k++) rz[idx[k][1]] = qz;
+        i = j + 1;
+      }
+      active.push(vals.map((x, i) => 0.5 * Math.max(-2.8, Math.min(2.8, (x - m0) / sd0)) + 0.5 * rz[i]));
     }
     if (!active.length) return [];
     let sum = 0, cnt = 0;
