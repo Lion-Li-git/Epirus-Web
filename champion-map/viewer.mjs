@@ -2240,15 +2240,44 @@ function putLabel(txt, x, y, force, rot, idx) {
   /* 横向标签也要卡进画布，但缩放后已完全移出视口外且非点名钉住的标签不再硬挂在右缘 */
   var _isPin = idx != null && P[idx] && pinLabel(P[idx]);
   if (!_isPin && (x < -12 * devicePixelRatio || x > cv.width + 12 * devicePixelRatio || y < -12 * devicePixelRatio || y > cv.height + 12 * devicePixelRatio)) return false;
-  var bx = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), by = Math.min(Math.max(y - 5, 2), cv.height - bh - 2), hit2 = false;
-  for (var b2 = 0; b2 < boxes.length; b2++) if (bx < boxes[b2][0] + boxes[b2][2] && bx + bw > boxes[b2][0] &&
-    by < boxes[b2][1] + boxes[b2][3] && by + bh > boxes[b2][1]) { hit2 = true; break; }
-  /* §E606-D 复原同一笔留下的第二处变异：原来这里只剩「挤了就往下挪一行、照样画」，
-   *   把「不挤才画」那半句（if (hit2 && !force) return false;）删掉了 ⇒ 避让退化成位移。 */
-  if (hit2 && !force) return false;
-  /* §E376 避让计数：重叠对数 = 0 只说明"最终没压在一起"，不说明"没挤过"。
-   *   冠军从 15 枚涨到 31 枚之后，真正会退化的是**往下挪一行**这件事本身（挪多了整列标签就糊成一条竖队）。 */
-  if (hit2) { by += bh; NLABPUSH++; }
+  /* 2026-12-14（标签避让第一步）：不再只试右侧一个位置。
+   *   旧路径撞了就 by += bh 直接画，挪完不复查 ⇒ 池簇/谱系右端会叠成竖队。
+   *   现在按 右、左、右下、左下、上、下 六个候选位找空位；仍无空位且 force 时，
+   *   才退回原来的下移一行（保证常驻名单全员上名）。被挪远的名字画一条细引线回点。 */
+  function _boxFree(ax, ay2) {
+    if (ax < 2 || ay2 < 2 || ax + bw > cv.width - 2 || ay2 + bh > cv.height - 2) return false;
+    for (var q = 0; q < boxes.length; q++) if (ax < boxes[q][0] + boxes[q][2] && ax + bw > boxes[q][0] &&
+      ay2 < boxes[q][1] + boxes[q][3] && ay2 + bh > boxes[q][1]) return false;
+    return true;
+  }
+  var gaps = 8 * devicePixelRatio;
+  var cands = [
+    [x + gaps, y - 5],
+    [x - bw - gaps, y - 5],
+    [x + gaps, y + bh + 3],
+    [x - bw - gaps, y + bh + 3],
+    [x + gaps, y - bh - 8],
+    [x - bw - gaps, y - bh - 8]
+  ];
+  var chosen = null;
+  for (var ci = 0; ci < cands.length; ci++) {
+    var cx = Math.min(Math.max(cands[ci][0], 2), cv.width - bw - 4 * devicePixelRatio);
+    var cy = Math.min(Math.max(cands[ci][1], 2), cv.height - bh - 2);
+    if (_boxFree(cx, cy)) { chosen = [cx, cy]; break; }
+  }
+  if (!chosen && !force) return false;
+  if (!chosen) {
+    chosen = [Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), Math.min(Math.max(y - 5, 2), cv.height - bh - 2)];
+    chosen[1] = Math.min(chosen[1] + bh, cv.height - bh - 2);
+    NLABPUSH++;
+  }
+  var bx = chosen[0], by = chosen[1];
+  var moved = Math.abs(bx - (x + 8)) > 14 * devicePixelRatio || Math.abs(by - (y - 5)) > 14 * devicePixelRatio;
+  if (moved && idx != null) {
+    g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.55; g.lineWidth = 1 * devicePixelRatio;
+    var lx = bx > x ? bx : bx + bw, ly = by + bh / 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(lx, ly); g.stroke(); g.restore();
+  }
   boxes.push([bx, by, bw, bh]); noteLab(bx, by, bw, bh, idx); drawText(txt, bx, by + bh - 3, false); return true;
 }
 /* §E606（用户 10-14 21:1x 裁：「只要标历代上槽和当前池子里的冠军就行了，并且你可以多做一个可选档位只标当前冠军」）：

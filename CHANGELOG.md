@@ -6,6 +6,8 @@
 
 ## 12-14：A/B 趋势各人数专尺 ‖ 全库 1,021 枚 528 局 Arena B 轴换尺（`b-arena-page-1214`）
 
+- **标签避让第一步（地图/谱系/3D）**：`putLabel` 的横向标签改为 右/左/右下/左下/上/下 六个候选位，选第一个不重叠的位置；被挪远的名字画细引线回点。仍无空位且 `force`（池成员/历代上槽）时才回落原来的下移一行，保证常驻名单全员上名。1D 旋转标签保持原逻辑（试过 4 列候选会在左端叠成块，已回滚）。`map-selfcheck` 四视图 105/0。
+
 - **门禁缓存精度（probe-instruments）**：`tools/np-cache.mjs` 支持 `cacheIgnore`；`tools/gates/probe-instruments.mjs` 的缓存排除 `js/ui/`、`js/pool-manifest.js`、`js/bundled-champion-pool*`、`js/pool-packs/`（这些量具只读 core/train/pool-draw，实际不读这些文件）。此前改一处规则页或池清单会让 probe 缓存全部失效；CI `probe-instruments` 冷跑实测 1022s，同 commit 热跑 118s。本机 `np-test --part=probe-instruments` 33/33 通过。
 
 
