@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-15 00:1x：修正全息送盾的浪费扣分与先验自证（取代 00:0x 全息结论）
+
+- `tools/probe-shield-value.mjs` 现显式 `setSupportPrior(0)` 并在 meta 记录 `supportPrior=0`，证明量具测的是裸包，不继承 [`js/ui/ui.js`](js/ui/ui.js) 页面档2的送盾注入。
+- 全息新增净点数：无收益地把盾给普通动作目标一次扣 `−1`；链招目标、防御目标、同回合多盾歧义和受益者自盾不强行归因扣分。原型制御仍按普通挡 `0.5`、高优先挡 `1`、反伤每 HP `1`。
+- 三枚载具重跑 1,920局后，原型点数率不变（V2-E3B `20.2%`、COMBO5K `24.6%`）；全息毛点数率分别 `13.7% / 9.6% / 18.4%`，但净点数率均为负：`−35.3% / −48.1% / −39.0%`，说明裸包确实存在给普通动作目标白套盾的问题。修正账见 [`FINDING-2026-12-14-shield-value-caliber.md`](docs/research/FINDING-2026-12-14-shield-value-caliber.md)。
+
 ## 12-15 00:0x：原型制御与全息屏障按次有效率标度（只读量具 ‖ 无池/训练改动）
 
 - 新增 [`tools/probe-shield-value.mjs`](tools/probe-shield-value.mjs)：真实出手只认结算 action；原型/全息按“普通挡0.5、狙击/电磁炮/过载炮/天火等高优先挡1、反伤每1HP计1”累计点数。全息另拆目标自盾冗余、多盾歧义、准备链招、救即死，不预先把救援权重乘进主分。

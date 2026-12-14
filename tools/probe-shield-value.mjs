@@ -26,6 +26,8 @@ if (!['mixed', 'hard', 'soft'].includes(BANDARG)) throw new Error('probe-shield-
 
 const W = sandbox(ROOT);
 const R = W.EpirusRules, S = W.EpirusState, Play = W.EpirusPlay, P = W.EpirusPolicy, T = W.EpirusTrainer, D = W.EpirusPoolDraw;
+T.setSupportPrior(0);
+if (T.supportPriorOn() !== 0) throw new Error('probe-shield-value: 全息送盾先验未能关闭（读到 ' + T.supportPriorOn() + '）');
 if (process.argv.includes('--selftest')) {
   const ok = (c, m) => { if (!c) throw new Error('probe-shield-value selftest: ' + m); };
   ok(blockPoints(R, R.SK.RAILGUN) === 1, '电磁炮按只能用盾挡的技能计 1');
@@ -59,8 +61,8 @@ mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({
   type: 'meta', tool: 'probe-shield-value', version: 1, createdAt: new Date().toISOString(),
   rulesFingerprint: rulesFingerprint(ROOT), subjects: SUBJ, opponents: OPPONENTS, poolSig, keys: KEYS,
-  n: NS, modes: MODES, games: GAMES, seed: SEED0, eps: EPS, temp: TEMP, band: BANDARG,
-  caliber: 'points/use; blocked normal=0.5, snipe/railgun/cannon/firestorm=1, reflected HP=1; holo additionally records own-proto redundancy, multi-holo ambiguity, prep target and lethal-save',
+  n: NS, modes: MODES, games: GAMES, seed: SEED0, eps: EPS, temp: TEMP, band: BANDARG, supportPrior: T.supportPriorOn(), supportPriorKnobs: T.supportPriorKnobs(),
+  caliber: 'points/use; blocked normal=0.5, snipe/railgun/cannon/firestorm=1, reflected HP=1; holo additionally penalizes no-threat gifts to non-prep targets and records own-proto redundancy, multi-holo ambiguity, prep target and lethal-save',
 }) + '\n');
 
 function newAgg() {
@@ -68,7 +70,8 @@ function newAgg() {
     games: 0, decisions: 0, place: 0, decided: 0, opp: { proto: 0, holo: 0 },
     proto: { use: 0, active: 0, effective: 0, voided: 0, blocked: 0, blockedNormal: 0, blockedHigh: 0, blockedHp: 0, reflects: 0, reflectHp: 0, points: 0 },
     holo: { use: 0, active: 0, effective: 0, voided: 0, blocked: 0, blockedNormal: 0, blockedHigh: 0, blockedHp: 0, reflects: 0, reflectHp: 0, points: 0,
-      redundantSelfProto: 0, ambiguousHolo: 0, targetPrep: 0, lethalSaved: 0, targetHpSum: 0, targetEpSum: 0, targetKnown: 0, targetDied: 0 },
+      redundantSelfProto: 0, ambiguousHolo: 0, targetPrep: 0, lethalSaved: 0, targetThreatened: 0,
+      wastedOrdinary: 0, wastedPrep: 0, wastedDefense: 0, wastedNoAction: 0, targetHpSum: 0, targetEpSum: 0, targetKnown: 0, targetDied: 0 },
   };
 }
 function runCell(subj, n, mode) {
@@ -144,7 +147,13 @@ function runCell(subj, n, mode) {
         if (selfProto || mirrorProto) A.holo.redundantSelfProto++;
         if (ambiguous) A.holo.ambiguousHolo++;
         const targetActions = w.filter(e => e.type === 'action' && e.pid === t && e.outcome === 'ok');
-        const prep = targetActions.some(e => [R.SK.RING, R.SK.CHARGE, R.SK.CURSE, R.SK.FIRESTORM, R.SK.MINE, R.SK.ROD, R.SK.BIG_T].includes(e.key));
+        const targetKey = targetActions.length ? targetActions[0].key : null;
+        const PREP = new Set([R.SK.RING, R.SK.CHARGE, R.SK.CURSE, R.SK.FIRESTORM, R.SK.MINE, R.SK.ROD, R.SK.BIG_T, R.SK.CANNON]);
+        const prep = PREP.has(targetKey);
+        const defended = targetKey && R.byKey[targetKey] && R.byKey[targetKey].cat === R.CAT.DEFENSE;
+        const threatened = w.some(e => ['damage', 'blocked', 'reflect', 'transfer'].includes(e.type) && e.to === t) ||
+          w.some(e => e.type === 'action' && e.pid !== t && e.outcome === 'ok' && R.byKey[e.key] && R.byKey[e.key].dmg && (e.target === t || e.target2 === t));
+        if (threatened) A.holo.targetThreatened++;
         if (prep) A.holo.targetPrep++;
         let points = 0, blockedHp = 0, actualDmg = 0;
         for (const e of w) {
@@ -164,6 +173,12 @@ function runCell(subj, n, mode) {
         }
         A.holo.points += points;
         if (points > 0) A.holo.effective++;
+        else if (active && !selfProto && !mirrorProto && !ambiguous && !voided) {
+          if (prep) A.holo.wastedPrep++;
+          else if (defended) A.holo.wastedDefense++;
+          else if (targetKey) A.holo.wastedOrdinary++;
+          else A.holo.wastedNoAction++;
+        }
         if (t != null) {
           A.holo.targetKnown++;
           A.holo.targetHpSum += Math.max(0, d.hpAll[t] || 0);
@@ -186,12 +201,14 @@ function runCell(subj, n, mode) {
       reflects: A.proto.reflects, reflectHp: +A.proto.reflectHp.toFixed(2), points: +A.proto.points.toFixed(2),
       useRate: p(A.proto.use, A.opp.proto), effectRate: p(A.proto.points, A.proto.use), hitUseRate: p(A.proto.effective, A.proto.use) },
     holo: { use: A.holo.use, active: A.holo.active, effective: A.holo.effective, voided: A.holo.voided,
+      netPoints: +(A.holo.points - A.holo.wastedOrdinary - A.holo.wastedNoAction).toFixed(2),
       blocked: A.holo.blocked, blockedNormal: A.holo.blockedNormal, blockedHigh: A.holo.blockedHigh, blockedHp: +A.holo.blockedHp.toFixed(2),
       reflects: A.holo.reflects, reflectHp: +A.holo.reflectHp.toFixed(2), points: +A.holo.points.toFixed(2),
       redundantSelfProto: A.holo.redundantSelfProto, ambiguousHolo: A.holo.ambiguousHolo, targetPrep: A.holo.targetPrep,
-      lethalSaved: A.holo.lethalSaved, targetDied: A.holo.targetDied, targetHpAvg: +(A.holo.targetHpSum / Math.max(1, A.holo.targetKnown)).toFixed(2),
+      wastedOrdinary: A.holo.wastedOrdinary, wastedPrep: A.holo.wastedPrep, wastedDefense: A.holo.wastedDefense, wastedNoAction: A.holo.wastedNoAction,
+      lethalSaved: A.holo.lethalSaved, targetDied: A.holo.targetDied, targetThreatened: A.holo.targetThreatened, targetHpAvg: +(A.holo.targetHpSum / Math.max(1, A.holo.targetKnown)).toFixed(2),
       targetEpAvg: +(A.holo.targetEpSum / Math.max(1, A.holo.targetKnown)).toFixed(2),
-      useRate: p(A.holo.use, A.opp.holo), effectRate: p(A.holo.points, A.holo.use), hitUseRate: p(A.holo.effective, A.holo.use) },
+      useRate: p(A.holo.use, A.opp.holo), effectRate: p(A.holo.points, A.holo.use), netEffectRate: p(A.holo.points - A.holo.wastedOrdinary - A.holo.wastedNoAction, A.holo.use), hitUseRate: p(A.holo.effective, A.holo.use) },
   };
 }
 for (const subj of SUBJ) for (const mode of MODES) for (const n of NS) {
