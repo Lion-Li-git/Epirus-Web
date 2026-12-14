@@ -48,13 +48,21 @@ export function cacheReset() { __S.hit = 0; __S.miss = 0; __S.savedMs = 0; }
 export function cacheDir() { return CACHE_DIR; }
 
 const TREE_DIRS = ['tools', 'js', 'server'];
-function collectFiles() {
+/* `cacheIgnore`（2026-12-14）：按**相对仓库的目录/文件前缀**排除与这条量具无关的源码。
+ *   病：原实现把 `tools/` `js/` `server/` 全部 .js/.mjs 混进内容键 ⇒ 改一页 `js/ui/rules-panel.js`
+ *   会让所有 probe 缓存同一秒作废；CI 上所有 part 一起冷跑，probe-instruments 会被 CPU 抢到 17 分钟。
+ *   只许在**确认该量具不读这些文件**时使用（probe-instruments 的工具全部只读 core/train/pool-draw，
+ *   不读 `js/ui/**`；对照见 `tools/gates/probe-instruments.mjs` 的 PROBE_CACHE_IGNORE 注释）。 */
+function collectFiles(ignore) {
   const out = [];
+  const ign = (ignore || []).map(function (s) { return String(s).replace(/\\/g, '/'); });
   const walk = function (d) {
     let es = [];
     try { es = readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
     for (const e of es) {
       const p = join(d, e.name);
+      const rel = p.replace(/\\/g, '/');
+      if (ign.some(function (pre) { return rel.indexOf(pre) >= 0; })) continue;
       if (e.isDirectory()) walk(p);
       else if (/\.(mjs|js)$/.test(e.name)) out.push(p);
     }
@@ -79,10 +87,10 @@ function envKey(env) {
 }
 
 /** 内容键。导出是为了让门**能行为式地验它**（稳定 / argv 敏感 / 内容敏感）。 */
-export function inputHash(argv, env) {
+export function inputHash(argv, env, cacheIgnore) {
   const h = createHash('sha1');
   h.update('node:' + process.version + '\n');
-  const files = collectFiles();
+  const files = collectFiles(cacheIgnore);
   for (const a of argv || []) {
     if (typeof a === 'string' && /\.(bak|js|mjs)$/.test(a) && existsSync(a)) files.push(a);
   }
@@ -148,7 +156,7 @@ export function spawnCached(argv, opts) {
   __S.on = true;
   let f = null, key = null;
   try {
-    key = inputHash(argv, o.env);
+    key = inputHash(argv, o.env, o.cacheIgnore);
     f = join(CACHE_DIR, key + '.json');
     const c = JSON.parse(readFileSync(f, 'utf8'));
     if (!restoreOutputs(key, o.outputs)) throw new Error('产出未入库 ⇒ 当未命中');   /* §2026-10-11：假绿防线 */

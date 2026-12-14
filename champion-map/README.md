@@ -28,7 +28,7 @@
 - `attach-exam-stamp.mjs` —— 给 coords 盖 `examA/examAL/examBs/examBl/examFix/examC` 六列；`--check` 只读，拦 unknown/旧夹具/C 不符。
 - `data/` + `pipeline/` —— 统一数据：registry/rulers/batches/readings/features/projections/display/feasibility + page 元数据（lineage/pool/promote/ship/slot/coords）+ 换尺接口 + add-point/measure-point；详见 `pipeline/README.md`。
 - `trends.html` —— A/B/C 考卷趋势（LOWESS span 0.08，x=点序，含加权 15/25/45/15 与 `2P / 3P / 5P / 8P` 各人数专尺/四人数对照；由 `pipeline/build-trends.mjs` 生成，页面左上角有入口）。
-- `rebuild-map.mjs` —— 页面唯一入口（戳 → build-view(data) → viewer → shot 98/0）；页面吃 `data/build/coords-view.tsv`，不再吃散表。
+- `rebuild-map.mjs` —— 页面唯一入口（戳 → build-view(data) → viewer → shot 105/0）；页面吃 `data/build/coords-view.tsv`，不再吃散表。
 - `rebuild-coords.mjs` —— **九步链**：把所有 `attach-*.mjs` 串起来重建 `coords.tsv`（漏一步就丢列，v1.7.97 那次的 `Hlong` 就是这么丢的）。
 
 ## 三、`attach-*.mjs`：每列一个脚本
@@ -61,7 +61,7 @@
 ```bash
 node champion-map/rebuild-coords.mjs          # 重建 coords.tsv（九步链）
 node champion-map/attach-hlong.mjs --check    # 检查长程列在不在
-node champion-map/rebuild-map.mjs             # 页面唯一入口：戳 → build-view(data) → viewer → shot 98/0
+node champion-map/rebuild-map.mjs             # 页面唯一入口：戳 → build-view(data) → viewer → shot 105/0
 node champion-map/pipeline/measure-point.mjs --pack=<权重> --id=<id> --ver=2.0  # 新点四腿+feas+投影
 node champion-map/pipeline/validate.mjs --strict   # 数据模型门；--bake 会跑页检
 node champion-map/viewer.mjs                  # 仅当 data/build/coords-view.tsv 已是最新时才直接烘

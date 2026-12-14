@@ -35,6 +35,15 @@ const {
   ok, eq, SEL_PIN, randChooser, CLI_ARM_BASELINE,
   fnBody,
 } = makeCtx();
+/* 2026-12-14：probe-instruments 下的量具只读 `js/core` / `js/train` / `js/pool-draw`，
+ *   全部不读 `js/ui/**`（grep 过 `readFileSync|import|vm` 的实际路径；UI 只出现在注释里）。
+ *   但 np-cache 原来把整个 `js/` 混进内容键 ⇒ 改一页规则页就让这 33 条门全部冷跑，
+ *   CI 上又多抢 CPU，probe-instruments 实测被拖到 17 分钟。这里只对**本门的缓存**排除 UI；
+ *   ui-contract / 其它 part 仍按完整源码树取键。 */
+const PROBE_CACHE_IGNORE = ['js/ui/', 'js/pool-manifest.js', 'js/bundled-champion-pool', 'js/pool-packs/'];
+function spawnProbeCached(argv, opts) {
+  return spawnCached(argv, Object.assign({}, opts || {}, { cacheIgnore: PROBE_CACHE_IGNORE }));
+}
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
 export const ords = [3662, 5111, 5303, 6946, 7015, 7435, 7531, 7595, 7637, 7744, 7824, 7850, 8052, 9121, 9140, 9332, 9507, 9680, 9716, 9921, 9959, 10313, 10418, 10468, 10783, 10875, 11242, 11262, 11303, 11419, 11484, 11855, 11856];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
@@ -268,7 +277,7 @@ t('D137 三把量具（v1.5.190）：判定必须过显著性 · 通吃必须"�
   /* ===== ② probe-cross-mode：通吃排序必须"除 2P" =====
    * 病（今天 9 粒历史包实测）：3P 包塞进 2P 格是**结构性 0% 胜/100% 平**（含现役）⇒ 含 2P 的"最弱格"对这批包恒 0，
    * 排序键等于没有，把真正分辨得出的四格糊平。 */
-  const cm = spawnCached(['tools/probe-cross-mode.mjs',
+  const cm = spawnProbeCached(['tools/probe-cross-mode.mjs',
     FIXTURE_PACK, 'docs/artifacts/v7aim3-93.bak', 'docs/artifacts/v7divK-31.bak', '--games=6', '--json'],
     { encoding: 'utf8', timeout: 600000 });
   eq(cm.status, 0, '通吃矩阵要跑得通');
@@ -288,7 +297,7 @@ t('D137 三把量具（v1.5.190）：判定必须过显著性 · 通吃必须"�
   /* ===== ③ probe-skill-marginal：把"读不出"分成两种病 =====
    * `机会≈0` 的判据是 `chance`（每局几次机会）⇒ **与局数无关 ⇒ 加算力救不了**；`噪声内` 才是算力问题。
    * 混为一谈就会白烧算力（Q-10 的实际答复：×3.1 算力只把原生口径的可测从 3/30 抬到 4/30，换 `--rich=card` 才到 14/30）。 */
-  const mg = spawnCached(['tools/probe-skill-marginal.mjs', '--mode=multi', '--games=6', '--only=ji,gun'],
+  const mg = spawnProbeCached(['tools/probe-skill-marginal.mjs', '--mode=multi', '--games=6', '--only=ji,gun'],
     { encoding: 'utf8', timeout: 600000 });
   eq(mg.status, 0, '边际价值探针要跑得通');
   const mgOut = String(mg.stdout || '');
@@ -402,7 +411,7 @@ t('D150 全层口径搬运量具 `probe-layer-caliber.mjs`：搬运必须**自�
     '包装层必须**原样透传**已经传了 ≥3 个参数的调用（否则会把产品口径自己的四参数调用改坏，制造假差异）');
   /* ⚑ 10-17 夜班（R3）：这一条与 D137 的包参数由活槽换成在册 `FIXTURE_PACK`。本班先在一次性临时树里**量过**再落地（`s79-fixture-probe.mjs`，NP_NOCACHE=1）：D150 12.9s 绿 ‖ D137 10.8s 绿 ⇒
    * 它们那两条"看起来像数据断言"的腿（搬运生效要有差值 / 通吃矩阵里 2P 是最弱格）在这枚夹具上照样成立 ⇒ 不属于"换夹具会误红"那一族。反面例子是同批测的 D141：红（原话"必须有『破龟群 × 现役包』和『头对头 × 现役包』两格"）⇒ 那条留在等拍。 */
-  const run = spawnCached(['tools/probe-layer-caliber.mjs', '--packs=' + FIXTURE_PACK, '--games=30'],
+  const run = spawnProbeCached(['tools/probe-layer-caliber.mjs', '--packs=' + FIXTURE_PACK, '--games=30'],
     { encoding: 'utf8', timeout: 600000 });
   eq(run.status, 0, '量具要跑得通（' + String(run.stderr || '').slice(0, 200) + '）');
   const out = String(run.stdout || '');
@@ -419,7 +428,7 @@ t('D150 全层口径搬运量具 `probe-layer-caliber.mjs`：搬运必须**自�
   ok(seat[0] !== seat[1] || wall[0] !== wall[1],
     '两栏至少一列必须**不同** ⇒ 证明搬运真的到了引擎（全同 = 测量没打开）。实测 座位 ' + seat.join(' vs ') + ' / 墙 ' + wall.join(' vs '));
   /* 对照：把产品口径也设成 ε=0，则两栏必须**逐字相同** —— 这条是上面那条的反证，也顺手钉住"差异来自口径而不是别的参数" */
-  const ctl = spawnCached(['tools/probe-layer-caliber.mjs', '--packs=' + FIXTURE_PACK, '--games=30', '--eps=0'],
+  const ctl = spawnProbeCached(['tools/probe-layer-caliber.mjs', '--packs=' + FIXTURE_PACK, '--games=30', '--eps=0'],
     { encoding: 'utf8', timeout: 600000 });
   eq(ctl.status, 0, 'eps=0 对照要跑得通');
   const cout = String(ctl.stdout || '');

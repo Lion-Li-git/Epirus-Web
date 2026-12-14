@@ -6,6 +6,9 @@
 
 ## 12-14：A/B 趋势各人数专尺 ‖ 全库 1,021 枚 528 局 Arena B 轴换尺（`b-arena-page-1214`）
 
+- **门禁缓存精度（probe-instruments）**：`tools/np-cache.mjs` 支持 `cacheIgnore`；`tools/gates/probe-instruments.mjs` 的缓存排除 `js/ui/`、`js/pool-manifest.js`、`js/bundled-champion-pool*`、`js/pool-packs/`（这些量具只读 core/train/pool-draw，实际不读这些文件）。此前改一处规则页或池清单会让 probe 缓存全部失效；CI `probe-instruments` 冷跑实测 1022s，同 commit 热跑 118s。本机 `np-test --part=probe-instruments` 33/33 通过。
+
+
 - **`A/B 趋势` 新增各人数专尺（`champion-map/pipeline/build-trends.mjs` → `champion-map/trends.html`）**：
   - 在原有 `5P` 单视图基础上，新增 **加权总尺 (2P:15 / 3P:25 / 5P:45 / 8P:15)**、**`2P` / `3P` / `5P` / `8P` 四把独立专尺**、**四人数同屏对照**、图表上的 `2.0 起 (#690)` 时间分界标线，以及底部「各人数长程专尺一览」（含各人数 `early → late`、`slope/100`、`2.0 B 均值` 与全库/`2.0` `r(A,B)`）。
 - **Arena B 轴默认口径从 `176` 局统一升级为 `528` 局/包（`3 × 176` · `1214` 纪元）**：

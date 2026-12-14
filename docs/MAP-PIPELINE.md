@@ -5,7 +5,7 @@
 
 ## 1. 这套管线在做什么
 
-演化图（`champion-map/index.html`）把 999 枚冠军包放在 A/B/C 三条读数轴上，算主尺 `F = X̄₄(C·R) + T·S`，并保留训练方法/谱系/池/技能等侧栏。页面是**单文件自包含**（2.4MB 内联 DATA + viewer 代码），数据来自 `champion-map/data/`。
+演化图（`champion-map/index.html`）把 **1045 行（1021 枚在盘活跃包 + 24 枚失权谱系节点）** 放在 A/B/C 三条读数轴上，算主尺 `F = X̄₄(C·R) + T·S`，并保留训练方法/谱系/池/技能等侧栏。页面是**单文件自包含**（约 2.78MB 内联 DATA + viewer 代码），数据来自 `champion-map/data/`。
 
 ## 2. 数据层：谁是真源，谁是从属
 
@@ -18,7 +18,7 @@
 | `data/display.tsv` | 页面宽表（175 列）：**既是模板又是数据** | build-view 读作模板；attach 脚本改值 |
 | `data/build/exam-view.tsv` | build-view 的 41 列中间视图 | build-view |
 | `data/build/coords-view.tsv` | 页面 DATA 的 175 列最终视图 | build-view |
-| `data/page/coords.tsv` | 面板/普查用的 999 行宽表 | `sync-page-coords` 只补行，值靠旧批 |
+| `data/page/coords.tsv` | 面板/普查用的 1045 行宽表 | `sync-page-coords` 只补行，值靠旧批 |
 | `champion-map/archive/*` | 换尺对照锚（gen3/gen6/gen7/gen8） | 换尺时拷 coords-view |
 
 **真源只有 registry + rulers + readings + display 的展示列**；exam-view/coords-view/index.html 全是派生物。
@@ -31,7 +31,7 @@
 4. ③ `lineage.mjs`：权重齐全时写 `data/page/lineage.tsv`；缺历史权重时保留在册表并响亮说明
 5. ④ `build-trends.mjs`：写 `trends.html`
 6. ④ `viewer.mjs --fit=coords-view`：烘 `index.html`（内联自检 6388 行 JS）
-6. ④ `shot.mjs --hash=mode=tree&check=1`：页内 100 条断言（0 FAIL 才收工）
+6. ④ `shot.mjs --hash=mode=tree&check=1`：页内 105 条断言（0 FAIL 才收工）
 
 换尺流程（手工，易错）：`build-view --compare=<不存在>` 跳守卫 → 拷成新 gen 锚 → 改 `rebuild-map` 的 `--compare` 行 → 再跑。
 
@@ -48,13 +48,13 @@
 
 1. **readings 没有 dose 维度**：同一张尺不能同时存 page/exam 两批，才会出现 X 轴这种补丁；换剂量就要新尺。
 2. **display.tsv 身兼模板与数据**：build-view 读它当模板，attach 脚本又直接改它；一旦模板列变了，历史值可能被静默带进新视图（X 列退役时就是靠手工清空 16 列）。
-3. **三张宽表互相漂移**：display / page/coords / coords-view 各 999 行，列族不同；`sync-page-coords` 只补行不补值 ⇒ 5 个新包的 `MxC/MxCL` 为空（map-audit 黄条）。
+3. **三张宽表互相漂移**：display / page/coords / coords-view 各 1045 行，列族不同；`sync-page-coords` 只补行不补值 ⇒ 新增包仍可能留空（当前 `map-audit` 未再报 MxC/MxCL 缺口）。
 4. **历史戳层未清**：`attach-exam-stamp` 还在扫 2026-11-11 的 F2 表，并在每次 rebuild 打印 "B 夹具 = F5"；与当前 B=Arena 无关。今天已改成非 F2/F5 时跳过。
 5. **死代码/死逻辑**：build-view 的 `B_SHORT`（F5 短程兜底）、measure-point 的 `bShortRow/F2_SHORT`、viewer 的 `DE4/X4P` 与 16 个空 X 列、多份 `currentRuler` 实现。今天删了 build-view/measure-point 的 F5 变量；`DE4/X4P` 与 display 的空 X 列还在（下一步清）。
 6. **attach 脚本全是孤本**：`attach-arena` / `attach-bp-1118` / `attach-exam4n-mixed` / `attach-exam-stamp` 各写各的 TSV 拼装，没有共用 schema。
 7. **换尺靠手工**：对照锚要手动拷、rebuild-map 里改路径；漏改就 31339 项 mismatch（今天真撞过）。
 8. **viewer.mjs 6400+ 行**：数据派生、颜色、交互、深链、自检全在一个文件；`rebuild-map` 的自检只能证明页面能跑，证不了数据语义。
-9. **数据量**：readings 65k 行、display 175 列、coords-view 1.26MB、index 2.4MB；每次 rebuild 都重写大文件，diff 噪声大。
+9. **数据量**：readings 110,896 行、display 175 列、coords-view 1.20MB、index 2.78MB；每次 rebuild 都重写大文件，diff 噪声大。
 
 ## 6. 今天已经修掉的
 
@@ -87,7 +87,7 @@
 1. 新尺读数落 `readings/current.tsv` + `batis`（`attach-arena` 现在能写 page/exam 两套）。
 2. `rulers.tsv` 新尺设 `current`，旧尺转 `reference`；`batches.tsv` 补行。
 3. `build-view --compare=<不存在>` 烤新视图 → 拷到 `archive/<gen>/coords-<gen>.tsv`。
-4. `rebuild-map` 的 `--compare` 指向新锚 → 跑全链（100 PASS）。
+4. `rebuild-map` 的 `--compare` 指向新锚 → 跑全链（105 PASS）。
 5. `node tools/map-audit.mjs` 必过（黄条可接受，红条不许）。
 ## 9. 2026-11-18 夜补记（A 贪心 / Delta epsilon / 9 枚缺档）
 
