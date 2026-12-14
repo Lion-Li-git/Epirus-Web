@@ -2182,9 +2182,10 @@ function ensureField(key, bx, byy) {
 }
 /* ---- 通用：标签贪心避让（撞了就不画，冠军宁可错开一行） ---- */
 var boxes = [];
+var LANE_Q = [];
 var NLABPUSH = 0;   /* §E376 这一帧里 putLabel 触发"避让"（往下挪一行）的次数 */
 var LAB = [];          /* §E338 命中表：每画出一个标签，记下它的**包围盒 + 属于哪一枚**（下标） */
-function labelReset() { boxes = []; LAB = []; NLABPUSH = 0; }
+function labelReset() { boxes = []; LAB = []; NLABPUSH = 0; LANE_Q = []; }
 /* 标签的包围盒：非旋转 = [x, y顶, 宽, 高]；旋转 = 文字**向上**伸，所以顶边是 ay−字长（旧代码把 ay 记成顶边 ⇒ 命中框整体下移一个字长）*/
 function noteLab(bx, top, bw, bh, idx) { if (idx === undefined || idx === null || idx < 0) return; LAB.push([bx, top, bw, bh, idx]); }
 function drawText(txt, x, ybase, rot) {
@@ -2253,6 +2254,17 @@ function putLabel(txt, x, y, force, rot, idx) {
       if (pp[0] >= px2 - 2 && pp[0] <= px2 + bw + 2 && pp[1] >= py2 - 2 && pp[1] <= py2 + bh + 2) n++; }
     return n;
   }
+  function _dense(px2, py2) {
+    var n = 0, rr = 120 * devicePixelRatio, rh = 90 * devicePixelRatio;
+    for (var pi = 0; pi < N; pi++) { if (!VIS[pi] || !scr[pi]) continue;
+      if (Math.abs(scr[pi][0] - px2) < rr && Math.abs(scr[pi][1] - py2) < rh) n++; }
+    return n > 24;
+  }
+  if (force && idx != null && _dense(x, y)) {
+    LANE_Q.push({ txt: txt, x: x, y: y, bw: bw, bh: bh, idx: idx });
+    NLABPUSH++;
+    return true;
+  }
   var chosen = null;
   var defX = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), defY = Math.min(Math.max(y - 5, 2), cv.height - bh - 2);
   if (_boxFree(defX, defY)) chosen = [defX, defY];
@@ -2274,6 +2286,32 @@ function putLabel(txt, x, y, force, rot, idx) {
   if (!chosen) { chosen = [defX, Math.min(defY + bh, cv.height - bh - 2)]; NLABPUSH++; }
   var bx = chosen[0], by = chosen[1];
   boxes.push([bx, by, bw, bh]); noteLab(bx, by, bw, bh, idx); drawText(txt, bx, by + bh - 3, false); return true;
+}
+function flushLanes() {
+  if (!LANE_Q.length) return;
+  var arr = LANE_Q.slice().sort(function (a, b) { return a.y - b.y; });
+  var maxX = -1e9, maxW = 0, minY = 1e9;
+  for (var i = 0; i < arr.length; i++) { maxX = Math.max(maxX, arr[i].x); maxW = Math.max(maxW, arr[i].bw); minY = Math.min(minY, arr[i].y); }
+  var lx = Math.min(cv.width - maxW - 18 * devicePixelRatio, maxX + 22 * devicePixelRatio);
+  var step = 13 * devicePixelRatio + 4 * devicePixelRatio;
+  var total = arr.length * step;
+  var cy = Math.max(2, Math.min(cv.height - total - 2, minY - total / 2));
+  for (var k = 0; k < arr.length; k++) {
+    var o = arr[k], y = Math.max(cy, 2);
+    while (y + 13 * devicePixelRatio < cv.height - 2) {
+      var hit = false;
+      for (var q = 0; q < boxes.length; q++) if (lx < boxes[q][0] + boxes[q][2] && lx + o.bw > boxes[q][0] &&
+        y < boxes[q][1] + boxes[q][3] && y + 13 * devicePixelRatio > boxes[q][1]) { hit = true; break; }
+      if (!hit) break;
+      y += 2 * devicePixelRatio;
+    }
+    g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.5; g.lineWidth = 1 * devicePixelRatio;
+    g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(lx, y + 6.5 * devicePixelRatio); g.stroke(); g.restore();
+    boxes.push([lx, y, o.bw, 13 * devicePixelRatio]); noteLab(lx, y, o.bw, 13 * devicePixelRatio, o.idx);
+    drawText(o.txt, lx, y + 13 * devicePixelRatio - 3, false);
+    cy = y + step;
+  }
+  LANE_Q = [];
 }
 /* §E606（用户 10-14 21:1x 裁：「只要标历代上槽和当前池子里的冠军就行了，并且你可以多做一个可选档位只标当前冠军」）：
  *   出厂档不再是"冠军 + 名次前 12 / 尾 6"，而是**两批有名字的人** ——
@@ -2570,6 +2608,7 @@ function draw1(fr) {
   var ls = labelSet();
   for (i = 0; i < ls.length; i++) { var p = scr[ls[i].i]; if (!p) continue;
     putLabel(labOf(P[ls[i].i]), p[0], p[1], mustLabel(P[ls[i].i]), true, ls[i].i); }
+  flushLanes();
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
   g.fillText('一维：位置 = ' + (st.sortBy === 'time' ? '训出时刻' : (st.ftab === 'long' ? '长程桌 F 名次' : 'F 名次')) + '（下方蓝条 = X̄₄ 四格加权 excess（' + WSTR() + '），黄条 = T·S）· 悬停看明细 · 点一枚 = 选中（点空白取消）· 点家族图例可高亮', pad, h - 14 * devicePixelRatio);
 }
@@ -3057,6 +3096,7 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
   var ls = labelSet();
   for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
     putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  flushLanes();
   /* 池层与选中/对比环放在点填充及标签之后叠加，避免密簇（如 fam=24 右端）的邻点填充与标签描边压掉池环；仍保留 §E590 选中/对比压在池环之上 */
   if (!NOPTS) {
     for (i = 0; i < N; i++) { var d = P[i], p = scr[i]; if (!p || !(d.pt && POOL_COL[d.pt])) continue;
@@ -3230,6 +3270,7 @@ function drawMap(fr) {
   var ls = labelSet();
   for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
     putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  flushLanes();
   if (st.q) for (i = 0; i < N; i++) if (String(P[i].id).toLowerCase().indexOf(st.q) >= 0 && scr[i]) {   /* §E453 与 labelSet 那一处必须同一条规则 */
     g.beginPath(); g.arc(scr[i][0], scr[i][1], 11 * st.size, 0, 6.284); g.strokeStyle = st.ink; g.lineWidth = 2; g.stroke(); }
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
@@ -3768,6 +3809,7 @@ function draw3b(fr) {
   var ls = labelSet();
   for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
     putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  flushLanes();
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
   g.fillText('三维行为轴（版本 ' + (PCUR === 'all' ? '全部' : PCUR) + ' 独立 fit）· 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转（Alt+左键/双指 = 平移）' : '平移（Alt+左键/顶部切换 = 旋转）') + ' · 滚轮/捏合 = 缩放 · 点颜色 = ' + colorTitle() + ' ⇒ 第三轴是行为不是深度' +
     /* §E312 壳好不好必须当场给数，而且**两列一起给**：含自己那列与画出来的壳同口径但循环，留一那列才是"不是靠自己被圈进来"。
