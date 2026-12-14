@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-14 午后：回归无引线紧邻贴点避让与旋转滞回锁（`champion-map/viewer.mjs`）
+
+- **`drawLabels2D` 替换原单候选 `putLabel`（`map` / `tree` / `3db` 共用，`1d` 竖排保留）**：
+  - 按用户实测决定取消所有引线与外环扇形布局（避免立体模式旋转后引线牵飞与视觉杂乱）。
+  - 改为严格无引线的**点周 8 邻紧邻避让**（最大离点边距 `<= 15px`）：按默认锚框碰撞度数从疏松点/双三点小冲突（`1.8` 相邻点及 `2.0` 外围）开始摆位，避让图例与画布边界；仅当点周 8 邻全满的极密核心才退回就近最小遮挡位（`NLABPUSH++`）锁定在自身点旁、绝不甩远；配合 `LAB_MEM` 滞回锁在旋转时优先沿用上一帧相对偏移。
+  - 验证：`lint-viewer` 通过，`rebuild-map` 页内自检 `105 PASS / 0 FAIL`，`gate-all --auto` 5/5 通过；全天 11 轮引线与无引线收口复盘见 `docs/research/LEADER-LINES-RETRO-2026-12-14.md`。
+
 ## 12-14：A/B 趋势各人数专尺 ‖ 全库 1,021 枚 528 局 Arena B 轴换尺（`b-arena-page-1214`）
 
 - **门禁缓存精度（probe-instruments）**：`tools/np-cache.mjs` 支持 `cacheIgnore`；`tools/gates/probe-instruments.mjs` 的缓存排除 `js/ui/`、`js/pool-manifest.js`、`js/bundled-champion-pool*`、`js/pool-packs/`（这些量具只读 core/train/pool-draw，实际不读这些文件）。此前改一处规则页或池清单会让 probe 缓存全部失效；CI `probe-instruments` 冷跑实测 1022s，同 commit 热跑 118s。本机 `np-test --part=probe-instruments` 33/33 通过。

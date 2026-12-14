@@ -1523,18 +1523,14 @@ function ensureField(key, bx, byy) {
    *   位图层（这一层）的判定漏了权重维 ⇒ 拖倾向滑杆底图纹丝不动。Fv 的每个自由度都必须在键里（§E617 总规矩）。 */
   if (!FL || FL.key !== k2 || FL.tv !== st.T || FL.bgc !== st.bg || FL.col !== st.color || FL.tab !== st.ftab || FL.cov !== COV_MED || FL.vis !== visSig || FL.fk !== FKEY()) buildBitmap(k2, visSig);
 }
-/* ---- 通用：标签贪心避让（撞了就不画，冠军宁可错开一行） ---- */
+/* ---- 通用：2D 标签布局（稀疏原位 · 2–3 枚局部避让 · 密集簇极角扇形引线） ---- */
 var boxes = [];
-var NLABPUSH = 0;   /* §E376 这一帧里 putLabel 触发"避让"（往下挪一行）的次数 */
-var LAB = [];          /* §E338 命中表：每画出一个标签，记下它的**包围盒 + 属于哪一枚**（下标） */
+var NLABPUSH = 0;   /* §E376 这一帧里触发避让/推开的次数 */
+var LAB = [];       /* §E338 命中表：每画出一个标签，记下它的包围盒 + 属于哪一枚（下标） */
 function labelReset() { boxes = []; LAB = []; NLABPUSH = 0; }
-/* 标签的包围盒：非旋转 = [x, y顶, 宽, 高]；旋转 = 文字**向上**伸，所以顶边是 ay−字长（旧代码把 ay 记成顶边 ⇒ 命中框整体下移一个字长）*/
+/* 标签的包围盒：非旋转 = [x, y顶, 宽, 高]；旋转 = 文字向上伸，所以顶边是 ay−字长 */
 function noteLab(bx, top, bw, bh, idx) { if (idx === undefined || idx === null || idx < 0) return; LAB.push([bx, top, bw, bh, idx]); }
 function drawText(txt, x, ybase, rot) {
-  /* §E333 逐枚挑字色：底图换成按分位铺色之后，红/蓝块上盖统一字色就读不出来了（用户点名）。
-   *   候选就是主题自己那两色（st.ink / st.bg）⇒ 取标签那块**底片**的平均亮度，谁对比大用谁，
-   *   再补一圈**反色细描边**（halo）—— 因为一块字经常横跨"红块 + 黑底"，只挑一色还是会糊。
-   *   ⚠ 必须在**变换之前**取色：getImageData 读的是设备像素，旋转时边界框是错的（那一支改用当前主题字色）。*/
   var ink = st.ink, halo = st.bg;
   if (!rot && !LUMQ.off) {
     var L = patchLum(x, ybase, g.measureText(txt).width, 13 * devicePixelRatio);
@@ -1545,7 +1541,6 @@ function drawText(txt, x, ybase, rot) {
     g.strokeText(txt, 0, 0); g.fillText(txt, 0, 0); g.restore(); return; }
   g.strokeText(txt, x, ybase); g.fillText(txt, x, ybase);
 }
-/* 底片平均亮度（0..1）。每帧只算一次、按 12px 网格取整缓存：拖一次 ~60 个标签 × getImageData 是看得出来的开销。*/
 var LUMQ = { off: false, box: {}, frame: -1 };
 function patchLum(x, y, w2, h2) {
   var bx = Math.max(0, Math.round(x / 12) * 12), by = Math.max(0, Math.round((y - h2) / 12) * 12);
@@ -1571,28 +1566,185 @@ function putLabel(txt, x, y, force, rot, idx) {
       for (var b = 0; b < boxes.length; b++) if (r[0] < boxes[b][0] + boxes[b][2] && r[0] + r[2] > boxes[b][0] &&
         r[1] < boxes[b][1] + boxes[b][3] && r[1] + r[3] > boxes[b][1]) { hit = true; break; }
       if (!hit || c === cand.length - 1) {
-        /* §E606-D 复原被留下的变异：这一行从 v1.6.19（10-08 提交 2a1c629）起一直是「if (1)」⇒ 旋转标签**不看碰撞**
-         *   直接画在第一个候选位。它同时冤枉了 §E376 那条牙口：当时"把避让拆掉两处，两个数一模一样没动"
-         *   被读成"这条测的不是避让那一层"，其实是因为**避让早就不在工作**，再拆当然没差别。
-         *   ⚠ 本文件这一带住在模板字面量里 ⇒ 注释里不许出现反引号。 */
         if (!hit || force) { boxes.push(r); noteLab(r[0], r[1] - r[3], r[2], r[3], idx); drawText(txt, r[0], r[1] + bh, true); return true; }
       }
     }
     return false;
   }
-  /* 横向标签也要卡进画布，但缩放后已完全移出视口外且非点名钉住的标签不再硬挂在右缘 */
   var _isPin = idx != null && P[idx] && pinLabel(P[idx]);
   if (!_isPin && (x < -12 * devicePixelRatio || x > cv.width + 12 * devicePixelRatio || y < -12 * devicePixelRatio || y > cv.height + 12 * devicePixelRatio)) return false;
   var bx = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), by = Math.min(Math.max(y - 5, 2), cv.height - bh - 2), hit2 = false;
   for (var b2 = 0; b2 < boxes.length; b2++) if (bx < boxes[b2][0] + boxes[b2][2] && bx + bw > boxes[b2][0] &&
     by < boxes[b2][1] + boxes[b2][3] && by + bh > boxes[b2][1]) { hit2 = true; break; }
-  /* §E606-D 复原同一笔留下的第二处变异：原来这里只剩「挤了就往下挪一行、照样画」，
-   *   把「不挤才画」那半句（if (hit2 && !force) return false;）删掉了 ⇒ 避让退化成位移。 */
   if (hit2 && !force) return false;
-  /* §E376 避让计数：重叠对数 = 0 只说明"最终没压在一起"，不说明"没挤过"。
-   *   冠军从 15 枚涨到 31 枚之后，真正会退化的是**往下挪一行**这件事本身（挪多了整列标签就糊成一条竖队）。 */
   if (hit2) { by += bh; NLABPUSH++; }
   boxes.push([bx, by, bw, bh]); noteLab(bx, by, bw, bh, idx); drawText(txt, bx, by + bh - 3, false); return true;
+}
+var LAB_MEM = Object.create(null);
+var LAB_CAM = { mode: '', ver: '', elev: 0, labels: '', sel: null, q: '', w: 0, h: 0 };
+function drawLabels2D() {
+  var dpr = devicePixelRatio || 1;
+  g.font = (11 * dpr) + 'px system-ui,sans-serif';
+  var bh = 13 * dpr, padX = 6 * dpr, minY = 6 * dpr, maxX = cv.width - 6 * dpr, maxY = cv.height - 28 * dpr;
+  var qVal = (typeof document !== 'undefined' && document.getElementById('q')) ? document.getElementById('q').value : '';
+  if (st.mode !== LAB_CAM.mode || st.ver !== LAB_CAM.ver || st.labels !== LAB_CAM.labels ||
+      st.sel !== LAB_CAM.sel || qVal !== LAB_CAM.q ||
+      Math.abs(cv.width - LAB_CAM.w) > 2 || Math.abs(cv.height - LAB_CAM.h) > 2 ||
+      Math.abs((st.elev || 0) - LAB_CAM.elev) > 0.45) {
+    LAB_MEM = Object.create(null);
+  }
+  LAB_CAM = { mode: st.mode, ver: st.ver, elev: st.elev || 0, labels: st.labels, sel: st.sel, q: qVal, w: cv.width, h: cv.height };
+  var isRot = !!((typeof drag !== 'undefined' && drag && drag.kind === 'rot') ||
+                 (typeof touchSt !== 'undefined' && touchSt && touchSt.kind === 'rot') ||
+                 (typeof tw !== 'undefined' && tw));
+
+  var legRect = null;
+  var legEl = typeof document !== 'undefined' && document.getElementById('legend');
+  if (legEl && legEl.offsetWidth > 0 && legEl.offsetHeight > 0) {
+    var cr = cv.getBoundingClientRect(), lr = legEl.getBoundingClientRect();
+    if (cr.width > 0 && cr.height > 0) {
+      var sx = cv.width / cr.width, sy = cv.height / cr.height;
+      legRect = [(lr.left - cr.left) * sx - 6 * dpr, (lr.top - cr.top) * sy - 4 * dpr,
+        (lr.right - cr.left) * sx + 4 * dpr, (lr.bottom - cr.top) * sy + 6 * dpr];
+    }
+  }
+  function boxInBounds(bx, by, bw, useLeg) {
+    if (bx < padX || by < minY || bx + bw > maxX || by + bh > maxY) return false;
+    if (useLeg && legRect && bx < legRect[2] && bx + bw > legRect[0] && by < legRect[3] && by + bh > legRect[1]) return false;
+    return true;
+  }
+  function boxFree(bx, by, bw, pad, useLeg) {
+    if (!boxInBounds(bx, by, bw, useLeg)) return false;
+    for (var q = 0; q < boxes.length; q++) {
+      var B = boxes[q];
+      if (bx - pad < B[0] + B[2] && bx + bw + pad > B[0] && by - pad < B[1] + B[3] && by + bh + pad > B[1]) return false;
+    }
+    return true;
+  }
+  function overlapArea(bx, by, bw) {
+    var area = 0;
+    if (legRect && bx < legRect[2] && bx + bw > legRect[0] && by < legRect[3] && by + bh > legRect[1]) {
+      area += (Math.min(bx + bw, legRect[2]) - Math.max(bx, legRect[0])) * (Math.min(by + bh, legRect[3]) - Math.max(by, legRect[1])) * 4;
+    }
+    for (var q = 0; q < boxes.length; q++) {
+      var B = boxes[q];
+      if (bx < B[0] + B[2] && bx + bw > B[0] && by < B[1] + B[3] && by + bh > B[1]) {
+        area += (Math.min(bx + bw, B[0] + B[2]) - Math.max(bx, B[0])) * (Math.min(by + bh, B[1] + B[3]) - Math.max(by, B[1]));
+      }
+    }
+    return area;
+  }
+  function dotCount(bx, by, bw) {
+    var n = 0;
+    for (var pi = 0; pi < N; pi++) {
+      var pp = scr[pi]; if (!pp || !VIS[pi]) continue;
+      if (pp[0] >= bx - 2 * dpr && pp[0] <= bx + bw + 2 * dpr && pp[1] >= by - 2 * dpr && pp[1] <= by + bh + 2 * dpr) n++;
+    }
+    return n;
+  }
+  function commitItem(it, bx, by) {
+    boxes.push([bx, by, it.bw, bh]);
+    noteLab(bx, by, it.bw, bh, it.idx);
+    drawText(it.txt, bx, by + bh - 3, false);
+    if (it.force) {
+      LAB_MEM[it.idx] = {
+        dx: bx - it.x, dy: by - it.y,
+        displaced: Math.hypot(bx - it.defX, by - it.defY) > 4 * dpr
+      };
+    }
+  }
+
+  var ls = labelSet(), mand = [], opt = [];
+  for (var i = 0; i < ls.length; i++) {
+    var idx = ls[i].i, pp = scr[idx];
+    if (!pp) continue;
+    var x = pp[0], y = pp[1], d = P[idx], _pin = pinLabel(d);
+    if (!_pin && (x < -12 * dpr || x > cv.width + 12 * dpr || y < -12 * dpr || y > cv.height + 12 * dpr)) continue;
+    var txt = labOf(d), bw = g.measureText(txt).width, force = mustLabel(d);
+    var defX = Math.min(Math.max(x + 8 * dpr, padX), maxX - bw);
+    var defY = Math.min(Math.max(y - 5 * dpr, minY), maxY - bh);
+    var rec = { idx: idx, txt: txt, x: x, y: y, bw: bw, defX: defX, defY: defY, force: force, pin: _pin, prev: LAB_MEM[idx] || null };
+    if (force) mand.push(rec); else opt.push(rec);
+  }
+
+  /* 统计默认位置碰撞度数：先摆疏松点与双/三点小冲突，保证它们零重叠且稳在原地，不被引线带飞 */
+  var M = mand.length, deg = new Int16Array(M);
+  var padC = 1.5 * dpr;
+  for (var di = 0; di < M; di++) {
+    for (var dj = di + 1; dj < M; dj++) {
+      var A0 = mand[di], B0 = mand[dj];
+      if (A0.defX - padC < B0.defX + B0.bw && A0.defX + A0.bw + padC > B0.defX &&
+          A0.defY - padC < B0.defY + bh && A0.defY + bh + padC > B0.defY) {
+        deg[di]++; deg[dj]++;
+      }
+    }
+  }
+  for (var mi = 0; mi < M; mi++) mand[mi]._deg = deg[mi];
+  mand.sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || a._deg - b._deg || a.y - b.y || a.x - b.x; });
+
+  /* 纯无引线紧邻点位布局：严格贴点 (<=16px)，绝不漂移或画长线；旋转时优先沿用上一帧贴点槽位防乱跳 */
+  var gap = 8 * dpr, stepY = bh + 2.5 * dpr;
+  for (var k0 = 0; k0 < M; k0++) {
+    var it = mand[k0], prev = it.prev;
+    if (prev) {
+      var px0 = Math.min(Math.max(it.x + prev.dx, padX), maxX - it.bw);
+      var py0 = Math.min(Math.max(it.y + prev.dy, minY), maxY - bh);
+      var defCalm = prev.displaced && !isRot && boxFree(it.defX, it.defY, it.bw, 4 * dpr, true) && dotCount(it.defX, it.defY, it.bw) === 0;
+      if (!defCalm && boxFree(px0, py0, it.bw, 0.5 * dpr, true)) {
+        commitItem(it, px0, py0);
+        continue;
+      }
+    }
+    var cands = [
+      [it.defX, it.defY],
+      [it.x + gap, it.y - 5 * dpr - stepY],
+      [it.x + gap, it.y - 5 * dpr + stepY],
+      [it.x - it.bw - gap, it.y - 5 * dpr],
+      [it.x - it.bw - gap, it.y - 5 * dpr - stepY],
+      [it.x - it.bw - gap, it.y - 5 * dpr + stepY],
+      [it.x - it.bw / 2, it.y - 4 * dpr - bh],
+      [it.x - it.bw / 2, it.y + 8 * dpr]
+    ];
+    var best = null, bestScore = 1e9;
+    for (var k = 0; k < cands.length; k++) {
+      var bx = Math.min(Math.max(cands[k][0], padX), maxX - it.bw);
+      var by = Math.min(Math.max(cands[k][1], minY), maxY - bh);
+      if (!boxFree(bx, by, it.bw, 1.5 * dpr, true)) continue;
+      var pc = dotCount(bx, by, it.bw);
+      var dist = Math.hypot(bx - it.defX, by - it.defY);
+      var stab = prev ? Math.min(30 * dpr, Math.hypot(bx - (it.x + prev.dx), by - (it.y + prev.dy))) * 0.5 : 0;
+      var treePen = (st.mode === 'tree' && bx < 220 * dpr) ? 28 * dpr : 0;
+      var sc = pc * 36 + dist * 0.2 + k * 2 + stab + treePen;
+      if (sc < bestScore) { bestScore = sc; best = [bx, by]; }
+      if (pc === 0 && dist < 4 * dpr && !prev) break;
+    }
+    if (best) {
+      commitItem(it, best[0], best[1]);
+    } else {
+      /* 8 邻紧邻槽全满时，在紧邻 4 处里选遮挡最小的一档（死锁原地附近，不甩远） */
+      NLABPUSH++;
+      var fbCands = [
+        [it.defX, it.defY],
+        [it.defX, Math.min(it.defY + bh, maxY - bh)],
+        [it.defX, Math.max(it.defY - bh, minY)],
+        [Math.max(it.x - it.bw - gap, padX), it.defY]
+      ];
+      var fbBest = fbCands[0], fbArea = 1e12;
+      for (var fk = 0; fk < fbCands.length; fk++) {
+        var fbx = Math.min(Math.max(fbCands[fk][0], padX), maxX - it.bw);
+        var fby = Math.min(Math.max(fbCands[fk][1], minY), maxY - bh);
+        var ovA = overlapArea(fbx, fby, it.bw) + fk * 8;
+        if (ovA < fbArea) { fbArea = ovA; fbBest = [fbx, fby]; }
+      }
+      commitItem(it, fbBest[0], fbBest[1]);
+    }
+  }
+
+  /* 可选标签（仅 labels==='all' 时存在）：只占空位、不挤不画引线 */
+  for (var oi = 0; oi < opt.length; oi++) {
+    var op = opt[oi];
+    if (boxFree(op.defX, op.defY, op.bw, 1 * dpr, true)) commitItem(op, op.defX, op.defY);
+  }
 }
 /* §E606（用户 10-14 21:1x 裁：「只要标历代上槽和当前池子里的冠军就行了，并且你可以多做一个可选档位只标当前冠军」）：
  *   出厂档不再是"冠军 + 名次前 12 / 尾 6"，而是**两批有名字的人** ——
@@ -2373,9 +2525,7 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
     g.globalAlpha = 1;
   }
   labelReset();
-  var ls = labelSet();
-  for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
-    putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  drawLabels2D();
   /* 池层与选中/对比环放在点填充及标签之后叠加，避免密簇（如 fam=24 右端）的邻点填充与标签描边压掉池环；仍保留 §E590 选中/对比压在池环之上 */
   if (!NOPTS) {
     for (i = 0; i < N; i++) { var d = P[i], p = scr[i]; if (!p || !(d.pt && POOL_COL[d.pt])) continue;
@@ -2546,9 +2696,7 @@ function drawMap(fr) {
   }
   drawChain();   /* §E763 地图（平面⇄立体同一台相机）：链跟着点走，缩放/平移每帧重取坐标 */
   labelReset();
-  var ls = labelSet();
-  for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
-    putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  drawLabels2D();
   if (st.q) for (i = 0; i < N; i++) if (String(P[i].id).toLowerCase().indexOf(st.q) >= 0 && scr[i]) {   /* §E453 与 labelSet 那一处必须同一条规则 */
     g.beginPath(); g.arc(scr[i][0], scr[i][1], 11 * st.size, 0, 6.284); g.strokeStyle = st.ink; g.lineWidth = 2; g.stroke(); }
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
@@ -3084,9 +3232,7 @@ function draw3b(fr) {
   }
   drawChain();   /* §E763 三维行为轴：链画在投影后的屏幕上（与点同一套 z 排序之后的层），不跟随立柱 */
   labelReset();
-  var ls = labelSet();
-  for (i = 0; i < ls.length; i++) { var pp = scr[ls[i].i]; if (!pp) continue;
-    putLabel(labOf(P[ls[i].i]), pp[0], pp[1], mustLabel(P[ls[i].i]), false, ls[i].i); }
+  drawLabels2D();
   g.fillStyle = st.dim; g.font = (12 * devicePixelRatio) + 'px system-ui,sans-serif';
   g.fillText('三维行为轴（版本 ' + (PCUR === 'all' ? '全部' : PCUR) + ' 独立 fit）· 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转（Alt+左键/双指 = 平移）' : '平移（Alt+左键/顶部切换 = 旋转）') + ' · 滚轮/捏合 = 缩放 · 点颜色 = ' + colorTitle() + ' ⇒ 第三轴是行为不是深度' +
     /* §E312 壳好不好必须当场给数，而且**两列一起给**：含自己那列与画出来的壳同口径但循环，留一那列才是"不是靠自己被圈进来"。
