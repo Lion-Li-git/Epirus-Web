@@ -24,6 +24,8 @@
 
 ## 二、当前交接
 
+- **12-15 00:0x（原型制御/全息屏障按次有效率标度 · `e5a3c84f` · 池/训练/消融未动）**：新增 [`tools/probe-shield-value.mjs`](../../tools/probe-shield-value.mjs)，按“普通挡0.5、狙击/电磁炮/过载炮/天火等高优先挡1、反伤每1HP计1”计算点数率。两 seed 真池结果：V2-E3B 原型 `1864` 次出手得 `20.2%`，COMBO5K `1629` 次得 `24.6%`，差在 8P 高优先挡和反伤；全息 V2-E3B `13.7%`、COMBO5K `9.6%`、V2-MINI `18.4%`，其中 V2-MINI 155 次出手有17次救即死、20次保护链招。全息本轮只拆救援状态，未预乘权重；电磁炮同步退回既有闭环率之外的单次兑现率。详见 [`FINDING-2026-12-14-shield-value-caliber.md`](FINDING-2026-12-14-shield-value-caliber.md)。
+
 - **12-14 23:45x（稀有技能按次有效率标度 · `e5a3c84f` · 池/训练/消融未动）**：新增 [`tools/probe-rare-value.mjs`](../../tools/probe-rare-value.mjs)，只认结算 action 事件作为真实出手，在 27 枚真池的 `5P/8P × multi/long × 2 seed × 80局` 上分测转移、电磁炮、摄魂的机会与按次兑现。转移按“Σ转走 HP ÷ 真实出手 ×100%”计，一次转 2 点即 200%：PFSP `48.7%`、V2 `46.3%`，损耗主要来自约一半出手没有转走伤害；LEW 75 颗新电珠中 61 颗过期、只接成 14 次付费电磁炮；V2 130 次摄魂有 85 次同时造成伤害并回血。主标度按卡种定义，旧 `closure.rate` 继续只作局级兑现率。详见 [`FINDING-2026-12-14-rare-skill-value-caliber.md`](FINDING-2026-12-14-rare-skill-value-caliber.md)。
 
 - **12-13 21:0x（v2.3.16 · `Z0-P38-ZPEN` 原位替换 `Z0-P38-REFLECT` · 标志解耦复盘 · 戳 `epirus261`）**：

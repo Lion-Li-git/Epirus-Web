@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-15 00:0x：原型制御与全息屏障按次有效率标度（只读量具 ‖ 无池/训练改动）
+
+- 新增 [`tools/probe-shield-value.mjs`](tools/probe-shield-value.mjs)：真实出手只认结算 action；原型/全息按“普通挡0.5、狙击/电磁炮/过载炮/天火等高优先挡1、反伤每1HP计1”累计点数。全息另拆目标自盾冗余、多盾歧义、准备链招、救即死，不预先把救援权重乘进主分。
+- 三枚载具跑 2 seed × 5/8P × multi/long × 80局，共 1,920局：V2-E3B 原型 `1864` 次出手、点数率 `20.2%`，COMBO5K `1629` 次、点数率 `24.6%`；后者的差距主要来自 8P 高优先挡与反伤。全息方面，V2-E3B `102` 次出手/`13.7%`，COMBO5K `104` 次/`9.6%`，`V2-MINI-CAN-ARM8` `155` 次/`18.4%`，且27次有效出手中17次救即死、20次保护链招。
+- 同步修正电磁炮口径：珠链闭环沿用既有量具，新尺只报 `Σ实际电伤 ÷（2×真实出手）`。原型/全息结果、状态分析与阈值建议见 [`FINDING-2026-12-14-shield-value-caliber.md`](docs/research/FINDING-2026-12-14-shield-value-caliber.md)，原始账在 [`evidence-2026-12-14-shield-value/`](docs/research/evidence-2026-12-14-shield-value/)。
+
 ## 12-14 23:3x：稀有技能按次有效率标度校准（只读量具 ‖ 无池/训练改动）
 
 - 新增 [`tools/probe-rare-value.mjs`](tools/probe-rare-value.mjs)：真实出手只认结算后的 `action outcome=ok` 事件；按决策窗口分别统计转移、电磁炮、摄魂的机会、落定、效果与成本，并附 4 条合成转移威胁自检。
