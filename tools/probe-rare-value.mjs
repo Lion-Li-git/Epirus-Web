@@ -260,7 +260,8 @@ function scoreCell(subj, n, mode) {
     place: +(100 * A.placeSum / d).toFixed(1), win: null,
     opp: A.opp,
     transfer: {
-      use: A.transfer.use, effectiveUse: A.transfer.effectiveUse, successRate: r(A.transfer.effectiveUse, A.transfer.use),
+      use: A.transfer.use, effectRatePercent: +(100 * A.transfer.savedHp / Math.max(1, A.transfer.use)).toFixed(1),
+      effectiveUse: A.transfer.effectiveUse, successRate: r(A.transfer.effectiveUse, A.transfer.use),
       voided: A.transfer.voided, failedExecution: A.transfer.failedExecution, noTransferableIncoming: A.transfer.noTransferableIncoming,
       noIncoming: A.transfer.noIncoming, oppRate: r(A.transfer.use, A.opp.transfer), threatWindows: A.transfer.threatOpp,
       threatCoverage: r(A.transfer.threatUse, A.transfer.threatOpp), threatMissedWhenAvailable: A.transfer.threatMissOpp,
