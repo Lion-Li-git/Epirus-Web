@@ -50,7 +50,7 @@ t('D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权
    *   （字段被改名/删掉 ⇒ `undefined ≠ 1` 立刻红，这一格才不是恒绿装饰）。
    *   三态：1 在且进 git ‖ 0 在但没进 git ‖ -1 从没跑过。 */
   eq(A.arenaFloor, 1, '⑭ 前线读数原件的在册态=' + A.arenaFloor +
-    '（1=在且进 git ‖ 0=在但**没进 git** ⇒ CI 里根本读不到 ‖ -1=从没跑过）⇒ 跑 node tools/arena-noise-floor.mjs，再 git add champion-map/data/arena-noise-floor-1118.tsv');
+    '（1=在且进 git ‖ 0=在但**没进 git** ⇒ CI 里根本读不到 ‖ -1=从没跑过）⇒ 跑 node tools/arena-noise-floor.mjs，再 git add champion-map/data/arena-noise-floor-<epoch>.tsv');
   console.log('   ⚑ 池成员 ' + A.members + ' 枚 ' + JSON.stringify(A.tiers) +
     ' ‖ 体检没量过的自动成员 ' + A.untestedAuto + ' 枚 ‖ 人席没量过的 ' + A.seatUnknown + ' 枚（**没测 ≠ 过关**）' +
     ' ‖ 前线没量过的 ' + A.arenaUnknown + ' 枚 ‖ 批间 σ 超当选判决窗口 ' + A.decideBandPt + 'pt 的 ' + A.arenaOverBand + ' 枚（σ 口径见 POOL-CONTRACT §5.2，不用极差；超了就只能看，不能当排序键）');

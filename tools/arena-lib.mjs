@@ -43,6 +43,8 @@ export const LEAGUE_ANCHORS = [
 
 export const NS4 = [2, 3, 5, 8];
 export const W4 = { 2: 0.15, 3: 0.25, 5: 0.45, 8: 0.15 };
+export const ARENA_BLOCKS = 3; /* 每包每桌形跑 3 块 × 88 局 = 264 局（短+长 = 528 局/包；2026-12-14 由 1 块 176 局升级） */
+export const ARENA_SEED_STRIDE = 100000;
 export const HORIZONS = [
   { hor: 'short', mode: 'multi' },
   { hor: 'long', mode: 'long' },
@@ -278,33 +280,41 @@ export function evaluatePackArena(W, subjParams, subjId, anchorChoosers, league,
   const rLong = league.map((a) => a.rLong);
   const rAll = league.map((a) => a.rAll);
   const seedBase = opts.seedBase || 82200;
+  const blocks = opts.blocks === undefined ? ARENA_BLOCKS : Number(opts.blocks);
+  if (!Number.isInteger(blocks) || blocks < 1) throw new Error('evaluatePackArena blocks 非法：' + opts.blocks);
 
   const res = {};
   const allRecords = [];
   for (const { hor, mode } of HORIZONS) {
-    const sched = buildSubjectSchedule(league.length, excludeIdx, seedBase + (mode === 'long' ? 50000 : 0));
     const ancR = mode === 'long' ? rLong : rShort;
     const records = [];
-    for (const g of sched) {
-      const choosers = new Array(g.n);
-      let oi = 0;
-      for (let pid = 0; pid < g.n; pid++) {
-        choosers[pid] = (pid === g.seat) ? subjChooser : anchorChoosers[g.opps[oi++]];
+    for (let rep = 0; rep < blocks; rep++) {
+      const sched = buildSubjectSchedule(
+        league.length,
+        excludeIdx,
+        seedBase + rep * ARENA_SEED_STRIDE + (mode === 'long' ? 50000 : 0)
+      );
+      for (const g of sched) {
+        const choosers = new Array(g.n);
+        let oi = 0;
+        for (let pid = 0; pid < g.n; pid++) {
+          choosers[pid] = (pid === g.seat) ? subjChooser : anchorChoosers[g.opps[oi++]];
+        }
+        const st = S.createState(mode, { next: mulberry32(g.gseed) }, g.n);
+        st.slotSalt = g.gseed >>> 0;
+        Play.autoGameN(st, choosers);
+        const credits = tableWinCredits(T, st, g.n, g.gseed);
+        const credit = credits[g.seat];
+        records.push({ n: g.n, oppIdx: g.opps, credit });
+        allRecords.push({ n: g.n, oppIdx: g.opps, credit });
       }
-      const st = S.createState(mode, { next: mulberry32(g.gseed) }, g.n);
-      st.slotSalt = g.gseed >>> 0;
-      Play.autoGameN(st, choosers);
-      const credits = tableWinCredits(T, st, g.n, g.gseed);
-      const credit = credits[g.seat];
-      records.push({ n: g.n, oppIdx: g.opps, credit });
-      allRecords.push({ n: g.n, oppIdx: g.opps, credit });
     }
     const rHor = fitSubjectRating(records, ancR, 0.05, 0);
     const cells = {};
     let x4 = 0;
     for (const n of NS4) {
       const sub = records.filter((x) => x.n === n);
-      /* 经验贝叶斯向本桌形总分收缩（lambda=0.35），抑制单格 16~24 局极值采样噪声 */
+      /* 经验贝叶斯向本桌形总分收缩（lambda=0.35），抑制单格极值采样噪声 */
       const rCell = fitSubjectRating(sub, ancR, 0.35, rHor);
       const x = ratingToExcess(rCell, n);
       cells[n] = { x, n: sub.length, r: rCell };

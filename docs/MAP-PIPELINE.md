@@ -37,10 +37,10 @@
 
 ## 4. 尺的模型（现在的真相）
 
-- **A**：脚本桌，page 剂量（`a-v2coop-page-1114`）
-- **B**：冠军桌，page 剂量（`b-arena-page-1118`，Arena 24 锚 PL）
+- **A**：脚本桌，page 剂量（`a-v2coop-page-1213`，曾 `1114`）
+- **B**：冠军桌，page 剂量（`b-arena-page-1214`，Arena 24 锚 PL · `528` 局/包；由 `1213` 176 局升级）
 - **C**：派生 `(A+B)/2`（`c-cr`，不存 readings）
-- **参考尺**：`b-arena-pl-1118`（ε=0 贪心，B reference）、`b-f5-page-1114` / `b-f5-eps0-1114`（F5，reference）。
+- **参考尺**：`b-arena-pl-1214`（ε=0 贪心 `528` 局，B reference）、`b-arena-page-1213` / `b-arena-page-1118` / `b-arena-pl-1118`、`b-f5-page-1114` / `b-f5-eps0-1114`（F5，reference）。
 - **X 轴已退役**（2026-11-18 用户令）：原来它是 ε=0 半边，因为 readings 没有 dose 维度；退役后 ε=0 留作 B reference，页面只显示 page。
 - Δε 的正确定义应是 `C_page − C_greedy`；现在页面已移除 Δε（缺 A_greedy；A 轴全量贪心重测在跑）。
 
@@ -98,6 +98,12 @@
 ## 10. 2026-11-19 清理后的状态（lineage 冻结）
 
 - 800 枚 active 权重文件被清理删除（docs/ARTIFACT-LOSS-1119.md），池 25 枚文件都在。
+
+## 11. 2026-12-14 升级：Arena B 轴全库统一扩至 528 局/包（`1214` 纪元）
+
+- `tools/arena-lib.mjs` 默认 `ARENA_BLOCKS = 3`（每包 `3 × 176 = 528` 局：`N=2/3/5/8` 短长各 `48/72/96/48` 局，`ARENA_SEED_STRIDE = 100000`）；`arena-eval.mjs` / `attach-arena.mjs` / `measure-point.mjs` / `arena-noise-floor.mjs` 同源继承。
+- 全库 `1,021` 枚在盘活跃包完成 `b-arena-page-1214` + `b-arena-pl-1214` 重跑（新标定 24 锚 `arena-league-1214*.tsv` 适配现行规则指纹 `e5a3c84f`），新设对照锚 `champion-map/archive/2026-12-14-arena528/coords-gen12-1214.tsv`（`DEFAULT_COMPARE` 同步指向它），新测 27 枚池噪声地板 `arena-noise-floor-1214.tsv`。
+- `champion-map/pipeline/build-trends.mjs`（`trends.html`）新增 **加权总尺 (15/25/45/15)**、`2P / 3P / 5P / 8P` 各人数专尺与 **四人数同屏对照** + 分人数 `r(A,B)` 一览表。
 - rebuild-map ③ 在 registry 存在缺文件时跳过 lineage 重生成（响亮打印缺失数），避免把塌家族/薄父边写进历史；--require-lineage 可强制跑（按原判据失败即失败）。
 - lineage.mjs 的 fam/famLabel 现在**全量**以 registry 为唯一真源（此前只有 2.0/G3 节点走 registry，SOUP-* 被聚类回旧族号 ⇒ 烘图撞家族冲突）；并加落盘前逐行守卫。
 - 缺包节点的配置从在册 page/lineage.tsv 回填（计数打印），权重/配置补回后自动不再命中。

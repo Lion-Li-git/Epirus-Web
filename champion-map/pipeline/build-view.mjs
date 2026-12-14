@@ -26,7 +26,7 @@ const HEAD = ['id'].concat(PCOLS, BCOLS, CCOLS);
 function toNum(v) { if (v === '' || v === undefined || v === null) return null; const n = Number(v); return isFinite(n) ? n : null; }
 function put(row, ix, v) { if (v === null) return; row[ix] = String(v); }
 
-export const DEFAULT_COMPARE = 'champion-map/archive/2026-12-13-unpushed/coords-gen11-1213.tsv';
+export const DEFAULT_COMPARE = 'champion-map/archive/2026-12-14-arena528/coords-gen12-1214.tsv';
 
 export function buildView(opts) {
   opts = opts || {};

@@ -13,12 +13,11 @@
  *
  * 用法：
  *   node tools/arena-noise-floor.mjs --selfcheck
- *        只核接线：在册表里挑几枚，seed=82200 复算 rAll 与 `exam4n-arena-page-1118.tsv` 的 `arR` 比，
+ *        只核接线：在册表里挑几枚，seed=82200 复算 rAll 与 `exam4n-arena-page-<epoch>.tsv` 的 `arR` 比，
  *        偏差 > 0.01pt（表本身 4 位小数的舍入位）⇒ exit 2 并点名。
- *   node tools/arena-noise-floor.mjs [--packs=<id1,id2>] [--seeds=6] [--out=champion-map/data/arena-noise-floor-1118.tsv]
- *        量地板：默认包集=冠军池全体成员（`pool-members.tsv`），默认 6 粒 seedBase（82200 起步、步长 1000）。
+ *   node tools/arena-noise-floor.mjs [--packs=<id1,id2>] [--seeds=6] [--out=champion-map/data/arena-noise-floor-<epoch>.tsv]
+ *        量地板：默认包集=冠军池全体成员（`pool-members.tsv`），默认 6 粒 seedBase（82200 起步、步长 1000；现行每粒 3 块 = 528 局）。
  *        ⚑ 落盘按 id **就地替换**，没点名的行原样保留（12-07 之前是整表重写：`--packs=` 跑 9 枚就把 149 行截成 9 行）。
- *        时长账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s/枚，自证 3 枚 ≈ 12s ⇒ 现池 26 枚 ≈ 11 分钟（先报时长再开跑）。
  *   node tools/arena-noise-floor.mjs --json --id=<id> --pack=<path>
  *        给 pool-add.mjs 调用：印一枚的 {med,spread,values,n}，不落任何文件。
  * 退出码：0=跑完 ‖ 2=输入/口径不齐（宁可红也不许假绿）。

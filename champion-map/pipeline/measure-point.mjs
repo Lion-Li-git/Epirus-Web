@@ -161,7 +161,7 @@ if (!FROM_STAGING) {
     }
     if (!SKIP_B && ARENA_B && (!REUSE || !hasFile(join(ST, ID + '-b-multi.tsv')) || !hasFile(join(ST, ID + '-b-long.tsv')))) {
       tasks.push(async () => {
-        /* 2026-11-18：Arena 分两半测——页面剂量（B 轴）+ 贪心（X 半边），同赛程同种子（176 局/包） */
+        /* Arena 分两半测——页面剂量（B 轴）+ 贪心（X 半边），同赛程同种子（默认 3 块 = 528 局/包） */
         const runArena = async (dose) => {
           const { stdout } = await execFileP('node', ['tools/arena-eval.mjs', '--pack=' + rel, '--id=' + ID, '--dose=' + dose, '--epoch=' + ARENA_EPOCH], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
           const jsonLine = stdout.trim().split('\n').reverse().find((l) => l.trim().startsWith('{'));

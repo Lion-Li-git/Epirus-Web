@@ -280,7 +280,7 @@ function classifyBlock(blocks) {
 /* ---------- --audit：给门 D234 的机器可读一行（判 JSON 里的数，不判退出码 —— 管道会吃掉退出码） ---------- */
 if (has('audit')) {
   /* 对照的是**当选判决窗口**（evalN 用几粒 seedBase ⇒ 带就多宽，默认 4 粒 ⇒ 5.8pt），跟着配置走不写死。
-   *   ⚠ 它不是 arena 这把尺自己的噪声标定（两者剂量不同：evalN 720 局/粒 ‖ arena 176 局/粒），
+   *   ⚠ 它不是 arena 这把尺自己的噪声标定（两者剂量不同：evalN 720 局/粒 ‖ arena 每粒 528 局，由 176 局升级），
    *     所以这里的比法是"输入的摆动 vs 它要起作用的窗口"——别读成"arena 的带该是 5.8pt"。 */
   const BAND = bandFor(parseSelSeeds(undefined).k);
   const t = loadMap(), tr = trackedSet();

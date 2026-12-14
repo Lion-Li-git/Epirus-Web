@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-14：A/B 趋势各人数专尺 ‖ 全库 1,021 枚 528 局 Arena B 轴换尺（`b-arena-page-1214`）
+
+- **`A/B 趋势` 新增各人数专尺（`champion-map/pipeline/build-trends.mjs` → `champion-map/trends.html`）**：
+  - 在原有 `5P` 单视图基础上，新增 **加权总尺 (2P:15 / 3P:25 / 5P:45 / 8P:15)**、**`2P` / `3P` / `5P` / `8P` 四把独立专尺**、**四人数同屏对照**、图表上的 `2.0 起 (#690)` 时间分界标线，以及底部「各人数长程专尺一览」（含各人数 `early → late`、`slope/100`、`2.0 B 均值` 与全库/`2.0` `r(A,B)`）。
+- **Arena B 轴默认口径从 `176` 局统一升级为 `528` 局/包（`3 × 176` · `1214` 纪元）**：
+  - 代码与契约同源：`tools/arena-lib.mjs` 导出 `ARENA_BLOCKS = 3` / `ARENA_SEED_STRIDE = 100000`（短/长各 `N={2:48, 3:72, 5:96, 8:48}` 局），`arena-eval.mjs` / `attach-arena.mjs`（支持 `--blocks=`）与 `champion-map/pipeline/measure-point.mjs` 同步升级；更新 `docs/MAP-PIPELINE.md` §11、`docs/MEASUREMENTS.md`、`champion-map/README.md`、`tools/arena-noise-floor.mjs`、`tools/pool-add.mjs`。
+  - 全库重跑与换尺：在现行规则（`e5a3c84f`）下重标定 `arena-league-1214*.tsv`（24 锚 `page` `corr(r_short, r_long)=0.6922`，`exam` `0.5939`），跑完全部 `1,021` 枚在盘活跃包的 `b-arena-page-1214`（`828.3s`, `fail=0`）与 `b-arena-pl-1214`（`807.1s`, `fail=0`）；接线接入 `readings/current.tsv`（`110,896` 行，`b-arena-page-1213` 转 `reference`），新设对照锚 `champion-map/archive/2026-12-14-arena528/coords-gen12-1214.tsv`（`build-view.mjs` `DEFAULT_COMPARE` 同步更新）并重算 27 枚池 6-seed 噪声地板 `arena-noise-floor-1214.tsv`（极差中位 `21.91pt`）。
+  - 验证与研究归档：完成 `2.0` 行为高地复核前两步实验（`170` 枚 528 局重测 + `26 + 5` 组 `1,440` 局配对消融与对照）及全库 `1214` 验证，报告与原始 TSV 见 `docs/research/FINDING-2026-12-14-arena500-highland-paired.md` 与 `docs/research/evidence-2026-12-14-highland/`；升级后全库 `2.0` `r(A,B)`：`2P=0.745 / 3P=0.693 / 5P=0.116 / 8P=-0.050`，证实多人桌 A/B 脱钩非采样噪声所致。
+
 ## 12-13 晚补：v7n1 谱系骨架参照接回 ‖ 行为签名标量稳健化与各向同性径向投影
 
 - **v7n1 断带参照恢复（仅谱系图展示）**：自 `ef913fda~1` 恢复 7 枚失权上游骨架节点（`v7aim1f-31 → v7cur2-31 → v7s4-31 → v7s5-31 → v7s6-31 → v7s7-31 → v7s8-82`，`status=archived`，并补全 `archived-pack-meta.tsv` `SLOT-e379c62c → v7aim1f-31` 16 位 `wid` 链与 `lineage.tsv` 实线父指针），使 `v7n1-31` / `v7n1-93` 在谱系图重新接回 `SLOT-e379c62c`，不参与在役排名。

@@ -11,8 +11,9 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { ARENA_BLOCKS } from './arena-lib.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['dose', 'dry', 'epoch', 'note', 'status'], 'attach-arena');
+rejectUnknownFlags(process.argv.slice(2), ['dose', 'dry', 'epoch', 'blocks', 'note', 'status'], 'attach-arena');
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..');
 const DATA = join(ROOT, 'champion-map/data');
@@ -20,12 +21,16 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.indexOf('--' + k + 
 const DRY = process.argv.includes('--dry');
 const DOSE = String(arg('dose', 'page'));
 if (DOSE !== 'exam' && DOSE !== 'page') { console.error('⛔ --dose 只认 exam/page'); process.exit(2); }
+const BLOCKS_RAW = arg('blocks', String(ARENA_BLOCKS));
+const BLOCKS = Number(BLOCKS_RAW);
+if (!Number.isInteger(BLOCKS) || BLOCKS < 1) { console.error('⛔ --blocks 必须为正整数，收到 ' + BLOCKS_RAW); process.exit(2); }
+const GAMES_PER_PACK = 176 * BLOCKS;
 const EPOCH = String(arg('epoch', '1118'));
 const SUF = DOSE === 'page' ? '-page' : '';
 const RID = (DOSE === 'page' ? 'b-arena-page-' : 'b-arena-pl-') + EPOCH;
 const BATCH = RID;
 const TSV = join(DATA, 'exam4n-arena' + SUF + '-' + EPOCH + '.tsv');
-const N = { 2: 16, 3: 24, 5: 32, 8: 16 };
+const N = { 2: 16 * BLOCKS, 3: 24 * BLOCKS, 5: 32 * BLOCKS, 8: 16 * BLOCKS };
 
 function lines(p) { return readFileSync(p, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n'); }
 function table(p) {
@@ -84,9 +89,9 @@ if (RU_STATUS === 'current') {
 }
 const NOTE_ARG = arg('note', '');
 const note = NOTE_ARG || (DOSE === 'page'
-  ? '2026-11-18 页面剂量重跑：24 锚联盟整桌按 DIFF_TIERS lv:regular（eps 0.1/epsK 5/soft + 前 3 回合斜坡）出手；与 exam 版同赛程同种子（176 局/包），可配对读 Δε'
-  : '2026-11-18 升级：24 锚跨代多元联盟（v7/MSB/DEF/obs6/EQ-MX/obs6.5）× N=2/3/5/8 × multi+long 统一标定；Plackett-Luce 实力按对手强度归一化并折算超额夺1率，短长双程同尺（corr 5席桌战=0.628 / 1v1=0.533 / A_long=0.010）');
-const label = DOSE === 'page' ? 'Arena 多人 Plackett-Luce · 页面剂量（lv:regular · ' + EPOCH + '）' : 'Arena 多人 Plackett-Luce（24锚双桌统一·ε=0 · ' + EPOCH + '）';
+  ? '页面剂量重跑（' + EPOCH + '）：24 锚联盟整桌按 DIFF_TIERS lv:regular（eps 0.1/epsK 5/soft + 前 3 回合斜坡）出手；与 exam 版同赛程同种子（' + GAMES_PER_PACK + ' 局/包），可配对读 Δε'
+  : 'Arena ε=0 参考（' + EPOCH + '）：24 锚跨代多元联盟 × N=2/3/5/8 × multi+long 双桌统一（' + GAMES_PER_PACK + ' 局/包）');
+const label = DOSE === 'page' ? 'Arena 多人 Plackett-Luce · 页面剂量（lv:regular · ' + EPOCH + ' · ' + GAMES_PER_PACK + '局）' : 'Arena 多人 Plackett-Luce（24锚双桌统一·ε=0 · ' + EPOCH + ' · ' + GAMES_PER_PACK + '局）';
 const fixture = 'ARENA24-PL-' + EPOCH + (DOSE === 'page' ? '-PAGE' : '');
 rrows.push([RID, 'B', label, RU_STATUS, 'excess', fixture, BATCH, '', note]);
 writeTable(ruP, ru.h, rrows);
@@ -98,6 +103,8 @@ const ba = table(baP);
 const brows = ba.rows.filter((r) => r[ba.ix.batch_id] !== BATCH);
 brows.push([BATCH, RID, 'B', fixture, DOSE === 'page' ? '24锚多元联盟(multi+long统一·页面剂量)' : '24锚多元联盟(multi+long统一)', EPOCH,
   'champion-map/data/exam4n-arena' + SUF + '-' + EPOCH + '.tsv', String(map.size), EPOCH === '1118' ? '2026-11-18' : new Date().toISOString().slice(0, 10),
-  NOTE_ARG || (DOSE === 'page' ? '2026-11-18 Arena 页面剂量全库评估（980 枚 × 176 局，整桌 lv:regular 剂量）' : '2026-11-18 多人 Plackett-Luce Arena 全库评估（980 枚 × 176 局 × multi+long 双桌统一）')]);
+  NOTE_ARG || (DOSE === 'page'
+    ? 'Arena 页面剂量全库评估（' + map.size + ' 枚 × ' + GAMES_PER_PACK + ' 局，整桌 lv:regular 剂量）'
+    : '多人 Plackett-Luce Arena 全库评估（' + map.size + ' 枚 × ' + GAMES_PER_PACK + ' 局 × multi+long 双桌统一）')]);
 writeTable(baP, ba.h, brows);
 console.log('batches：' + BATCH + ' 就位' + (DRY ? '（dry-run 未写盘）' : ''));

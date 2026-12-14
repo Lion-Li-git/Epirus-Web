@@ -61,19 +61,19 @@ widen-pack --audit（活 64）
 | 轴 | 量什么 | 口径 |
 |---|---|---|
 | **A** | **v2 脚本池考卷** | 脚本对手（3P/5P 版本按工具；5P 用 `eval-5p`，3P 用 `eval-3p`） |
-| **B** | **冠军桌混合夹具** | 夹具随现役冠军滚动；读数必须带 fixture 戳（不同夹具不可比） |
+| **B** | **Arena 24 锚联盟（`b-arena-page-1214`）** | 24 锚 Plackett-Luce · `lv:regular` 页面剂量 · 每包 **`528` 局**（3 块 × 176 局，2026-12-14 起）；不同 epoch/夹具不可混比 |
 | **C** | **C=(A+B)/2** | 不是第三次实测，是两列平均；用来压单轴刷分 |
 
 **为什么不能只看一轴**：
 
-- 只看 A ⇒ 脚本桌可被“刷分”；历史实测出现过 A 涨、B 跌。
+- 只看 A ⇒ 脚本桌可被“刷分”；历史实测出现过 A 涨、B 跌（且 2.0 在 `5P/8P` 上 A 与 B 已脱钩，见 `FINDING-2026-12-14`）。
 - 只看 B ⇒ 夹具噪声/漂移；B 的夹具本身会随最强包变化。
 - C 会**抵消**两轴反向；C 平不代表没变化，必须同时看 A/B 的方向。
 
 **当前工具**：
 
-- `tools/arena-eval.mjs` / `tools/exam-4n*.mjs`：A/B 夹具与批量评测；
-- `champion-map/trends.html`：A/B 趋势（按 ts + 家族分层）；
+- `tools/arena-eval.mjs` / `tools/exam-4n*.mjs`：A/B 夹具与批量评测（Arena 默认 3 块 = `528` 局/包）；
+- `champion-map/trends.html`：A/B/C 趋势（加权 15/25/45/15 + `2P / 3P / 5P / 8P` 各人数专尺与四人数对照，按 ts）；
 - `tools/score13.mjs`：逐包判语（import `champion-gate` 的 `LINES/LAYERS`）；
 - `tools/attach-exam-stamp.mjs`：把 A/B 批次戳写进表；没有戳的 B 读数不可跨批比较。
 

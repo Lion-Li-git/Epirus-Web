@@ -19,6 +19,7 @@ import { rulesFingerprint } from './rules-fingerprint.mjs';
 import {
   LEAGUE_ANCHORS,
   HORIZONS,
+  ARENA_BLOCKS,
   loadRegistryPaths,
   loadLeagueTable,
   loadAnchorChoosers,
@@ -29,7 +30,7 @@ import {
 } from './arena-lib.mjs';
 
 if (isMainThread) {
-  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'only-ids', 'pack', 'id', 'jobs', 'seed', 'dose', 'eps-tier', 'epoch'], 'arena-eval');
+  rejectUnknownFlags(process.argv.slice(2), ['calibrate', 'validate', 'all', 'resume', 'only-ids', 'pack', 'id', 'jobs', 'seed', 'blocks', 'dose', 'eps-tier', 'epoch'], 'arena-eval');
 }
 
 const arg = (k, d) => {
@@ -42,7 +43,7 @@ const hasFlag = (k) => process.argv.includes('--' + k);
 if (!isMainThread) {
   const W = sandbox(ROOT);
   const T = W.EpirusTrainer, S = W.EpirusState, Play = W.EpirusPlay;
-  const { taskType, league, seedBase, dose } = workerData;
+  const { taskType, league, seedBase, dose, blocks } = workerData;
   const anchorChoosers = loadAnchorChoosers(W, league, ROOT, dose);
 
   parentPort.on('message', (msg) => {
@@ -64,7 +65,7 @@ if (!isMainThread) {
         for (const item of msg.items) {
           const p = loadChamp(W, item.path, ROOT);
           if (!p) { resList.push({ id: item.id, err: 'loadChamp 失败' }); continue; }
-          const ev = evaluatePackArena(W, p, item.id, anchorChoosers, league, { seedBase, dose });
+          const ev = evaluatePackArena(W, p, item.id, anchorChoosers, league, { seedBase, dose, blocks });
           resList.push(ev);
         }
         parentPort.postMessage({ ok: true, id: msg.id, results: resList });
@@ -76,7 +77,7 @@ if (!isMainThread) {
 }
 
 /* ============ 主线程工具函数 ============ */
-function runWorkers(taskType, league, seedBase, jobsNum, items, batchSize, onBatch, dose) {
+function runWorkers(taskType, league, seedBase, jobsNum, items, batchSize, onBatch, dose, blocks) {
   const scriptPath = fileURLToPath(import.meta.url);
   const nWorkers = Math.max(1, Math.min(jobsNum, items.length || 1));
   return new Promise((resolveAll, rejectAll) => {
@@ -91,7 +92,7 @@ function runWorkers(taskType, league, seedBase, jobsNum, items, batchSize, onBat
     };
     const cleanup = () => { for (const w of workers) try { w.postMessage({ stop: true }); w.terminate(); } catch {} };
     for (let i = 0; i < nWorkers; i++) {
-      const w = new Worker(scriptPath, { workerData: { taskType, league, seedBase, dose } });
+      const w = new Worker(scriptPath, { workerData: { taskType, league, seedBase, dose, blocks } });
       workers.push(w);
       const assign = () => {
         if (finished) return;
@@ -144,8 +145,11 @@ function spearman(a, b) {
 
 /* ============ 主流程 ============ */
 if (isMainThread) {
-  const JOBS = Math.max(1, Number(arg('jobs', Math.min(14, Math.max(2, cpus().length - 2)))) || 4);
+  const JOBS = Math.max(1, Number(arg('jobs', Math.min(16, Math.max(2, cpus().length - 2)))) || 4);
   const SEED = Number(arg('seed', 82200)) || 82200;
+  const BLOCKS_RAW = arg('blocks', String(ARENA_BLOCKS));
+  const BLOCKS = Number(BLOCKS_RAW);
+  if (!Number.isInteger(BLOCKS) || BLOCKS < 1) { console.error('⛔ --blocks 必须为正整数，收到 ' + BLOCKS_RAW); process.exit(2); }
   /* --dose=exam（缺省，ε=0 考卷口径）| page（页面剂量：DIFF_TIERS 那档 + 前 3 回合斜坡）
    *   page 模式单独一套联盟标定与读数文件，**不许与 exam 混表**（同尺 = 同文件，§E597）。 */
   const DOSE = String(arg('dose', 'exam'));
@@ -178,7 +182,7 @@ if (isMainThread) {
     const allRecs = [];
     await runWorkers('calibrate', anchors, SEED, JOBS, calJobs, 40, (m) => {
       for (const r of m.records) allRecs.push(r);
-    }, DOSE_OBJ);
+    }, DOSE_OBJ, BLOCKS);
     const shortRecs = allRecs.filter((r) => r.mode === 'multi');
     const longRecs = allRecs.filter((r) => r.mode === 'long');
     const rShort = fitPlackettLuceLeague(shortRecs, anchors.length, 0.05, 250);
@@ -209,7 +213,7 @@ if (isMainThread) {
     const resMap = new Map();
     await runWorkers('eval', league, SEED, JOBS, items, 2, (m) => {
       for (const r of m.results) resMap.set(r.id, r);
-    }, DOSE_OBJ);
+    }, DOSE_OBJ, BLOCKS);
     /* 读 GLM 1v1 RR 与 5 席桌战真值 */
     const rrSum = {}, rrCnt = {};
     for (const l of readFileSync(join(ROOT, 'docs/artifacts/zcode-1113-deps/bp-validity-1118-rr.tsv'), 'utf8').trim().split('\n')) {
@@ -297,7 +301,7 @@ if (isMainThread) {
       writeFileSync(OUT_ALL, HEADER + '\n', 'utf8');
     }
     const todo = allItems.filter((x) => !doneSet.has(x.id));
-    console.log('\n=== 全库 Arena 并行评估：' + todo.length + '/' + allItems.length + ' 包（' + JOBS + ' 线程）===');
+    console.log('\n=== 全库 Arena 并行评估：' + todo.length + '/' + allItems.length + ' 包 × ' + (BLOCKS * 176) + ' 局（' + BLOCKS + ' 块，' + JOBS + ' 线程）===');
     await runWorkers('eval', league, SEED, JOBS, todo, 8, (m) => {
       const rows = [];
       for (const r of m.results) {
@@ -314,7 +318,7 @@ if (isMainThread) {
       if (done % 120 === 0 || done === todo.length) {
         console.log('… ' + done + '/' + todo.length + '（fail=' + fail + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + 's）');
       }
-    }, DOSE_OBJ);
+    }, DOSE_OBJ, BLOCKS);
     if (PRESERVED.length) {
       appendFileSync(OUT_ALL, PRESERVED.join('\n') + '\n', 'utf8');
       console.log('   已并回 ' + PRESERVED.length + ' 行历史读数（这些行没有 fp ⇒ 判陈旧时按\"指纹未知\"处理，见 audit-register-coverage 腿⑤）');
@@ -330,7 +334,7 @@ if (isMainThread) {
     const p = loadChamp(W, packPath, ROOT);
     if (!p) { console.error('⛔ 载入失败：' + packPath); process.exit(2); }
     const anchorChoosers = loadAnchorChoosers(W, league, ROOT, DOSE_OBJ);
-    const r = evaluatePackArena(W, p, id, anchorChoosers, league, { seedBase: SEED, dose: DOSE_OBJ });
+    const r = evaluatePackArena(W, p, id, anchorChoosers, league, { seedBase: SEED, dose: DOSE_OBJ, blocks: BLOCKS });
     console.log(JSON.stringify(r));
     /* 条件留痕：写完必须读回对账（写坏/写漏都直接 exit 3，不静默）——这是"表不许落后于件"的同一形状。 */
     const packSha = createHash('sha256').update(readFileSync(packPath)).digest('hex').slice(0, 16);
