@@ -2289,27 +2289,50 @@ function putLabel(txt, x, y, force, rot, idx) {
 }
 function flushLanes() {
   if (!LANE_Q.length) return;
-  var arr = LANE_Q.slice().sort(function (a, b) { return a.y - b.y; });
-  var maxX = -1e9, maxW = 0, minY = 1e9;
-  for (var i = 0; i < arr.length; i++) { maxX = Math.max(maxX, arr[i].x); maxW = Math.max(maxW, arr[i].bw); minY = Math.min(minY, arr[i].y); }
-  var lx = Math.min(cv.width - maxW - 18 * devicePixelRatio, maxX + 22 * devicePixelRatio);
-  var step = 13 * devicePixelRatio + 4 * devicePixelRatio;
-  var total = arr.length * step;
-  var cy = Math.max(2, Math.min(cv.height - total - 2, minY - total / 2));
+  var arr = LANE_Q.slice();
+  var bhL = 13 * devicePixelRatio, placed = [];
+  function boxOk(ax, ay, w, h, skipI, skipJ) {
+    if (ax < 2 || ay < 2 || ax + w > cv.width - 2 || ay + h > cv.height - 2) return false;
+    for (var q = 0; q < boxes.length; q++) if (ax < boxes[q][0] + boxes[q][2] && ax + w > boxes[q][0] &&
+      ay < boxes[q][1] + boxes[q][3] && ay + h > boxes[q][1]) return false;
+    for (var q2 = 0; q2 < placed.length; q2++) { if (q2 === skipI || q2 === skipJ) continue;
+      var pp = placed[q2]; if (ax < pp.bx + pp.w && ax + w > pp.bx && ay < pp.by + pp.h && ay + h > pp.by) return false; }
+    return true;
+  }
+  var dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1]];
+  var radii = [10, 18, 28, 40, 55, 72, 92, 116, 145, 180];
   for (var k = 0; k < arr.length; k++) {
-    var o = arr[k], y = Math.max(cy, 2);
-    while (y + 13 * devicePixelRatio < cv.height - 2) {
-      var hit = false;
-      for (var q = 0; q < boxes.length; q++) if (lx < boxes[q][0] + boxes[q][2] && lx + o.bw > boxes[q][0] &&
-        y < boxes[q][1] + boxes[q][3] && y + 13 * devicePixelRatio > boxes[q][1]) { hit = true; break; }
-      if (!hit) break;
-      y += 2 * devicePixelRatio;
+    var o = arr[k], slot = null;
+    for (var ri = 0; ri < radii.length && !slot; ri++) for (var di = 0; di < dirs.length; di++) {
+      var dx = dirs[di][0], dy = dirs[di][1], rr = radii[ri];
+      var cx = dx > 0 ? o.x + rr : (dx < 0 ? o.x - o.bw - rr : o.x - o.bw / 2);
+      var cy2 = dy > 0 ? o.y + rr : (dy < 0 ? o.y - bhL - rr : o.y - bhL / 2);
+      cx = Math.min(Math.max(cx, 2), cv.width - o.bw - 4 * devicePixelRatio);
+      cy2 = Math.min(Math.max(cy2, 2), cv.height - bhL - 2);
+      if (boxOk(cx, cy2, o.bw, bhL)) { slot = [cx, cy2]; break; }
     }
+    if (!slot) slot = [Math.min(o.x + 8, cv.width - o.bw - 4 * devicePixelRatio), Math.min(o.y + bhL, cv.height - bhL - 2)];
+    placed.push({ o: o, bx: slot[0], by: slot[1], w: o.bw, h: bhL });
+  }
+  function ccw(ax, ay, bx2, by2, cx2, cy3) { return (cy3 - ay) * (bx2 - ax) > (by2 - ay) * (cx2 - ax); }
+  function segX(a, b, c, d) { return ccw(a, b, c) !== ccw(a, b, d) && ccw(c, d, a) !== ccw(c, d, b); }
+  for (var pass = 0; pass < 12; pass++) {
+    var swapped = false;
+    for (var i2 = 0; i2 < placed.length; i2++) for (var j2 = i2 + 1; j2 < placed.length; j2++) {
+      var A = placed[i2], B = placed[j2];
+      if (!segX([A.o.x, A.o.y], [A.bx + A.w / 2, A.by + A.h / 2], [B.o.x, B.o.y], [B.bx + B.w / 2, B.by + B.h / 2])) continue;
+      if (boxOk(B.bx, B.by, A.w, A.h, i2, j2) && boxOk(A.bx, A.by, B.w, B.h, i2, j2)) {
+        var tx = A.bx, ty = A.by; A.bx = B.bx; A.by = B.by; B.bx = tx; B.by = ty; swapped = true;
+      }
+    }
+    if (!swapped) break;
+  }
+  for (var k2 = 0; k2 < placed.length; k2++) {
+    var P2 = placed[k2];
     g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.5; g.lineWidth = 1 * devicePixelRatio;
-    g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(lx, y + 6.5 * devicePixelRatio); g.stroke(); g.restore();
-    boxes.push([lx, y, o.bw, 13 * devicePixelRatio]); noteLab(lx, y, o.bw, 13 * devicePixelRatio, o.idx);
-    drawText(o.txt, lx, y + 13 * devicePixelRatio - 3, false);
-    cy = y + step;
+    g.beginPath(); g.moveTo(P2.o.x, P2.o.y); g.lineTo(P2.bx > P2.o.x ? P2.bx : P2.bx + P2.w, P2.by + P2.h / 2); g.stroke(); g.restore();
+    boxes.push([P2.bx, P2.by, P2.w, P2.h]); noteLab(P2.bx, P2.by, P2.w, P2.h, P2.o.idx);
+    drawText(P2.o.txt, P2.bx, P2.by + P2.h - 3, false);
   }
   LANE_Q = [];
 }
