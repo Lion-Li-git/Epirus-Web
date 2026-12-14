@@ -35,7 +35,18 @@ function runOne(mode) {
   });
 }
 
-const results = await Promise.all(modes.map(runOne));
+/* 2026-12-14：CI 的 2 vCPU runner 上四个 Chrome 并发会把 tree 自检饿到 180s 超时（本机 tree 单跑 26s）。
+ *   CI 只并发 2 个视图；本机仍四路全开。判据不变，顺序在 results 里按 modes 汇总。 */
+const CONC = process.env.CI ? 2 : 4;
+const results = new Array(modes.length);
+let next = 0;
+async function worker() {
+  while (next < modes.length) {
+    const i = next++;
+    results[i] = await runOne(modes[i]);
+  }
+}
+await Promise.all(Array.from({ length: Math.min(CONC, modes.length) }, worker));
 const lines = [];
 let bad = 0;
 for (const r of results) {
