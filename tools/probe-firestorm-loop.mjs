@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { sandbox, ROOT, firestormProfile } from './audit-lib.mjs';
+import { sandbox, ROOT, firestormProfile, rejectUnknownFlags } from './audit-lib.mjs';
+rejectUnknownFlags(process.argv.slice(2), [], 'probe-firestorm-loop');
 const W = sandbox(ROOT);
 const P = W.EpirusPolicy;
 const msb = { window: {}, console };

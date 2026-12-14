@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { sandbox, mulberry32, ROOT } from './audit-lib.mjs';
+import { sandbox, mulberry32, ROOT, rejectUnknownFlags } from './audit-lib.mjs';
+rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed'], 'probe-skill-opportunity');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
 const SUBJ = arg('subj', 'Z0-P38-ZPEN');
 const NS = arg('n', '5,8').split(',').map(Number);
