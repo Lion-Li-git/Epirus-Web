@@ -2182,10 +2182,9 @@ function ensureField(key, bx, byy) {
 }
 /* ---- 通用：标签贪心避让（撞了就不画，冠军宁可错开一行） ---- */
 var boxes = [];
-var LANE = { l: 0, r: 0 };   /* 密集簇的侧栏点名列（2026-12-14）：'l'/'r' 各自下一个 y 槽 */
 var NLABPUSH = 0;   /* §E376 这一帧里 putLabel 触发"避让"（往下挪一行）的次数 */
 var LAB = [];          /* §E338 命中表：每画出一个标签，记下它的**包围盒 + 属于哪一枚**（下标） */
-function labelReset() { boxes = []; LAB = []; NLABPUSH = 0; LANE.l = 0; LANE.r = 0; }
+function labelReset() { boxes = []; LAB = []; NLABPUSH = 0; }
 /* 标签的包围盒：非旋转 = [x, y顶, 宽, 高]；旋转 = 文字**向上**伸，所以顶边是 ay−字长（旧代码把 ay 记成顶边 ⇒ 命中框整体下移一个字长）*/
 function noteLab(bx, top, bw, bh, idx) { if (idx === undefined || idx === null || idx < 0) return; LAB.push([bx, top, bw, bh, idx]); }
 function drawText(txt, x, ybase, rot) {
@@ -2241,89 +2240,15 @@ function putLabel(txt, x, y, force, rot, idx) {
   /* 横向标签也要卡进画布，但缩放后已完全移出视口外且非点名钉住的标签不再硬挂在右缘 */
   var _isPin = idx != null && P[idx] && pinLabel(P[idx]);
   if (!_isPin && (x < -12 * devicePixelRatio || x > cv.width + 12 * devicePixelRatio || y < -12 * devicePixelRatio || y > cv.height + 12 * devicePixelRatio)) return false;
-  /* 2026-12-14（标签避让第一步）：不再只试右侧一个位置。
-   *   旧路径撞了就 by += bh 直接画，挪完不复查 ⇒ 池簇/谱系右端会叠成竖队。
-   *   现在按 右、左、右下、左下、上、下 六个候选位找空位；仍无空位且 force 时，
-   *   才退回原来的下移一行（保证常驻名单全员上名）。被挪远的名字画一条细引线回点。 */
-  function _boxFree(ax, ay2) {
-    if (ax < 2 || ay2 < 2 || ax + bw > cv.width - 2 || ay2 + bh > cv.height - 2) return false;
-    for (var q = 0; q < boxes.length; q++) if (ax < boxes[q][0] + boxes[q][2] && ax + bw > boxes[q][0] &&
-      ay2 < boxes[q][1] + boxes[q][3] && ay2 + bh > boxes[q][1]) return false;
-    return true;
-  }
-  /* 2026-12-14：密集簇里“点旁边找空位”根本没空位，六个近候选最后仍会叠在点上。
-   *   改成从点向外做**径向搜索**（8 个方向 × 递增半径），先找最近的空位；
-   *   池簇会把名字拉到簇外空白处，再用引线指回来。 */
-  var dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1]];
-  var radii = [10, 18, 28, 40, 55, 72, 92, 116, 145, 180];
-  function _pointCount(px2, py2) {
-    var n = 0;
-    for (var pi = 0; pi < N; pi++) { var pp = scr[pi]; if (!pp) continue;
-      if (pp[0] >= px2 - 2 && pp[0] <= px2 + bw + 2 && pp[1] >= py2 - 2 && pp[1] <= py2 + bh + 2) n++; }
-    return n;
-  }
-  /* 2026-12-14 第二步：密集簇不再在点云里找缝，直接拉到画布侧栏的空白列。
-   *   侧栏按 y 顺序占槽，每个名字一条引线回点；右侧从 300 起（避开图例），左侧从 340 起。
-   *   这样池簇的 20+ 个名字排成两列，不再互相压。 */
-  function _laneSlot(side, ax) {
-    /* 右侧点名列贴着簇的外缘放（不是画布最右），这样引线短、不会横穿全图；
-     *   只有右半边的密集簇走这条；左半边仍用径向近位，避免左侧名字被拉到画布边缘。 */
-    var lx = side === 'r' ? Math.min(cv.width - bw - 18 * devicePixelRatio, Math.max(cv.width * 0.76, ax + 120 * devicePixelRatio)) : 10 * devicePixelRatio;
-    var y0 = (side === 'r' ? 300 : 340) * devicePixelRatio;
-    var y = Math.max(LANE[side], y0);
-    while (y + bh < cv.height - 18 * devicePixelRatio) {
-      if (_boxFree(lx, y)) { LANE[side] = y + bh + 4 * devicePixelRatio; return [lx, y]; }
-      y += bh + 4 * devicePixelRatio;
-    }
-    return null;
-  }
-  function _dense(px2, py2) {
-    var n = 0, rr = 120 * devicePixelRatio, rh = 90 * devicePixelRatio;
-    for (var pi = 0; pi < N; pi++) { if (!VIS[pi] || !scr[pi]) continue;
-      if (Math.abs(scr[pi][0] - px2) < rr && Math.abs(scr[pi][1] - py2) < rh) n++; }
-    return n > 14;
-  }
-  if (force && idx != null && x > cv.width * 0.58 && _dense(x, y)) {
-    var lane = _laneSlot('r', x);
-    if (lane) {
-      g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.5; g.lineWidth = 1 * devicePixelRatio;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(lane[0] + (lane[0] > x ? 0 : bw), lane[1] + bh / 2); g.stroke(); g.restore();
-      boxes.push([lane[0], lane[1], bw, bh]); noteLab(lane[0], lane[1], bw, bh, idx);
-      drawText(txt, lane[0], lane[1] + bh - 3, false); return true;
-    }
-  }
-  /* 先找“标签框里一个点都没有”的最近空位；找不到再按 点密度*10 + 距离*0.05 选最不坏的一个。
-   *   只看标签碰撞会把名字停在点云内部（框不压标签但压点/读不出），这正是用户截图里那一版。 */
-  var chosen = null, best = null, bestScore = 1e9;
-  for (var ri = 0; ri < radii.length; ri++) {
-    for (var di = 0; di < dirs.length; di++) {
-      var dx = dirs[di][0], dy = dirs[di][1], rr = radii[ri];
-      var cx = dx > 0 ? x + rr : (dx < 0 ? x - bw - rr : x - bw / 2);
-      var cy = dy > 0 ? y + rr : (dy < 0 ? y - bh - rr : y - bh / 2);
-      cx = Math.min(Math.max(cx, 2), cv.width - bw - 4 * devicePixelRatio);
-      cy = Math.min(Math.max(cy, 2), cv.height - bh - 2);
-      if (!_boxFree(cx, cy)) continue;
-      var pc = _pointCount(cx, cy);
-      var score = pc * 10 + rr * 0.05;
-      if (score < bestScore) { best = [cx, cy]; bestScore = score; }
-      if (pc === 0) { chosen = [cx, cy]; break; }
-    }
-    if (chosen) break;
-  }
-  if (!chosen && best) chosen = best;
-  if (!chosen && !force) return false;
-  if (!chosen) {
-    chosen = [Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), Math.min(Math.max(y - 5, 2), cv.height - bh - 2)];
-    chosen[1] = Math.min(chosen[1] + bh, cv.height - bh - 2);
-    NLABPUSH++;
-  }
-  var bx = chosen[0], by = chosen[1];
-  var moved = Math.abs(bx - (x + 8)) > 14 * devicePixelRatio || Math.abs(by - (y - 5)) > 14 * devicePixelRatio;
-  if (moved && idx != null) {
-    g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.55; g.lineWidth = 1 * devicePixelRatio;
-    var lx = bx > x ? bx : bx + bw, ly = by + bh / 2;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(lx, ly); g.stroke(); g.restore();
-  }
+  var bx = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), by = Math.min(Math.max(y - 5, 2), cv.height - bh - 2), hit2 = false;
+  for (var b2 = 0; b2 < boxes.length; b2++) if (bx < boxes[b2][0] + boxes[b2][2] && bx + bw > boxes[b2][0] &&
+    by < boxes[b2][1] + boxes[b2][3] && by + bh > boxes[b2][1]) { hit2 = true; break; }
+  /* §E606-D 复原同一笔留下的第二处变异：原来这里只剩「挤了就往下挪一行、照样画」，
+   *   把「不挤才画」那半句（if (hit2 && !force) return false;）删掉了 ⇒ 避让退化成位移。 */
+  if (hit2 && !force) return false;
+  /* §E376 避让计数：重叠对数 = 0 只说明"最终没压在一起"，不说明"没挤过"。
+   *   冠军从 15 枚涨到 31 枚之后，真正会退化的是**往下挪一行**这件事本身（挪多了整列标签就糊成一条竖队）。 */
+  if (hit2) { by += bh; NLABPUSH++; }
   boxes.push([bx, by, bw, bh]); noteLab(bx, by, bw, bh, idx); drawText(txt, bx, by + bh - 3, false); return true;
 }
 /* §E606（用户 10-14 21:1x 裁：「只要标历代上槽和当前池子里的冠军就行了，并且你可以多做一个可选档位只标当前冠军」）：
