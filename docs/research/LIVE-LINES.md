@@ -24,6 +24,8 @@
 
 ## 二、当前交接
 
+- **12-14 23:4x（稀有技能按次有效率标度 · `e5a3c84f` · 池/训练/消融未动）**：新增 [`tools/probe-rare-value.mjs`](../../tools/probe-rare-value.mjs)，只认结算 action 事件作为真实出手，在 27 枚真池的 `5P/8P × multi/long × 2 seed × 80局` 上分测转移、电磁炮、摄魂的机会与按次兑现。转移全部出手有效率 PFSP 47.4%、V2 40.3%，但确实遇到可转伤害时两枚均 100% 转走，失败主要是空放；LEW 75 颗新电珠中 61 颗过期、只接成 14 次付费电磁炮；V2 130 次摄魂有 85 次同时造成伤害并回血。主标度按卡种定义为“成功兑现/真实出手”，电磁炮另以电珠→炮转化率诊断，旧 `closure.rate` 继续只作局级兑现率。详见 [`FINDING-2026-12-14-rare-skill-value-caliber.md`](FINDING-2026-12-14-rare-skill-value-caliber.md)。
+
 - **12-13 21:0x（v2.3.16 · `Z0-P38-ZPEN` 原位替换 `Z0-P38-REFLECT` · 标志解耦复盘 · 戳 `epirus261`）**：
   - **入池替换**：`Z0-P38-ZPEN`（[`Z0-P38-ZPEN.bak`](../../docs/artifacts/Z0-P38-ZPEN.bak)，`Z0-P38-REFLECT` 自训 `placeW=0.35 + privCritic=1 + zeroThreatDefPen=0.12` 无 `defCreditW`、`bagFix=0`）原位替换 `soft` 档 `Z0-P38-REFLECT`：`2P` `97.63% / min 65.00%`、`eval-5p` `1st 36.5% / Δ+4.1pt`、真池 `s4242` 六格全正、`Arena -11.5711pt`（极差 `37.251pt`）、`90210/90211 seatKill=0`、`Stage-1 miniT 5→6`、`taunt 11→10`、蓄能/天火闭环 `11/7`；`V2-MINI-CAN-ARM8` 2 臂（`P8L`/`P8L2`）因 `seatKill=4`/短程掉点拒入（详见 [`FINDING-2026-12-13-training-p38-zpen-arm8.md`](FINDING-2026-12-13-training-p38-zpen-arm8.md)）。
   - **地图与池产物对齐**：补全 `promote.tsv` 第 428 行缺列与 `rulers.tsv` `a-v2coop-exam-1213`，刷新 `behavior-signatures.tsv`（`1021×87`）、`1.8/2.0` 分版投影、`probe-diff-ladder` / `diff-ladder-claims.mjs` 与 `epirus261` 懒加载分片（`v2.3.16`）。

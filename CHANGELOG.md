@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-14 23:3x：稀有技能按次有效率标度校准（只读量具 ‖ 无池/训练改动）
+
+- 新增 [`tools/probe-rare-value.mjs`](tools/probe-rare-value.mjs)：真实出手只认结算后的 `action outcome=ok` 事件；按决策窗口分别统计转移、电磁炮、摄魂的机会、落定、效果与成本，并附 4 条合成转移威胁自检。
+- 三枚现役载体 `LEW64-SOFT-KIT / PFSP-C2-CHAIN-P4 / V2-COMBO5K-P2` 跑 2 seed × 5/8P × multi/long × 80局，共 1,920局：**转移的全部出手有效率是 47.4% / 40.3%，但失败几乎全是没遇可转伤害；确实遇到可转伤害时两枚均 100% 转走**；LEW 的 75 颗新电珠只有 14 颗接成付费电磁炮、61 颗过期；V2 的 130 次摄魂有 85 次同时造成伤害并回血。
+- 主标度按卡种冻结：转移看“成功转走/真实出手”，并单列可转威胁窗中的兑现率；电磁炮看“2点电伤/真实出手”，正常经济主诊断改为“新电珠→付费炮转化率”；摄魂看“目标伤害 + 自身回血双效/真实出手”。旧 `closure.rate` 保留为局级兑现率，不与按次有效混名。本轮不跑名次消融、不新增阈值、不改训练奖；结论与原始账见 [`FINDING-2026-12-14-rare-skill-value-caliber.md`](docs/research/FINDING-2026-12-14-rare-skill-value-caliber.md) 与 [`evidence-2026-12-14-rare-value/`](docs/research/evidence-2026-12-14-rare-value/)。
+
 ## 12-14 午后：回归无引线紧邻贴点避让与旋转滞回锁（`champion-map/viewer.mjs`）
 
 - **`map-selfcheck` CI 并发降到 2**：4 个 Chrome 在 2 vCPU CI 上会把 tree 自检饿到 180s 超时；CI 只并发 2 个视图，本机仍 4 路。本机 `CI=1` 实测 55.1s，四视图 105/0。
