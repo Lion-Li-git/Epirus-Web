@@ -1584,9 +1584,10 @@ function putLabel(txt, x, y, force, rot, idx) {
   var _isPin = idx != null && P[idx] && pinLabel(P[idx]);
   if (!_isPin && (x < -12 * devicePixelRatio || x > cv.width + 12 * devicePixelRatio || y < -12 * devicePixelRatio || y > cv.height + 12 * devicePixelRatio)) return false;
   function _boxFree(ax, ay2) {
-    if (ax < 2 || ay2 < 2 || ax + bw > cv.width - 2 || ay2 + bh > cv.height - 2) return false;
-    for (var q = 0; q < boxes.length; q++) if (ax < boxes[q][0] + boxes[q][2] && ax + bw > boxes[q][0] &&
-      ay2 < boxes[q][1] + boxes[q][3] && ay2 + bh > boxes[q][1]) return false;
+    var pad = 3 * devicePixelRatio;
+    if (ax - pad < 2 || ay2 - pad < 2 || ax + bw + pad > cv.width - 2 || ay2 + bh + pad > cv.height - 2) return false;
+    for (var q = 0; q < boxes.length; q++) if (ax - pad < boxes[q][0] + boxes[q][2] && ax + bw + pad > boxes[q][0] &&
+      ay2 - pad < boxes[q][1] + boxes[q][3] && ay2 + bh + pad > boxes[q][1]) return false;
     return true;
   }
   function _pointCount(px2, py2) {
@@ -1595,64 +1596,26 @@ function putLabel(txt, x, y, force, rot, idx) {
       if (pp[0] >= px2 - 2 && pp[0] <= px2 + bw + 2 && pp[1] >= py2 - 2 && pp[1] <= py2 + bh + 2) n++; }
     return n;
   }
-  function _dense(px2, py2) {
-    var n = 0, rr = 120 * devicePixelRatio, rh = 90 * devicePixelRatio;
-    for (var pi = 0; pi < N; pi++) { if (!VIS[pi] || !scr[pi]) continue;
-      if (Math.abs(scr[pi][0] - px2) < rr && Math.abs(scr[pi][1] - py2) < rh) n++; }
-    return n > 24;
-  }
-  function _laneSlot(ax, ay) {
-    var maxX = ax, padX = 240 * devicePixelRatio, padY = 180 * devicePixelRatio;
-    for (var pi2 = 0; pi2 < N; pi2++) { var p2 = scr[pi2]; if (!p2 || !VIS[pi2]) continue;
-      if (Math.abs(p2[0] - ax) < padX && Math.abs(p2[1] - ay) < padY && p2[0] > maxX) maxX = p2[0]; }
-    var lx = Math.min(cv.width - bw - 18 * devicePixelRatio, maxX + 22 * devicePixelRatio);
-    if (lx < Math.max(2, ax + 18 * devicePixelRatio)) lx = Math.max(2, ax + 18 * devicePixelRatio);
-    var y0 = Math.min(Math.max(ay - bh / 2, 2), cv.height - bh - 2);
-    var step = bh + 3 * devicePixelRatio;
-    for (var k = 0; k < 10; k++) {
-      var off = (k === 0) ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;
-      var cy = y0 + off;
-      if (cy < 2 || cy + bh > cv.height - 2) continue;
-      if (_boxFree(lx, cy)) return [lx, cy];
-    }
-    return null;
-  }
-  if (force && idx != null && _dense(x, y)) {
-    var lane = _laneSlot(x, y);
-    if (lane) {
-      g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.5; g.lineWidth = 1 * devicePixelRatio;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(lane[0], lane[1] + bh / 2); g.stroke(); g.restore();
-      boxes.push([lane[0], lane[1], bw, bh]); noteLab(lane[0], lane[1], bw, bh, idx);
-      drawText(txt, lane[0], lane[1] + bh - 3, false); return true;
+  var chosen = null;
+  var defX = Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), defY = Math.min(Math.max(y - 5, 2), cv.height - bh - 2);
+  if (_boxFree(defX, defY)) chosen = [defX, defY];
+  if (!chosen) {
+    var near = [
+      [defX, defY + bh + 3], [defX, defY - bh - 3],
+      [x - bw - 8, y - 5], [x - bw - 8, y + bh + 3],
+      [x + 8, y - bh - 8], [x - bw - 8, y - bh - 8],
+      [defX, defY + 2 * (bh + 3)], [x - bw - 8, defY + 2 * (bh + 3)],
+      [defX, defY - 2 * (bh + 3)], [x - bw - 8, defY - 2 * (bh + 3)]
+    ];
+    for (var ni = 0; ni < near.length; ni++) {
+      var nx = Math.min(Math.max(near[ni][0], 2), cv.width - bw - 4 * devicePixelRatio);
+      var ny = Math.min(Math.max(near[ni][1], 2), cv.height - bh - 2);
+      if (_boxFree(nx, ny)) { chosen = [nx, ny]; break; }
     }
   }
-  var dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1]];
-  var radii = [10, 18, 28, 40, 55, 72, 92, 116, 145, 180];
-  var bx = 0, by = 0, chosen = null, best = null, bestScore = 1e9;
-  for (var ri = 0; ri < radii.length; ri++) {
-    for (var di = 0; di < dirs.length; di++) {
-      var dx = dirs[di][0], dy = dirs[di][1], rr = radii[ri];
-      var cx = dx > 0 ? x + rr : (dx < 0 ? x - bw - rr : x - bw / 2);
-      var cy = dy > 0 ? y + rr : (dy < 0 ? y - bh - rr : y - bh / 2);
-      cx = Math.min(Math.max(cx, 2), cv.width - bw - 4 * devicePixelRatio);
-      cy = Math.min(Math.max(cy, 2), cv.height - bh - 2);
-      if (!_boxFree(cx, cy)) continue;
-      var pc = _pointCount(cx, cy);
-      var score = pc * 10 + rr * 0.05;
-      if (score < bestScore) { best = [cx, cy]; bestScore = score; }
-      if (pc === 0) { chosen = [cx, cy]; break; }
-    }
-    if (chosen) break;
-  }
-  if (!chosen && best) chosen = best;
   if (!chosen && !force) return false;
-  if (!chosen) { chosen = [Math.min(x + 8, cv.width - bw - 4 * devicePixelRatio), Math.min(Math.max(y - 5, 2), cv.height - bh - 2)]; }
-  bx = chosen[0]; by = chosen[1];
-  var moved = Math.abs(bx - (x + 8)) > 14 * devicePixelRatio || Math.abs(by - (y - 5)) > 14 * devicePixelRatio;
-  if (moved && idx != null) {
-    g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.55; g.lineWidth = 1 * devicePixelRatio;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(bx > x ? bx : bx + bw, by + bh / 2); g.stroke(); g.restore();
-  }
+  if (!chosen) { chosen = [defX, Math.min(defY + bh, cv.height - bh - 2)]; NLABPUSH++; }
+  var bx = chosen[0], by = chosen[1];
   boxes.push([bx, by, bw, bh]); noteLab(bx, by, bw, bh, idx); drawText(txt, bx, by + bh - 3, false); return true;
 }
 /* §E606（用户 10-14 21:1x 裁：「只要标历代上槽和当前池子里的冠军就行了，并且你可以多做一个可选档位只标当前冠军」）：
