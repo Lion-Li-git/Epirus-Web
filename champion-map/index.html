@@ -1595,6 +1595,37 @@ function putLabel(txt, x, y, force, rot, idx) {
       if (pp[0] >= px2 - 2 && pp[0] <= px2 + bw + 2 && pp[1] >= py2 - 2 && pp[1] <= py2 + bh + 2) n++; }
     return n;
   }
+  function _dense(px2, py2) {
+    var n = 0, rr = 120 * devicePixelRatio, rh = 90 * devicePixelRatio;
+    for (var pi = 0; pi < N; pi++) { if (!VIS[pi] || !scr[pi]) continue;
+      if (Math.abs(scr[pi][0] - px2) < rr && Math.abs(scr[pi][1] - py2) < rh) n++; }
+    return n > 24;
+  }
+  function _laneSlot(ax, ay) {
+    var maxX = ax, padX = 240 * devicePixelRatio, padY = 180 * devicePixelRatio;
+    for (var pi2 = 0; pi2 < N; pi2++) { var p2 = scr[pi2]; if (!p2 || !VIS[pi2]) continue;
+      if (Math.abs(p2[0] - ax) < padX && Math.abs(p2[1] - ay) < padY && p2[0] > maxX) maxX = p2[0]; }
+    var lx = Math.min(cv.width - bw - 18 * devicePixelRatio, maxX + 22 * devicePixelRatio);
+    if (lx < Math.max(2, ax + 18 * devicePixelRatio)) lx = Math.max(2, ax + 18 * devicePixelRatio);
+    var y0 = Math.min(Math.max(ay - bh / 2, 2), cv.height - bh - 2);
+    var step = bh + 3 * devicePixelRatio;
+    for (var k = 0; k < 10; k++) {
+      var off = (k === 0) ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step;
+      var cy = y0 + off;
+      if (cy < 2 || cy + bh > cv.height - 2) continue;
+      if (_boxFree(lx, cy)) return [lx, cy];
+    }
+    return null;
+  }
+  if (force && idx != null && _dense(x, y)) {
+    var lane = _laneSlot(x, y);
+    if (lane) {
+      g.save(); g.strokeStyle = st.ink; g.globalAlpha = 0.5; g.lineWidth = 1 * devicePixelRatio;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(lane[0], lane[1] + bh / 2); g.stroke(); g.restore();
+      boxes.push([lane[0], lane[1], bw, bh]); noteLab(lane[0], lane[1], bw, bh, idx);
+      drawText(txt, lane[0], lane[1] + bh - 3, false); return true;
+    }
+  }
   var dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1]];
   var radii = [10, 18, 28, 40, 55, 72, 92, 116, 145, 180];
   var bx = 0, by = 0, chosen = null, best = null, bestScore = 1e9;
