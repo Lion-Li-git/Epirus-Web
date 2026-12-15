@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rejectUnknownFlags } from './audit-lib.mjs';
-import { ARENA_BLOCKS } from './arena-lib.mjs';
+import { ARENA_BLOCKS, detectArenaEpoch } from './arena-lib.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['dose', 'dry', 'epoch', 'blocks', 'note', 'status'], 'attach-arena');
 
@@ -25,7 +25,7 @@ const BLOCKS_RAW = arg('blocks', String(ARENA_BLOCKS));
 const BLOCKS = Number(BLOCKS_RAW);
 if (!Number.isInteger(BLOCKS) || BLOCKS < 1) { console.error('⛔ --blocks 必须为正整数，收到 ' + BLOCKS_RAW); process.exit(2); }
 const GAMES_PER_PACK = 176 * BLOCKS;
-const EPOCH = String(arg('epoch', '1118'));
+const EPOCH = String(arg('epoch', detectArenaEpoch(ROOT)));
 const SUF = DOSE === 'page' ? '-page' : '';
 const RID = (DOSE === 'page' ? 'b-arena-page-' : 'b-arena-pl-') + EPOCH;
 const BATCH = RID;

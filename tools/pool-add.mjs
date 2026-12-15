@@ -47,7 +47,7 @@ import { widOf } from '../champion-map/pack-id.mjs';
 import { resolve as resolvePath, rdTable, seatKillIndex, seatKillIndexBand, pairHasBase, MODES } from '../champion-map/seat-rule.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 /* 第三道留痕的量具：`arenaFloorOf` 与地板复算尺**同一份实现**（本仓为"量具抄两遍"栽过至少四次）。 */
-import { arenaFloorOf, readFloor, appendFloor, FLOOR_PATH } from './arena-noise-floor.mjs';
+import { arenaFloorOf, readFloor, appendFloor, FLOOR_PATH, ARENA_EPOCH } from './arena-noise-floor.mjs';
 /* 同分带的宽度**只有单一来源**（`SEL_BAND_BY_K` + `bandFor`，表外的 k 会抛错）—— 抄一个 5.8 进门里就是第二份标定。 */
 import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
@@ -517,7 +517,7 @@ if (AK > 0) {
   const f = arenaFloorOf(PACK, ID, AK);
   if (f.err) console.error('⚠ 前线读数没量成 ⇒ 这枚在地板表里没有行（= 没量过，不是 0）：' + f.err);
   else {
-    try { appendFloor(f); console.log('   前线读数（24 锚联盟 · page 剂量 · ' + AK + ' 粒 seed）已落 data/arena-noise-floor-1118.tsv：' +
+    try { appendFloor(f); console.log('   前线读数（24 锚联盟 · page 剂量 · ' + AK + ' 粒 seed）已落 data/arena-noise-floor-' + ARENA_EPOCH + '.tsv：' +
       'B=' + f.med + 'pt ‖ 极差 ' + f.spread + 'pt ‖ 当选判决窗口 ' + bandFor(parseSelSeeds(undefined).k) + 'pt'); }
     catch (e) { console.error('⛔ 地板表接不下这条记录（剂量与表不符）：' + e.message); process.exit(2); }
   }

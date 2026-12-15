@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -147,6 +147,11 @@ const DEF_CREDIT_W = Math.max(0, Number(arg('defCreditW', 0)));
 if (!Number.isFinite(DEF_CREDIT_W)) { console.error('⛔ --defCreditW 非有限'); process.exit(2); }
 const ZERO_THREAT_DEF_PEN = Math.max(0, Number(arg('zeroThreatDefPen', 0)));
 if (!Number.isFinite(ZERO_THREAT_DEF_PEN)) { console.error('⛔ --zeroThreatDefPen 非有限'); process.exit(2); }
+/* 2026-12-15 技能提效（PLAN-2026-12-15-percast-followup）：全息屏障条件惩罚 + 地雷自覆盖/过期惩罚，缺省 0 关 */
+const HOLO_PEN = Math.max(0, Number(arg('holoPen', 0)));
+if (!Number.isFinite(HOLO_PEN)) { console.error('⛔ --holoPen 非有限'); process.exit(2); }
+const MINE_PEN = Math.max(0, Number(arg('minePen', 0)));
+if (!Number.isFinite(MINE_PEN)) { console.error('⛔ --minePen 非有限'); process.exit(2); }
 if (UNLOCK_PROB > 0 && !IS_FIX) {
   console.warn('  ⚠ unlockProb=' + UNLOCK_PROB + ' 但未传 --isFix=1（unlock 下仍按原策略重要性采样缺省；建议加 --isFix=1 纠偏 off-policy 偏差）');
 }
@@ -356,6 +361,8 @@ const envOpts = {
   privCritic: PRIV_CRITIC,
   defCreditW: DEF_CREDIT_W,
   zeroThreatDefPen: ZERO_THREAT_DEF_PEN,
+  holoPen: HOLO_PEN,
+  minePen: MINE_PEN,
   ruleVariant: RULE_VARIANT,
   arenaPool: ARENA_POOL,
   arenaShapes: ARENA_SHAPES,
@@ -377,7 +384,7 @@ const mainEnv = createRolloutEnv(envOpts);
  * 只能靠人回忆 —— 与 `state.js` 的 `drainHpMax`、`resolve.js` 的 `maxRounds` 同一族 `||` 病，长在记录层。
  * ⇒ 两处落盘都从 `envOpts` 派生；`undefined` 显式写成 `null`（键必须在，0 必须还是 0）。
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
-const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'ruleVariant', 'arenaPool', 'arenaShapes',
+const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes', 'crossFireW',
@@ -467,7 +474,7 @@ function buildAnchorBuffer() {
   const RARE_KEYS = [
     R.SK.LASER_EYE, R.SK.PROTO, R.SK.CANNON, R.SK.FIRESTORM, 'charge#boom',
     R.SK.RAILGUN, R.SK.TANK, R.SK.MINE, R.SK.ROD, R.SK.TAUNT, R.SK.PURIFY,
-    R.SK.HOLO, R.SK.TRANSFER, R.SK.MIRROR, R.SK.DUAL_GUN, R.SK.DRAIN,
+    ...(HOLO_PEN > 0 ? [] : [R.SK.HOLO]), R.SK.TRANSFER, R.SK.MIRROR, R.SK.DUAL_GUN, R.SK.DRAIN,
     R.SK.JINSHIELD, R.SK.ARMOR, R.SK.SHIFT, R.SK.SNIPE,
   ];
   const perKeyCap = Math.max(8, Math.floor(ANCHOR_BUF_N / 12));
@@ -573,6 +580,7 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (IS_FIX ? ' ‖ isFix=1' : '') + (PAYOFF_DECAY ? ' ‖ payoffDecay=1' : '') + (SHAPE_NORM ? ' ‖ shapeNorm=' + SHAPE_NORM_RAW : '') +
   (PLACE_W > 0 ? ' ‖ placeW=' + PLACE_W : '') + (PRIV_CRITIC ? ' ‖ privCritic=1' : '') +
   (DEF_CREDIT_W > 0 ? ' ‖ defCredit=' + DEF_CREDIT_W : '') + (ZERO_THREAT_DEF_PEN > 0 ? ' ‖ zeroThreatPen=' + ZERO_THREAT_DEF_PEN : '') +
+  (HOLO_PEN > 0 ? ' ‖ holoPen=' + HOLO_PEN : '') + (MINE_PEN > 0 ? ' ‖ minePen=' + MINE_PEN : '') +
   (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + (BAG_FIX ? ' ‖ bagFix=1' : '') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
@@ -609,6 +617,11 @@ while (games < GAMES) {
     totStat.teamGames = (totStat.teamGames || 0) + (bs.teamGames || 0);
     totStat.crossFireHits = (totStat.crossFireHits || 0) + (bs.crossFireHits || 0);
     totStat.crossFireDmg = (totStat.crossFireDmg || 0) + (bs.crossFireDmg || 0);
+    totStat.holoHits = (totStat.holoHits || 0) + (bs.holoHits || 0);
+    totStat.holoWaste = (totStat.holoWaste || 0) + (bs.holoWaste || 0);
+    totStat.holoDefWaste = (totStat.holoDefWaste || 0) + (bs.holoDefWaste || 0);
+    totStat.mineOverwrites = (totStat.mineOverwrites || 0) + (bs.mineOverwrites || 0);
+    totStat.mineExpires = (totStat.mineExpires || 0) + (bs.mineExpires || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -845,6 +858,8 @@ while (games < GAMES) {
         '）⇒ beadSpendW 实际发奖 ' + totStat.beadSpendBonus + ' 次' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
+      (HOLO_PEN > 0 ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
+      (MINE_PEN > 0 ? ' ‖ mine覆/过=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) : '') +
       (PFSP ? ' ‖ pfsp2pLow=' + Object.entries(pfspWr2p).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k, v]) => k + ':' + (v * 100).toFixed(0) + '%').join(',') : '') +
       (PFSP_TEAM_FRAC > 0 ? ' ‖ 齐刷桌 ' + (totStat.teamGames || 0) + '/' + games : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames

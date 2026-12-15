@@ -49,8 +49,8 @@ const TABLES = [
   ['champion-map/data/features.tsv', 0],
   ['champion-map/data/feasibility.tsv', 0],
   ['champion-map/data/registry.tsv', 0],
-  ['champion-map/data/arenaB-conditions-1118.tsv', 1],
-  ['champion-map/data/arenaB-conditions-1118-page.tsv', 1],
+  ['champion-map/data/arenaB-conditions-' + ARENA_EPOCH + '.tsv', 1],
+  ['champion-map/data/arenaB-conditions-' + ARENA_EPOCH + '-page.tsv', 1],
   ['champion-map/data/exam4n-arena-' + ARENA_EPOCH + '.tsv', 0],
   [FLOOR_REL, 0],
 ];
@@ -67,7 +67,10 @@ function loadTable(file, col) {
 }
 
 /* ---------- ⑤ 的实现 ---------- */
-const CONDS = ['champion-map/data/arenaB-conditions-1118.tsv', 'champion-map/data/arenaB-conditions-1118-page.tsv'];
+const CONDS = [
+  'champion-map/data/arenaB-conditions-' + ARENA_EPOCH + '.tsv',
+  'champion-map/data/arenaB-conditions-' + ARENA_EPOCH + '-page.tsv',
+];
 /** 按表头取列（这几张表都是"追加在尾部"演进的，按位置取迟早错一列）。 */
 function loadNamed(file) {
   if (!existsSync(file)) return null;

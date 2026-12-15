@@ -20,6 +20,7 @@ import {
   LEAGUE_ANCHORS,
   HORIZONS,
   ARENA_BLOCKS,
+  detectArenaEpoch,
   loadRegistryPaths,
   loadLeagueTable,
   loadAnchorChoosers,
@@ -157,7 +158,7 @@ if (isMainThread) {
   const EPS_TIER = String(arg('eps-tier', 'lv:regular'));
   const DOSE_OBJ = DOSE === 'page' ? { tierId: EPS_TIER } : null;
   const DOSE_SUF = DOSE === 'page' ? '-page' : '';
-  const EPOCH = String(arg('epoch', '1118'));
+  const EPOCH = String(arg('epoch', detectArenaEpoch(ROOT)));
   const LEAGUE_FILE = join(ROOT, 'champion-map/data/arena-league-' + EPOCH + DOSE_SUF + '.tsv');
   const OUT_ALL = join(ROOT, 'champion-map/data/exam4n-arena' + DOSE_SUF + '-' + EPOCH + '.tsv');
   /* §E597：exam 与 page 两套口径不许混表 ⇒ 条件留痕也跟着分档（同一个 DOSE_SUF 后缀）。

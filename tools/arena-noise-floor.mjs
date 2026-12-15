@@ -27,27 +27,14 @@ import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { detectArenaEpoch } from './arena-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
 const DATA = join(ROOT, 'champion-map', 'data');
 const ARENA = join(HERE, 'arena-eval.mjs');
-function detectArenaEpoch() {
-  const rp = join(DATA, 'rulers.tsv');
-  if (!existsSync(rp)) return '1118';
-  const L = readFileSync(rp, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
-  const h = Object.fromEntries(L[0].split('\t').map((c, i) => [c, i]));
-  for (const l of L.slice(1)) {
-    const c = l.split('\t');
-    if (c[h.axis] === 'B' && c[h.status] === 'current') {
-      const m = /-(\d+)$/.exec(c[h.ruler_id] || '');
-      if (m) return m[1];
-    }
-  }
-  return '1118';
-}
-export const ARENA_EPOCH = detectArenaEpoch();
+export const ARENA_EPOCH = detectArenaEpoch(ROOT);
 const OFFICIAL = join(DATA, 'exam4n-arena-page-' + ARENA_EPOCH + '.tsv');
 const POOL = join(DATA, 'page', 'pool-members.tsv');
 const SEED0 = 82200, SEED_STRIDE = 1000;

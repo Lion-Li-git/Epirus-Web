@@ -5,7 +5,7 @@
  *   3. 固定已知锚分下，对每档求 Plackett-Luce 极大似然（+经验贝叶斯向对应桌形均分收缩），
  *      再换算成对联盟平均席（r=0）的等价超额夺1率 X_N ∈ [-1/(N-1), +1]，天然统一短/长程两把尺。
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, loadChamp, mulberry32 } from './audit-lib.mjs';
 
@@ -63,8 +63,24 @@ export function loadRegistryPaths(root = ROOT) {
   return map;
 }
 
+/** 从 rulers.tsv 读取当前在役 B 轴 Arena 纪元号（如 1214）。 */
+export function detectArenaEpoch(root = ROOT) {
+  const rp = join(root, 'champion-map/data/rulers.tsv');
+  if (!existsSync(rp)) return '1118';
+  const L = readFileSync(rp, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
+  const h = Object.fromEntries(L[0].split('\t').map((c, i) => [c, i]));
+  for (const l of L.slice(1)) {
+    const c = l.split('\t');
+    if (c[h.axis] === 'B' && c[h.status] === 'current') {
+      const m = /-(\d+)$/.exec(c[h.ruler_id] || '');
+      if (m) return m[1];
+    }
+  }
+  return '1118';
+}
+
 /** 读取已标定的 Arena 联盟表 */
-export function loadLeagueTable(tsvPath = join(ROOT, 'champion-map/data/arena-league-1118.tsv')) {
+export function loadLeagueTable(tsvPath = join(ROOT, 'champion-map/data/arena-league-' + detectArenaEpoch(ROOT) + '.tsv')) {
   const lines = readFileSync(tsvPath, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
   const h = lines[0].split('\t');
   const ix = Object.fromEntries(h.map((c, i) => [c, i]));

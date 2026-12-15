@@ -4,6 +4,17 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.18 — 12-15（全息/地雷提效塑形 ‖ 5 枚去同质化换代 + 强弱带重校准 ‖ 缓存戳 `epirus263`）
+
+- **训练侧 opt-in 提效开关（默认 `0` 逐位不变）**：[`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs) 与 [`training/proto2/ppo-train.mjs`](training/proto2/ppo-train.mjs) 新增 `--holoPen`（按目标在 `row.evs` 的精确回合窗口 `[ev0, nextAction]` 对账，并对非准备技/防御目标与模糊/自盾给 `-holoPen`，`PREP` 目标免罚；`HOLO_PEN > 0` 时 `buildAnchorBuffer()` 排除 `R.SK.HOLO`）与 `--minePen`（自覆盖全罚 `-minePen`，仅低威胁/≤3 人小桌过期罚 `-0.75 * minePen`），登记至 `rejectUnknownFlags`/`envOpts`/`SNAP_KEYS` 并通过同 seed 不变性（`wid=f414d06e6fdbb345`）、`selftest2` 38/38、`selftest3` 与 `knobs --check`。
+- **5 组一对一入池换代（均过 `2P`、`promote --dry`、`90210/90211` `seatKill=0`、全池 `measure-point --bake` + 分版重投影 + `rebuild-map` 105/0）**：
+  - `DIV-LES-P1`（`be3ee85b`）替 `PFSP-A1-LES2`、`DIV-LEW-P1`（`7d0bdcd8`）替 `LEW64-BEAM-C2-PPO`、`DIV-H6-P2`（`0d6b000e`）替 `H6-ARMFS-HRD`、`HOLO-MINI8-P4`（`317ec99e`）替 `V2-MINI-CAN-ARM8`（Real Pool `holo` 盲送 `43→3`、净值 `-38.5→-3.0`）、`MINE-H5-P1`（`b058bded`）替 `H5-MINEARM-SNAP`（`mine:14/cannon:3`、珠闭环 `76.2%`）；5 枚退役包 `skill-report` raw 按 `AGENTS.md` §24 挪至仓外隔离区。
+  - 全池行为离散度（[`tools/pool-behavior-distance.mjs`](tools/pool-behavior-distance.mjs)）：`JSD < 0.02` 从 `1 → 0` 对，池内最接近对从 `0.0175` 抬至 `0.0270`，`<0.05` 从 `9 → 7` 对。
+- **强弱带 2 进 2 出校准与全家重同步**：
+  - 将 `V2-E3B-F60-PPO`（`ArenaB +66.0pt`）与 `PFSP-C1-CANMINE`（`+38.9pt`）调升至 `hard`，将 `V2-COMBO2P-ARM-PPO`（`+5.3pt`）与 `MINE-H5-P1`（`+17.9pt`）调降至 `soft`（均 `seatKill=0`，维持 `hard 13 / soft 14`），`§155` 十项配额 `round(27/5)=5` 全达标。
+  - 校准后 `probe-place`（`seed=20261209 × 200g`）：`5P multi` `hard 29.4 / mixed 40.1 / soft 50.9`（难软差 `21.5pt`）、`5P long` `28.1 / 45.5 / 50.8`（`22.7pt`）、`8P multi` `30.8 / 40.1 / 42.1`、`8P long` `32.6 / 42.8 / 41.1`（`8.5pt`）；`probe-diff-ladder`（`seed=77000 × 1500g`）：`pool:multi` `5.6% / 15.5% / 26.8%`（`8.9σ / 7.6σ`）、`pool:long` `8.0% / 19.7% / 29.0%`（`9.3σ / 6.1σ`）、`pool:2p` `43.7% / 44.3% / 47.9%`（`0.3σ / 2.0σ`）。
+  - 补全 `promote.tsv` 第 430 行缺列，升级 [`champion-map/data/skill-report/fixtures.tsv`](champion-map/data/skill-report/fixtures.tsv) 至 `fx-pool1215a` 并完成 27 枚全池 `Stage-1` 与 5 枚新包 `Stage-2` 重扫，同步 [`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs)、`js/bundled-champion-pool.js` / `js/pool-manifest.js`（`epirus262 → epirus263`）与 `v2.3.18`。
+
 ## v2.3.17 — 12-15（规则与前端收口发布 · 指纹 `c25e7c6f` · 缓存戳 `epirus262`）
 
 - **规则修复与澄清（`6f6bb9f2`）**：[`js/core/resolve.js`](js/core/resolve.js) 与 [`docs/RULES-2P.md`](docs/RULES-2P.md) 修复大雷连带对镜面 `t1/t2` 双向交互与已作废镜面 `t2` 不产生指向、确认死亡彻底清理挑衅/蓄能珠/架势/地雷/避雷针/铁索（保留待回魂）、取消“新防御作废无极变速次轮八卦”，使 `baguaExtra` 作为独立后备层判定；新增 [`tests/spec.js`](tests/spec.js) `N6c` / `N12b` / `R21c`（`118/118`）。

@@ -393,6 +393,8 @@ export function createRolloutEnv(opts) {
     const wastePen = Math.max(0, Number(o.wastePen || 0));
     const defCreditW = Math.max(0, Number(o.defCreditW || 0));
     const zeroThreatDefPen = Math.max(0, Number(o.zeroThreatDefPen || 0));
+    const holoPen = Math.max(0, Number(o.holoPen || 0));
+    const minePen = Math.max(0, Number(o.minePen || 0));
     const privCritic = Boolean(o.privCritic);
     const PURE_DEF_KEYS = new Set([R.SK.GUARD, R.SK.BAGUA, R.SK.JINSHIELD, R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO, R.SK.SHIFT]);
     const ALL_DEF_KEYS = new Set([R.SK.GUARD, R.SK.BAGUA, R.SK.JINSHIELD, R.SK.REFLECT, R.SK.ARMOR, R.SK.PROTO, R.SK.SHIFT, R.SK.TRANSFER]);
@@ -586,6 +588,7 @@ export function createRolloutEnv(opts) {
           if (ci >= 0) { pairIdx = ci; pairTape = P.forwardCands(cf, pid, cfCands, pv, { temp, wantTape: 1 }).tape; }
         }
       }
+      const ev0Base = holoPen > 0 && state.events ? state.events.length : null;
       curGame.decs.push({
         push: false,
         condIdx, pairTape, pairIdx,
@@ -613,6 +616,7 @@ export function createRolloutEnv(opts) {
         hctx: Float64Array.from(act.hctx),
         feat16,
         ...(priv12 ? { priv12 } : {}),
+        ...(holoPen > 0 ? { targetHp: target ? (target.hp || 0) : 0, ev0: ev0Base } : {}),
       });
       return asAct(cands[idx]);
     }
@@ -712,6 +716,96 @@ export function createRolloutEnv(opts) {
             shape[i] += CROSS_FIRE_W * Math.min(3, ally);
             batchStat.crossFireHits = (batchStat.crossFireHits || 0) + 1;
             batchStat.crossFireDmg = (batchStat.crossFireDmg || 0) + ally;
+          }
+        }
+      }
+      if (holoPen > 0 && allowPosShape) {
+        const HOLO_PREP = new Set([R.SK.RING, R.SK.CHARGE, R.SK.CURSE, R.SK.FIRESTORM, R.SK.MINE, R.SK.ROD, R.SK.BIG_T, R.SK.CANNON]);
+        const HOLO_HIGH = new Set([R.SK.SNIPE, R.SK.RAILGUN, R.SK.CANNON, R.SK.FIRESTORM]);
+        for (let i = 0; i < ds.length; i++) {
+          const d = ds[i];
+          if (d.push || d.key !== R.SK.HOLO || d.target == null || evs[i].outcome !== 'ok') continue;
+          const startAct = row.evs.indexOf(evs[i]);
+          if (startAct < 0) continue;
+          const rStart = d.ev0 != null ? d.ev0 : startAct;
+          const t = d.target;
+          let selfProto = false, ambiguous = false, tKey = null, seenRes = false;
+          let pts = 0, blockedHp = 0, actualDmg = 0, healedHp = 0, diedInRound = false;
+          for (let k = rStart; k < row.evs.length; k++) {
+            const e2 = row.evs[k];
+            if (!e2) continue;
+            if (seenRes && e2.type === 'action') break;
+            if (k > startAct && e2.type !== 'action' && e2.type !== 'bead' && e2.type !== 'mineArm' && !(e2.type === 'damage' && (e2.via === 'cost' || e2.via === 'ban'))) seenRes = true;
+            if (e2.type === 'holoSet' && e2.target === t && e2.pid !== seat) ambiguous = true;
+            else if (e2.type === 'action' && e2.pid === t && e2.outcome === 'ok') {
+              if (!tKey) tKey = e2.key;
+              if (e2.key === R.SK.PROTO) selfProto = true;
+            } else if ((e2.type === 'mirrorCopySelf' && e2.pid === t && e2.key === R.SK.PROTO) ||
+                       (e2.type === 'guardSet' && e2.pid === t && e2.key === R.SK.PROTO && e2.copied)) {
+              selfProto = true;
+            } else if (e2.type === 'damage' && e2.to === t) actualDmg += Math.max(0, e2.amt || 0);
+            else if (e2.type === 'heal' && e2.pid === t) healedHp += Math.max(0, e2.amt || 0);
+            else if (e2.type === 'death' && e2.pid === t) diedInRound = true;
+          }
+          if (!selfProto && !ambiguous) {
+            seenRes = false;
+            for (let k = rStart; k < row.evs.length; k++) {
+              const e2 = row.evs[k];
+              if (!e2) continue;
+              if (seenRes && e2.type === 'action') break;
+              if (k > startAct && e2.type !== 'action' && e2.type !== 'bead' && e2.type !== 'mineArm' && !(e2.type === 'damage' && (e2.via === 'cost' || e2.via === 'ban'))) seenRes = true;
+              if (e2.type === 'blocked' && e2.to === t && e2.by === '原型制御') {
+                blockedHp += Math.max(0, e2.amt || 0);
+                pts += HOLO_HIGH.has(e2.via) ? 1 : 0.5;
+              } else if (e2.type === 'reflect' && e2.to === t && e2.by === 'proto') {
+                pts += Math.max(0, e2.amt || 0);
+              }
+            }
+          }
+          if (pts > 0) {
+            if (effPayoffW > 0) {
+              const lethal = blockedHp > 0 && !diedInRound && (d.targetHp || 0) > 0 && ((d.targetHp + healedHp - actualDmg - blockedHp) <= 0);
+              shape[i] += effPayoffW * (Math.min(2, pts) + (lethal ? 0.5 : 0));
+            }
+            batchStat.holoHits = (batchStat.holoHits || 0) + 1;
+          } else {
+            const isPrep = HOLO_PREP.has(tKey);
+            const isDef = tKey && R.byKey[tKey] && R.byKey[tKey].cat === R.CAT.DEFENSE;
+            if (selfProto || ambiguous || (!isPrep && !isDef)) {
+              shape[i] -= holoPen;
+              batchStat.holoWaste = (batchStat.holoWaste || 0) + 1;
+            } else if (isDef) {
+              shape[i] -= holoPen;
+              batchStat.holoDefWaste = (batchStat.holoDefWaste || 0) + 1;
+            }
+          }
+        }
+      }
+      if (minePen > 0 && allowPosShape) {
+        let aiM = -1, armedM = false, curMineAi = -1, curMineTrig = false;
+        for (const e2 of (row.evs || [])) {
+          if (e2.type === 'action' && e2.pid === seat) { aiM++; continue; }
+          if (e2.type === 'mineArm' && e2.pid === seat) {
+            const validAi = aiM >= 0 && aiM < ds.length && !ds[aiM].push;
+            if (armedM && validAi) {
+              shape[aiM] -= minePen;
+              batchStat.mineOverwrites = (batchStat.mineOverwrites || 0) + 1;
+            }
+            armedM = true;
+            curMineAi = validAi ? aiM : -1;
+            curMineTrig = false;
+          } else if (e2.type === 'mine' && ((e2.kind === 'direct' && e2.from === seat) || (Array.isArray(e2.from) && e2.from.includes(seat)))) {
+            armedM = false; curMineTrig = true;
+          } else if (e2.type === 'purify' && e2.pid === seat) {
+            armedM = false; curMineTrig = false;
+          } else if (e2.type === 'mineExpire' && e2.pid === seat) {
+            if (armedM) {
+              armedM = false;
+              if (curMineAi >= 0 && !curMineTrig && ((ds[curMineAi].alive || 0) <= 3 || (ds[curMineAi].protoIncoming || 0) === 0)) {
+                shape[curMineAi] -= minePen * 0.75;
+                batchStat.mineExpires = (batchStat.mineExpires || 0) + 1;
+              }
+            }
           }
         }
       }

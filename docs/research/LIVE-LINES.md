@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-15 14:2x（v2.3.17：大雷镜面连带 / 死亡清理 / 次轮八卦独立层 · 指纹 `c25e7c6f` ‖ `epirus262`）** · 当前版本 `v2.3.17` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-15 17:3x（v2.3.18：holoPen/minePen 提效 + 5 枚去同质化换代 + 强弱带 2 进 2 出校准 · 指纹 `c25e7c6f` ‖ `epirus263`）** · 当前版本 `v2.3.18` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,10 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-15 17:3x（v2.3.18 · 5 组换代落地 + 强弱带校准 + 阶梯/普查全链重烘 · 缓存戳 `epirus263`）**：完成 `DIV-LES-P1`（替 `PFSP-A1-LES2`）、`DIV-LEW-P1`（替 `LEW64-BEAM-C2-PPO`）、`DIV-H6-P2`（替 `H6-ARMFS-HRD`）、`HOLO-MINI8-P4`（替 `V2-MINI-CAN-ARM8`）、`MINE-H5-P1`（替 `H5-MINEARM-SNAP`）全部 5 组 `measure-point --bake`（补全 `promote.tsv` 缺列、87 维行为签名与分版投影 `1050` 行）+ `90210/90211(0杀)` + `pool-add` 入池换代；随后将 `V2-E3B-F60-PPO`（`+66.0pt`）/`PFSP-C1-CANMINE`（`+38.9pt`）调入 `hard`，将 `V2-COMBO2P-ARM-PPO`（`+5.3pt`）/`MINE-H5-P1`（`+17.9pt`）调入 `soft`（维持 `hard 13 / soft 14`、`§155` 十项全达标）。全池 `JSD<0.02` 清零（最小对 `0.0270`），`probe-place` `5P multi` 难软 `29.4 / 40.1 / 50.9`、`5P long` `28.1 / 45.5 / 50.8`、`8P long` `32.6 / 41.1`，`probe-diff-ladder`（1500g）`pool:multi 5.6/15.5/26.8%`（`8.9σ/7.6σ`）、`pool:long 8.0/19.7/29.0%`（`9.3σ/6.1σ`）；升级 `fixtures.tsv` 为 `fx-pool1215a` 重扫 27 枚 `Stage-1` + 5 枚 `Stage-2`，更新 `diff-ladder-claims.mjs` 与 `epirus263` bundle。
+
+- **12-15 16:1x（提效开关 `--holoPen`/`--minePen` 落地 + 风格分散与提效实验收口 · 未改正式池）**：[`training/proto2/ppo-worker.mjs`](../../training/proto2/ppo-worker.mjs) 与 [`training/proto2/ppo-train.mjs`](../../training/proto2/ppo-train.mjs) 新增可选 `--holoPen`（回合界限精确对账 + `AnchorBuf` 去全息锁）与 `--minePen`（自覆盖全罚 + 仅低威胁/小桌过期罚），默认 `0` 下同 seed `wid`（`f414d06e6fdbb345`）逐位不变、`selftest2` 38/38 与 `selftest3` 全绿。产出 **5 组全部通过 `2P + promote --dry + 90210/90211(0杀)` 的一替一候选**（`DIV-LES-P1` 替 `PFSP-A1-LES2`、`DIV-LEW-P1` 替 `LEW64-BEAM-C2-PPO`、`DIV-H6-P2` 替 `H6-ARMFS-HRD`、`HOLO-MINI8-P4` 替 `V2-MINI-CAN-ARM8`、`MINE-H5-P4`/`MINE-H5-P1` 替 `H5-MINEARM-SNAP`）：仿真全池置换可消除全部 `<0.02` 近重复对（`1→0`）、池最近邻 JSD 中位数 `0.0374→0.0530`（`+41.7%`）、`§155` 十项全达标且真实池 `holo` 盲送砍降 93%（`43→3`、`−38.5→−3.0`）。详情与未过边界见 [`FINDING-2026-12-15-efficiency-diversity-training.md`](FINDING-2026-12-15-efficiency-diversity-training.md)。
 
 - **12-15 14:3x（`v2.3.17` 规则/界面修复上线收口 · 指纹 `c25e7c6f` · 戳 `epirus262`）**：同步 `6f6bb9f2`（大雷镜面 `t1/t2` 连带与 `D23`、真死亡状态清理、`baguaExtra` 独立层、`champion-pack` 花括号配对解析、终局收缩即时生效及 27 枚 `skill-report` 重扫至 `c25e7c6f`）的版本号（`v2.3.16→v2.3.17`）、`epirus262` 缓存戳与 `CHANGELOG` 记账，并只重算 27 枚在册池 `exam4n-arena-page-1214.tsv` 与 `arena-noise-floor-1214.tsv`（中位极差 `21.42pt`，`D237` 全绿 0 缺口）；其余非池全库图谱与历史探针快照按用户裁定免重跑。
 
