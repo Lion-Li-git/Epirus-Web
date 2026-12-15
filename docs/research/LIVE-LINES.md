@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-13 21:0x（v2.3.16：`Z0-P38-ZPEN` 原位替换 `Z0-P38-REFLECT` ‖ 标志解耦复盘 ‖ `epirus261`）** · 当前版本 `v2.3.16` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-15 14:2x（v2.3.17：大雷镜面连带 / 死亡清理 / 次轮八卦独立层 · 指纹 `c25e7c6f` ‖ `epirus262`）** · 当前版本 `v2.3.17` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-15 14:3x（`v2.3.17` 规则/界面修复上线收口 · 指纹 `c25e7c6f` · 戳 `epirus262`）**：同步 `6f6bb9f2`（大雷镜面 `t1/t2` 连带与 `D23`、真死亡状态清理、`baguaExtra` 独立层、`champion-pack` 花括号配对解析、终局收缩即时生效及 27 枚 `skill-report` 重扫至 `c25e7c6f`）的版本号（`v2.3.16→v2.3.17`）、`epirus262` 缓存戳与 `CHANGELOG` 记账，并只重算 27 枚在册池 `exam4n-arena-page-1214.tsv` 与 `arena-noise-floor-1214.tsv`（中位极差 `21.42pt`，`D237` 全绿 0 缺口）；其余非池全库图谱与历史探针快照按用户裁定免重跑。
 
 - **12-15 12:1x（后续规划落盘 · 不开工训练）**：用户裁定 `tank`/`sword` 属基础技能不做硬压消废，后续优先推进 **`holo` 裸包净效转正**与 **`mine` 低触发/自覆盖治理**，次优为 `ring` 1 手断链拆因、`mirror` 廉价复制只读选拔参考及 `perCast` 接入候选体检提示；完整方案见 [`PLAN-2026-12-15-percast-followup.md`](PLAN-2026-12-15-percast-followup.md)。
 

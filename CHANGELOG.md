@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.17 — 12-15（规则与前端收口发布 · 指纹 `c25e7c6f` · 缓存戳 `epirus262`）
+
+- **规则修复与澄清（`6f6bb9f2`）**：[`js/core/resolve.js`](js/core/resolve.js) 与 [`docs/RULES-2P.md`](docs/RULES-2P.md) 修复大雷连带对镜面 `t1/t2` 双向交互与已作废镜面 `t2` 不产生指向、确认死亡彻底清理挑衅/蓄能珠/架势/地雷/避雷针/铁索（保留待回魂）、取消“新防御作废无极变速次轮八卦”，使 `baguaExtra` 作为独立后备层判定；新增 [`tests/spec.js`](tests/spec.js) `N6c` / `N12b` / `R21c`（`118/118`）。
+- **包解析与界面修复**：[`js/champion-pack.js`](js/champion-pack.js) 外壳改用 `_balancedObject` 花括号配对防 `};` 字符串截断；[`js/ui/ui.js`](js/ui/ui.js) 修复终局收缩修改对当前局即时生效、回合摘要补 `(相抵)`/`(无效)`、远端训练令牌 `401/403` 提示；[`js/ui/rules-panel.js`](js/ui/rules-panel.js) 补正 7–8 人桌套路轮换说明。
+- **指纹换代同步（`e5a3c84f → c25e7c6f`）**：重认证 [`js/bundled-champion.js`](js/bundled-champion.js) / [`js/bundled-champion-3p.js`](js/bundled-champion-3p.js)，完成 27 枚在册池 [`champion-map/data/skill-report/`](champion-map/data/skill-report/)、[`exam4n-arena-page-1214.tsv`](champion-map/data/exam4n-arena-page-1214.tsv) 与 [`arena-noise-floor-1214.tsv`](champion-map/data/arena-noise-floor-1214.tsv)（`27 枚 × 6 seed`，中位极差 `21.42pt`）刷新至 `c25e7c6f` 并重烘 `champion-map/skill-report.html`；版本号 `v2.3.16 → v2.3.17`、缓存戳 `epirus261 → epirus262`（其余非池全库 994 枚图谱与历史地板/探针日志按裁定免重跑）。
+
 ## 12-15 12:0x（第二批补齐）：9 技规则盲区并入 `perCast`（全表覆盖至 25 技）
 
 - 按 `resolve.js` / `state.js` 规则将剩余盲区接入 [`tools/skill-value-lib.mjs`](tools/skill-value-lib.mjs)（`selftest` 升至 7 条）与 [`champion-map/build-skill-page.mjs`](champion-map/build-skill-page.mjs)：
