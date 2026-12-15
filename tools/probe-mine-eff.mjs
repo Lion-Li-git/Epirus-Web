@@ -84,7 +84,6 @@ for (const n of NS) for (const mode of MODES) {
       } else if (e.type === 'voided' && e.pid === me && e.voids === MINE && e.by !== MINE) {
         A.interrupted++;
       }
-      if (false) A.by[''] = 0;
     }
     if (armed) A.stillArmed++;
     for (const d of DEC) { if (d.opp) A.opp++; if (d.k === MINE) A.use++; }

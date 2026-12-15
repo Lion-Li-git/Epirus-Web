@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Cannon-specific conditional usage + value/cost efficiency in real champion pool.
 // raw = (enemy damage + enemy EP drained/2) / (self HP lost + self EP paid/2)
-// scaled = 0.5 * raw (reference 2EP -> 1 damage = 50%).
+// scaled = 0.625 * raw (reference: phase-1 2EP -> 1 damage = 0.625 * 1.0 = 62.5%; aligns with FINDING 2026-12-14).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';

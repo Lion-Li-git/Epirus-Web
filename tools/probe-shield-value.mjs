@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { sandbox, mulberry32, ROOT, rejectUnknownFlags } from './audit-lib.mjs';
 import { makePlacementTrack, placeScoreOf } from './placement-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
+import { blockPoints, isHoloLethalSaved } from './skill-value-lib.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest'], 'probe-shield-value');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
@@ -33,13 +34,11 @@ if (process.argv.includes('--selftest')) {
   ok(blockPoints(R, R.SK.RAILGUN) === 1, '电磁炮按只能用盾挡的技能计 1');
   ok(blockPoints(R, R.SK.GUN) === 0.5, '枪按普通技能计 0.5');
   ok(blockPoints(R, R.SK.FIRESTORM) === 1, '天火绕过普通防，只认原型控制时计 1');
-  console.log('probe-shield-value selftest OK（3 条）');
+  ok(!isHoloLethalSaved({ hp0: 1, actualDmg: 2, blockedHp: 0, diedInRound: true }), '未格挡任何伤害且被打死不得计为救即死');
+  ok(!isHoloLethalSaved({ hp0: 2, actualDmg: 2, blockedHp: 1, diedInRound: true }), '挡了1血但当回合仍阵亡不得计为救即死');
+  ok(isHoloLethalSaved({ hp0: 2, actualDmg: 1, blockedHp: 1, diedInRound: false }), '格挡>=1且无盾本回合致命、并当回合存活才计为救即死');
+  console.log('probe-shield-value selftest OK（6 条）');
   process.exit(0);
-}
-
-function blockPoints(rules, via) {
-  const HIGH_ONLY = new Set([rules.SK.SNIPE, rules.SK.RAILGUN, rules.SK.CANNON, rules.SK.FIRESTORM]);
-  return HIGH_ONLY.has(via) ? 1 : 0.5;
 }
 const msb = { window: {}, console, Math, JSON, Object, Array, Number, String, Error, isNaN, parseInt, parseFloat, Date };
 msb.globalThis = msb;
@@ -155,7 +154,7 @@ function runCell(subj, n, mode) {
           w.some(e => e.type === 'action' && e.pid !== t && e.outcome === 'ok' && R.byKey[e.key] && R.byKey[e.key].dmg && (e.target === t || e.target2 === t));
         if (threatened) A.holo.targetThreatened++;
         if (prep) A.holo.targetPrep++;
-        let points = 0, blockedHp = 0, actualDmg = 0;
+        let points = 0, blockedHp = 0, actualDmg = 0, healedHp = 0;
         for (const e of w) {
           if (e.type === 'blocked' && e.to === t && e.by === '原型制御' && !selfProto && !mirrorProto && !ambiguous) {
             A.holo.blocked++;
@@ -169,8 +168,11 @@ function runCell(subj, n, mode) {
             A.holo.reflects++; A.holo.reflectHp += amt; points += amt;
           } else if (e.type === 'damage' && e.to === t) {
             actualDmg += Math.max(0, e.amt || 0);
+          } else if (e.type === 'heal' && e.pid === t) {
+            healedHp += Math.max(0, e.amt || 0);
           }
         }
+        const diedInRound = w.some(e => e.type === 'death' && e.pid === t);
         A.holo.points += points;
         if (points > 0) A.holo.effective++;
         else if (active && !selfProto && !mirrorProto && !ambiguous && !voided) {
@@ -183,8 +185,8 @@ function runCell(subj, n, mode) {
           A.holo.targetKnown++;
           A.holo.targetHpSum += Math.max(0, d.hpAll[t] || 0);
           A.holo.targetEpSum += Math.max(0, d.epAll[t] || 0);
-          if ((d.hpAll[t] || 0) - actualDmg - blockedHp <= 0) A.holo.lethalSaved++;
-          if ((st.p[t] || {}).hp <= 0) A.holo.targetDied++;
+          if (isHoloLethalSaved({ hp0: d.hpAll[t] || 0, healedHp, actualDmg, blockedHp, diedInRound })) A.holo.lethalSaved++;
+          if (diedInRound) A.holo.targetDied++;
         }
       }
     }

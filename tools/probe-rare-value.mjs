@@ -8,6 +8,7 @@ import { sandbox, mulberry32, ROOT, rejectUnknownFlags } from './audit-lib.mjs';
 import { damageCreditShare } from './damage-attribution.mjs';
 import { makePlacementTrack, placeScoreOf } from './placement-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
+import { isNonTransferableIncoming, isTransferableThreat, matchTransferDestDamage } from './skill-value-lib.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest'], 'probe-rare-value');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
@@ -33,7 +34,19 @@ if (process.argv.includes('--selftest')) {
   ok(!isTransferableThreat({ type: 'damage', to: 0, via: R.SK.TANK }, R, 0), '坦克穿转移，不算威胁');
   ok(!isTransferableThreat({ type: 'damage', to: 0, via: R.SK.BIG_T }, R, 0), '大雷穿转移，不算威胁');
   ok(!isTransferableThreat({ type: 'damage', to: 0, via: 'taunt' }, R, 0), '挑衅违约不是技能攻击');
-  console.log('probe-rare-value selftest OK（4 条）');
+  const win = [
+    { type: 'transfer', to: 0, from: 1, dest: 2, amt: 2, via: R.SK.RAILGUN },
+    { type: 'damage', to: 2, source: 1, via: R.SK.RAILGUN, amt: 2 },
+    { type: 'transfer', to: 0, from: 3, dest: 2, amt: 1, via: 'mine' },
+    { type: 'damage', to: 2, source: null, attributedTo: 3, via: 'mine', amt: 2 },
+  ];
+  const used = new Set();
+  const d1 = matchTransferDestDamage(win, win[0], used);
+  const d2 = matchTransferDestDamage(win, win[2], used);
+  ok(d1 && d1.amt === 2, 'transfer 事件须通过 from->source 匹配落点伤害');
+  ok(d2 && d2.amt === 2, 'transfer 地雷波须通过 from->attributedTo 匹配落点伤害');
+  ok(matchTransferDestDamage(win, win[0], used) === null, '同一落点伤害事件不得重复匹配');
+  console.log('probe-rare-value selftest OK（7 条）');
   process.exit(0);
 }
 
@@ -69,23 +82,6 @@ writeFileSync(OUT, JSON.stringify(meta) + '\n');
 console.error('# jsonl = ' + OUT);
 
 function readFileSyncCompat(rel) { return readFileSync(join(ROOT, rel), 'utf8'); }
-function isNonTransferableIncoming(e, rules, victim) {
-  if (!e || e.to !== victim || !['damage', 'blocked', 'reflect'].includes(e.type)) return false;
-  const via = e.via;
-  if (!via) return false;
-  if (via === rules.SK.TANK || via === rules.SK.BIG_T) return true;
-  const def = rules.byKey[via];
-  return !!(def && def.pierce && def.pierce.transfer);
-}
-function isTransferableThreat(e, rules, victim) {
-  if (!e || e.to !== victim || !['damage', 'blocked', 'reflect'].includes(e.type)) return false;
-  const via = e.via;
-  if (!via || via === 'mine' || via === 'taunt' || via === 'dream' || via === 'hop' || via === 'focusCannon' || via === 'end') return false;
-  const def = rules.byKey[via];
-  if (!def) return false;
-  if (via === rules.SK.BIG_T) return false;
-  return !(def.pierce && def.pierce.transfer);
-}
 
 function newAgg() {
   return {
@@ -158,7 +154,6 @@ function scoreCell(subj, n, mode) {
       if (actualKey === 'transfer') {
         A.transfer.use++;
         if (!voided) A.transfer.landed++;
-        if (voided) A.transfer.voided++;
         const transferEvents = !voided && actTarget != null ? w.filter(e => e.type === 'transfer' && e.to === me && e.dest === actTarget) : [];
         const saved = transferEvents.reduce((s, e) => s + Math.max(0, e.amt || 0), 0);
         const missedEvents = w.filter(e => isTransferableThreat(e, R, me));
@@ -180,8 +175,9 @@ function scoreCell(subj, n, mode) {
           A.transfer.targetHpSum += Math.max(0, d.hpAll[actTarget] || 0);
           A.transfer.targetEpSum += Math.max(0, d.epAll[actTarget] || 0);
         }
+        const usedDmgIdx = new Set();
         for (const te of transferEvents) {
-          const dd = w.find(e => e.type === 'damage' && e.to === te.dest && e.source === te.source && e.via === te.via);
+          const dd = matchTransferDestDamage(w, te, usedDmgIdx);
           if (dd) A.transfer.destDamaged += Math.max(0, dd.amt || 0);
         }
       } else {
@@ -202,7 +198,7 @@ function scoreCell(subj, n, mode) {
         const dmg = dmgs.reduce((s, e) => s + Math.max(0, (e.amt || 0) * damageCreditShare(e, me)), 0);
         const blocked = w.filter(e => e.type === 'blocked' && e.via === R.SK.RAILGUN && (actTarget == null || e.to === actTarget));
         const rod = w.some(e => e.type === 'rodBlock' && e.by === R.SK.RAILGUN && (actTarget == null || e.pid === actTarget));
-        const redirected = w.filter(e => e.type === 'transfer' && e.source === me && e.via === R.SK.RAILGUN);
+        const redirected = w.filter(e => e.type === 'transfer' && e.from === me && e.via === R.SK.RAILGUN);
         A.railgun.damage += dmg;
         A.railgun.blockedHp += blocked.reduce((s, e) => s + Math.max(0, e.amt || 0), 0);
         if (dmg >= 2) A.railgun.complete++;
@@ -223,7 +219,7 @@ function scoreCell(subj, n, mode) {
         const healEvents = w.filter(e => e.type === 'heal' && e.pid === me && e.reason === '摄魂');
         const heal = healEvents.reduce((s, e) => s + Math.max(0, e.amt || 0), 0);
         const blocked = w.filter(e => e.type === 'blocked' && e.via === R.SK.DRAIN && (actTarget == null || e.to === actTarget));
-        const redirected = w.some(e => e.type === 'transfer' && e.to === me && e.via === R.SK.DRAIN);
+        const redirected = w.some(e => e.type === 'transfer' && e.from === me && e.via === R.SK.DRAIN);
         A.drain.blocked += blocked.reduce((s, e) => s + Math.max(0, e.amt || 0), 0);
         A.drain.targetDamage += directDmg;
         A.drain.heal += heal;
@@ -273,7 +269,7 @@ function scoreCell(subj, n, mode) {
       savedPerUse: +(A.transfer.savedHp / Math.max(1, A.transfer.use)).toFixed(2),
       targetHpAvg: +(A.transfer.targetHpSum / Math.max(1, A.transfer.targetKnown)).toFixed(2),
       targetEpAvg: +(A.transfer.targetEpSum / Math.max(1, A.transfer.targetKnown)).toFixed(2),
-      destDamaged: +A.transfer.destDamaged.toFixed(2), voided: A.transfer.voided,
+      destDamaged: +A.transfer.destDamaged.toFixed(2),
     },
     railgun: {
       use: A.railgun.use, effectiveUse: A.railgun.effectiveUse, successRate: r(A.railgun.effectiveUse, A.railgun.use), paidUse: A.railgun.beadSpent, freeUse: Math.max(0, A.railgun.use - A.railgun.beadSpent), completeUse: A.railgun.complete, zeroUse: A.railgun.zero, oppRate: r(A.railgun.use, A.opp.railgun), landed: A.railgun.landed, voided: A.railgun.voided,

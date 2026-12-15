@@ -29,6 +29,8 @@ import { OPP_SPECS } from '../training/server/opp-pool.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 import { createStrengthCore } from './strength-lib.mjs';
 import { hpEpBucket, jsDiv } from './switch-lib.mjs';
+import { damageCreditShare } from './damage-attribution.mjs';
+import { createPerCastAcc, scoreGamePerCast, summarizePerCast } from './skill-value-lib.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['stage', 'pack', 'packs', 'all-pool', 'jobs', 'games-census', 'games-strength',
   'max-strength-games', 'shortlist', 'out', 'bake', 'coverth', 'temp', 'candidate'], 'pool-skill-report');
@@ -187,6 +189,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
     R.SK.TRANSFER, R.SK.PURIFY, R.SK.GUARD, R.SK.REFLECT, R.SK.BAGUA, R.SK.SHIFT, R.SK.JINSHIELD,
     R.SK.ARMOR, R.SK.PROTO, R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.TANK, R.SK.RAILGUN, R.SK.MINI_T, R.SK.BIG_T,
     R.SK.LASER_EYE, R.SK.CANNON]);
+  const perCastAcc = createPerCastAcc();
   const cells = [];
   for (const [oname, oppCh, isReal] of oppChoosers) {
     for (const n of NS) for (const mode of MODES) {
@@ -195,12 +198,26 @@ function stage1(W, pack, oppDesc, gamesCensus) {
       curCell = cell;
       for (let g = 0; g < gamesCensus; g++) {
         const seat = g % n;
+        const decSnaps = [];
         const choosers = [];
-        for (let pid = 0; pid < n; pid++) choosers.push(pid === seat ? wrapped : oppCh);
+        const seatWrapped = function (state, pid, legal) {
+          const ev0 = state.events.length;
+          const got = wrapped(state, pid, legal);
+          const p = state.p[pid];
+          decSnaps.push({
+            rd: state.round, ev0, target: got && got.target,
+            hpAll: state.p.map(q => q.hp || 0),
+            ep0: p ? (p.ep || 0) : 0,
+            cannonCount0: p ? (p.cannonCount || 0) : 0,
+          });
+          return got;
+        };
+        for (let pid = 0; pid < n; pid++) choosers.push(pid === seat ? seatWrapped : oppCh);
         const gseed = 910000 + n * 1000003 + (mode === 'long' ? 500000 : 0) + g * 977 + (isReal ? 7919 : 0);
         const r = T.oneGameN(choosers, gseed, n, { mode });
         cell.games++;
         cell.win += T.rankOf(r.state, seat, gseed) === 1 ? 1 : 0;
+        scoreGamePerCast(perCastAcc, R, (r.state && r.state.events) || [], seat, decSnaps, damageCreditShare);
         /* 闭环按局判定（第二遍扫同一份 events，不改上面那台的任何计数 ⇒ 老读数逐字不动） */
         {
           const used = new Set(), paid = new Set(), holoTargets = new Set(), tauntTargets = new Set();
@@ -335,7 +352,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
     coverage, totalUses, totalCells: cells.length, decN, closure,
     switchJs: pairN ? +(pairSum / pairN).toFixed(4) : null, switchJsCells: pairN,
     winRate: +(cells.reduce((a, c) => a + c.win, 0) / cells.reduce((a, c) => a + c.games, 0)).toFixed(4),
-    bead, curseStats,
+    bead, curseStats, perCast: summarizePerCast(perCastAcc),
     winBy, cells,
   };
 }

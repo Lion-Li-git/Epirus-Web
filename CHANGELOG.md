@@ -4,6 +4,20 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-15 11:4x（第一批收编）：技能按次有效率扩展至 16 技并完成全池入表
+
+- [`tools/skill-value-lib.mjs`](tools/skill-value-lib.mjs) 补齐第一批 11 技并新增跨回合扫盘 `scoreGamePerCast`（5 处旧技 + 11 技 = 共 **16 技**接入 `stage1.perCast` 与 [`champion-map/skill-report.html`](champion-map/skill-report.html)）：
+  - **4 台探针卡收编**：`cannon`（按决策快照计阶段耗费并扣除 `cannonCountered`/虚空）、`bigT`（按结算 `action` + `damageCreditShare`）、`laserEye`（破盾层数 + 同回合集火）、`mine`（3 回合跨回合触发/过期/净化/重埋覆盖 + 间接共享分摊）。
+  - **小雷与常规防御 6 技**：`miniT` 按 [`probe-minit-effectiveness.mjs`](tools/probe-minit-effectiveness.mjs) 同源分桶计高/中/低价值拦截；`guard` / `reflect` / `bagua` / `shift` / `jinshield` / `armor` 复用 [`defense-quality.mjs`](tools/defense-quality.mjs) 三档防御质量，并单列 `shift` 次轮八卦（`r2BlockRate`）、`reflect` 反弹实伤、`jinshield` 判定命中率与 `armor` 两回合火伤 +1 兑现。
+- 全池 27/27 包重扫 `Stage 1` 零失败并重烘 `skill-report.html`（`534,489` 字节，`missing=0`）。
+
+## 12-15 11:2x：技能按次有效率探针纠错、去重归并并接入 `pool-skill-report`
+
+- 抽离 [`tools/skill-value-lib.mjs`](tools/skill-value-lib.mjs) 作为转移/电磁炮/摄魂/原型/全息按次口径单一真源，[probe-rare-value.mjs](tools/probe-rare-value.mjs)（7 条自测）与 [probe-shield-value.mjs](tools/probe-shield-value.mjs)（6 条自测）共用。
+- 修复实锤错误：`probe-shield-value.mjs` 原 `lethalSaved` 未校验 `blockedHp>0` 与目标当回合存活，重跑双 seed 证据后三包救即死由 `7/3/17` 修正为 `3/2/13`；`probe-rare-value.mjs` 修复 `transfer.voided` 双计、重复键与 `transfer.from` 匹配 `destDamaged`（`PFSP 37` / `V2 30`）及 `railgun`/`drain` 转出统计；顺手修正 `probe-cannon-eff.mjs` 注释系数与 `probe-mine-eff.mjs` 死分支。
+- 清理重复/有错漏的第一批探针（`probe-rare-skills.mjs`、`probe-firestorm-loop.mjs`、`probe-miniT-eff.mjs`）移入仓外隔离区 `cleanup-2026-12-15`，同步更新 [FINDING-2026-12-14-skill-efficiency.md](docs/research/FINDING-2026-12-14-skill-efficiency.md)。
+- 以独立只读列族 `stage1.perCast` 接入 [`tools/pool-skill-report.mjs`](tools/pool-skill-report.mjs) 与 [`champion-map/build-skill-page.mjs`](champion-map/build-skill-page.mjs)，完成 27/27 在册池重扫并重烘 `champion-map/skill-report.html`。
+
 ## 12-15 00:1x：修正全息送盾的浪费扣分与先验自证（取代 00:0x 全息结论）
 
 - `tools/probe-shield-value.mjs` 现显式 `setSupportPrior(0)` 并在 meta 记录 `supportPrior=0`，证明量具测的是裸包，不继承 [`js/ui/ui.js`](js/ui/ui.js) 页面档2的送盾注入。

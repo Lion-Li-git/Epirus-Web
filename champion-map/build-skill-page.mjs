@@ -204,6 +204,26 @@ export function bake(opts = {}) {
     if (cm.cs.stickGames > 0 || (cm.cs.fsLegalDecisions || 0) > 0) clParts.push('<span>贴爆闭环 <b class="' + rateCls(cm.loopRate, FS_LOOP_MIN_RATE, 0.25) + '">' + cm.loopPct + '</b>（' + (cm.cs.loopGames || 0) + '/' + (cm.cs.stickGames || 0) + '局）</span>');
     else clParts.push('<span class="mute">贴爆闭环 —（未贴咒）</span>');
     h += '<div class="clbar">' + clParts.join(' · ') + '</div>';
+    if (s1.perCast) {
+      const pc = s1.perCast, pv = [];
+      if (pc.transfer && pc.transfer.use > 0) pv.push('<span title="转移伤害：Σ转走HP/真实出手（空放 ' + pc.transfer.noIncoming + ' / 落点伤 ' + pc.transfer.destDamaged + '）">转移 <b>' + pc.transfer.effectRatePercent + '%</b>（' + pc.transfer.savedHp + '/' + pc.transfer.use + '手）</span>');
+      if (pc.railgun && pc.railgun.use > 0) pv.push('<span title="电磁炮：Σ电伤/(2×真实出手)（2伤完杀 ' + pc.railgun.effectiveUse + '）">电炮 <b>' + pc.railgun.effectRate + '%</b>（' + pc.railgun.damage + '伤/' + pc.railgun.use + '手）</span>');
+      if (pc.drain && pc.drain.use > 0) pv.push('<span title="摄魂指法：双效同时成立/真实出手（伤 ' + pc.drain.targetDamage + ' + 回 ' + pc.drain.heal + '）">摄魂 <b>' + pc.drain.successRate + '%</b>（' + pc.drain.success + '/' + pc.drain.use + '手）</span>');
+      if (pc.proto && pc.proto.use > 0) pv.push('<span title="原型制御：普通挡0.5 / 高优先1 / 反伤1（命中 ' + pc.proto.effective + '）">原型 <b>' + pc.proto.effectRate + '%</b>（' + pc.proto.points + 'pt/' + pc.proto.use + '手）</span>');
+      if (pc.holo && pc.holo.use > 0) pv.push('<span title="全息屏障：毛点数率 / 净点数率（白送普通/无动作 −1；救即死 ' + pc.holo.lethalSaved + '）">全息 <b>' + pc.holo.effectRate + '%</b> / 净 <b>' + pc.holo.netEffectRate + '%</b>（' + pc.holo.use + '手）</span>');
+      if (pc.cannon && pc.cannon.use > 0) pv.push('<span title="过载炮：0.625×(伤+清EP/2)/(自损血+耗EP/2)（抵消 ' + pc.cannon.countered + '）">过载 <b>' + pc.cannon.scaledEff + '%</b>（' + pc.cannon.use + '手）</span>');
+      if (pc.bigT && pc.bigT.use > 0) pv.push('<span title="大雷：Σ电伤/(2.5×真实出手)（直' + pc.bigT.directDmg + '+链' + pc.bigT.chainDmg + ' · 禁' + pc.bigT.bans + '）">大雷 <b>' + pc.bigT.effectRate + '%</b>（' + pc.bigT.use + '手）</span>');
+      if (pc.laserEye && pc.laserEye.use > 0) pv.push('<span title="激光眼：纯破/光伤0.5 + 破后集火×0.5（均分 ' + pc.laserEye.avgScore + '）">激光 <b>' + pc.laserEye.effectRate + '%</b>（' + pc.laserEye.use + '手）</span>');
+      if (pc.miniT && pc.miniT.use > 0) pv.push('<span title="小雷：高价值拦截率(≥3EP或环/激光)（高' + pc.miniT.highVal + '/中' + pc.miniT.midVal + '/低' + pc.miniT.lowVal + '）">小雷高价 <b>' + pc.miniT.highRate + '%</b>（' + pc.miniT.use + '手）</span>');
+      if (pc.mine && pc.mine.use > 0) pv.push('<span title="地雷：Σ归因伤/(1.5×出手)（触发率 ' + pc.mine.triggerRate + '% / 自覆盖 ' + pc.mine.overwritten + ' / 过期 ' + pc.mine.expired + '）">地雷 <b>' + pc.mine.effectRate + '%</b>（' + pc.mine.use + '手）</span>');
+      const defs = [];
+      for (const [dk, dn] of [['guard', '防'], ['reflect', '反'], ['bagua', '卦'], ['shift', '无极'], ['jinshield', '金'], ['armor', '藤']]) {
+        const dv = pc[dk];
+        if (dv && dv.use > 0) defs.push(dn + ' ' + dv.qualityRate + '%(' + dv.use + ')');
+      }
+      if (defs.length) pv.push('<span title="常规防御质量 (有效+0.5×被穿透)/手数">' + defs.join(' · ') + '</span>');
+      if (pv.length) h += '<div class="clbar">' + pv.join(' · ') + '</div>';
+    }
     if (s1.envOnlySkills.length) h += '<div class="envonly">镜像看不见但环境会：' + s1.envOnlySkills.map(k => '<i title="' + esc(keyName[k] || k) + '">' + esc(keyName[k] || k) + '</i>').join('') + '</div>';
     h += '<div class="heat">';
     for (const s of SK30) {
