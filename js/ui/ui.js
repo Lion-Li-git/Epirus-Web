@@ -112,6 +112,17 @@
     dm.value = (j && j.suddenDeathDmg) ? String(j.suddenDeathDmg) : '1';
     refreshSdHints();
   }
+  /* 输入框改的是“本局”的参数，不能只写 localStorage 等下一局。 */
+  function applySdToMode() {
+    if (!B.state || !B.state.mode) return;
+    const base = (R.MODES && R.MODES[B.state.modeKey]) || (R.MODES && R.MODES[R.MODE_DEFAULT]) || null;
+    if (!base) return;
+    if (B.state.mode === base) B.state.mode = Object.assign({}, base);
+    const o = sdOpts();
+    if (!o) return;
+    B.state.mode.suddenDeath = (o.suddenDeath != null) ? o.suddenDeath : (base.suddenDeath != null ? base.suddenDeath : (R.SUDDEN_DEATH || 0));
+    B.state.mode.suddenDeathDmg = o.suddenDeathDmg;
+  }
   function saveSd() {
     /* 非法输入不许覆盖已存的好值；起扣回合留空只表示跟随模式，伤害仍是独立设置。 */
     const on = $('inp-sd'), dm = $('inp-sd-dmg');
@@ -122,12 +133,14 @@
       const o = { suddenDeathDmg: (isFinite(b) && b > 0) ? b : 1 };
       try { localStorage.setItem(SD_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
       on.value = '';
+      applySdToMode();
       refreshSdHints();
       return;
     }
     const o = sdOpts();
     if (!o) { loadSd(); return; }           // 非法：拉回当前生效值，不写盘
     try { localStorage.setItem(SD_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+    applySdToMode();
     refreshSdHints();
   }
   /* ===== v1.5.333（用户 10-03 晚裁定「你把 p=8 默认开吧」）：大雷的"看得见"档**已经是默认行为** =====
@@ -1375,7 +1388,8 @@ function toast(msg, ms) {
       const tg = (a && a.target != null && a.target !== pid) ? '→' + B.state.p[a.target].name : '';
       /* v2.0.9：双枪/镜面的第二目标也要进回合行与导出（此前只显示 target 1，复盘与实际出招不符）。 */
       const tg2 = (a && a.target2 != null && a.target2 !== pid && a.target2 !== a.target) ? '、' + B.state.p[a.target2].name : '';
-      const mk = (!a || a.outcome === 'ok') ? ''
+      const mk = (!a || a.outcome === 'ok')
+        ? ((a && a.voided) ? (a.voidReason === '相抵' ? '（相抵）' : '（无效）') : '')
         : (a.outcome === 'insufficient' ? '（ジ不足·未发动）' : a.outcome === 'banned' ? '（禁用无效）' : '（无效）');
       parts.push(p.name + '=【' + skillName(a ? a.key : R.SK.JI) + tg + tg2 + '】' + mk);
     }
@@ -2193,6 +2207,13 @@ function toast(msg, ms) {
     fetchProbe(base).then(function (res) {
       if (generation !== remoteGeneration) return;
       if (res.ok) openRemote(base, cfg, generation);
+      else if (res.status === 401) {
+        if ($('tr-remote')) $('tr-remote').textContent = '训练服务拒绝了令牌（HTTP 401）：请核对启动服务时显示的令牌';
+        if ($('btn-stop')) $('btn-stop').disabled = true;
+      } else if (res.status === 403) {
+        if ($('tr-remote')) $('tr-remote').textContent = '训练服务拒绝了当前页面来源（HTTP 403）：请确认服务允许的 Origin 与本页一致';
+        if ($('btn-stop')) $('btn-stop').disabled = true;
+      }
       else waitForServer(base, cfg, generation);
     });
   }

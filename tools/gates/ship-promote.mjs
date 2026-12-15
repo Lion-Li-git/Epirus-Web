@@ -791,6 +791,8 @@ t('D110 冠军包解析单一来源：吃得下产物 .bak 外壳 / 纯 JSON / �
   ok(b.ok && JSON.stringify(b.pack) === JSON.stringify(a.pack), '纯 JSON 形态必须与外壳形态逐字节相等（保真）');
   ok(X.extract('这不是包').ok === false, '垃圾文本必须被拒（不许塞个空 pack 进槽）');
   ok(X.extract('/* 注释 */\nwindow.EPIRUS_CHAMPION = {"v":7,"params":[1,2]};\n').slot === '2p', '2P 外壳（含前置注释）必须判成 2p');
+  const tricky = X.extract('window.EPIRUS_CHAMPION_3P = {"v":7,"note":"}; not end"};');
+  ok(tricky.ok && tricky.slot === '3p' && tricky.pack.note === '}; not end', '外壳解析必须按花括号配对，字符串里的 `};` 不得截断包');
 });
 
 t('D146 G4 `--force` 越线例外的判定必须是被**覆盖**的纯函数（v1.5.202）：它原来只在"在位包 G4 红了"那天才求值', function () {
@@ -1107,4 +1109,3 @@ t('D210 §E169 的第 4 剂药有牙（`setBeliefBead` / `setBeliefRingPrice`，
 });
 
 }
-

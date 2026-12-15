@@ -318,14 +318,12 @@
      * ⚠️ v2.1.63：全息屏障优先于无极变速的被动次轮八卦（`baguaExtra`），避免被弱被动架势静默遮蔽。 */
     const holoFrom = holoShieldFrom(state, pid);
     if (holoFrom != null) return { kind: 'proto', viaHolo: true, from: holoFrom };
-    // 无极变速第二回合：本回合自己若没有"防御类"行动，则无极变速的八卦阵仍应生效（R21/R7）
+    // 无极变速第二回合的八卦是独立的一层防御：不会因本回合又使用新的防御技能而失效
     if (state.p[pid].baguaExtra) {
-      /* 2026-12-13（用户裁定）：全息屏障只是盖在别人技能上的额外层，**不顶掉任何技能** ⇒
-       *   它不能算作「本回合又用了新防御技能」而吃掉无极变速的次轮八卦（GUARD_FAMILY 里含 HOLO，
-       *   旧实现因此把施放者自己的八卦静默跳过；p10 实测 hp2 vs 对照 hp3）。
-       *   自身架势仍只看 guardKindOfKey / 镜面复制出的架势。 */
-      const ownGuard = a && (guardKindOfKey(a.key) != null || (a.isMirror && copiedGuardKind(a.key)));
-      if (!ownGuard) return { kind: 'bagua', extra: true };
+      /* 2026-12-15（用户裁定）：没有"新防御技能让旧技能失效"这条规则。
+       *   新防御与次轮八卦是彼此独立的防御技能；guardOf 只返回当前主层，
+       *   deliverDamage 在主层被穿透/判定失败后仍会让 baguaExtra 作为后续层判定。 */
+      return { kind: 'bagua', extra: true };
     }
     return null;
   }
@@ -675,6 +673,13 @@
       ev(state, { type: 'blocked', to, by: '原型制御', amt: dmg.amt, via });
       return { result: 'blocked', by: 'proto' };
     }
+    // 无极变速次轮八卦是独立层：本回合的新防御技能不使旧技能失效。
+    // 主层被穿透/判定失败、且全息未兜底时，仍给 baguaExtra 一次判定。
+    if (!dmg.bypassGuards && via !== 'mine' && !dmg.redirected
+        && state.p[to].baguaExtra && !(guard && guard.extra) && judge(state)) {
+      ev(state, { type: 'blocked', to, by: '八卦阵', amt: dmg.amt, via, judge: true });
+      return { result: 'blocked' };
+    }
 
     // ---- 落点 ----
     // R47/N18：吸血鬼光伤 +1 与藤甲火伤 +1 统一在 rawDamage 处理
@@ -886,11 +891,22 @@
     for (const i of turnOrder(state)) {
       const ea = effectiveAction(state, i);
       const a = actionOf(state, i);
+      const raw = state.actions[i];
       snapK[i] = ea ? ea.key : (a ? a.key : null);
       snapRawK[i] = a ? a.key : null;
-      snapT[i] = ea ? ea.target : (a ? targetOf(state, i) : null);
-      snapT2[i] = ((!ea || !ea.isMirror) && snapK[i] === SK.DUAL_GUN && a && a.target2 != null && a.target2 !== snapT[i] && a.target2 !== i && isAliveInRound(state, a.target2))
-        ? a.target2 : null;
+      if (raw && raw.key === SK.MIRROR && raw.outcome === 'ok') {
+        /* N14：镜面有 t1（复制对象）与 t2（输出对象）两个被作用者；大雷连带必须同时看这两个，
+         *   不能因镜面尚未解析就只拿 raw.t1，也不能在已解析后只拿复制后的 target（t2）。
+         *   t2 只有在镜面施法尚未被作废时才算指向：施法已废 ⇒ 没有产生输出（D23 ②）。 */
+        const rf = mirrorRefs(state, i, true);
+        snapT[i] = rf ? rf.t1 : targetOf(state, i);
+        snapT2[i] = rf ? rf.t2 : null;
+        if (snapT[i] == null) snapT[i] = (ea ? ea.target : null);
+      } else {
+        snapT[i] = ea ? ea.target : (a ? targetOf(state, i) : null);
+        snapT2[i] = ((!ea || !ea.isMirror) && snapK[i] === SK.DUAL_GUN && a && a.target2 != null && a.target2 !== snapT[i] && a.target2 !== i && isAliveInRound(state, a.target2))
+          ? a.target2 : null;
+      }
     }
     for (const ent of entries) {
       const c = ent.caster, t = ent.target;
@@ -912,11 +928,13 @@
         amt: 2, type: R.DMG.ELECTRIC, source: c, via: SK.BIG_T, pierce: { transfer: true }
       }, t, { reason: ent.isMirror ? '镜面反射·真正的落雷' : '真正的落雷' });
       const tTgt = snapT[t];
+      const tT2Ok = !(state.actions[t] && state.actions[t].key === SK.MIRROR && state.actions[t].voided);
       for (const q of turnOrder(state)) {
         if (q === c || q === t || !isAliveInRound(state, q)) continue;
         const qa = snapK[q] ? { key: snapK[q] } : null;
-        const qTargetsT = snapK[q] != null && (snapT[q] === t || snapT2[q] === t);
-        const tTargetsQ = !!ta && (tTgt === q || snapT2[t] === q);
+        const qT2Ok = !(state.actions[q] && state.actions[q].key === SK.MIRROR && state.actions[q].voided);
+        const qTargetsT = snapK[q] != null && (snapT[q] === t || (qT2Ok && snapT2[q] === t));
+        const tTargetsQ = !!ta && (tTgt === q || (tT2Ok && snapT2[t] === q));
         if (!qTargetsT && !tTargetsQ) continue;
         const qUsed = snapRawK[q] || snapK[q];
         const qIsDef = !!(qa && R.GUARD_FAMILY.indexOf(qa.key) >= 0);
@@ -1645,6 +1663,18 @@
     for (let i = 0; i < playerCount(state); i++) {
       const p = state.p[i];
       const dead = p.hp <= 0 && !p.reviveNext && !p.infiniteEnergy;
+      if (dead) {
+        /* N12：确认死亡者的架势 / 连环 / 蓄能珠立即失效；正在等待回魂的玩家不算确认死亡。 */
+        p.elec = 0; p.boom = 0; p.beadNew = null;
+        p.guardNext = false; p.baguaExtra = false;
+        p.mineArmed = false; p.mineTurns = 0; p.mineRound = -1;
+        p._minePending = false; p._mineLocked = null;
+        p.rodGuard = 0;
+        p.copiedGuard = null; p._copiedTransfer = null;
+        p.tauntPending = false; p.tauntActive = false;
+        p.tauntBy = []; p.tauntByPending = [];
+        p.chains = [];
+      }
       if (dead && !p.deadLogged) { p.deadLogged = true; ev(state, { type: 'death', pid: i, reason: 'HP 归零' }); }
       else if (!dead) p.deadLogged = false;
     }

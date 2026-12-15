@@ -2290,6 +2290,87 @@
     eq(st.p[2].hp, 2, 'P2 只吃终局收缩 1 伤，不得被死尸挑衅违约的铁索连带扣到 1');
   });
 
+  t('N6c 大雷连带必须把镜面反射的复制对象与输出对象都算交互', function () {
+    const st = S.createState('multi', noJudge(), 4);
+    for (const p of st.p) { p.hp = 5; p.ep = 10; }
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.BIG_T, { target: 1 });
+    S.attemptAction(st, 1, SK.JI, {});
+    S.attemptAction(st, 2, SK.MIRROR, { target: 3, target2: 1 });
+    S.attemptAction(st, 3, SK.GUN, { target: 0 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 3, 'B 只吃大雷直击 2 电，不得再额外吃镜面复制出的枪');
+    eq(st.p[2].hp, 3, 'C 的镜面输出指向 B，应进入大雷连带吃 2 电');
+    ok(st.actions[2] && st.actions[2].voided, 'C 的镜面应被连带作废');
+    ok((st.p[2].cooldown[SK.MIRROR] || 0) >= 3, 'C 的镜面应进入 3 回合禁用');
+    ok(st.events.some(function (e) { return e.type === 'bigTChain' && e.to === 2; }), '必须发出指向 C 的 bigTChain');
+  });
+
+  t('N12b 确认死亡者不再保留挑衅义务、蓄能珠或次轮八卦', function () {
+    let st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 10;
+    st.p[1].hp = 1;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.TAUNT, { target: 1 });
+    S.attemptAction(st, 1, SK.SHIFT, {});
+    S.attemptAction(st, 2, SK.GUN, { target: 1 });
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 0, 'B 被击杀');
+    eq(st.p[1].tauntActive, false, '死者的挑衅义务应清理');
+    eq(st.p[1].tauntPending, false, '死者的待生效挑衅应清理');
+    eq(st.p[1].tauntBy.length, 0, '死者的挑主名单应清理');
+    eq(st.p[1].guardNext, false, '死者的次轮八卦调度应清理');
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.JI, {});
+    S.attemptAction(st, 2, SK.JI, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 0, '下一回合不得再对死者扣挑衅违约');
+    ok(!st.events.some(function (e) { return e.type === 'tauntCheck' && e.pid === 1; }), '不得再给死者发 tauntCheck');
+
+    st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) p.ep = 10;
+    st.p[1].hp = 1;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.GUN, { target: 1 });
+    S.attemptAction(st, 1, SK.CHARGE, { bead: 'elec' });
+    S.attemptAction(st, 2, SK.JI, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 0, 'B 被击杀');
+    eq(st.p[1].elec, 0, '死者的蓄能珠应清空');
+    eq(st.p[1].beadNew, null, '死者的 beadNew 应清空');
+
+    st = S.createState('multi', noJudge(), 3);
+    X.startTurn(st);
+    st.p[1].hp = 0; st.p[1].chains = [0]; st.p[0].chains = [1];
+    X.endTurn(st);
+    eq(st.p[1].chains.length, 0, '死者的铁索应清空');
+    eq(st.p[0].chains.indexOf(1), -1, '其他人的铁索应解除死者');
+  });
+
+  t('R21c 新防御技能不使无极变速次轮八卦失效；激光眼把两者当独立层', function () {
+    let st = S.createState('multi', seqRng([0.1]), 3);
+    for (const p of st.p) { p.hp = 5; p.ep = 5; }
+    st.p[1].guardNext = true;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.TANK, { target: 1 });
+    S.attemptAction(st, 1, SK.GUARD, {});
+    S.attemptAction(st, 2, SK.JI, {});
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[1].hp, 5, '坦克穿透防御后仍应被次轮八卦判定挡住');
+    ok(st.events.some(function (e) { return e.type === 'blocked' && e.to === 1 && e.by === '八卦阵' && e.judge; }), '次轮八卦应作为独立层挡下坦克');
+
+    st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) { p.hp = 5; p.ep = 5; }
+    st.p[0].boom = 1; st.p[2].boom = 1; st.p[1].guardNext = true;
+    st.events = []; X.startTurn(st);
+    S.attemptAction(st, 0, SK.LASER_EYE, { target: 1 });
+    S.attemptAction(st, 1, SK.GUARD, {});
+    S.attemptAction(st, 2, SK.LASER_EYE, { target: 1 });
+    X.resolveActions(st); X.endTurn(st);
+    ok(st.actions[1].voided, '两发激光依次破防御与次轮八卦');
+    eq(st.p[1].hp, 5, '两层各耗一发，激光本身不造成光伤');
+  });
+
   /* ============ 输出 ============ */
   const pass = results.filter(r => r.ok).length;
   const html = '<div class="sum">通过 ' + pass + ' / ' + results.length + '</div><ol>' +

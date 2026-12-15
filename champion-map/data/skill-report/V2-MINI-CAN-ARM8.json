@@ -727,8 +727,8 @@
    },
    "taunt": {
     "uses": 184,
-    "paid": 184,
-    "wasted": 0,
+    "paid": 181,
+    "wasted": 3,
     "unit": "games",
     "byShape": {
      "3:long": {
@@ -739,15 +739,15 @@
      },
      "5:multi": {
       "uses": 29,
-      "paid": 29,
-      "wasted": 0,
-      "rate": 1
+      "paid": 28,
+      "wasted": 1,
+      "rate": 0.9655172413793104
      },
      "5:long": {
       "uses": 37,
-      "paid": 37,
-      "wasted": 0,
-      "rate": 1
+      "paid": 35,
+      "wasted": 2,
+      "rate": 0.9459459459459459
      },
      "8:long": {
       "uses": 46,
@@ -780,7 +780,7 @@
       "rate": null
      }
     },
-    "rate": 1,
+    "rate": 0.9836956521739131,
     "readable": true
    },
    "railgun": {
@@ -9435,10 +9435,10 @@
  "id": "V2-MINI-CAN-ARM8",
  "wid": "3bda93934a9433c6",
  "tier": "hard",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:50:06.731Z",
- "stageSec": 36.9,
+ "measuredAt": "2026-12-15T05:57:29.425Z",
+ "stageSec": 9.7,
  "stage2": {
   "shortlist": [
    "tank",
@@ -9758,7 +9758,7 @@
       "games": 12,
       "delta": -0.75,
       "se": 0.13055824196677338,
-      "forceHit": 0.9243243243243243
+      "forceHit": 0.9457013574660633
      },
      {
       "kind": "forced",
@@ -9766,7 +9766,7 @@
       "games": 12,
       "delta": -0.25,
       "se": 0.13055824196677338,
-      "forceHit": 0.9243243243243243
+      "forceHit": 0.9457013574660633
      }
     ]
    },
@@ -9918,15 +9918,15 @@
       "games": 12,
       "delta": -1,
       "se": 0,
-      "forceHit": 0.94
+      "forceHit": 0.9378698224852071
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": -0.16666666666666666,
-      "se": 0.16666666666666666,
-      "forceHit": 0.94
+      "delta": -0.3333333333333333,
+      "se": 0.1421338109037403,
+      "forceHit": 0.9378698224852071
      }
     ]
    },
@@ -9972,8 +9972,8 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.5833333333333334,
-      "se": 0.14864709750264077,
+      "delta": -0.5,
+      "se": 0.15075567228888181,
       "forceHit": 0.9032258064516129
      },
      {
@@ -10012,8 +10012,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": -0.4166666666666667,
-      "se": 0.1486470975026408,
+      "deltaLost": -0.5,
+      "se": 0.15075567228888181,
       "forceHit": null
      }
     ]

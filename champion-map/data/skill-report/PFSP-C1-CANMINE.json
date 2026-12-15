@@ -768,7 +768,7 @@
   },
   "switchJs": 0.0487,
   "switchJsCells": 9,
-  "winRate": 0.5,
+  "winRate": 0.5008,
   "bead": {
    "elecGained": 59,
    "elecSpent": 3,
@@ -931,9 +931,9 @@
     "overwritten": 3,
     "triggeredDirect": 40,
     "triggeredIndirect": 0,
-    "expired": 78,
+    "expired": 77,
     "purified": 0,
-    "stillArmed": 2,
+    "stillArmed": 3,
     "interrupted": 0,
     "damage": 61,
     "directDmg": 61,
@@ -1499,7 +1499,7 @@
     "g": 10
    },
    "COMBO5K-MULTI-PPO@8m": {
-    "w": 1,
+    "w": 2,
     "g": 10
    },
    "COMBO5K-MULTI-PPO@8l": {
@@ -6282,7 +6282,7 @@
     "n": 8,
     "mode": "multi",
     "games": 10,
-    "win": 1,
+    "win": 2,
     "keys": {
      "ji": 97,
      "reflect": 28,
@@ -7663,10 +7663,10 @@
  "id": "PFSP-C1-CANMINE",
  "wid": "e548443287703dbc",
  "tier": "soft",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:50:03.773Z",
- "stageSec": 27.2,
+ "measuredAt": "2026-12-15T05:57:33.232Z",
+ "stageSec": 7,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7998,7 +7998,7 @@
       "games": 12,
       "delta": -0.75,
       "se": 0.13055824196677338,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      },
      {
       "kind": "forced",
@@ -8006,7 +8006,7 @@
       "games": 12,
       "delta": -0.4166666666666667,
       "se": 0.1486470975026408,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      }
     ]
    },
@@ -8134,15 +8134,15 @@
       "games": 12,
       "delta": -1,
       "se": 0,
-      "forceHit": 0.9368421052631579
+      "forceHit": 0.9340659340659341
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": -0.5,
-      "se": 0.15075567228888181,
-      "forceHit": 0.9368421052631579
+      "delta": -0.4166666666666667,
+      "se": 0.1486470975026408,
+      "forceHit": 0.9340659340659341
      }
     ]
    },
@@ -8172,8 +8172,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": 0.08333333333333333,
-      "se": 0.1486470975026408,
+      "deltaLost": 0,
+      "se": 0.12309149097933274,
       "forceHit": null
      }
     ]
@@ -8196,8 +8196,8 @@
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": -0.16666666666666666,
-      "se": 0.11236664374387367,
+      "delta": -0.08333333333333333,
+      "se": 0.08333333333333333,
       "forceHit": 0.9032258064516129
      }
     ]

@@ -175,7 +175,7 @@
    "charge": {
     "uses": 3674,
     "paid": 3164,
-    "wasted": 499,
+    "wasted": 443,
     "unit": "events",
     "byShape": {
      "2:multi": {
@@ -193,37 +193,37 @@
      "3:multi": {
       "uses": 345,
       "paid": 311,
-      "wasted": 34,
+      "wasted": 32,
       "rate": 0.9014492753623189
      },
      "3:long": {
       "uses": 846,
       "paid": 777,
-      "wasted": 66,
+      "wasted": 57,
       "rate": 0.9184397163120568
      },
      "5:multi": {
       "uses": 398,
       "paid": 336,
-      "wasted": 59,
+      "wasted": 37,
       "rate": 0.8442211055276382
      },
      "5:long": {
       "uses": 852,
       "paid": 762,
-      "wasted": 87,
+      "wasted": 83,
       "rate": 0.8943661971830986
      },
      "8:multi": {
       "uses": 403,
       "paid": 288,
-      "wasted": 115,
+      "wasted": 106,
       "rate": 0.7146401985111662
      },
      "8:long": {
       "uses": 772,
       "paid": 633,
-      "wasted": 137,
+      "wasted": 127,
       "rate": 0.8199481865284974
      }
     },
@@ -510,8 +510,8 @@
    },
    "taunt": {
     "uses": 465,
-    "paid": 460,
-    "wasted": 5,
+    "paid": 457,
+    "wasted": 8,
     "unit": "games",
     "byShape": {
      "2:long": {
@@ -534,9 +534,9 @@
      },
      "5:long": {
       "uses": 50,
-      "paid": 50,
-      "wasted": 0,
-      "rate": 1
+      "paid": 48,
+      "wasted": 2,
+      "rate": 0.96
      },
      "8:multi": {
       "uses": 42,
@@ -552,9 +552,9 @@
      },
      "8:long": {
       "uses": 45,
-      "paid": 45,
-      "wasted": 0,
-      "rate": 1
+      "paid": 44,
+      "wasted": 1,
+      "rate": 0.9777777777777777
      },
      "3:long": {
       "uses": 47,
@@ -563,7 +563,7 @@
       "rate": 1
      }
     },
-    "rate": 0.989247311827957,
+    "rate": 0.9827956989247312,
     "readable": true
    },
    "proto": {
@@ -1061,10 +1061,10 @@
   "bead": {
    "elecGained": 143,
    "elecSpent": 12,
-   "elecExpired": 130,
+   "elecExpired": 127,
    "boomGained": 3531,
    "boomSpent": 3152,
-   "boomExpired": 369
+   "boomExpired": 316
   },
   "curseStats": {
    "curseOk": 8,
@@ -9779,10 +9779,10 @@
  "id": "T1b-AB1-CF",
  "wid": "792584826dead333",
  "tier": "soft",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:50:38.087Z",
- "stageSec": 34.2,
+ "measuredAt": "2026-12-15T05:57:47.295Z",
+ "stageSec": 17.7,
  "stage2": {
   "shortlist": [
    "tank",
@@ -10157,7 +10157,7 @@
       "games": 12,
       "delta": -0.6666666666666666,
       "se": 0.1421338109037403,
-      "forceHit": 0.9243243243243243
+      "forceHit": 0.9457013574660633
      },
      {
       "kind": "forced",
@@ -10165,7 +10165,7 @@
       "games": 12,
       "delta": 0,
       "se": 0,
-      "forceHit": 0.9243243243243243
+      "forceHit": 0.9457013574660633
      }
     ]
    },
@@ -10300,7 +10300,7 @@
       "econ": "native",
       "games": 12,
       "deltaLost": -0.08333333333333333,
-      "se": 0.19299604852813632,
+      "se": 0.22890825651118374,
       "forceHit": null
      }
     ]
@@ -10315,8 +10315,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": -0.08333333333333333,
-      "se": 0.08333333333333333,
+      "deltaLost": 0,
+      "se": 0,
       "forceHit": null
      }
     ]
@@ -10387,8 +10387,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": -0.08333333333333333,
-      "se": 0.08333333333333333,
+      "deltaLost": 0,
+      "se": 0,
       "forceHit": null
      }
     ]

@@ -280,7 +280,7 @@
    "charge": {
     "uses": 557,
     "paid": 548,
-    "wasted": 8,
+    "wasted": 5,
     "unit": "events",
     "byShape": {
      "2:multi": {
@@ -310,7 +310,7 @@
      "5:multi": {
       "uses": 20,
       "paid": 19,
-      "wasted": 1,
+      "wasted": 0,
       "rate": 0.95
      },
      "5:long": {
@@ -328,7 +328,7 @@
      "8:long": {
       "uses": 175,
       "paid": 172,
-      "wasted": 2,
+      "wasted": 0,
       "rate": 0.9828571428571429
      }
     },
@@ -725,7 +725,7 @@
    "elecExpired": 5,
    "boomGained": 536,
    "boomSpent": 532,
-   "boomExpired": 3
+   "boomExpired": 0
   },
   "curseStats": {
    "curseOk": 611,
@@ -7959,10 +7959,10 @@
  "id": "PFSP-A1-LES2",
  "wid": "a8c97f3033ac8efe",
  "tier": "hard",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:49:29.672Z",
- "stageSec": 26.1,
+ "measuredAt": "2026-12-15T05:57:19.529Z",
+ "stageSec": 12.4,
  "stage2": {
   "shortlist": [
    "tank",
@@ -8179,8 +8179,8 @@
       "kind": "forced",
       "econ": "native",
       "games": 48,
-      "delta": -0.041666666666666664,
-      "se": 0.07267881673425382,
+      "delta": -0.0625,
+      "se": 0.0692298694401126,
       "forceHit": 1
      }
     ]
@@ -8293,7 +8293,7 @@
       "games": 12,
       "delta": -0.75,
       "se": 0.13055824196677338,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      },
      {
       "kind": "forced",
@@ -8301,7 +8301,7 @@
       "games": 12,
       "delta": -0.6666666666666666,
       "se": 0.1421338109037403,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      }
     ]
    },
@@ -8395,8 +8395,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": 0.4166666666666667,
-      "se": 0.1486470975026408,
+      "deltaLost": 0.5,
+      "se": 0.15075567228888181,
       "forceHit": null
      }
     ]

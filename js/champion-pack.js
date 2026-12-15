@@ -11,7 +11,8 @@
  *     ③ 兜底：从第一个 `{` 切到最后一个 `}`（给"注释 + 包"混排的文本用）。
  *   · **不校验兼容性** —— 那是 `P.checkPack` 的职责（调用方负责），本模块只管"取出来"。
  *   · 返回 `{ ok, pack, slot, source }`；失败 `{ ok:false, reason }`（reason 与 champReasonText 同族）。
- *   · 非贪婪 `\{[\s\S]*?\}` 后面紧跟 `\s*;` 是安全的：合法 JSON 里不会出现 `};` 这个序列。
+ *   · 外壳按**花括号配对**取对象体（跳过字符串与转义），不再用非贪婪 `\{[\s\S]*?\}`：
+ *     JSON 字符串值里可以合法出现 `};`。
  */
 (function (global) {
   'use strict';
@@ -19,6 +20,27 @@
   function _ok(pack, source, slot) {
     if (!pack || typeof pack !== 'object') return { ok: false, reason: 'parse-error' };
     return { ok: true, pack: pack, source: source, slot: slot || null };
+  }
+
+  /* 从 start 处的 `{` 取到与之配对的最外层 `}`；字符串内的花括号/转义不参与配对。 */
+  function _balancedObject(s, start) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < s.length; i++) {
+      const c = s.charAt(i);
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) return s.slice(start, i + 1);
+      }
+    }
+    return null;
   }
 
   /* 从任意文本里取出 pack。slot ∈ '2p' | '3p' | null（判定不出来时给 null，由调用方决定落到哪个槽）。 */
@@ -34,10 +56,14 @@
     }
 
     /* ② 产物外壳：window.EPIRUS_CHAMPION_3P = { ... }; —— 槽位由外壳名判定 */
-    const m = /EPIRUS_CHAMPION(_3P)?\s*=\s*(\{[\s\S]*?\})\s*;/.exec(s);
+    const m = /EPIRUS_CHAMPION(_3P)?\s*=\s*/.exec(s);
     if (m) {
-      try { return _ok(JSON.parse(m[2]), 'bundle', m[1] ? '3p' : '2p'); }
-      catch (e) { return { ok: false, reason: 'parse-error' }; }
+      const b = s.indexOf('{', m.index + m[0].length);
+      const body = b >= 0 ? _balancedObject(s, b) : null;
+      if (body) {
+        try { return _ok(JSON.parse(body), 'bundle', m[1] ? '3p' : '2p'); }
+        catch (e) { return { ok: false, reason: 'parse-error' }; }
+      }
     }
 
     /* ③ 兜底：把最外层那对花括号切出来 */

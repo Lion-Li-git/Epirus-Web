@@ -173,7 +173,7 @@
    "charge": {
     "uses": 2508,
     "paid": 2405,
-    "wasted": 92,
+    "wasted": 54,
     "unit": "events",
     "byShape": {
      "2:multi": {
@@ -191,37 +191,37 @@
      "3:multi": {
       "uses": 220,
       "paid": 204,
-      "wasted": 11,
+      "wasted": 9,
       "rate": 0.9272727272727272
      },
      "3:long": {
       "uses": 337,
       "paid": 324,
-      "wasted": 12,
+      "wasted": 9,
       "rate": 0.9614243323442137
      },
      "5:multi": {
       "uses": 316,
       "paid": 292,
-      "wasted": 24,
+      "wasted": 11,
       "rate": 0.9240506329113924
      },
      "5:long": {
       "uses": 510,
       "paid": 491,
-      "wasted": 19,
+      "wasted": 11,
       "rate": 0.9627450980392157
      },
      "8:multi": {
       "uses": 305,
       "paid": 297,
-      "wasted": 8,
+      "wasted": 0,
       "rate": 0.9737704918032787
      },
      "8:long": {
       "uses": 562,
       "paid": 545,
-      "wasted": 15,
+      "wasted": 11,
       "rate": 0.9697508896797153
      }
     },
@@ -813,7 +813,7 @@
   "bead": {
    "elecGained": 2508,
    "elecSpent": 2405,
-   "elecExpired": 92,
+   "elecExpired": 54,
    "boomGained": 0,
    "boomSpent": 0,
    "boomExpired": 0
@@ -8474,10 +8474,10 @@
  "id": "S2-T2E-MULTI",
  "wid": "4226dc43195aa695",
  "tier": "soft",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:50:27.380Z",
- "stageSec": 28,
+ "measuredAt": "2026-12-15T05:57:40.562Z",
+ "stageSec": 11,
  "stage2": {
   "shortlist": [
    "tank",
@@ -8806,9 +8806,9 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": -0.041666666666666664,
-      "se": 0.051211677709348154,
-      "forceHit": 0.9209905660377359
+      "delta": 0.020833333333333332,
+      "se": 0.06308824826033703,
+      "forceHit": 0.9385113268608414
      },
      {
       "kind": "forced",
@@ -8816,7 +8816,7 @@
       "games": 48,
       "delta": -0.3125,
       "se": 0.07387603427171975,
-      "forceHit": 0.9209905660377359
+      "forceHit": 0.9385113268608414
      }
     ]
    },
@@ -8982,9 +8982,9 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.9166666666666666,
-      "se": 0.08333333333333338,
-      "forceHit": 0.9274809160305344
+      "delta": -1,
+      "se": 0,
+      "forceHit": 0.924
      },
      {
       "kind": "forced",
@@ -8992,7 +8992,7 @@
       "games": 12,
       "delta": -0.4166666666666667,
       "se": 0.1486470975026408,
-      "forceHit": 0.9274809160305344
+      "forceHit": 0.924
      }
     ]
    },

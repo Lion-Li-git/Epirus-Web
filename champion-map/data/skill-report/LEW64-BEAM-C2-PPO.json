@@ -220,7 +220,7 @@
    "charge": {
     "uses": 3660,
     "paid": 3588,
-    "wasted": 63,
+    "wasted": 14,
     "unit": "events",
     "byShape": {
      "2:multi": {
@@ -238,37 +238,37 @@
      "3:multi": {
       "uses": 335,
       "paid": 320,
-      "wasted": 15,
+      "wasted": 0,
       "rate": 0.9552238805970149
      },
      "3:long": {
       "uses": 912,
       "paid": 898,
-      "wasted": 11,
+      "wasted": 1,
       "rate": 0.9846491228070176
      },
      "5:multi": {
       "uses": 387,
       "paid": 373,
-      "wasted": 11,
+      "wasted": 8,
       "rate": 0.9638242894056848
      },
      "5:long": {
       "uses": 798,
       "paid": 790,
-      "wasted": 7,
+      "wasted": 2,
       "rate": 0.9899749373433584
      },
      "8:multi": {
       "uses": 423,
       "paid": 410,
-      "wasted": 13,
+      "wasted": 1,
       "rate": 0.9692671394799054
      },
      "8:long": {
       "uses": 804,
       "paid": 796,
-      "wasted": 6,
+      "wasted": 2,
       "rate": 0.9900497512437811
      }
     },
@@ -702,10 +702,10 @@
   "bead": {
    "elecGained": 19,
    "elecSpent": 4,
-   "elecExpired": 15,
+   "elecExpired": 14,
    "boomGained": 3641,
    "boomSpent": 3584,
-   "boomExpired": 48
+   "boomExpired": 0
   },
   "curseStats": {
    "curseOk": 180,
@@ -7654,10 +7654,10 @@
  "id": "LEW64-BEAM-C2-PPO",
  "wid": "24af5b646080814a",
  "tier": "soft",
- "rulesFingerprint": "e5a3c84f",
+ "rulesFingerprint": "c25e7c6f",
  "fixtureKey": "fx-pool1212a",
- "measuredAt": "2026-12-15T03:50:05.118Z",
- "stageSec": 30.7,
+ "measuredAt": "2026-12-15T05:57:30.216Z",
+ "stageSec": 7.5,
  "stage2": {
   "shortlist": [
    "tank",
@@ -7962,7 +7962,7 @@
       "games": 12,
       "delta": -0.75,
       "se": 0.13055824196677338,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      },
      {
       "kind": "forced",
@@ -7970,7 +7970,7 @@
       "games": 12,
       "delta": -0.6666666666666666,
       "se": 0.1421338109037403,
-      "forceHit": 0.9293478260869565
+      "forceHit": 0.9457013574660633
      }
     ]
    },
@@ -8064,8 +8064,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": -0.16666666666666666,
-      "se": 0.11236664374387367,
+      "deltaLost": -0.08333333333333333,
+      "se": 0.08333333333333333,
       "forceHit": null
      }
     ]
@@ -8080,8 +8080,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": -0.08333333333333333,
-      "se": 0.08333333333333333,
+      "deltaLost": 0,
+      "se": 0,
       "forceHit": null
      }
     ]
