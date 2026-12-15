@@ -1,9 +1,13 @@
 /* Epirus 页面冒烟测试：用 Chrome DevTools Protocol 驱动真实 UI。
- * 用法：node tools/smoke.mjs [chrome路径] [端口]
+ * 用法：node tools/smoke.mjs [chrome路径] [端口] [--http]
+ *   --http：由本脚本起本地静态服务器从 http:// 打开页面，走线上同款池分片懒加载路径
+ *           （需要 js/pool-packs/ 已按当前清单烘出；CI 在 browser 作业里先生成分片）。
  * 产出：/tmp 下的 screenshot-battle.png / screenshot-train.png，收集 console/异常，
  *       并断言若干关键 UI 状态。
  */
-import { writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import http from 'node:http';
+import { resolve as resolvePath, sep, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +25,28 @@ const CDP_TRIES = Number((process.argv.find(function (a) { return /^--cdp-wait=/
  * 原来硬编码 `file:///D:/code/Epirus-Web/index.html` ⇒ 换目录、换机器、上 CI 必红。
  * 同源硬编码还有两处：tools/np-probe.mjs、tools/remote-probe.mjs（同一轮一并修）。 */
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const URL = 'file:///' + join(ROOT, 'index.html').replace(/\\/g, '/');
+const USE_HTTP = process.argv.includes('--http');
+let HTTP_SRV = null;
+let PAGE_URL;
+if (USE_HTTP) {
+  /* 线上是 HTTPS + 子路径，但页面读文件用的是相对 URL（js/...、css/...），所以本地静态服务器
+   * 用 http://127.0.0.1:<port>/ 就足以走同一条“按需拉分片”的代码路径。 */
+  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  HTTP_SRV = http.createServer(function (req, res) {
+    try {
+      const rel = decodeURIComponent(new globalThis.URL(req.url, 'http://127.0.0.1').pathname);
+      const file = resolvePath(ROOT, '.' + (rel === '/' ? '/index.html' : rel));
+      if (file !== ROOT && !file.startsWith(ROOT + sep)) { res.writeHead(403); res.end(); return; }
+      if (!existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(readFileSync(file));
+    } catch (e) { res.writeHead(500); res.end(String(e && e.message || e)); }
+  });
+  await new Promise(function (resolve) { HTTP_SRV.listen(0, '127.0.0.1', resolve); });
+  PAGE_URL = 'http://127.0.0.1:' + HTTP_SRV.address().port + '/index.html';
+} else {
+  PAGE_URL = 'file:///' + join(ROOT, 'index.html').replace(/\\/g, '/');
+}
 
 /* v1.7.5（10-13 夜班 S0）：起 Chrome 与等 CDP 搬到 `tools/cdp-boot.mjs` 那**一份**实现。
  * 病（用户 10-13 贴的 CI 判词）：windows runner 上这条红只说 "CDP endpoint not reachable"，
@@ -90,7 +115,7 @@ async function main() {
   cdp = { send, evalJS, shot, ws };   // ws 要暴露出来：否则它挂住事件循环，脚本在 SUMMARY 之后不退出
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
-  await send('Page.navigate', { url: URL });
+  await send('Page.navigate', { url: PAGE_URL });
   /* ===== v1.6.52：把"写死等待"改成"轮询到就绪"（修 CI 上那条观察档 flaky）=====
    * 病（2026-10-10 实测）：这里原来是 `await sleep(1600)`，紧接着就断言 DOM。
    *   本机跑是 `SUMMARY: SMOKE OK`，而 CI 上**同一批页面代码两笔绿两笔红**（6864093 红 / 我两笔绿 / 7023bff 又红）
@@ -116,6 +141,12 @@ async function main() {
 
   const checks = [];
   const check = (name, cond) => { checks.push([name, !!cond]); console.log((cond ? 'PASS' : 'FAIL') + ' ' + name); };
+
+  if (USE_HTTP) {
+    await waitFor(`!!(window.EpirusUI && window.EpirusUI.B.packsReady === true)`, 'HTTP 池分片加载完成', 15000);
+    const lazy = await evalJS(`(()=>{const U=window.EpirusUI;const res=performance.getEntriesByType('resource').map(e=>e.name);return {ready:!!U&&U.B.packsReady===true,fellBack:!!(window.EpirusPoolLoader&&window.EpirusPoolLoader.fellBack()),shards:res.filter(x=>x.includes('/js/pool-packs/')).length,monolith:res.some(x=>x.includes('bundled-champion-pool.js'))};})()`);
+    check('HTTP 池分片懒加载：本局走分片且未回退整表', lazy.ready && lazy.fellBack === false && lazy.shards >= 1 && lazy.monolith === false);
+  }
 
   // --- 对局页 ---
   check('对局页可见 & 技能按钮=30', await evalJS(`document.querySelectorAll('.skillbtn').length === 30`));
@@ -384,12 +415,13 @@ async function main() {
       el.value=seed;
       document.getElementById('btn-newgame').click();
       for(let i=0;i<120 && (U.B.packsReady===false || !U.B.state);i++) await new Promise(r=>setTimeout(r,50));
-      return U.B.matchSeed;
+      return { seed: U.B.matchSeed, salt: U.B.state.slotSalt };
     };
-    try { return {a:await start('12345'), b:await start('12345'), c:await start('')}; }
+    try { return {a:await start('12345'), b:await start('12345'), c:await start(''), zero:await start('0')}; }
     finally { el.value=''; }
   })()`);
-  check('种子输入：同种子同 matchSeed，留空回随机', seedRepro.a===12345 && seedRepro.b===12345 && seedRepro.c!==12345);
+  check('种子输入：同种子同 matchSeed，留空回随机', seedRepro.a.seed===12345 && seedRepro.b.seed===12345 && seedRepro.c.seed!==12345);
+  check('种子 0 仍登记 matchSeed=0，但页面 slotSalt 不得落进 0（旧口径固定打 0 号座）', seedRepro.zero.seed===0 && seedRepro.zero.salt!==0 && (seedRepro.zero.salt>>>0)!==0);
   /* 2026-12-13：2P 每手两次 store.load —— 同原文必须命中缓存，save/clear 必须让缓存失效。 */
   const champCache = await evalJS(`(()=>{
     const C=window.EpirusChampion;
@@ -415,6 +447,10 @@ main().catch(e => { console.error('SMOKE ERROR:', e); process.exitCode = 2; })
      * 看门狗到点强制 process.exit(3)，于是"SMOKE OK"却返回失败码（会让交付门禁误判）。 */
     clearTimeout(__watchdog);
     try { if (cdp && cdp.ws) cdp.ws.close(); } catch (e) { /* ignore */ }
+    if (HTTP_SRV) {
+      try { HTTP_SRV.closeAllConnections && HTTP_SRV.closeAllConnections(); } catch (e) { /* ignore */ }
+      await Promise.race([new Promise(function (resolve) { HTTP_SRV.close(function () { resolve(); }); }), sleep(500)]);
+    }
     try { proc.kill(); } catch (e) { /* ignore */ }
     await Promise.race([
       new Promise(res => proc.once('exit', res)),

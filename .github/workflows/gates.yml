@@ -167,12 +167,14 @@ jobs:
           Write-Host "池缓存戳 = $ver"
           node tools/build-pool-bundle.mjs --split --ver=$ver
           if ((Get-ChildItem js/pool-packs -File | Measure-Object).Count -lt 1) { throw 'js/pool-packs 为空：分片没生成' }
-      - name: 页面冒烟（CDP 真 Chrome）
+      - name: 页面冒烟（HTTP 懒加载主路径 · CDP 真 Chrome）
         # 11-06 显式放宽等待预算（`tools/cdp-boot.mjs` 头注规矩②：要调就调这里，不许静默改默认值）。
         #   现场：run 42224342920 第 4 步报 `CDP endpoint not reachable … 等了 12s ‖ 进程还活着=true ‖ stderr 空`
         #   —— 三种可能里"绑得慢过预算"与本机那条（历史实测 10.7s 才绑上）在日志里分不开，而 runner 比本机慢。
         #   ⇒ 12s → 30s 只改**什么时候放弃**，不改判据；30s 还不绑照样红，并且照样带现场。本机默认一字未动。
-        run: node tools/smoke.mjs --cdp-wait=150
+        # 2026-12-15：加 `--http` —— 之前 smoke 用 file://，只能走到整表回退；这里起本地静态服务器，
+        #   让上面生成的 `js/pool-packs/` 真正进浏览器主路径；file:// 整表回退仍由 battle-test 的 file:// 覆盖。
+        run: node tools/smoke.mjs --http --cdp-wait=150
       - name: 多人页面对战（CDP 真 Chrome）
         # 11-06 补 `if: always()`：这一步原来排在 smoke 后面且没有该条件 ⇒ smoke 一红它就 **skipped**，
         #   于是"browser 红了"只说出了一半（同一条纪律 11-06 傍晚已经给演化页那一步补过，这里漏了中间那步）。

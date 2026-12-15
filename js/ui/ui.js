@@ -143,15 +143,9 @@
     applySdToMode();
     refreshSdHints();
   }
-  /* ===== v1.5.333（用户 10-03 晚裁定「你把 p=8 默认开吧」）：大雷的"看得见"档**已经是默认行为** =====
-   * 这一行**不再是开关**：值写在唯一的来源 `js/train/evo.js` 的 `BIGT_PUSH`（现值以那里为准 ⇒ 这里不复制数字，复制了就会腐烂；
-   *   就变成"两处开关"—— 本仓的老账是两处必漂移，所以 v1.5.332 那两行显式调用被撤掉了，改由门 D224 钉"默认值在册 + 无调用方也生效"）。
-   * 用户的话：「最后大雷只要每四五局有一次就行了，亏损这一点没什么关系」→「按 p=8 准备上线」→「p=8 默认开」。
-   * 实测（产品考卷 70,200 局、与同树**关掉档**逐桌配对，§E270/§E271）：**3 血桌每 5.2 局一张、−0.52 ±0.16pt ‖ 5 血桌每 3.2 局一张、−0.40 ±0.13pt**；
-   *   ⚠ 2 人真桌实测每 250 局才一张（那张牌在 2 人桌上开不了窗口）⇒ 要 2 人也看得见只能动门槛/单价（用户裁定级，见 §E272）。
-   * ⚠ 三条边界：① **不是改规则**（`js/core/*` 未动、指纹仍 `ebdbff36`、5 珠价与 3 回合封锁原样、两槽冠军未 promote）；
-   *   ② 默认开 = **训练/评测/门禁也带着这一档跑** ⇒ 对照要显式 `--shipbigt=0`；
-   *   ③ **回退 = 把 `evo.js` 里那个常数改成 0**（一行）。 */
+  /* v2.3.14（2026-12-13 用户裁定）：大雷/摄魂的部署层注入已从产品撤除。
+   *   `js/train/evo.js` 的 `BIGT_PUSH` / `DRAIN_PUSH` 均为 0，页面不再调用 setBigTPush/setDrainPush；
+   *   历史理由与旧读数归档在 CHANGELOG/研究日志，不在产品代码里复抄。 */
 
   /* 梦魇将在下一次 startTurn 击倒人类席（当前还活着、且那一下 -0.5 会归零）。
    * 为什么需要它：buildSkillGrid 用 previewRoundState 预演回合开始，若预演后 HP<=0 就一张合法卡都
@@ -199,7 +193,7 @@
     /* v1.5.66：**每局一个槽位/顺序盐** —— 让目标枚举顺序与结算相位在页面上也不再有身份
      * （训练与评测早就带盐；此前只有页面缺省 0 ⇒ 页面走确定性顺序）。
      * 现在它由本局种子派生（乘一个固定混数取低 32 位），不再单独抽一次 ⇒ 登记了种子就复现了盐。 */
-    B.state.slotSalt = (Math.imul(B.matchSeed, 2654435761)) >>> 0;
+    B.state.slotSalt = ((Math.imul(B.matchSeed, 2654435761)) >>> 0) || 1;   // 种子 0 的乘积为 0：页面不让它落进 salt=0 的旧口径（0 号座默认靶子）
     B.roundStarted = false; B.locked = false; B.aiKey = null; B.picking = null; B.resolvePending = false; B.pendingDiff = null;
     B.evCursor = 0; B.transcript = []; B.aiHistory = [];
     B.replayFrames = (typeof window !== 'undefined' && window.EpirusReplay && B.state)

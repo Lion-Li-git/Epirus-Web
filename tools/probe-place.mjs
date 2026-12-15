@@ -16,6 +16,8 @@
  * 说明：`--tier=mixed` = hard/soft 各 50% 逐席抽（产品的"普通"带比）；`--tier=mixtable` = 产品「脚本混桌」（每席不同套路，st:mixtable）；
  *       `--tier=script` = 全同 st:toolkit（**只作对照**；产品脚本桌是 mixed，不是全同）。`--script-p` 走产品 scriptMix（p,seats,min:1,ids:st:toolkit）。
  *       `--rotate=1` 让人类席逐局轮换（测量用）；默认 0 = 与页面一致（玩家恒坐 0 号席）。
+ * ⚠ **2026-12-15 口径审计**：本探针不调用 `Trainer.setSupportPrior`（引擎默认 0），而页面仍开档 2；
+ *   本尺量的是**裸包**名次，不是页面实际遇到的全息注入对手（详见 `docs/research/LIVE-LINES.md` 12-15 19:xx）。
  * ⚠ **每局必须设 `slotSalt`**（本探针按产品 `js/ui/ui.js:158` 从 seed 派生）。盐=0 时 `resolve.js:128-131`
  *   的 `saltPick` 固定取 `arr[0]` ⇒ **0 号座成为所有人的默认靶子**（`resolve.js:123-127` 的原注释就是这条病）；
  *   实测同一套 8P 普通在盐=0 与产品盐下的名次分可差 ~9 分 ⇒ 不设盐的探针读数不可引用。

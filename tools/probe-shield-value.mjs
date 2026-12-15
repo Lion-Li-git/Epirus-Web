@@ -9,9 +9,9 @@ import { makePlacementTrack, placeScoreOf } from './placement-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 import { blockPoints, isHoloLethalSaved } from './skill-value-lib.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest'], 'probe-shield-value');
+rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest', 'support'], 'probe-shield-value');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
-const SUBJ = arg('subj', 'V2-E3B-F60-PPO,COMBO5K-MULTI-PPO,V2-MINI-CAN-ARM8').split(',').map(x => x.trim()).filter(Boolean);
+const SUBJ = arg('subj', 'V2-E3B-F60-PPO,COMBO5K-MULTI-PPO,HOLO-MINI8-P4').split(',').map(x => x.trim()).filter(Boolean);
 const NS = arg('n', '5,8').split(',').map(Number);
 const MODES = arg('mode', 'multi,long').split(',').filter(Boolean);
 const GAMES = Number(arg('games', '80'));
@@ -20,6 +20,8 @@ const EPS = Number(arg('eps', '0.1'));
 const TEMP = Number(arg('temp', '0.15'));
 const KEYS = arg('keys', 'proto,holo').split(',').map(x => x.trim()).filter(Boolean);
 const BANDARG = arg('band', 'mixed');
+const SUPPORT = Number(arg('support', '0'));
+if (![0, 1, 2].includes(SUPPORT)) throw new Error('probe-shield-value: --support 只认 0/1/2（收到 ' + arg('support', '0') + '）');
 for (const k of KEYS) if (!['proto', 'holo'].includes(k)) throw new Error('probe-shield-value: 暂不支持 --keys=' + k);
 if (!SUBJ.length || new Set(SUBJ).size !== SUBJ.length) throw new Error('probe-shield-value: --subj 必须非空且不重复');
 if (NS.some(n => !Number.isInteger(n) || n < 2 || n > 8)) throw new Error('probe-shield-value: --n 只支持 2..8');
@@ -27,8 +29,8 @@ if (!['mixed', 'hard', 'soft'].includes(BANDARG)) throw new Error('probe-shield-
 
 const W = sandbox(ROOT);
 const R = W.EpirusRules, S = W.EpirusState, Play = W.EpirusPlay, P = W.EpirusPolicy, T = W.EpirusTrainer, D = W.EpirusPoolDraw;
-T.setSupportPrior(0);
-if (T.supportPriorOn() !== 0) throw new Error('probe-shield-value: 全息送盾先验未能关闭（读到 ' + T.supportPriorOn() + '）');
+T.setSupportPrior(SUPPORT);
+if (T.supportPriorOn() !== SUPPORT) throw new Error('probe-shield-value: 全息送盾先验未能设成 ' + SUPPORT + '（读到 ' + T.supportPriorOn() + '）');
 if (process.argv.includes('--selftest')) {
   const ok = (c, m) => { if (!c) throw new Error('probe-shield-value selftest: ' + m); };
   ok(blockPoints(R, R.SK.RAILGUN) === 1, '电磁炮按只能用盾挡的技能计 1');
@@ -55,12 +57,12 @@ const EXCLUDE = new Set(SUBJ);
 const OPPONENTS = MAN.members.filter(m => !EXCLUDE.has(m.id)).map(m => ({ id: m.id, wid: m.wid, tier: m.tier }));
 const poolSig = createHash('sha1').update(JSON.stringify(OPPONENTS.map(m => [m.id, m.wid, m.tier]).sort())).digest('hex').slice(0, 12);
 const BAND = { hard: { hard: 1 }, soft: { soft: 1 }, mixed: { hard: 0.5, soft: 0.5 } }[BANDARG];
-const OUT = resolve(ROOT, arg('out', join('scratch', 'shield-value', SUBJ.join('__').replace(/[^A-Za-z0-9_.-]+/g, '_') + '-s' + SEED0 + '-g' + GAMES + '.jsonl')));
+const OUT = resolve(ROOT, arg('out', join('scratch', 'shield-value', SUBJ.join('__').replace(/[^A-Za-z0-9_.-]+/g, '_') + (SUPPORT ? '-sup' + SUPPORT : '') + '-s' + SEED0 + '-g' + GAMES + '.jsonl')));
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({
   type: 'meta', tool: 'probe-shield-value', version: 1, createdAt: new Date().toISOString(),
   rulesFingerprint: rulesFingerprint(ROOT), subjects: SUBJ, opponents: OPPONENTS, poolSig, keys: KEYS,
-  n: NS, modes: MODES, games: GAMES, seed: SEED0, eps: EPS, temp: TEMP, band: BANDARG, supportPrior: T.supportPriorOn(), supportPriorKnobs: T.supportPriorKnobs(),
+  n: NS, modes: MODES, games: GAMES, seed: SEED0, eps: EPS, temp: TEMP, band: BANDARG, supportRequested: SUPPORT, supportPrior: T.supportPriorOn(), supportPriorKnobs: T.supportPriorKnobs(),
   caliber: 'points/use; blocked normal=0.5, snipe/railgun/cannon/firestorm=1, reflected HP=1; holo additionally penalizes no-threat gifts to non-prep targets and records own-proto redundancy, multi-holo ambiguity, prep target and lethal-save',
 }) + '\n');
 

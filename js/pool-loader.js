@@ -254,6 +254,10 @@
     monoVerified = {};
     monoMode = false;
     lastFailAt = 0;
+    /* 2026-12-15：整表 bundle 会把 global.EPIRUS_CHAMPION_POOL 覆写成无 lazy 的完整表；
+     * 若 reset 不恢复原清单，isLazy() 会永久为 false ⇒ ensure() 直接返回缓存里的 null，
+     * 页面还会把这些正常成员当损坏踢出池。复位时把懒加载清单放回全局。 */
+    if (origManifest) global.EPIRUS_CHAMPION_POOL = origManifest;
     return true;
   }
   global.EpirusPoolLoader = {

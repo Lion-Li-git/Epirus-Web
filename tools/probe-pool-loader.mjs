@@ -135,4 +135,27 @@ assert.equal(fileLazy.loader.get('A'), packA, 'file:// 应仅校验并挂载本�
 assert.equal(fileLazy.loader.get('B'), null, '未抽到的成员 B 不应提前校验或挂载');
 await assert.rejects(fileLazy.loader.ensure(['B']), /wid 不符/);
 
-console.log('POOL_LOADER_SELFTEST OK（晚到分片不覆盖整表；wid 不符、超时、截断与重复均触发回退；无 Web Crypto 可用；file:// 惰性校验）');
+// resetForRetry：整表回退成功后换局重试，必须恢复懒加载路径并真的去加载新成员的分片
+// （旧实现：整表 bundle 把全局清单覆写成非 lazy，reset 后 isLazy=false ⇒ ensure 直接返回 null，
+//   UI 随后把这些正常成员永久记为坏包）
+const retry = makeLoader([memberA, memberB]);
+const retryDone = retry.loader.ensure(['A']);
+retry.fail(0);
+await flush();
+retry.monolith(1, [
+  { id: 'A', wid: memberA.wid, pack: packA },
+  { id: 'B', wid: memberB.wid, pack: packB },
+]);
+await retryDone;
+assert.equal(retry.loader.fellBack(), true, '前置：分片失败后应走整表回退');
+assert.equal(retry.loader.resetForRetry(0), true, '冷却为 0 时应允许复位');
+assert.equal(retry.loader.isLazy(), true, 'reset 后必须恢复懒加载清单（整表不得把 lazy 标记吃掉）');
+const retryB = retry.loader.ensure(['B']);
+await flush();
+assert.equal(retry.scripts.length, 3, 'reset 后抽到新成员必须真的注入分片，而不是直接返回 null');
+retry.shard(2, 'B', packB);
+await retryB;
+assert.equal(retry.loader.get('B'), packB, 'reset 后新成员分片加载成功');
+assert.equal(retry.loader.get('A'), packA, 'reset 前已从整表校验过的成员仍可复用');
+
+console.log('POOL_LOADER_SELFTEST OK（晚到分片不覆盖整表；wid 不符、超时、截断与重复均触发回退；无 Web Crypto 可用；file:// 惰性校验；reset 后恢复懒加载并可重试新成员）');

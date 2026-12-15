@@ -7,7 +7,10 @@
  *          ⚠ 它只是代理，不是真人）
  *   AI 席 = 与页面**同一处调用**：`Trainer.pickChampion(state, pid, legal, params, temp=0.15, eps, epsK, epsMode)`，
  *          剂量四元组直接来自 `DIFF_TIERS`（本工具**不抄第二份表**）；风格档走 `ui.js` 那一行的
- *          `Trainer.wrapBigTPush(style.pick)` ⇒ 上线档的大雷/摄魂注入也在场。
+ *          `Trainer.wrapBigTPush(style.pick)`（大雷/摄魂自 v2.3.14 起注入常数为 0）。
+ *   ⚠ 2026-12-15 口径审计：本工具**未调用** `Trainer.setSupportPrior`，按引擎默认 0 跑；页面仍显式开档 2
+ *          （`js/ui/ui.js`）。当前 2P/5P 阶梯表是**裸包 0 口径**，不可直接当页面口径引用；两种口径的差异见
+ *          `docs/research/LIVE-LINES.md` 的 12-15 19:xx 记录。
  *   对局循环 = 引擎的 `Play.autoGameN`（珠启发式与页面同口径）。
  * 配对：所有档用**同一批种子**（局 rng 与替身 rng 各自同序）⇒ 跨档的夺冠率差是逐局配对的，一并印 95% CI。
  *
