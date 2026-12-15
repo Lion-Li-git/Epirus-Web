@@ -24,6 +24,8 @@
 
 ## 二、当前交接
 
+- **12-15 12:1x（后续规划落盘 · 不开工训练）**：用户裁定 `tank`/`sword` 属基础技能不做硬压消废，后续优先推进 **`holo` 裸包净效转正**与 **`mine` 低触发/自覆盖治理**，次优为 `ring` 1 手断链拆因、`mirror` 廉价复制只读选拔参考及 `perCast` 接入候选体检提示；完整方案见 [`PLAN-2026-12-15-percast-followup.md`](PLAN-2026-12-15-percast-followup.md)。
+
 - **12-15 12:0x（第二批收编 · 25 技 `stage1.perCast` 入表 · `e5a3c84f`）**：[`tools/skill-value-lib.mjs`](../../tools/skill-value-lib.mjs) 继续补齐 `mirror` / `ring` / `purify` / `taunt` / `snipe` / `dualGun` / `rod` / `tank` / `sword` 共 9 技（总计 **25 技**，全表仅余 0-EP `ji` 与已在 `bead` 闭环的 `charge` 及 `curse`/`firestorm` 在外部计数），27/27 全池重扫并重烘 [`skill-report.html`](../../champion-map/skill-report.html)。实测直接揭出：两枚 `mirror` 载具（`V2-DG-MIR4` / `V2-ECO3-MIR`）`100%` 在用 3 EP 复制 ≤1 EP 廉价卡（均价仅 `0.04` / `0.32 EP`）；全池 66 次 `rod` `modeA=0`、`modeBTriggered=0`（`0%` 实际挡雷）；`CMB-9101` 聚能环 `59.2%` 1 手断链而 `V2-EC3A` 仅 `13.4%`；`sword` 对无反目标溢价率高达 `60–68%`。
 
 - **12-15 11:4x（第一批收编 · 16 技 `stage1.perCast` 入表 · `e5a3c84f`）**：[`tools/skill-value-lib.mjs`](../../tools/skill-value-lib.mjs) 新增 `scoreGamePerCast`，将 `cannon`（含 `cannonCountered` 扣除与阶段成本）、`bigT`、`laserEye`、`mine`（3 回合跨回合生命周期）、`miniT`（高/中/低价值拦截）及常规防御 6 技（`guard/reflect/bagua/shift/jinshield/armor` + `shift` 次轮八卦 + `jinshield` 判定 + `armor` 火弱兑现）全部纳入 `stage1.perCast`（共 16 技），`pool-skill-report --stage=1 --all-pool` 27/27 重扫通过并重烘 [`skill-report.html`](../../champion-map/skill-report.html)。接下来准备第二批规则盲区（`mirror` / `ring` / `purify` / `taunt` / `snipe` 等）。
