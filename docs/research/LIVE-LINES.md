@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-15 17:3x（v2.3.18：holoPen/minePen 提效 + 5 枚去同质化换代 + 强弱带 2 进 2 出校准 · 指纹 `c25e7c6f` ‖ `epirus263`）** · 当前版本 `v2.3.18` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-15 22:3x（v2.3.19：DIV-LES-P2 替换 DIV-LES-P1 · 2P 微调 + 稀有技能保持 · 指纹 `c25e7c6f` ‖ `epirus264`）** · 当前版本 `v2.3.19` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-15 22:3x（v2.3.19 · DIV-LES-P2 替换 DIV-LES-P1 · 2P 微调 + 稀有技能保持）**：`DIV-LES-P2`（`2PFT-LES-s11`，父本 `DIV-LES-P1`）替换 hard 带 `DIV-LES-P1`，池保持 27 枚（hard 13 / soft 14）；`promote --dry` 通过（2P 考卷 95.81% / 最差 53.75%）、人席 `90210/90211` `seatKill=0`、`measure-point --bake`、全池 Stage-1（fixture `fx-pool1215a→fx-pool1215b`）+ 新包 Stage-2、`check-canonical-seat` 27×1、`ship-pool` 通过；旧包 skill-report raw 移入仓外隔离区。2P `pool:2p` `43.7/44.3/47.9` → `41.1/42.9/47.9`（困难→普通 0.3σ→1.0σ，普通→简单 2.0σ→2.9σ）；5P multi `6.1/14.9/26.8`（7.9σ/8.0σ）、long `7.7/19.5/29.0`（9.5σ/6.2σ）；`probe-place` 5P multi `30.4/40.3/50.9`、long `29.4/45.5/50.8`、8P multi `30.7/40.9/42.1`、long `32.0/42.1/41.1`；全池 min JSD `0.0265`、`JSD<0.02` 0 对；`tools/diff-ladder-claims.mjs`、bundle/manifest/pool-packs、缓存戳 `epirus264` 同步。
 
 - **12-15 19:25（产品容错/教学修复 + HOLO 送盾先验开关对照 · 规则/训练/池未动）**：修复 `js/pool-loader.js` 整表回退后 `resetForRetry` 不恢复懒加载清单（回退后 30s 重试永远失效、UI 将正常成员误判坏包，见 `tools/probe-pool-loader.mjs` 新增回归）；`js/ui/ui.js` 种子 0 的 `slotSalt` 不再落 0（`|| 1`）；`guide.js` 第 3 课与 `rules-panel.js` 全息 FAQ 改按现行逐层破盾口径；`tools/smoke.mjs` 新增 `--http` 本地服务器并接进 CI browser 作业，真正覆盖生产池分片懒加载（`index.html` 补内联 favicon 消 404）；`tools/probe-shield-value.mjs` 新增 `--support=0|2`、默认被测包去掉退役 `V2-MINI-CAN-ARM8`；全 27 枚池包 × support 0/2 × seeds 4242–4245（`P12a2` 追加 4246/4247 共六 seed）× 5P/8P × multi/long × 80 局：OFF 加权 HOLO 净点数率 `−43.23%` / ON `−36.81%`，OFF 使用 `0.123` 次/局 vs ON `0.067`，平均名次 `49.60 / 49.70`；OFF 在 `V2-ARM-CLEAN`（`−12.67pt`, 配对 95% CI `7.28`）与 `P12a2-TANK-2P`（`−14.69pt`, CI `9.00`）显著变差 ⇒ 按用户条件**保留页面送盾先验**、未关闭、未重跑全库。核对到全库 A/B 轴与池 `skill-report` 工具本来就是 support0 口径；页面 support2 与 `probe-diff-ladder`/`probe-place` 0 口径的分叉仍在（两工具头注已标警示）。门禁已跑：`spec-run 118/118`、`engine-rules 64/64`、`engine-fuzz 13/13`、`ui-contract 9/9`、`ship-pool 1/1`、`meta-lint 3/3`、file:// 与 HTTP smoke、2P battle 均绿。
 

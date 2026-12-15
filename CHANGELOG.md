@@ -4,6 +4,14 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.19 — 12-15（DIV-LES-P2 替换 DIV-LES-P1：2P 微调 + 稀有技能保持 ‖ 缓存戳 `epirus264`）
+
+- **硬带一换一**：`DIV-LES-P2`（wid `eb0e7285a23fab87`，父本 `DIV-LES-P1`，训练链 `2PFT-LES-s8 → s9 → s11`）替换 `DIV-LES-P1`；`promote --dry` 自检通过（2P 考卷 95.81% / 最差 53.75% 过门），人席 `90210/90211` `seatKill=0`，`measure-point --bake`、全池 `Stage-1` 重扫（fixture `fx-pool1215a → fx-pool1215b`）与新包 `Stage-2` 完成；旧 `DIV-LES-P1` 退役，skill-report 原件移入仓外隔离区。池维持 27 枚（hard 13 / soft 14）。
+- **2P 阶梯**（`seed=77000 × 1500g`）：`pool:2p` `43.7% / 44.3% / 47.9%` → `41.1% / 42.9% / 47.9%`；困难→普通 `+0.60±1.80pt`（0.3σ）→ `+1.80±1.79pt`（1.0σ，仍分不开），普通→简单 `+3.53±1.73pt`（2.0σ）→ `+5.00±1.73pt`（2.9σ）。
+- **5P 阶梯与名次**：`pool:multi` `6.1% / 14.9% / 26.8%`（`+8.80±1.11pt 7.9σ` / `+11.93±1.48pt 8.0σ`），`pool:long` `7.7% / 19.5% / 29.0%`（`+11.80±1.24pt 9.5σ` / `+9.53±1.55pt 6.2σ`）；`probe-place`（`seed=20261209 × 200g`）`5P multi` `30.4 / 40.3 / 50.9`、`5P long` `29.4 / 45.5 / 50.8`、`8P multi` `30.7 / 40.9 / 42.1`、`8P long` `32.0 / 42.1 / 41.1`。
+- **技能与多样性**：`firestorm` 覆盖 43→50、使用 432→512，`curse` 覆盖 62→72、使用 666→780；2P 视角 `firestorm` 14→14（209→196）、`curse` 15→16（145→148），稀有技能责任保住。`laserEye` 覆盖 28→54、avgScore `.509 → .491`，`shift` 3P/5P 用量仍偏低。全池 `JSD<0.02` 仍 0 对，最小对 `0.0270 → 0.0265`（`DIV-LES-P2` 最近邻 `LEW64-SOFT-KIT` 0.0350）；Stage-1 配额 `tank16/armor15/proto11/taunt11/cannon8/firestorm7/transfer7/laserEye6/miniT6/mine5` 均达线。
+- **产物**：`tools/diff-ladder-claims.mjs`、`js/bundled-champion-pool.js`、`js/pool-manifest.js`、`js/pool-packs/`（27 片）与 `index.html` 缓存戳 `epirus263 → epirus264`；`ship-pool` 门、`check-canonical-seat` 27 枚 × 1 对通过。
+
 ## v2.3.18 — 12-15（全息/地雷提效塑形 ‖ 5 枚去同质化换代 + 强弱带重校准 ‖ 缓存戳 `epirus263`）
 
 - **训练侧 opt-in 提效开关（默认 `0` 逐位不变）**：[`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs) 与 [`training/proto2/ppo-train.mjs`](training/proto2/ppo-train.mjs) 新增 `--holoPen`（按目标在 `row.evs` 的精确回合窗口 `[ev0, nextAction]` 对账，并对非准备技/防御目标与模糊/自盾给 `-holoPen`，`PREP` 目标免罚；`HOLO_PEN > 0` 时 `buildAnchorBuffer()` 排除 `R.SK.HOLO`）与 `--minePen`（自覆盖全罚 `-minePen`，仅低威胁/≤3 人小桌过期罚 `-0.75 * minePen`），登记至 `rejectUnknownFlags`/`envOpts`/`SNAP_KEYS` 并通过同 seed 不变性（`wid=f414d06e6fdbb345`）、`selftest2` 38/38、`selftest3` 与 `knobs --check`。
