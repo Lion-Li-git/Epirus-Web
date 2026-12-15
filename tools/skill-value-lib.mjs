@@ -85,6 +85,16 @@ export function createPerCastAcc() {
     reflect: { ...newDefBucket(), reflects: 0, reflectHp: 0, reflectLandedDmg: 0 },
     jinshield: { ...newDefBucket(), procHits: 0, procDmg: 0, procBlocked: 0, procRedirected: 0 },
     armor: { ...newDefBucket(), reflects: 0, reflectHp: 0, fireBonusHits: 0, fireBonusDmg: 0 },
+    // Batch 2 skills: mirror, ring, purify, taunt, snipe, dualGun, rod, tank, sword
+    mirror: { use: 0, voided: 0, noEffect: 0, cycleInvalid: 0, effective: 0, cheapCopy: 0, richCopy: 0, copyResolved: 0, copiedCostSum: 0, hiddenOrOther: 0 },
+    ring: { use: 0, chains: 0, voided: 0, epPaid: 0, epGained: 0, oneTurnAbort: 0, len2Chains: 0, len3PlusChains: 0, totalChainLen: 0 },
+    purify: { use: 0, voided: 0, effective: 0, empty: 0, zeroCurse: 0, cursesCleared: 0, healHp: 0, clearedBan: 0, clearedFireWeak: 0, clearedTauntPending: 0, selfBuffLost: 0 },
+    taunt: { use: 0, voided: 0, landed: 0, penalized: 0, forcedAttack: 0, casterDeadWasted: 0, purifiedOrDied: 0 },
+    snipe: { use: 0, interruptedByAtk: 0, voidedOther: 0, landed: 0, blocked: 0, redirected: 0, damage: 0, headshots: 0 },
+    dualGun: { use: 0, voided: 0, damage: 0, shotsLanded: 0, blocked: 0, reflects: 0, redirected: 0 },
+    rod: { use: 0, voided: 0, modeA: 0, modeABlocked: 0, modeADmg: 0, modeB: 0, modeBTriggered: 0, modeBExpired: 0, modeBPurified: 0 },
+    tank: { use: 0, voided: 0, damage: 0, blocked: 0, fireWeakHits: 0, neededPierced: 0, unneeded2Ep: 0 },
+    sword: { use: 0, voided: 0, damage: 0, blocked: 0, redirected: 0, neededPierced: 0, unneeded2Ep: 0 },
   };
 }
 
@@ -346,6 +356,120 @@ export function scoreRoundPerCast(A, R, w, me, snap, creditShareFn) {
       if (blk) bucket.procBlocked++;
       if (red) bucket.procRedirected++;
     }
+  } else if (actualKey === R.SK.MIRROR) {
+    A.mirror.use++;
+    if (voided) {
+      A.mirror.voided++;
+      return;
+    }
+    const noEff = w.find(e => e.type === 'mirrorNoEffect' && e.pid === me);
+    if (noEff) {
+      A.mirror.noEffect++;
+      if (noEff.cycle) A.mirror.cycleInvalid++;
+      return;
+    }
+    const meEv = w.find(e => (e.type === 'mirror' || e.type === 'mirrorCopySelf') && e.pid === me);
+    if (!meEv || !meEv.key) {
+      // Hidden mirror combo (e.g. 聚光炮 / 反复横跳 / 合二为一)
+      const hidden = w.some(e => e.type === 'hidden' && Array.isArray(e.pids) && e.pids.includes(me));
+      A.mirror.hiddenOrOther++;
+      if (hidden) A.mirror.effective++;
+      return;
+    }
+    const ck = meEv.key;
+    const cDef = R.byKey[ck] || {};
+    const cCost = typeof cDef.cost === 'number'
+      ? cDef.cost
+      : (ck === R.SK.RING ? 3 : ck === R.SK.LASER_EYE ? 2 : ck === R.SK.CANNON ? 2 : 0);
+    A.mirror.copyResolved++;
+    A.mirror.copiedCostSum += cCost;
+    if (cCost <= 1) A.mirror.cheapCopy++;
+    else A.mirror.richCopy++;
+    const landed =
+      w.some(e => e.type === 'damage' && creditShareFn(e, me) > 0) ||
+      w.some(e => (e.type === 'blocked' || e.type === 'reflect') && e.to === me) ||
+      w.some(e => e.type === 'transfer' && e.to === me) ||
+      w.some(e => e.type === 'voidedBy' && w.some(v => v.type === 'voided' && v.pid === e.pid && v.byPid === me)) ||
+      w.some(e => e.type === 'curse' && e.owner === me) ||
+      w.some(e => e.type === 'firestorm' && e.pid === me && (e.n || 0) > 0) ||
+      w.some(e => e.type === 'holoSet' && e.pid === me) ||
+      w.some(e => e.type === 'purify' && e.pid === me) ||
+      w.some(e => e.type === 'rod' && Array.isArray(e.pids) && e.pids.includes(me)) ||
+      w.some(e => e.type === 'ep' && e.pid === me && e.delta > 0) ||
+      w.some(e => e.type === 'bead' && e.pid === me && e.delta > 0) ||
+      w.some(e => e.type === 'mineArm' && e.pid === me) ||
+      w.some(e => e.type === 'guardSet' && e.pid === me && e.copied) ||
+      w.some(e => e.type === 'taunt' && e.pid === me);
+    if (landed) A.mirror.effective++;
+  } else if (actualKey === R.SK.SNIPE) {
+    A.snipe.use++;
+    const vEvt = w.find(e => e.type === 'voided' && e.pid === me && e.by !== R.SK.SNIPE);
+    if (vEvt) {
+      if (vEvt.by === '狙击被干扰') A.snipe.interruptedByAtk++;
+      else A.snipe.voidedOther++;
+      return;
+    }
+    A.snipe.landed++;
+    const dmg = w.filter(e => e.type === 'damage' && (e.via === R.SK.SNIPE || e.via === 'headshot') && creditShareFn(e, me) > 0)
+      .reduce((s, e) => s + Math.max(0, (e.amt || 0) * creditShareFn(e, me)), 0);
+    const hs = w.filter(e => e.type === 'headshot' && e.pid === me).length;
+    const blk = w.some(e => e.type === 'blocked' && (e.via === R.SK.SNIPE || e.via === 'headshot') && (actTarget == null || e.to === actTarget));
+    const red = w.some(e => e.type === 'transfer' && e.from === me && (e.via === R.SK.SNIPE || e.via === 'headshot'));
+    A.snipe.damage += dmg;
+    A.snipe.headshots += hs;
+    if (blk) A.snipe.blocked++;
+    if (red) A.snipe.redirected++;
+  } else if (actualKey === R.SK.DUAL_GUN) {
+    A.dualGun.use++;
+    if (voided) { A.dualGun.voided++; return; }
+    const t2 = act && act.target2 != null ? act.target2 : null;
+    const dmgs = w.filter(e => e.type === 'damage' && e.via === R.SK.GUN && creditShareFn(e, me) > 0 &&
+      (e.to === actTarget || (t2 != null && e.to === t2)));
+    const dmg = dmgs.reduce((s, e) => s + Math.max(0, (e.amt || 0) * creditShareFn(e, me)), 0);
+    const blk = w.filter(e => e.type === 'blocked' && e.via === R.SK.GUN && (e.to === actTarget || (t2 != null && e.to === t2))).length;
+    const refs = w.filter(e => e.type === 'reflect' && e.from === me && e.via === R.SK.GUN).length;
+    const reds = w.filter(e => e.type === 'transfer' && e.from === me && e.via === R.SK.GUN).length;
+    const hitTargets = new Set(dmgs.map(e => e.to)).size;
+    A.dualGun.damage += dmg;
+    A.dualGun.shotsLanded += hitTargets;
+    A.dualGun.blocked += blk;
+    A.dualGun.reflects += refs;
+    A.dualGun.redirected += reds;
+  } else if (actualKey === R.SK.TANK) {
+    A.tank.use++;
+    if (voided) { A.tank.voided++; return; }
+    const dmgs = w.filter(e => e.type === 'damage' && e.via === R.SK.TANK && creditShareFn(e, me) > 0);
+    const dmg = dmgs.reduce((s, e) => s + Math.max(0, (e.amt || 0) * creditShareFn(e, me)), 0);
+    const blk = w.some(e => e.type === 'blocked' && e.via === R.SK.TANK && (actTarget == null || e.to === actTarget));
+    A.tank.damage += dmg;
+    if (blk) A.tank.blocked++;
+    if (dmgs.some(e => (e.to === actTarget || actTarget == null) && (e.amt || 0) > 1)) A.tank.fireWeakHits++;
+    if (actTarget != null) {
+      const tAct = w.find(e => e.type === 'action' && e.pid === actTarget && e.outcome === 'ok');
+      const tk = tAct ? tAct.key : null;
+      const needed = (tk && [R.SK.GUARD, R.SK.REFLECT, R.SK.BAGUA, R.SK.SHIFT, R.SK.JINSHIELD, R.SK.ARMOR, R.SK.TRANSFER].includes(tk)) ||
+        w.some(e => e.type === 'guardSet' && e.pid === actTarget && e.key !== R.SK.PROTO);
+      if (needed) A.tank.neededPierced++;
+      else if (dmg > 0) A.tank.unneeded2Ep++;
+    }
+  } else if (actualKey === R.SK.SWORD) {
+    A.sword.use++;
+    if (voided) { A.sword.voided++; return; }
+    const dmg = w.filter(e => e.type === 'damage' && e.via === R.SK.SWORD && creditShareFn(e, me) > 0)
+      .reduce((s, e) => s + Math.max(0, (e.amt || 0) * creditShareFn(e, me)), 0);
+    const blk = w.some(e => e.type === 'blocked' && e.via === R.SK.SWORD && (actTarget == null || e.to === actTarget));
+    const red = w.some(e => e.type === 'transfer' && e.from === me && e.via === R.SK.SWORD);
+    A.sword.damage += dmg;
+    if (blk) A.sword.blocked++;
+    if (red) A.sword.redirected++;
+    if (actTarget != null) {
+      const tAct = w.find(e => e.type === 'action' && e.pid === actTarget && e.outcome === 'ok');
+      const tk = tAct ? tAct.key : null;
+      const needed = tk === R.SK.REFLECT || tk === R.SK.ARMOR ||
+        w.some(e => e.type === 'guardSet' && e.pid === actTarget && (e.key === R.SK.REFLECT || e.key === R.SK.ARMOR));
+      if (needed) A.sword.neededPierced++;
+      else if (dmg > 0 && !blk && !red) A.sword.unneeded2Ep++;
+    }
   }
 }
 
@@ -360,6 +484,21 @@ export function scoreGamePerCast(A, R, evs, me, decSnaps, creditShareFn) {
   let mineArmed = false;
   let shiftPendingRd = null;
   const armorUntilByTarget = new Map();
+  let ringChainLen = 0;
+  let rodGuardUntil = -1;
+  let banOnMeUntil = -1;
+  let fireWeakOnMeUntil = -1;
+  let pendingTaunts = [];
+
+  const closeRingChain = () => {
+    if (ringChainLen <= 0) return;
+    A.ring.chains++;
+    A.ring.totalChainLen += ringChainLen;
+    if (ringChainLen === 1) A.ring.oneTurnAbort++;
+    else if (ringChainLen === 2) A.ring.len2Chains++;
+    else A.ring.len3PlusChains++;
+    ringChainLen = 0;
+  };
 
   for (let i = 0; i < rds.length; i++) {
     const rd = rds[i];
@@ -372,6 +511,136 @@ export function scoreGamePerCast(A, R, evs, me, decSnaps, creditShareFn) {
     const actualKey = act ? act.key : null;
     const actTarget = act && act.target != null ? act.target : (d && d.target != null ? d.target : null);
     const voided = actualKey ? w.some(e => e.type === 'voided' && e.pid === me && e.by !== actualKey) : false;
+
+    // Ring (聚能环) streak lifecycle: ringStreak=0 costs 3 EP, continuing costs 0 EP
+    if (actualKey === R.SK.RING) {
+      A.ring.use++;
+      const paid = ringChainLen === 0 ? 3 : 0;
+      A.ring.epPaid += paid;
+      if (voided) {
+        A.ring.voided++;
+        if (ringChainLen === 0) ringChainLen = 1; // started & aborted at 1 cast (net -3 EP)
+        closeRingChain();
+      } else {
+        const gain = w.filter(e => e.type === 'ep' && e.pid === me && e.delta > 0)
+          .reduce((s, e) => s + e.delta, 0);
+        A.ring.epGained += gain;
+        ringChainLen++;
+      }
+    } else {
+      closeRingChain();
+    }
+
+    // Track incoming debuffs on me before pri-1 purify runs
+    for (const e of w) {
+      if (e.type === 'ban' && e.pid === me) banOnMeUntil = Math.max(banOnMeUntil, rd + (e.turns || 3));
+      if (e.type === 'action' && e.key === R.SK.ARMOR && e.target === me && e.outcome === 'ok') {
+        const casterVoided = w.some(v => v.type === 'voided' && v.pid === e.pid && v.by !== R.SK.ARMOR);
+        if (!casterVoided) fireWeakOnMeUntil = Math.max(fireWeakOnMeUntil, rd + 1);
+      }
+    }
+    const sameRdTauntPending = w.some(e => e.type === 'taunt' && e.target === me);
+
+    // Rod (避雷针) window tracking across [rd+1, rd+3]
+    if (rodGuardUntil >= rd) {
+      if (w.some(e => e.type === 'rodBlock' && e.pid === me)) {
+        A.rod.modeBTriggered++;
+        rodGuardUntil = -1;
+      } else if (w.some(e => e.type === 'purify' && e.pid === me)) {
+        A.rod.modeBPurified++;
+        // Do not close until purify section below records selfBuffLost
+      } else if (rd === rodGuardUntil) {
+        A.rod.modeBExpired++;
+        rodGuardUntil = -1;
+      }
+    }
+    if (actualKey === R.SK.ROD) {
+      A.rod.use++;
+      if (voided) {
+        A.rod.voided++;
+      } else {
+        const re = w.find(e => e.type === 'rod' && Array.isArray(e.pids) && e.pids.includes(me));
+        if (re && re.mode === 'A') {
+          A.rod.modeA++;
+          A.rod.modeABlocked += Array.isArray(re.voided) ? re.voided.length : 0;
+          const cnt = Math.max(1, re.pids.length);
+          const rdmg = w.filter(e => e.type === 'damage' && e.via === 'rod').reduce((s, e) => s + (e.amt || 0), 0);
+          A.rod.modeADmg += rdmg / cnt;
+        } else if (re && re.mode === 'B') {
+          A.rod.modeB++;
+          rodGuardUntil = rd + 3;
+        }
+      }
+    }
+
+    // Purify (净化) comprehensive debuff/self-buff accounting
+    if (actualKey === R.SK.PURIFY) {
+      A.purify.use++;
+      if (voided) {
+        A.purify.voided++;
+      } else {
+        const pe = w.find(e => e.type === 'purify' && e.pid === me);
+        const curses = pe ? (pe.curses || 0) : 0;
+        const heal = Math.max(0, curses - 1);
+        const cBan = banOnMeUntil >= rd;
+        const cFw = fireWeakOnMeUntil >= rd;
+        const cTp = sameRdTauntPending;
+        if (curses === 0) A.purify.zeroCurse++;
+        A.purify.cursesCleared += curses;
+        A.purify.healHp += heal;
+        if (cBan) A.purify.clearedBan++;
+        if (cFw) A.purify.clearedFireWeak++;
+        if (cTp) A.purify.clearedTauntPending++;
+        if (curses > 0 || cBan || cFw || cTp) A.purify.effective++;
+        else A.purify.empty++;
+        if (mineArmed || rodGuardUntil >= rd) A.purify.selfBuffLost++;
+      }
+    }
+
+    // Resolve prior-round taunts on targets
+    const meDiedHere = w.some(e => e.type === 'death' && e.pid === me);
+    if (pendingTaunts.length) {
+      const nextPending = [];
+      for (const pt of pendingTaunts) {
+        if (rd === pt.castRd + 1) {
+          const tc = w.find(e => e.type === 'tauntCheck' && e.pid === pt.target);
+          if (!tc) A.taunt.purifiedOrDied++;
+          else if (!tc.ok) A.taunt.penalized++;
+          else if (pt.casterDied) A.taunt.casterDeadWasted++;
+          else A.taunt.forcedAttack++;
+        } else {
+          nextPending.push(pt);
+        }
+      }
+      pendingTaunts = nextPending;
+    }
+    if (meDiedHere) {
+      for (const pt of pendingTaunts) pt.casterDied = true;
+    }
+    // Drop same-round taunt if target purified or died before endTurn
+    for (const pt of pendingTaunts) {
+      if (w.some(e => (e.type === 'purify' || e.type === 'death') && e.pid === pt.target)) pt.dropped = true;
+    }
+    if (pendingTaunts.some(pt => pt.dropped)) {
+      A.taunt.purifiedOrDied += pendingTaunts.filter(pt => pt.dropped).length;
+      pendingTaunts = pendingTaunts.filter(pt => !pt.dropped);
+    }
+    if (actualKey === R.SK.TAUNT) {
+      A.taunt.use++;
+      if (voided) {
+        A.taunt.voided++;
+      } else {
+        const te = w.find(e => e.type === 'taunt' && e.pid === me && e.target != null);
+        if (te) {
+          if (w.some(e => (e.type === 'purify' || e.type === 'death') && e.pid === te.target)) {
+            A.taunt.purifiedOrDied++;
+          } else {
+            A.taunt.landed++;
+            pendingTaunts.push({ target: te.target, castRd: rd, casterDied: meDiedHere });
+          }
+        }
+      }
+    }
 
     // Shift round-2 auto-bagua check
     if (shiftPendingRd === rd && actualKey && actualKey !== R.SK.BAGUA && actualKey !== R.SK.SHIFT) {
@@ -397,9 +666,12 @@ export function scoreGamePerCast(A, R, evs, me, decSnaps, creditShareFn) {
       }
     }
 
-    // Purify clears shift pending and own mine
+    // Purify clears shift pending, own mine, own rod, and incoming ban/fireWeak
     if (w.some(e => e.type === 'purify' && e.pid === me)) {
       shiftPendingRd = null;
+      banOnMeUntil = -1;
+      fireWeakOnMeUntil = -1;
+      rodGuardUntil = -1;
       if (mineArmed) { A.mine.purified++; mineArmed = false; }
     }
 
@@ -439,7 +711,9 @@ export function scoreGamePerCast(A, R, evs, me, decSnaps, creditShareFn) {
       }
     }
   }
+  closeRingChain();
   if (mineArmed) A.mine.stillArmed++;
+  if (pendingTaunts.length) A.taunt.purifiedOrDied += pendingTaunts.length;
 }
 
 function summarizeDef(d) {
@@ -549,6 +823,60 @@ export function summarizePerCast(A) {
       ...summarizeDef(A.armor),
       fireBonusRate: r(A.armor.fireBonusHits, A.armor.use),
     },
+    mirror: {
+      ...A.mirror,
+      effectRate: r(A.mirror.effective, A.mirror.use),
+      noEffectRate: r(A.mirror.noEffect, A.mirror.use),
+      cheapCopyRate: r(A.mirror.cheapCopy, A.mirror.use),
+      avgCopiedEp: A.mirror.copyResolved ? +(A.mirror.copiedCostSum / A.mirror.copyResolved).toFixed(2) : null,
+    },
+    ring: {
+      ...A.ring,
+      netEp: A.ring.epGained - A.ring.epPaid,
+      effectRate: r(A.ring.epGained, A.ring.epPaid),
+      abortRate: r(A.ring.oneTurnAbort, A.ring.chains),
+      avgChainLen: A.ring.chains ? +(A.ring.totalChainLen / A.ring.chains).toFixed(2) : null,
+    },
+    purify: {
+      ...A.purify,
+      effectRate: r(A.purify.effective, A.purify.use),
+      curseLoopEmptyRate: r(A.purify.zeroCurse, A.purify.use),
+    },
+    taunt: {
+      ...A.taunt,
+      effectRate: r(A.taunt.penalized + A.taunt.forcedAttack, A.taunt.use),
+      penaltyRate: r(A.taunt.penalized, A.taunt.use),
+    },
+    snipe: {
+      ...A.snipe,
+      damage: +A.snipe.damage.toFixed(2),
+      effectRate: r(A.snipe.damage, A.snipe.use),
+      headshotRate: r(A.snipe.headshots, A.snipe.use),
+      interruptRate: r(A.snipe.interruptedByAtk, A.snipe.use),
+    },
+    dualGun: {
+      ...A.dualGun,
+      damage: +A.dualGun.damage.toFixed(2),
+      effectRate: r(A.dualGun.damage, 1.5 * A.dualGun.use),
+      hitShotsRate: r(A.dualGun.shotsLanded, 2 * A.dualGun.use),
+    },
+    rod: {
+      ...A.rod,
+      modeADmg: +A.rod.modeADmg.toFixed(2),
+      effectRate: r(A.rod.modeA + A.rod.modeBTriggered, A.rod.use),
+    },
+    tank: {
+      ...A.tank,
+      damage: +A.tank.damage.toFixed(2),
+      effectRate: r(A.tank.damage, A.tank.use),
+      unneededRate: r(A.tank.unneeded2Ep, A.tank.use),
+    },
+    sword: {
+      ...A.sword,
+      damage: +A.sword.damage.toFixed(2),
+      effectRate: r(A.sword.damage, A.sword.use),
+      unneededRate: r(A.sword.unneeded2Ep, A.sword.use),
+    },
   };
 }
 
@@ -603,7 +931,41 @@ function runSelftest() {
   ], 0, [{ rd: 1, ev0: 0, target: 1, hpAll: [3, 3] }], share);
   ok(A.miniT.use === 1 && A.miniT.highVal === 1 && A.miniT.points === 2, '小雷打断大雷须计 2pt highVal');
 
-  console.log('skill-value-lib selftest OK（4 条）');
+  // 5) Ring 1-turn abort vs 3-turn chain net EP
+  scoreGamePerCast(A, R, [
+    { type: 'action', pid: 0, key: R.SK.RING, outcome: 'ok' },
+    { type: 'ep', pid: 0, delta: 1 },
+    { type: 'action', pid: 0, key: R.SK.JI, outcome: 'ok' },
+  ], 0, [{ rd: 1, ev0: 0, hpAll: [3, 3] }, { rd: 2, ev0: 2, hpAll: [3, 3] }], share);
+  ok(A.ring.chains === 1 && A.ring.oneTurnAbort === 1 && A.ring.epPaid === 3 && A.ring.epGained === 1, '聚能环单手断链须计 oneTurnAbort 且净亏2EP');
+
+  // 6) Purify clearing bigT ban with 0 curses is effective, not empty; also catches selfBuffLost if mine armed
+  scoreGamePerCast(A, R, [
+    { type: 'action', pid: 0, key: R.SK.JI, outcome: 'ok' },
+    { type: 'ban', pid: 0, by: R.SK.BIG_T, turns: 3, skill: R.SK.GUN },
+    { type: 'action', pid: 0, key: R.SK.PURIFY, outcome: 'ok' },
+    { type: 'purify', pid: 0, curses: 0 },
+  ], 0, [{ rd: 1, ev0: 0, hpAll: [3, 3] }, { rd: 2, ev0: 2, hpAll: [3, 3] }], share);
+  ok(A.purify.zeroCurse === 1 && A.purify.clearedBan === 1 && A.purify.effective === 1 && A.purify.empty === 0, '净化解除大雷禁用(curses=0)不得误判空净化');
+
+  // 7) Mirror cheap copy (ji) vs noEffect; Snipe interrupted vs headshot; DualGun via='gun'
+  scoreGamePerCast(A, R, [
+    { type: 'action', pid: 0, key: R.SK.MIRROR, outcome: 'ok', target: 1, target2: 2 },
+    { type: 'mirrorCopySelf', pid: 0, from: 1, to: 2, key: R.SK.JI },
+    { type: 'ep', pid: 0, delta: 1 },
+    { type: 'action', pid: 0, key: R.SK.DUAL_GUN, outcome: 'ok', target: 1, target2: 2 },
+    { type: 'damage', via: R.SK.GUN, source: 0, to: 1, amt: 1 },
+    { type: 'damage', via: R.SK.GUN, source: 0, to: 2, amt: 1 },
+    { type: 'action', pid: 0, key: R.SK.SNIPE, outcome: 'ok', target: 1 },
+    { type: 'voided', pid: 0, by: '狙击被干扰', voids: R.SK.SNIPE },
+  ], 0, [
+    { rd: 1, ev0: 0, hpAll: [3, 3, 3] },
+    { rd: 2, ev0: 3, hpAll: [3, 3, 3] },
+    { rd: 3, ev0: 6, hpAll: [3, 3, 3] },
+  ], share);
+  ok(A.mirror.cheapCopy === 1 && A.mirror.effective === 1 && A.dualGun.damage === 2 && A.dualGun.shotsLanded === 2 && A.snipe.interruptedByAtk === 1, '镜面低费复制/双枪gun事件/狙击干扰归因正确');
+
+  console.log('skill-value-lib selftest OK（7 条）');
 }
 
 if (process.argv[1] && process.argv[1].endsWith('skill-value-lib.mjs') && process.argv.includes('--selftest')) {

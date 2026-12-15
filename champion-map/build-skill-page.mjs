@@ -216,6 +216,17 @@ export function bake(opts = {}) {
       if (pc.laserEye && pc.laserEye.use > 0) pv.push('<span title="激光眼：纯破/光伤0.5 + 破后集火×0.5（均分 ' + pc.laserEye.avgScore + '）">激光 <b>' + pc.laserEye.effectRate + '%</b>（' + pc.laserEye.use + '手）</span>');
       if (pc.miniT && pc.miniT.use > 0) pv.push('<span title="小雷：高价值拦截率(≥3EP或环/激光)（高' + pc.miniT.highVal + '/中' + pc.miniT.midVal + '/低' + pc.miniT.lowVal + '）">小雷高价 <b>' + pc.miniT.highRate + '%</b>（' + pc.miniT.use + '手）</span>');
       if (pc.mine && pc.mine.use > 0) pv.push('<span title="地雷：Σ归因伤/(1.5×出手)（触发率 ' + pc.mine.triggerRate + '% / 自覆盖 ' + pc.mine.overwritten + ' / 过期 ' + pc.mine.expired + '）">地雷 <b>' + pc.mine.effectRate + '%</b>（' + pc.mine.use + '手）</span>');
+      if (pc.mirror && pc.mirror.use > 0) pv.push('<span title="镜面反射：有效率 / 无效 ' + pc.mirror.noEffect + ' / 低费白赚亏(<=1EP) ' + pc.mirror.cheapCopyRate + '% / 均价 ' + pc.mirror.avgCopiedEp + 'EP">镜面 <b>' + pc.mirror.effectRate + '%</b>（廉价 ' + pc.mirror.cheapCopyRate + '%/' + pc.mirror.use + '手）</span>');
+      if (pc.ring && pc.ring.use > 0) pv.push('<span title="聚能环：EP回收率（' + pc.ring.chains + '链 · 1手断链 ' + pc.ring.oneTurnAbort + ' · 净EP ' + pc.ring.netEp + ' · 均长 ' + pc.ring.avgChainLen + '）">环 <b>' + pc.ring.effectRate + '%</b>（断' + pc.ring.abortRate + '%/' + pc.ring.chains + '链）</span>');
+      if (pc.purify && pc.purify.use > 0) pv.push('<span title="净化：真实解控率(含解禁用/火弱/待挑)（0咒 ' + pc.purify.zeroCurse + ' · 误清自雷/针 ' + pc.purify.selfBuffLost + '）">净化 <b>' + pc.purify.effectRate + '%</b>（' + pc.purify.use + '手）</span>');
+      if (pc.taunt && pc.taunt.use > 0) pv.push('<span title="挑衅：逼出合规+违约罚血率（违约 ' + pc.taunt.penalized + ' · 逼攻 ' + pc.taunt.forcedAttack + ' · 先死/被净化 ' + pc.taunt.purifiedOrDied + '）">挑衅 <b>' + pc.taunt.effectRate + '%</b>（罚' + pc.taunt.penaltyRate + '%/' + pc.taunt.use + '手）</span>');
+      if (pc.snipe && pc.snipe.use > 0) pv.push('<span title="狙击枪：伤/手（爆头 ' + pc.snipe.headshots + ' · 被攻打断 ' + pc.snipe.interruptedByAtk + '）">狙击 <b>' + pc.snipe.effectRate + '%</b>（断' + pc.snipe.interruptRate + '%/' + pc.snipe.use + '手）</span>');
+      if (pc.dualGun && pc.dualGun.use > 0) pv.push('<span title="双枪：Σ伤/(1.5×手)（双发命中率 ' + pc.dualGun.hitShotsRate + '% · 被弹 ' + pc.dualGun.reflects + '）">双枪 <b>' + pc.dualGun.effectRate + '%</b>（' + pc.dualGun.use + '手）</span>');
+      if (pc.rod && pc.rod.use > 0) pv.push('<span title="避雷针：当回合反制+3回合盾触发率（A ' + pc.rod.modeA + ' / B中 ' + pc.rod.modeBTriggered + ' / 过期 ' + pc.rod.modeBExpired + '）">避雷 <b>' + pc.rod.effectRate + '%</b>（' + pc.rod.use + '手）</span>');
+      const over2 = [];
+      if (pc.tank && pc.tank.use > 0) over2.push('坦' + pc.tank.effectRate + '%(溢' + pc.tank.unneededRate + '%/' + pc.tank.use + ')');
+      if (pc.sword && pc.sword.use > 0) over2.push('剑' + pc.sword.effectRate + '%(溢' + pc.sword.unneededRate + '%/' + pc.sword.use + ')');
+      if (over2.length) pv.push('<span title="2EP穿防/穿反卡对无防目标溢价比例">' + over2.join(' · ') + '</span>');
       const defs = [];
       for (const [dk, dn] of [['guard', '防'], ['reflect', '反'], ['bagua', '卦'], ['shift', '无极'], ['jinshield', '金'], ['armor', '藤']]) {
         const dv = pc[dk];

@@ -4,6 +4,17 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-15 12:0x（第二批补齐）：9 技规则盲区并入 `perCast`（全表覆盖至 25 技）
+
+- 按 `resolve.js` / `state.js` 规则将剩余盲区接入 [`tools/skill-value-lib.mjs`](tools/skill-value-lib.mjs)（`selftest` 升至 7 条）与 [`champion-map/build-skill-page.mjs`](champion-map/build-skill-page.mjs)：
+  - `mirror`（区分 `mirrorNoEffect` / 隐藏镜面、复制卡原价均价 `avgCopiedEp` 与 ≤1 EP 廉价复制占比 `cheapCopyRate`）；
+  - `ring`（按连击生命周期统计 `oneTurnAbort` 1 手断链、净 EP 与均链长）；
+  - `purify`（补全解除 `bigT` 禁用 / 藤甲火弱 / 同回合待挑衅，并单独标记误清自身地雷/避雷针的 `selfBuffLost`）；
+  - `taunt`（拆分违约罚血 `penalized`、逼出攻击 `forcedAttack`、挑主阵亡 `casterDeadWasted` 与先死/被净化空放）；
+  - `snipe`（区分被攻击打断 `狙击被干扰` 与爆头伤害 `via:'headshot'`）、`dualGun`（按实际事件 `via:'gun'` 归因两发命中与反弹）、`rod`（Mode A 当回合反制 vs Mode B 3 回合护盾触发/过期）；
+  - `tank` / `sword`（统计面向无防/无反目标的 2 EP 溢价出手比例 `unneededRate`）。
+- 全池 27/27 包重扫 `Stage 1` 零失败并重烘 [`champion-map/skill-report.html`](champion-map/skill-report.html)（`542,983` 字节，`missing=0`）。
+
 ## 12-15 11:4x（第一批收编）：技能按次有效率扩展至 16 技并完成全池入表
 
 - [`tools/skill-value-lib.mjs`](tools/skill-value-lib.mjs) 补齐第一批 11 技并新增跨回合扫盘 `scoreGamePerCast`（5 处旧技 + 11 技 = 共 **16 技**接入 `stage1.perCast` 与 [`champion-map/skill-report.html`](champion-map/skill-report.html)）：
