@@ -4,6 +4,39 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-16 23:3x：`--auto` 的路由表与门的读取面对账（新增 `tools/gate-surface.mjs` ‖ 池/规则/训练未动）
+
+- **触发**：用户点名「`gate-all --auto` 本来就该自动跑改动面而不是整轮，要是其中出现了不同，你应该调整一下 auto 的判定」。
+- **实测到三处不符**：
+  ① **未跟踪的新目录在 Windows 上从来没按目录判过**：`rel()` 走 `path.relative`，末尾的 `/` 被吃掉 ⇒
+     `?? docs/research/evidence-*/` 直接掉进兜底 `meta`（只跑 16 条纪律门），连 `?? tools/gates/` 也一样 ——
+     这正是 §E341 ①「保守：只会多跑，不会少跑」要防的那件事，被一次路径归一化悄悄退回去。
+     现在从**原始 git 行**判目录身份，并就地 `git status --porcelain -uall -- <目录>` 展开成真实文件名逐个判组；
+     展开为空或数量异常才按 engine 保守（实测：新建一个证据目录 ⇒ 由「整轮/或漏跑」变成按 `.jsonl` 判 meta）。
+  ② `champion-map/data/**` 的出厂名册与图输入面（`page/pool-members.tsv` ‖ `page/coords.tsv` ‖
+     `page/lineage.tsv` ‖ `page/slot-*.tsv` ‖ `display.tsv` ‖ `skill-report/` ‖ `exam4n-*` ‖ `arena*`）
+     判成 `meta`，而 `ship-pool` 的⑮ 阶梯签名腿与图节点腿**真读它们**（`tools/gates/ship-pool.mjs:37/552/608`）
+     ⇒ 12-15/16 那几笔换代（名册 + 表同批改）本地 `--auto` 根本没跑 ship 组。现判 `ship`；
+     同批补登记 `champion-map/data/registry.tsv` → `probe`、`champion-map/index.html` → `ship`、
+     `js/champion-pack.js` ‖ `js/pool-manifest.js` ‖ `js/pool-draw.js` ‖ `js/pool-packs/**` → `ship`、
+     `docs/artifacts/**` → `probe`。
+  ③ `'dump'` 是 `champion-map/shot.mjs` 的旗标：11-25 的 `4dac3adb` 把 map 那道换成 `tools/map-selfcheck.mjs`
+     时删了 argv，却把白名单里的 `'dump'` 留下 ⇒ 「登记了但无人实现」按铁律 §3 摘掉；同时补一个真有用的
+     `--plan`：只打印判据与将跑的组，**一条门都不起**（`node tools/gate-all.mjs --auto --plan`）。
+- **单一来源 + 牙**：路由表（`RANK` ‖ `PART2GRP` ‖ `classifySurface`）从 `gate-all.mjs` 抽到
+  [`tools/gate-surface.mjs`](tools/gate-surface.mjs) 并 export —— 原处末尾是无条件的 spawn + `process.exit`，
+  谁都 import 不动它，那张表因此从来没有东西能复核。现在 `--auto` 每次先跑 `auditSurfaceRouting`：
+  现读 `tools/gates/**` 里的真实读取调用（`readFileSync` ‖ `existsSync` ‖ `rd(join(ROOT, …))` 三种写法，
+  且要求文件真在盘上），逐条要求「路由表给的组」**不早于**「读它的门所在组」，没登记 ⇒ exit 2 点名。
+  两处**有意浅判**（`js/ui/**`、`js/train/**` 的 engine 腿只读源码文本对账，真断链另有 ui-contract/smoke/engine-fuzz）
+  连同理由写进 `ROUTING_EXEMPT`，不设「无理由跳过」。
+- **验证**：`node --check` 两台通过；`--auto --plan` 实测目录展开与判组；**摘腿变异**（删掉 `champion-map/data`
+  那条路由）⇒ 对账器立刻报 7 条（`pool-members` ‖ `fixtures` ‖ `coords` ‖ `slot-timeline` ‖ `slot-history` ‖
+  `lineage` ‖ `display`），证明这条判据不是空转；`--part=meta-lint` 3/3 ‖ `--part=meta-repo` 13/13。
+  本笔改的是 `tools/gate-all.mjs` 与路由表本身 ⇒ 按 §E341 ② 属 engine 面，整轮认证交 CI 的 `--part` 矩阵。
+- 判定表同步：`tools/gates/README.md` §3（新增 `--plan`、目录展开、`champion-map/data/**` 与 `js/pool-*` 三行，
+  并写明 `js/ui/**` 浅判的理由）。**池、权重、规则、训练臂未动。**
+
 ## v2.3.21 — 12-16（2P 强弱带校准：4 枚对调拉开 hard/regular 差距 ‖ 全池覆盖率总量不变 ‖ 缓存戳 `epirus266`）
 
 - **强弱带对调**：`LEW64-SOFT-KIT`、`V2-COMBO2P-ARM-PPO` 升入 `hard`；`V2-FS-CLEAN`、`V2-E3B-F60-PPO` 降入 `soft`（`pool-add --refresh` 重算；27 枚仍 hard 13 / soft 14，全员 `seatKill=0`，`check-canonical-seat` 27×1、`pool-add --audit` 通过）。依据：2P 单包 `lv:hard` 人类胜率（`seed=77000 × 3000`）`V2-FS-CLEAN 52.77` / `LEW64-SOFT-KIT 20.23`、`V2-E3B-F60-PPO 90.20` / `V2-COMBO2P-ARM-PPO 53.07`；`V2-FS` 与 `LEW64` 同为 `laserEye+firestorm`，交换不损失覆盖；`V2-E3B` 换出使 hard 带 `cannon` 覆盖 3→2（全池仍 8/27），其余 quota 技能总量不变。

@@ -63,16 +63,22 @@ gate-parts-check.mjs  并集守卫：11 个部分拼回来必须正好等于全�
 
 `node tools/gate-all.mjs --auto` 读 `git status --porcelain` + `git diff --name-only HEAD`，把每个路径分类，
 取**最深**的那一类当这次该跑的组：`meta < ship < ui/probe < engine`。
+只想看"这次会判到哪一组、会不会退化成整轮"，加 `--plan`：打印判据后**一条门都不起**就退出。
+路由表在 **`tools/gate-surface.mjs`**（12-16 从 gate-all 抽出），`--auto` 每次跑前拿 `auditSurfaceRouting`
+现读 `tools/gates/**` 里的真实读取调用与它对账：**新加的门读了一张没登记的表 ⇒ 当场 exit 2 点名**，
+不再让"改了 `champion-map/data/**` 只跑 16 条纪律门"这种事悄悄发生。
 
 | 改动路径 | 判到 | 实际跑 |
 |---|---|---|
-| `js/core/**`、`tests/**`、`index.html`、`server/**`、`tools/np-test.mjs`、`tools/gate-all.mjs`、`tools/spec-run.mjs`、`tools/gates/_ctx.mjs`、未跟踪的**新目录** | engine | ⚠ **整轮**（保守方向：宁可多跑） |
+| `js/core/**`、`tests/**`、`index.html`、`server/**`、`tools/np-test.mjs`、`tools/gate-all.mjs`、`tools/gate-surface.mjs`、`tools/spec-run.mjs`、`tools/gates/_ctx.mjs` | engine | ⚠ **整轮**（保守方向：宁可多跑） |
+| 未跟踪的**新目录** | 先就地 `git status -uall -- <目录>` 展开成真实文件名逐个判组（12-16 修：`path.relative` 会把目录末尾的 `/` 吃掉 ⇒ 老判据在 Windows 上从没响过，新目录一律掉进兜底 `meta` = **少跑**）；展开为空或数量异常才按 engine 保守 | 展开后的那些组 |
 | `tools/gates/<前缀>-*.mjs` | 按前缀映射到 engine / ship / probe / meta / ui | 那一组 |
-| `js/ui/**`、`tools/smoke.mjs`、`tools/battle-test.mjs` | ui | `--group=ui`（62） |
+| `js/ui/**`、`tools/smoke.mjs`、`tools/battle-test.mjs` | ui | `--group=ui`（62） ‖ ⚠ `engine-rules:1091/2070` 只读 ui.js 的**源码文本**下判词，浅判是有意的（理由写在 `gate-surface.mjs` 的 `ROUTING_EXEMPT`） |
 | `js/train/**`、`js/bundled*`、`tools/train-*`、`tools/eval-5p`、`tools/promote-champion*`、`tools/probe-*`、`tools/analyze-*` | probe | `--group=probe`（91）+ **另跑 `--part=engine-fuzz`**（13，D54 夹具 import `Bots`） |
-| `docs/METHODOLOGY.md`、`docs/RULES-2P.md`、`docs/RULES-NP.md`、`champion-map/pool-*`、`champion-map/pack-*` | ship | 同上 |
-| `tools/*.mjs`、`champion-map/*.mjs`、`docs/debug/**` | probe | `--group=probe`（91） |
-| 其余（`docs/` 其它、`champion-map/` 的表与页面、`results/`） | meta | `--group=meta`（16） |
+| `docs/METHODOLOGY.md`、`docs/RULES-2P.md`、`docs/RULES-NP.md`、`champion-map/pool-*`、`champion-map/pack-*`、`champion-map/index.html`、`js/pool-draw.js`、`js/pool-manifest.js`、`js/champion-pack.js`、`js/pool-packs/**` | ship | `--group=ship`（38） |
+| `champion-map/data/page/**`、`data/display.tsv`、`data/skill-report/**`、`data/exam4n-*`、`data/arena*`、`data/projections.tsv`、`data/behavior-signatures.tsv`、`data/features.tsv`、`data/readings/**` | ship | `--group=ship`（38）——`ship-pool` 的名册/图腿真读它们 |
+| `tools/*.mjs`、`champion-map/*.mjs`、`docs/debug/**`、`docs/artifacts/**`、`champion-map/data/registry.tsv` | probe | `--group=probe`（91） |
+| 其余（`docs/` 其它、`champion-map/` 的页面与归档、`results/`、`training/**`） | meta | `--group=meta`（16） |
 
 **注意 engine 那一行**：`--auto` 碰到 `js/core/**`（哪怕只改了一句注释）就会退回整轮。这是设计上的保守方向，
 不是 bug。想避免它，就显式给 `--group=` 或 `--part=`。例：只动了 `js/core/resolve.js` 的注释 ⇒

@@ -22,15 +22,16 @@
  *   它存在的理由 = 那三道要在 **CI 里跑**；浏览器三档现在并入 required `gates` 聚合，失败会阻断。
  */
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'path';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { RANK, classifySurface as cls, auditSurfaceRouting } from './gate-surface.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
  *   （正是「静默忽略 = 假读数」那条规矩要防的事；`gate-sentinel` 一族一直在报告这个缺口）。 */
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("gate-all.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['auto', 'dump', 'group', 'hash', 'no-browser', 'np', 'only', 'part'], "gate-all");
+  rejectUnknownFlags(process.argv.slice(2), ['auto', 'group', 'hash', 'no-browser', 'np', 'only', 'part', 'plan'], "gate-all");
 }
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -47,6 +48,12 @@ const ALL_JOBS = [
  *   不再把名字硬写在两个地方（原来 --no-browser 与分波各写一遍 smoke/battle，加一道就会漏一处）。 */
 const BROWSER_GATES = ['smoke', 'battle', 'map'];
 const NO_BROWSER = process.argv.includes('--no-browser');
+/* `--plan`：只打印 `--auto` 的判据与将跑的那一组，**一条门都不起**（12-16 加）。
+ *   理由：`--dump` 是 `champion-map/shot.mjs` 的旗标，11-25（`4dac3adb`）把 map 那道从 shot.mjs 换成
+ *   `tools/map-selfcheck.mjs` 时把它的 argv 删了，却把 `'dump'` 留在本文件的白名单里 ⇒
+ *   「一个被登记但无人实现的旗标」正是消毒层要防的那类（写了它 ⇒ 以为有别的东西发生）。 */
+const PLAN = process.argv.includes('--plan');
+if (PLAN && !process.argv.includes('--auto')) { console.error('⛔ --plan 只在配合 --auto 时有意义（没有改动面推断可打印）'); process.exit(2); }
 const jobs = NO_BROWSER ? ALL_JOBS.filter(function (j) { return BROWSER_GATES.indexOf(j.name) < 0; }) : ALL_JOBS.slice();
 const GRPA0 = (process.argv.find(a => a.startsWith('--group=')) || '').slice(8);
 let GRPA = GRPA0;
@@ -56,45 +63,20 @@ let GRPA = GRPA0;
  *   ② 推断出来的是**分组** ⇒ 总结论照样标"不是整轮认证"，`--auto` 不能拿来冒充认证；
  *   ③ 打印每张票的来路（哪个文件被判成哪一组），不然"为什么只跑 15 道"会变成下一次考古。 */
 let EXTRA_FUZZ = false;   // 训练面 ⇒ 额外跑 --part=engine-fuzz（见下面的赋值处）
+/* 12-16：路由表（`RANK` / `classifySurface`）抽到 `tools/gate-surface.mjs`。理由不是整洁——本文件末尾
+ *   是无条件的 spawn + `process.exit`，谁都 import 不动它 ⇒ 那张表过去没有任何东西能复核，
+ *   于是 12-15/16 几笔换代把 `champion-map/data/**` 判成 meta（少跑整个 ship 组）一直没人发现。
+ *   现在 `auditSurfaceRouting` 现读门源码里的路径字面量，与这张表逐条对账。 */
+
+
 if (process.argv.includes('--auto')) {
-  const RANK = { meta: 1, ship: 2, ui: 4, probe: 4, engine: 5 };   // 'train' 已于 v2.0.2 退役（见下面分类器那段）
-  /* v1.7.8：278 条门从 `tools/np-test.mjs` 拆进 `tools/gates/**` 的 16 个部分文件 ⇒ 分类表跟着动三处：
-   *   ① **部分文件按前缀映射到它所属的组**（`engine-*`→engine ‖ `train-*`→train ‖ `ship-*`→ship ‖
-   *      `probe-*`→probe ‖ `meta-*`→meta ‖ `ui-*`→ui）。这是**本仓最重要的一次止血**：
-   *      拆前"往 np-test 里加一条门"会被下面第一行判成 engine ⇒ 推你跑**整轮**（11~22 分钟），
-   *      哪怕一个字都没动引擎（用户 10-14：「他没事干啥又跑全门禁，又没有动引擎」）。
-   *      现在"加/改一条门"只命中它所在的那张部分 ⇒ `--auto` 只跑那一组（如 ship 38 条、十几秒）。
-   *   ② runner（`np-test.mjs`）与共享前导（`gates/_ctx.mjs`）**仍然 = engine**：它们是**全体共享面**，
-   *      改它们等于改每一条门的注册/前置 ⇒ 保守方向必须整轮。
-   *   ③ 末行的兜底从 `meta` 改成**量具面 → probe**：拆前 `tools/usage-probe.mjs`、`tools/behavior-profile.mjs`、
-   *      `champion-map/*.mjs` 这些**被 probe 组读的量具**全落进 `meta`，改了它们只跑 16 条纪律门（**少跑 262 条**），
-   *      与本节 ①「保守：只会多跑，不会少跑」自相矛盾。现在量具面显式进 probe（累计 probe = 196 条）。 */
-  const PART2GRP = { engine: 'engine', ship: 'ship', probe: 'probe', meta: 'meta', ui: 'ui' };   // 没有 train-* 部分文件了
-  const cls = (p) => {
-    /* 未跟踪的**新目录**：git 只给 `?? tools/gates/`（不给里面的文件名）⇒ 认不出里面是什么，
-     *   保守方向必须整轮。拆前这里会掉进末行的 `meta`（少跑 262 条），与本节 ① 自相矛盾。 */
-    if (/\/$/.test(p)) return 'engine';
-    if (/^(tools\/(np-test|gate-all|np-cache|spec-run)\.mjs$|tools\/gates\/_ctx\.mjs$|tests\/|js\/core\/|server\/|index\.html$)/.test(p)) return 'engine';
-    const pm = /^tools\/gates\/([a-z]+)-[^/]*\.mjs$/.exec(p);
-    if (pm) return PART2GRP[pm[1]] || 'engine';       // 认不出的部分 ⇒ 保守：整轮（宁可多跑）
-    if (/^(js\/ui\/|tools\/(smoke|battle-test)\.mjs$)/.test(p)) return 'ui';
-    /* v2.0.2（11-07）：**训练面不再有 `train` 组** —— 训练那 8 个部分文件 10-27/10-31 已按用户裁定整组删除，
-     * runner 的 CUM 只剩 meta/ship/ui/probe/engine。这里原来仍返回 'train' ⇒ `--auto` 发出 `--group=train` ⇒
-     * runner 直接 `⛔ 不认识`（exit 2，**一条门都没跑**）。Qoder 在 v2.0.2 撞上并按「坏命令」记档、用 probe 绕过。
-     * v2.0.7（11-13 用户裁定）：**训练侧门禁不进主门禁 `gates.yml`**，也不在 CI 自动跑（v2.1.63 删除 `training.yml`）；训练侧本地按需跑 train-selftest / knobs --check。
-     *   ⇒ 这里**不补** `training/` 映射：training/** 改动落到底部 meta（仓库纪律那 16 条，管 CHANGELOG/.bak 记账），
-     *     这是**有意的少跑**，不是缺口；搬走前的死路径（tools/train-3p ‖ tools/train-best）从正则里摘除。
-     *   js/train/ ‖ js/bundled* 仍是**产品面**（浏览器 bundle + 玩家 AI，probe 组的门在读它们）⇒ probe 路由保留；
-     *   engine-fuzz 的耦合腿（EXTRA_FUZZ）同理只认产品面。 */
-    if (/^js\/train\/|^js\/bundled|^tools\/(eval-5p|style-exam|promote-champion|ring2-run|human-pool|pool-frontier-lib|probe-|analyze-|keep-artifact)/.test(p)) return 'probe';
-    if (/^docs\/(METHODOLOGY|RULES-2P|RULES-NP)\.md$|^docs\/artifacts\/(e129-out\/matrix\.json|train-3p-out\.js|e161-ply\.mjs|e168-style-human\.mjs|e169-beadprice\.mjs|\.training-live\.sha1)$/.test(p)) return 'ship';
-    /* 池装配契约的输入面（`D234` 那族读它们）⇒ ship，别让它们掉进 meta */
-    if (/^champion-map\/(pool-[^/]*|pack-[^/]*|seat-rule|slot-identity)/.test(p)) return 'ship';
-    /* 量具面：`tools/**\/*.mjs` 与 `champion-map/**\/*.mjs`、`docs/debug/**` ⇒ probe（probe 组的门读它们） */
-    if (/^(tools\/[^/]+\.mjs|champion-map\/[^/]+\.mjs|docs\/debug\/)/.test(p)) return 'probe';
-    return 'meta';   // docs/ 其余、champion-map/ 的表与页面、results/ 等：门的读取面上没有 ⇒ 只跑仓库纪律那一组
-  };
   const changed = new Set();
+  /* ⚠ 12-16 实测：`rel()` 走 `path.relative`，它会把目录末尾的 `/` **吃掉**（`docs/x/` → `docs/x`），
+   *   于是下面那条"未跟踪目录 ⇒ engine 保守"的判据在 Windows 上**从来没响过**：
+   *   新建一个未跟踪目录（每班都会出现的 `docs/research/evidence-*`、以及最要命的 `tools/gates/`）
+   *   直接掉进兜底 `meta` = 少跑整组 —— 恰好是 §E341 ① 当初要防的那件事，被一次路径归一化悄悄退回去了。
+   *   ⇒ 目录身份必须从**原始 git 行**上判，再自己补回斜杠。 */
+  const dirs = new Set();
   /* v2.0.2：`git status --porcelain` 的行有 3 字符状态前缀（` M ` / `?? ` / `R  旧 -> 新`），而
    * `git diff --name-only` **没有**。旧实现把两支喂进同一个 `slice(3)` ⇒ diff 那支每条路径都被砍掉前 3 个字符
    * （实测 `tools/gate-all.mjs` 变成 `ls/gate-all.mjs` ⇒ 分类表里多一条假的 meta 条目）。
@@ -111,11 +93,48 @@ if (process.argv.includes('--auto')) {
       let p = line.length > a.off ? line.slice(a.off) : line;
       const ar = p.indexOf(' -> '); if (ar >= 0) p = p.slice(ar + 4);          // R  旧 -> 新
       p = p.trim().replace(/^"|"$/g, '');
-      if (p) changed.add(rel(p));
+      if (!p) continue;
+      if (/\/$/.test(p)) dirs.add(rel(p.replace(/\/+$/, '')) + '/');
+      else changed.add(rel(p));
     }
   }
-  if (!changed.size) { console.log('--auto：工作区干净 ⇒ 无改动可判，按 meta 跑一遍仓库纪律'); GRPA = GRPA || 'meta'; }
+  if (!changed.size) { console.log('--auto：工作区干净 ⇒ 无改动可判，按 meta 跑一遍仓库纪律'); GRPA = GRPA || 'meta'; if (PLAN) { console.log('--plan：判据已打印，**一条门都没起**'); process.exit(0); } }
   else {
+    /* 12-16（用户点名「auto 本来就该自动跑改动面，判得不一样就把判定修掉」）：
+     *   未跟踪的**新目录**（`?? docs/research/evidence-2026-12-16-x/`）此前直接判 engine ⇒ 一个纯证据目录
+     *   逼出 11~22 分钟整轮，而每班收工都会出现这种目录。改成就地展开成真实文件名再判组；
+     *   展开不出来（空目录 / git 跑不动 / 数量异常）才退回保守的 engine。 */
+    /* 未跟踪的新目录：**先就地展开成真实文件名再判组**（用户 12-16：「auto 本来就该按改动面跑，不是整轮」）。
+     *   展开不出来（空目录 / git 跑不动 / 数量异常）才按 engine 保守 —— 保守方向仍然是"多跑"。 */
+    if (dirs.size) {
+      const { execSync } = await import('node:child_process');
+      for (const d of dirs) {
+        let o = '';
+        try { o = execSync('git status --porcelain --untracked-files=all -- "' + d + '"', { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 << 20 }); }
+        catch (e) { console.log('  ⚠ 展开 ' + d + ' 失败（' + e.message.split('\n')[0] + '）⇒ 整目录按 engine 保守跑'); continue; }
+        const files = [];
+        for (const line of o.split('\n')) {
+          if (!line.trim()) continue;
+          let p = line.length > 3 ? line.slice(3) : line;
+          const ar = p.indexOf(' -> '); if (ar >= 0) p = p.slice(ar + 4);
+          p = p.trim().replace(/^"|"$/g, '');
+          if (p && !/\/$/.test(p)) files.push(rel(p));
+        }
+        if (!files.length || files.length > 2000) { console.log('  ⚠ ' + d + ' 只展开到 ' + files.length + ' 个文件 ⇒ 不信任，整目录按 engine 保守跑'); continue; }
+        changed.delete(d);
+        for (const f of files) changed.add(f);
+        console.log('  展开未跟踪目录 ' + d + ' → ' + files.length + ' 个文件（按文件名判组）');
+      }
+    }
+    /* 路由表要与门的读取面对账：新门读了一张没登记的表 ⇒ 会"少跑"，当场拒绝而不是悄悄少跑。 */
+    const misroute = auditSurfaceRouting({ readFileSync, readdirSync, existsSync, join: path.join, root: ROOT });
+    if (misroute.length) {
+      console.error('⛔ §E341 路由表落后于门的读取面（下面这些路径被更深的门读，却判成更浅的组 ⇒ --auto 会少跑）：');
+      for (const m of misroute.slice(0, 20)) console.error('   ' + m.part + ' [' + m.gate + '] 读 ' + m.path + ' ⇒ 现判 ' + m.got);
+      if (misroute.length > 20) console.error('   …另 ' + (misroute.length - 20) + ' 条');
+      console.error('   ⇒ 去 tools/gate-surface.mjs 的 classifySurface 补登记（或写进 ROUTING_EXEMPT 并给理由）');
+      process.exit(2);
+    }
     const by = {};
     for (const p of changed) { const g = cls(p); (by[g] = by[g] || []).push(p); }
     let top = 'meta';
@@ -130,6 +149,7 @@ if (process.argv.includes('--auto')) {
     GRPA = top === 'engine' ? '' : top;
     console.log('--auto ⇒ np 跑 ' + (GRPA ? '--group=' + GRPA : '**整轮**（engine 面 ⇒ 不分组）') +
       '；⚠ 分组那一遍**不是认证**');
+    if (PLAN) { console.log('--plan：判据已打印，**一条门都没起**（要真跑去掉 --plan）'); process.exit(0); }
   }
 }
 if (process.argv.includes('--np') || process.argv.includes('--auto')) {
