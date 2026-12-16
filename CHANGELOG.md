@@ -4,6 +4,26 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-17 02:2x（夜班 · **无产品改动** · `pool-add` 多一行「牌面距离」留痕 ‖ 两把便宜尺进证据盒）
+
+- **改的是入池动作的可见性，不是判据**：[`tools/pool-add.mjs`](tools/pool-add.mjs) 在入池普查之后调用现成尺
+  即 `tools/pool-behavior-distance.mjs --candidate=<id>`，然后转印三行（候选最近邻三枚 ‖ 现役"最近邻"分布 P10/中位/P90 ‖ 有没有落进近重复档）。
+  **只记录不阻断**——README 里那句「`JSD<0.02` 为 `0` 对」是描述性数字，把它升成硬闸属改在册判据，留白班/用户裁（AGENTS §10）。
+- 动因是用户 12-16 口径④（"后续训练的主要目标都是增加包的风格多样性…避免又变得没有区分度"）：
+  本班实测**定向摆桌会把候选往池心拽**（`mix` 席 1→3→5→7 时最近邻 JSD 0.1580→0.1286→0.1008），
+  而这条收缩原先只出现在手工跑的尺上，`pool-add` 自己的回执里**看不见**。
+- 验证四步（不是只过语法）：`node --check` 绿 ‖ 过滤逻辑实跑在 `--candidate=ISL9-S18-s11` 上抓到 3 行 ‖
+  候选没有 Stage-1 报告时工具 `status=2` ⇒ 走"吼一句 + 给手动补测命令"那条支路，不盖错误码（AGENTS §3）‖
+  最后 `node tools/np-test.mjs --part=ship-pool` 跑成 **1/1 绿**（该部分只有 D234 一条，**不是整轮**）。
+- 两把新尺落进证据盒（不搬进 `tools/`，免得夜班新开装配面）：`probe-fieldA.mjs` 是 F 门的便宜读数
+  （只调 `aggressionProfile`，替代一次约 10 分钟的 `promote --dry`）‖ `probe-mix-gap.mjs` 是单格逐局归因
+  （交换比 / 伤害来源 / 珠经济）。两把都登记在 [`docs/MEASUREMENTS.md`](docs/MEASUREMENTS.md) §4.2「专项行为尺」表尾，并写明不进判据。
+- 训练侧判决（详见 [`docs/research/logs/OVERNIGHT-2026-12-16-diversity.md`](docs/research/logs/OVERNIGHT-2026-12-16-diversity.md) §二十～§二十七）：
+  外岛 `Z0-P23-RICH` 面试三轮后**不入池**——2P 只在运气那粒过（六枚均值 45.9% 对父本 46.25%）、F 门 0.7%、
+  G4[long] 被「珠爆发」克 64%、G5[long] 防席夺冠 31%、人席最大格 36.5 / 45.5；
+  而且**后验 credit 造不出出口**（`--shapeKey=sword:0.08→0.18` 剂量 2.25 倍，命中只 +7%，剑仍占出手 0.05%）
+  ⇒ 产品一字未动，池仍是 27 枚 `hard 13 / soft 14`、`v2.3.22` / 缓存戳 `epirus267`。
+
 ## v2.3.22 — 12-17（`STYL-MX8CN-P3` 顶下 hard 带 `PGW64-ECO3` ‖ 外岛入池 ‖ 五波训练臂判决随账 ‖ 缓存戳 `epirus267`）
 
 - **换代一替一**：[`STYL-MX8CN-P3`](docs/artifacts/STYL-MX8CN-P3.bak)（wid `807ee72d520c4a9a` ‖ 母本 `STYL-MX8CN-P2` wid `9369ce9bc6806d5b` ‖ 臂名 `DIV-MX8-s7`）进 `hard`，退役 `PGW64-ECO3`（wid `b7d806d6604626b9`）。

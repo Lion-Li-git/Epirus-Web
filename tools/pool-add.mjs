@@ -546,5 +546,18 @@ if (!has('no-census')) {
     else console.log(String(cp.stdout || '').trim().split('\n').map(l => '   ' + l).join('\n'));
   }
 }
+
+/* 12-17 夜班：入池当刻把「这枚把池子拉近了多少」印出来（用户 12-16 口径④：多样性是主目标，别让入池动作悄悄磨掉它）。
+ * **只记录、不阻断**：README 里那句「JSD<0.02 为 0 对」是描述性数字，不是在册判据；要不要升成硬闸属改在册判据，等白班/用户裁。
+ * 实现只许一份：这里直接调 tools/pool-behavior-distance.mjs --candidate=，本文件不复算 JSD。 */
+{
+  const dd = spawnSync(process.execPath, [join('tools', 'pool-behavior-distance.mjs'), '--candidate=' + ID], { cwd: ROOT, encoding: 'utf8', timeout: 10 * 60 * 1000 });
+  if (dd.status !== 0) console.error('   ⚠ [牌面距离] 没跑成（不阻断入池，事后可手动补：node tools/pool-behavior-distance.mjs --candidate=' + ID + '）：' + String(dd.stderr || '').slice(0, 160));
+  else {
+    const keep = String(dd.stdout || '').split('\n').filter((l) => /^候选 |^对照基线|^  ⇒/.test(l)).slice(0, 3);
+    for (const l of keep) console.log('   [牌面距离] ' + l.trim());
+    if (!keep.length) console.error('   ⚠ [牌面距离] 跑成了但没抓到候选行 ⇒ 该工具读数格式变了，去看原文');
+  }
+}
 syncChart();
 syncSkillPage();
