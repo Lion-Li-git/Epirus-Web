@@ -12,8 +12,10 @@ import { resolve, join, basename } from 'node:path';
 import { execFileSync, execFile } from 'node:child_process';
 import { cpus } from 'node:os';
 import { promisify } from 'node:util';
+import vm from 'node:vm';
 import { readTable, writeTable } from '../map-table.mjs';
 import { VERSION_PROJ_COLS } from './build-view.mjs';
+import { createSigAcc, mergeSigAcc, sigHeader, summarizeSig } from '../../tools/behavior-signature-lib.mjs';
 
 const execFileP = promisify(execFile);
 const arg = (k, d) => { const a = process.argv.find((x) => x.indexOf('--' + k + '=') === 0); return a ? a.slice(('--' + k + '=').length) : d; };
@@ -79,13 +81,16 @@ if (!DRY) {
   writeFileSync(only, ID + '\n', 'utf8');
 }
 const runs = [];
-const addRun = (tag, exam, mode, dose, args) => runs.push({ tag, exam, mode, dose, args });
+const addRun = (tag, exam, mode, dose, args, behavFile = '') => runs.push({ tag, exam, mode, dose, args, behavFile });
 /* 11-14 白班（ZCode）：考卷口径与全库重测对齐（rerun-1114 同款）——exam-4n.mjs 位置参数 100/77000，
  *   A 轴带 --coop=v3（原轮 + 配合剧本追加局），B 轴带 F5 champ 墙；eps0（dose=exam，Δε 配对半边）补跑，
  *   读数落 readings（display 无 eps0 列）。rounds 缺省 12→100。 */
+const behavPath = (mode) => join(ST, ID + '-behav-' + mode + '.json');
 const ex = (tag, mode, axis, dose, extraArgs) => {
-  addRun(tag, axis, mode, dose, ['tools/exam-4n.mjs', ROUNDS, '77000', rel,
-    '--dose=' + dose, '--mode=' + mode, '--exam=' + axis].concat(extraArgs || []));
+  const args = ['tools/exam-4n.mjs', ROUNDS, '77000', rel, '--dose=' + dose, '--mode=' + mode, '--exam=' + axis].concat(extraArgs || []);
+  const bFile = (!NO_ADD && (tag === 'a-multi' || tag === 'a-long')) ? behavPath(mode) : '';
+  if (bFile) args.push('--behavior-out=' + bFile.replace(ROOT + '\\', '').replace(/\\/g, '/'));
+  addRun(tag, axis, mode, dose, args, bFile);
 };
 ex('a-multi', 'multi', 'A', 'page', ['--coop=v3']);
 ex('ax-multi', 'multi', 'A', 'exam', ['--coop=v3']);
@@ -126,7 +131,7 @@ if (!FROM_STAGING) {
   if (!EXT_READINGS) {
     for (const r of runs) {
       const out = join(ST, ID + '-' + r.tag + '.tsv');
-      if (REUSE && hasFile(out)) { console.log('↷ 复用已测：' + basename(out)); continue; }
+      if (REUSE && hasFile(out) && (!r.behavFile || hasFile(r.behavFile))) { console.log('↷ 复用已测：' + basename(out)); continue; }
       tasks.push(async () => {
         try {
           const { stdout } = await execFileP('node', r.args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -382,8 +387,36 @@ if (EXT_DISPLAY) {
     }
   }
 }
+/* 同步行为签名到 behavior-signatures.tsv，保证后续 proj-tsne 用真实 85 维向量而非未测均值回退 */
+const sigFile = join(HERE, 'data/behavior-signatures.tsv');
+if (!NO_ADD && (hasFile(behavPath('multi')) || hasFile(behavPath('long'))) && existsSync(sigFile)) {
+  const sb = { console, Math, JSON, Object, Array, Number, String, Error, Infinity, isNaN, parseInt, parseFloat, Date, window: {} };
+  sb.globalThis = sb;
+  vm.runInNewContext(readFileSync(join(ROOT, 'js/core/rules.js'), 'utf8'), sb);
+  const skillKeys = sb.window.EpirusRules.skills.map((s) => s.key).sort();
+  const hdr = sigHeader(skillKeys).all;
+  const curRaw = readFileSync(sigFile, 'utf8');
+  const eol = curRaw.includes('\r\n') ? '\r\n' : '\n';
+  const lines = curRaw.replace(/\r/g, '').trim().split('\n');
+  if (lines[0] !== hdr.join('\t')) { console.error('⛔ behavior-signatures.tsv 表头与现行 87 维签名不一致'); process.exit(2); }
+  const acc = createSigAcc();
+  for (const m of ['multi', 'long']) {
+    const bf = behavPath(m);
+    if (!hasFile(bf)) continue;
+    const data = JSON.parse(readFileSync(bf, 'utf8'));
+    mergeSigAcc(acc, data.acc || data);
+  }
+  const s = summarizeSig(acc, skillKeys);
+  const newRow = [ID, s.acts, ...hdr.slice(2).map((c) => s[c])].join('\t');
+  const kept = lines.filter((l, i) => i === 0 || l.split('\t')[0] !== ID);
+  writeFileSync(sigFile, kept.concat([newRow]).join(eol) + eol, 'utf8');
+  console.log('—— behavior-sig —— ' + ID + ' acts=' + s.acts + ' 已写入 behavior-signatures.tsv');
+}
 /* 投影：把新点并入 projcols 副本，跑 proj-tsne；旧点坐标会整体重排，但只写 staging 副本。 */
 if (!SKIP_PROJ) {
+  if (!NO_ADD && existsSync(sigFile) && !readFileSync(sigFile, 'utf8').includes('\n' + ID + '\t')) {
+    console.error('⚠ behavior-signatures.tsv 仍无 ' + ID + '（若继续投影将退回未测质心假坐标）');
+  }
   const pIn = join(ST, ID + '-proj-input.tsv');
   const pj = readTable(join(HERE, 'data/display.tsv'));
   writeTable(pIn, { header: pj.header, rows: pj.rows.concat([D]) }, { backup: false });

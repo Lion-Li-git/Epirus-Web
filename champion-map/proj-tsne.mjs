@@ -426,6 +426,7 @@ if (WRITE) {
     for (const ui of unmeasuredIndices) {
       const fam = regFam.get(allIds[ui]) || '';
       const peers = fitIndices.filter(fi => fam && regFam.get(allIds[fi]) === fam);
+      if (!peers.length) console.error('  ⚠ [behavior-sig] ' + allIds[ui] + ' 既无行为签名又不在 registry 同族内（fam=' + (fam || '空') + '），暂落全局均值');
       const src = peers.length ? peers : fitIndices;
       let sx2 = 0, sy2 = 0, sx3 = 0, sy3 = 0, sz3 = 0;
       for (const fi of src) { sx2 += fullX2[fi]; sy2 += fullY2[fi]; sx3 += fullX3[fi]; sy3 += fullY3[fi]; sz3 += fullZ3[fi]; }
