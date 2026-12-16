@@ -20,6 +20,8 @@
 | `ISL5-RICH-s{7,9}-2p80.log` | **同一枚的 80 局复跑**（§158 的"整整齐齐 50.0%"检验） | 20 基准 × 80 局 |
 | `ISL6-RICH-s7-2p.log` `ISL6-RICH-s7-2p80.log` `ISL6-RICH-s9-2p.log` | 加 `mix` 席后第三轮的考卷，40 局与 80 局并排 | 同上 |
 | `ISL6-RICH-s7-dry.log` | `promote-champion.mjs … --dry` 全文（**只诊断，未换包**） | F / G4 / G5 三道阻断的原文 |
+| `probe-mix-gap.mjs` | 同 seed 逐局归因量具（照 `evo.js:345-352` 的 `oneGame` 装配，多加交换比/伤害来源/珠经济三栏） | 200 局 × 换边 |
+| `run-wave16.sh` | `mix` 席数剂量曲线的臂脚本（×5 / ×7，2P 一律 80 局） | — |
 
 ## 三条结论（每条都指向本盒原件）
 
