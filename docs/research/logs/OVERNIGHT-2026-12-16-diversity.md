@@ -197,3 +197,30 @@ Stage-1 普查（`--candidate=`）已跑完（各 ~25–31s，产物 `champion-m
 起点 = `docs/artifacts/STYL-MX8CN-P3.bak`，两粒 seed（7/9）。**判据**：Stage-1 `charge.rate` 明显抬起来
 （目标 ≥30%）且 `probe-bead-loop` 的 ② 占比下来、2P/人席/最近邻 JSD 都不倒退；做不到就把这条线记成
 "该改输入面而不是奖励面"，不再叠剂量（12-05 队列 B 已经证过一次"机会≈0 ⇒ 改配方不是改口径"）。
+
+## 十一、把 holo 那条负结果放回"它当初被调出来的那把尺"复测（00:4x–01:0x）
+
+§九 判 `EFF-E3B` 用的是 Stage-1 `perCast`（对手表 = `fixtures.tsv`）。而 `--holoPen` 是 12-15 在
+`tools/probe-shield-value.mjs`（真池对手 + `supportPrior=0`）上调出来的 ⇒ **换尺会换答案**，
+所以给该工具补上 `--pack=<权重文件>`（候选件入口，拒绝与在册枚同名 / 拒绝读不出 wid 或参数），
+用同一把尺、两粒 seed（4242/4243）、`n=5,8 × multi,long × 80 局`复测，原始账见
+[`evidence-2026-12-17-holo-recheck/`](evidence-2026-12-17-holo-recheck/)。
+
+| 被测 | holo 用量/格（均值） | `netEffectRate` 均值 | 中位 | 白送普通目标合计（16 格） |
+|---|---|---|---|---|
+| `V2-E3B-F60-PPO`（母本） | 12.6 | **−38.8%** | −33.3% | 47 |
+| `EFF-E3B-s7` | 8.8 | **−22.5%** | −35.0% | 30 |
+| `EFF-E3B-s8` | 7.5 | −34.4% | −40.0% | 23 |
+| `STYL-HOLO-P2`（治到停用的对照） | 1.0 | −31.3% | 0% | 4 |
+
+- **方向**：这把尺上 s7 确实改善（−38.8% → −22.5%，白送 −36%），与 Stage-1 那张表"按次更差"**反号**
+  ⇒ 印证 §156：报提效必须点名尺，且**同一只包在两张对手表上可以给出相反结论**（分母与对手面都不同）。
+- **但没到线**：预注册判据是「`netEffectRate` 转正」，8 格里 s7 只有 3 格为正（`n8 long +25 / +11.5`、`n5 multi +25`），
+  中位仍是 −35%；s8 基本没动 ⇒ **不入池、不再叠剂量**。
+- `STYL-HOLO-P2` 那一行是必要的对照：它把 holo 用量压到 1.0/格后中位数变成 0%（"没出手就不算白送"）
+  ⇒ 只看 `netEffectRate` 会把"停用"读成"治好了"，必须与 `use` 并排报（§156 同一条）。
+- 顺手修掉一个会绊人的默认值：`--subj` 默认还写着已退役的 `HOLO-MINI8-P4` ⇒ 空跑直接抛错；
+  换成现役三枚（`V2-E3B-F60-PPO ‖ COMBO5K-MULTI-PPO ‖ STYL-HOLO-P2`），并把错误文案改成
+  「不在当前池，也没用 `--pack` 指到盘上件」。其余量具的默认被测包逐个查过：
+  `probe-cannon-eff Z0-P38-ZPEN ‖ probe-mine-eff A6W64-MINE-PPO ‖ probe-rare-value CMB-9101,PFSP-C2-CHAIN-P4,V2-COMBO5K-P2 ‖ probe-skill-opportunity Z0-P38-ZPEN` 全在册；
+  `probe-seat-np V2-CMINE-CLEAN4` 是已退役但**文件仍在盘**（它读 `docs/artifacts/<id>.bak`，不是池名册）⇒ 不算坏默认，保留。

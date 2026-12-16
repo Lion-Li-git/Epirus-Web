@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 // Decision-level effectiveness probe for proto control and holo barrier.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join, resolve, dirname, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { sandbox, mulberry32, ROOT, rejectUnknownFlags } from './audit-lib.mjs';
+import { sandbox, mulberry32, ROOT, rejectUnknownFlags, loadChamp } from './audit-lib.mjs';
+import { widOf } from '../champion-map/pack-id.mjs';
 import { makePlacementTrack, placeScoreOf } from './placement-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 import { blockPoints, isHoloLethalSaved } from './skill-value-lib.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest', 'support'], 'probe-shield-value');
+rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed', 'eps', 'temp', 'band', 'keys', 'out', 'selftest', 'support', 'pack'], 'probe-shield-value');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
-const SUBJ = arg('subj', 'V2-E3B-F60-PPO,COMBO5K-MULTI-PPO,HOLO-MINI8-P4').split(',').map(x => x.trim()).filter(Boolean);
+/* 默认被测包随名册走：12-17 把退役的 `HOLO-MINI8-P4` 换成现役的 `STYL-HOLO-P2`（它是"治白送治到停用"的那个极端样本，
+ *   与另两枚现役 holo 载体并排才读得出中间点在哪）。 */
+const SUBJ = arg('subj', 'V2-E3B-F60-PPO,COMBO5K-MULTI-PPO,STYL-HOLO-P2').split(',').map(x => x.trim()).filter(Boolean);
 const NS = arg('n', '5,8').split(',').map(Number);
 const MODES = arg('mode', 'multi,long').split(',').filter(Boolean);
 const GAMES = Number(arg('games', '80'));
@@ -51,7 +54,25 @@ const mono = { window: {}, console };
 mono.globalThis = mono;
 vm.runInNewContext(readFileSync(join(ROOT, 'js/bundled-champion-pool.js'), 'utf8'), mono);
 for (const x of mono.window.EPIRUS_CHAMPION_POOL.members) PARAMS[x.id] = P.unpack(x.pack, true);
-for (const id of SUBJ) if (!PARAMS[id]) throw new Error('probe-shield-value: 被测包不在当前池: ' + id);
+for (const id of SUBJ) if (!PARAMS[id]) throw new Error('probe-shield-value: 被测包不在当前池，也没用 --pack 指到盘上件: ' + id);
+/* 12-17 加 `--pack=<权重文件[,...]>`：量**不在池里的候选件**（训练臂产物）。
+ *   为什么需要：旋钮当初是在这把尺上调出来的，判"提效有没有达成"就得回到同一把尺复测——
+ *   Stage-1 `perCast` 用的是 `fixtures.tsv` 那张对手表，同一只包两把尺会给反号的读数。
+ *   候选件不进对手名单（它本来不在池里），但**不许与在册枚同名**（否则现役件的账会被顶掉）。 */
+const PACKS = (arg('pack', '') || '').split(',').map(x => x.trim()).filter(Boolean);
+const candWid = {};
+for (const pf of PACKS) {
+  const f = resolve(ROOT, pf);
+  if (!existsSync(f)) throw new Error('probe-shield-value: --pack 指定的件不在盘上: ' + pf);
+  const cid = basename(f).replace(/\.(bak|js)$/, '');
+  if (PARAMS[cid]) throw new Error('probe-shield-value: --pack 解析出的 id 与在册枚同名: ' + cid + ' ⇒ 那种件请用 --subj 直接量');
+  const wid = widOf(readFileSync(f, 'utf8'));
+  if (!wid) throw new Error('probe-shield-value: --pack ' + pf + ' 解不出 wid ⇒ 不是可读的权重件，拒绝');
+  const pm = loadChamp(W, f);
+  if (!pm) throw new Error('probe-shield-value: --pack ' + pf + ' 读不出参数（外壳不认）');
+  PARAMS[cid] = pm; candWid[cid] = wid;
+  if (!SUBJ.includes(cid)) SUBJ.push(cid);
+}
 
 const EXCLUDE = new Set(SUBJ);
 const OPPONENTS = MAN.members.filter(m => !EXCLUDE.has(m.id)).map(m => ({ id: m.id, wid: m.wid, tier: m.tier }));
@@ -62,6 +83,7 @@ mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({
   type: 'meta', tool: 'probe-shield-value', version: 1, createdAt: new Date().toISOString(),
   rulesFingerprint: rulesFingerprint(ROOT), subjects: SUBJ, opponents: OPPONENTS, poolSig, keys: KEYS,
+  packs: PACKS, candWid,
   n: NS, modes: MODES, games: GAMES, seed: SEED0, eps: EPS, temp: TEMP, band: BANDARG, supportRequested: SUPPORT, supportPrior: T.supportPriorOn(), supportPriorKnobs: T.supportPriorKnobs(),
   caliber: 'points/use; blocked normal=0.5, snipe/railgun/cannon/firestorm=1, reflected HP=1; holo additionally penalizes no-threat gifts to non-prep targets and records own-proto redundancy, multi-holo ambiguity, prep target and lethal-save',
 }) + '\n');
