@@ -224,3 +224,39 @@ Stage-1 普查（`--candidate=`）已跑完（各 ~25–31s，产物 `champion-m
   「不在当前池，也没用 `--pack` 指到盘上件」。其余量具的默认被测包逐个查过：
   `probe-cannon-eff Z0-P38-ZPEN ‖ probe-mine-eff A6W64-MINE-PPO ‖ probe-rare-value CMB-9101,PFSP-C2-CHAIN-P4,V2-COMBO5K-P2 ‖ probe-skill-opportunity Z0-P38-ZPEN` 全在册；
   `probe-seat-np V2-CMINE-CLEAN4` 是已退役但**文件仍在盘**（它读 `docs/artifacts/<id>.bak`，不是池名册）⇒ 不算坏默认，保留。
+
+## 十二、第六、七波：外岛供给普查与"差一格"的收手（00:26–00:45）
+
+**第六波**（按 §157 校准剂量，各两粒 seed）：
+
+| 臂 | 起点短板 | 治法 | 2P 考卷 | 最近邻 JSD | 判定 |
+|---|---|---|---|---|---|
+| `DIV-TZP2-s7` | `STYL-TZPUR-FAIL1` 2P 71.38%（弱项 aggro/balanced/breakdef/combocounter/tankline/heavyfire） | 把**弱项风格摆进对手**（`--arenaPool=names:aggro,balanced,breakdef,combocounter,tankline,heavyfire,…`） | 93.38% / **50.00%** 不合格（差一格） | 0.0498（起点 0.0567） | 有效但没跨线：最差基准 **15% → 50%** |
+| `DIV-TZP2-s9` | 同上 | 同上（另一粒 seed） | 77.00% / 15.00% | 0.0403 | 同方不同果 ⇒ seed 敏感 |
+| `DIV-EBRK-s7/s9` | `STYL-E3B-P2` 卡在反弹墙 0/局 | 对手摆 `antidef/breakdef/gunfocus/earlypressure/killsecure/defreflectgun…` | 95.50%/57.50% 与 95.75%/52.50% **过门** | **0.0162 / 0.0121 对 `V2-E3B-F60-PPO`** | 淘汰：治好了墙却变成 `V2-E3B` 的**近重复**（<0.02 档） |
+
+**第七波**（对 `DIV-TZP2-s7` 再练 4800 局，2P 桌形加到 `2:multi@6,2:long@3`）：
+
+| 臂 | 2P 考卷 | 逐格差 | 最近邻 JSD |
+|---|---|---|---|
+| `DIV-TZP3-s7` | 93.37% / **50.00%** | `tankline 50.0 ‖ heavyfire 50.0`（与起点同） | 0.0411 |
+| `DIV-TZP3-s9` | 93.37% / **50.00%** | 同两格 50.0%（`random`/`balanced` 各差半格，均值撞同） | 0.0395 |
+
+- 两根权重确实不同（`max|Δ|=0.042 ‖ rms=0.0041`，`wid` 分别为 `9696c5a0` / `e0139647`），
+  逐格只有 2 格不同 ⇒ 相同的 93.37% 是**巧合**，不是量具没吃到包（已用 `DIV-TZP2-s7` 的 93.38% 反证它读得动）。
+- **判决：再练一轮没买到东西**（最差基准一格未动）⇒ 按「训练空转要提前终止」收手。
+  这条线要过门缺的是**对坦克线/重火力的克制塑形**（`--shapeKey`/条件奖励），不是继续加局数。
+
+**外岛供给普查（剩余 12-16 探索件对现役 27 枚的最近邻）**：
+
+| 件 | 最近邻 | JSD |
+|---|---|---|
+| `STYL-MX8CN-P2` | `LEW64-SOFT-KIT` | 0.1304（已用它练出入池件） |
+| `STYL-TZPUR-FAIL1` | `DIV-LEW-P1` | 0.0567 |
+| `STYL-PGW-FAIL1` | `P12a2-TANK-2P` | 0.0293 |
+| `FREE-CMN-FAIL1` | `PFSP-C1-CANMINE` | **0.0206** |
+| `STYL-CMN-FAIL1` | `PFSP-C1-CANMINE` | **0.0053** |
+
+⇒ **12-16 那批探索件已经榨干**：除 MX8 线与 TZPUR 线外全贴在现役附近（两枚甚至是 <0.0206 的近重复）。
+下一批外岛只能**造**，不能在存量里挑——路径是冷启动/非典型奖励面（低反射、非攒防型）从 `obs6-coldstart` 底座起，
+而不是在现有件上继续微调（这条与 §157 的"拆紧对靠换血"是同一件事的两面）。
