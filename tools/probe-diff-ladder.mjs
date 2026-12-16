@@ -42,7 +42,17 @@ rejectUnknownFlags(process.argv.slice(2), ['tiers', 'games', 'n', 'mode', 'pack'
 
 const flag = (n, d) => { const h = process.argv.find(a => a.indexOf('--' + n + '=') === 0); return h ? h.split('=')[1] : d; };
 const GAMES = Math.max(1, Number(flag('games', 1500)) || 1500);
-const N = Math.max(2, Number(flag('n', 5)) || 5);
+/* 12-16 修（铁律 §3 禁静默兜底）：`--n` 原先写的是 `Math.max(2, Number(flag('n',5)) || 5)`，
+ *   于是 `--n=2,3` 这种**多人数量法**会被 `Number()` 判成 NaN 再 `|| 5` 悄悄退成 **5 人桌**，
+ *   表头只印「n=5」——写命令的人以为量了 2P/3P（12-16 的通宵班计划里就出现了这条命令）。
+ *   本工具一次只量一张桌（跨桌的配对差另有 `--tiers` 那一层），所以拒绝而不是猜。 */
+const N_RAW = String(flag('n', '5')).trim();
+if (!/^[1-9]\d*$/.test(N_RAW)) {
+  console.error('⛔ --n 只接受**单个**人数（例：--n=3）；收到 "' + N_RAW + '"。' +
+    '要对照多人请分次跑（每次一把桌），拼成列表会被静默退成 5 人桌 ⇒ 读数指错桌子');
+  process.exit(2);
+}
+const N = Math.max(2, Number(N_RAW));
 const MODE = flag('mode', 'multi');
 const SEED = Number(flag('seed', 77000));
 const SURROGATE = (flag('surrogate', 'rule') || 'rule').trim();

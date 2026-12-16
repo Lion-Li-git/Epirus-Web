@@ -4,6 +4,26 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-16 23:5x：3P 难度台阶二的拆因（纠正通宵班计划的归因 ‖ 只读量具 ‖ 池/档位表/训练未动）
+
+- **一问**：`pool:3p` 的「普通↔简单」只剩 2.2σ，是不是 v2.3.21 那次 2P 强弱带对调压窄的？
+  通宵班计划（`docs/research/PLAN-2026-12-16-overnight-3p-diversity.md` §一.2）这样写着，且把它当作要开训练臂的理由。
+- **怎么量的**：同一把尺 `tools/probe-diff-ladder.mjs --pool=1 --n=3 --games=1500 --seed=77000`，
+  臂间差异只用两把**不落盘**的研究旗标——`--banddef`（复原对调前的分带）与 `--mixadd=<档>>0><ids>`（逐档关脚本席）。
+  现盘那一行与计划表逐字相同（multi `30.8/41.1/45.0`、long `31.7/43.1/48.3`）⇒ **它引用的账可信，问题在归因**。
+- **三条结论**：① 对调在 `multi` 侧对台阶二无可测影响（`3.93` vs `3.67`，配对 SE 1.8），压窄的只有 `long`
+  （`5.27` vs `6.93`）；同一笔对调把两模式的台阶一都拉宽了（+2.20 / +1.73pt），所以它对 3P 不是净损失。
+  ② 台阶二的主杠杆是**普通档那一席脚本**（`lv:regular` 的 `scriptMix` `p=0.1/st:toolkit`）：只关掉它，
+  multi `3.93→8.00`（4.5σ）、long `5.27→9.67`（5.3σ）；只关掉简单档那席反而塌成 0.8σ/1.3σ。
+  ③ 带均值之差不是台阶的因（`ΔC3R` 0.097→0.070 而台阶没塌）⇒ 与 `diff-ladder-claims.mjs` §E609 后果③
+  「台阶是带给的，不是剂量给的」同律，并补一条：**3 人桌上掺席也算桌的一层**。
+- **量具消毒（同笔）**：`probe-diff-ladder --n=2,3` 原先被 `Number()` 判成 NaN 再 `|| 5` **静默退成 5 人桌**
+  （表头只印 `n=5`）——通宵班计划里正好写了这条命令，量出来的会是 5P 桌却当成 2P/3P 引用。
+  现改为响亮 exit 2 并说明"要对照多人请分次跑"（铁律 §3 禁静默兜底）；`--n=3` 正常路径实测照跑。
+- **不动产品**：改 `js/train/bots.js` 的 `DIFF_TIERS.scriptMix` 属于动在册阶梯夹具（AGENTS §10 先提案），
+  且注册规则是 `|差| ≥ 2σ`（`diff-ladder-claims.mjs:93`）——3P 两模式现在 2.2σ / 2.9σ，**没有门红**，
+  属"想更宽"而非"坏了"。完整对照表与边界见 [`FINDING-2026-12-16-3p-ladder-attribution.md`](docs/research/FINDING-2026-12-16-3p-ladder-attribution.md)。
+
 ## 12-16 23:3x：`--auto` 的路由表与门的读取面对账（新增 `tools/gate-surface.mjs` ‖ 池/规则/训练未动）
 
 - **触发**：用户点名「`gate-all --auto` 本来就该自动跑改动面而不是整轮，要是其中出现了不同，你应该调整一下 auto 的判定」。
