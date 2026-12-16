@@ -22,6 +22,7 @@
 | `ISL6-RICH-s7-dry.log` | `promote-champion.mjs … --dry` 全文（**只诊断，未换包**） | F / G4 / G5 三道阻断的原文 |
 | `probe-mix-gap.mjs` | 同 seed 逐局归因量具（照 `evo.js:345-352` 的 `oneGame` 装配，多加交换比/伤害来源/珠经济三栏） | 200 局 × 换边 |
 | `run-wave16.sh` | `mix` 席数剂量曲线的臂脚本（×5 / ×7，2P 一律 80 局） | — |
+| `probe-fieldA.mjs` | 便宜版 F 门读数（只调 `aggressionProfile` 印 `fieldA.atkWithReflect` + §E481 分辨率），替代一次约 10 分钟的 `promote --dry` | 4 席猛攻 × 100 局 |
 
 ## 三条结论（每条都指向本盒原件）
 
