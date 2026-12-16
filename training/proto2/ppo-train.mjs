@@ -860,6 +860,9 @@ while (games < GAMES) {
       (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
       (HOLO_PEN > 0 ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
       (MINE_PEN > 0 ? ' ‖ mine覆/过=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) : '') +
+      /* 12-17：`--penDeadElec` 此前只在 worker 里累加、**从不外露**（与 `batchStat.shapeHits` 老账同族）
+       *   ⇒ "开了旋钮却没命中"和"开了也命中了"在日志上长得一样。命中数一条话说清，缺省关时不印。 */
+      (PEN_DEAD_ELEC > 0 ? ' ‖ 死电珠罚命中 ' + totStat.deadElec + ' 次' : '') +
       (PFSP ? ' ‖ pfsp2pLow=' + Object.entries(pfspWr2p).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k, v]) => k + ':' + (v * 100).toFixed(0) + '%').join(',') : '') +
       (PFSP_TEAM_FRAC > 0 ? ' ‖ 齐刷桌 ' + (totStat.teamGames || 0) + '/' + games : '') +
       ' ‖ ' + gps + ' g/s ‖ zip坏 ' + totStat.zipBad + '/' + totStat.zipGames
@@ -890,6 +893,6 @@ writeFileSync(OUT + '.meta.json', JSON.stringify(Object.assign({
 }, TRAIN_CONFIG, {
   updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
   container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
-  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, keyCounts: totStat.keyCounts, shapeHits: totStat.shapeHits, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, beadSpendBonus: totStat.beadSpendBonus, beadSpendEvents: totStat.beadSpendEvents, beadExpireEvents: totStat.beadExpireEvents, zipBad: totStat.zipBad },
+  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, keyCounts: totStat.keyCounts, shapeHits: totStat.shapeHits, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, deadElecHits: totStat.deadElec, beadSpendBonus: totStat.beadSpendBonus, beadSpendEvents: totStat.beadSpendEvents, beadExpireEvents: totStat.beadExpireEvents, zipBad: totStat.zipBad },
 }), null, 1), 'utf8');
 console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);

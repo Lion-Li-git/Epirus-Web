@@ -4,6 +4,44 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.22 — 12-17（`STYL-MX8CN-P3` 顶下 hard 带 `PGW64-ECO3` ‖ 外岛入池 ‖ 五波训练臂判决随账 ‖ 缓存戳 `epirus267`）
+
+- **换代一替一**：[`STYL-MX8CN-P3`](docs/artifacts/STYL-MX8CN-P3.bak)（wid `807ee72d520c4a9a` ‖ 母本 `STYL-MX8CN-P2` wid `9369ce9bc6806d5b` ‖ 臂名 `DIV-MX8-s7`）进 `hard`，退役 `PGW64-ECO3`（wid `b7d806d6604626b9`）。
+  配方 = 母本 + `--pfsp=1 --pfspTeamFrac=0.25` + 重枪/反弹训练桌（`gunfocus×2 ‖ reflectspam×2 ‖ human:rule×3 ‖ beadburst/guardgun/mix`）
+  + `--arenaShapes=2:multi@3,3:multi@4,5:multi@2,5:long@1`，`anchorKlW=0.05`，3600 局 ‖ 6 workers，**35.2s/粒**（102–108 g/s）。
+- **准入链全过（AGENTS §20 一次跑完，不拆半截）**：`promote --dry` **exit 0 零阻断**（5P place `69.0%`、`G(multi) 5.32 / G(long) 7.52`、反弹墙 `11.1/局`、场A `26.2%`、珠经济闭环 ✓ 花珠率 60.6%、G4 最克格 14.3%（线 60%）、G5 防席夺冠 ≤10%（线 25%））
+  ‖ 2P 考卷 `98.38% / 最差 67.50%` ‖ 双 seed 人席 `90210/90211` **seatKill=0**（全格最大 17.0%，母本在 `只枪压制` 是 46–47%）
+  ‖ `measure-point --bake --fam=28`（页内自检 **105 PASS / 0 FAIL**，87 维签名入 `behavior-signatures.tsv`）
+  ‖ `pool-add --audit`（`members 27 ‖ hard 13/soft 14 ‖ untracked 0 ‖ dupWid 0 ‖ seatKilledAuto 0 ‖ arenaUnknown 0`）‖ `check-canonical-seat` 27 枚 ×1 ‖ `--part=ship-pool` D234 1/1。
+- **为什么是这一枚**：三条同时成立 ⇒ ① **多样性**：它对现役的最近邻 **0.1093**（母本 0.1304 ‖ 池内最近邻中位 0.0474 ‖ P90 0.1138）；
+  ② **2P 归属**：单包 `lv:hard` 人类胜率 **25.5%**，而被替的 `PGW64-ECO3` 是 **52.4%**（等于一枚软带强度占着 hard 座）；
+  ③ **各人数名次面全高**：`P2 .647 / P3 .482 / P5 .277 / P8 .174 ‖ C3R .339` vs PGW64 的 `.542/.397/.242/.122 ‖ .245`。
+  顺带消掉池内第二紧的一对（`P12a2-TANK-2P ↔ PGW64-ECO3` 0.0269）⇒ `JSD<0.05` 从 **7 → 6 对**，最小对仍是 `COMBO5K ↔ V2-E3B` 0.0265。
+- **换代后在册账**（`pool-members.tsv` 现算）：`§155` 载体 `tank 16→15 ‖ taunt 11→10 ‖ cannon 8→9`，地板 `round(27/5)=5` **无未达标项**；
+  `ring 20→19`（`bigT` 靠 P3 的 `bigT 2` 格守住 15）；蓄能闭环票 **11→10**、天火票 **6** 不变（口径：`firestorm-closure-1124.tsv` 的 `loopRate ≥75%`）。
+  夹具 `fx-pool1215b` **未变**（被替那枚不在 `hard[:4]+soft[:1]` 窗口里）⇒ 免全池 Stage-1 重扫。
+- **难度阶梯重测**（`seed=77000 × 1500 局/档`，签名现算后写入 `tools/diff-ladder-claims.mjs`）：
+  `pool:2p` `34.2/43.4/52.7`（`+9.20±1.71pt 5.4σ` / `+9.33±1.74pt 5.4σ`，上批 3.6σ/4.8σ）、
+  `pool:multi` `7.0/18.3/25.3`（`9.3σ` / `4.7σ`）、`pool:long` `9.6/19.9/32.1`（`7.9σ` / `7.6σ`）；
+  5P 的"普通↔简单"比上批窄 2~2.5pt（`lv:regular` 按带混抽被更硬的 hard 带抬高了），最窄的一档仍在 4.7σ，**不构成回退**。
+  `probe-place`（`200g`）：`5P multi` `33.5/41.8/50.7`、`5P long` `37.8/50.4/52.6`、**`8P multi` `41.7/40.0/43.1`（hard 档 32.9→41.7）**、`8P long` `39.5/44.1/45.4`。
+- **本班五波臂的判决**（明细与口径见 [`docs/research/logs/OVERNIGHT-2026-12-16-diversity.md`](docs/research/logs/OVERNIGHT-2026-12-16-diversity.md) §九/§十）：
+  ① `pfsp` + 重枪/反弹桌**能**治人席盲区且保住外岛（两粒 seed 最大格 17.0%）；`anchorKlW=0.07` 同效（JSD 0.113），而 `0.10 + 2400 局` 保住多样性却**没治住人席** ⇒ 治人席靠足够剂量。
+  ② `--holoPen=0.25`（`EFF-E3B`）把 holo 出手 853→345、绝对白送 −46→−25，但**按次**净效率反而更差（−5.4%→−7.2%）⇒ 预注册的"净效率转正"**未达成**。
+  ③ `--minePen=0.25`（`EFF-MINE`）把地雷用量 266→175 却把 `triggerRate` 打到 4.6/5.1%（起点 6.5%）⇒ **反向**。
+  ④ 低锚拆近重复对（`DIV-PGW`，`anchorKlW=0.02`）直接打穿 2P 考卷（最差 0–20%）⇒ 现役底座上这条路不可用，**拆紧对只能换血**。
+  ⑤ 低反射非高地底座（`TFW64-SIX2-SOFT-PPO`）在 `placeW/privCritic` 下仍过不了 2P（最差 0–2.5%，起点即如此）⇒ 与 12-14 FINDING §五.2 的期望相反。
+- **新件的已知代价（不当隐藏项）**：`STYL-MX8CN-P3` 的 **Stage-1 蓄能兑现率只有 11.7%**（1212 次蓄能、1041 次没在下一决策窗口被用上），而被替件是 55.5% ⇒ 蓄能闭环票因此 11→10。
+  ⚠ 两只"珠"尺会反号：`promote --dry` 的珠经济栏按**珠子**算（花掉/得珠 = 60.6%，闭环 ✓），Stage-1 `closure.charge.rate` 按**决策**算（11.7%）——引用"闭环过了"必须点名是哪一把。
+  拆因用 `tools/probe-bead-loop.mjs`：① 买不起 14.3% ‖ **② 买得起却没射 49.2%**（那些决策 24 次改出了金刚盾）‖ ③ 36.5%。
+  两条治法都试过：`--penDeadElec=0.10` 命中 99–206 次/批（**旋钮确实在打**，日志已补外露）但兑现率 11.7→12.2/11.7%；
+  12-06 在册处方 `--lamExp=0.35 --beadSpendW=0.30 --shapeKey=charge:-0.20` 把蓄能量砍 42%、兑现率抬到 14.3/15.3%，**仍没到预注册的 ≥30%**，且离池心更近（次近 0.073 vs P3 的 0.109）⇒ **不换件、不再叠剂量**，按"该动输入面"记账。
+- **量具补丁（同笔）**：`training/proto2/ppo-train.mjs` 把 `--penDeadElec` 的命中数外露（`死电珠罚命中 N 次` + `meta.loop.deadElecHits`）——
+  此前它只在 worker 里累加、从不打印，"开了旋钮却没命中"与"命中了"在日志上同形（`batchStat.shapeHits` 老账同族）。只加打印与 meta 字段，权重路径未动。
+- **产物**：`js/bundled-champion-pool.js`、`js/pool-manifest.js`、`js/pool-packs/`（27 片）、`champion-map/data/**`（含 `pool-members.tsv ‖ pool-history.tsv ‖ promote.tsv ‖ arena-noise-floor-1214.tsv ‖ firestorm-closure-1124.tsv ‖ behavior-signatures.tsv ‖ display.tsv ‖ projections.tsv`）、`champion-map/skill-report.html`、`index.html`（`程序 v2.3.22 ‖ ?v=epirus267` ×23）与 `.github/workflows/pages.yml --ver=epirus267` 同步。
+  退役件的 skill-report 原件按 §24 挪至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-17-retire\`（不物理删除）。
+- **规则与引擎未动**（指纹仍 `c25e7c6f`）；`--part=meta-lint 3/3 ‖ meta-repo 13/13 ‖ probe-instruments 33/33 ‖ ship-pool 1/1`，整轮认证交 CI 的 `--part` 矩阵。
+
 ## 12-16 23:5x：3P 难度台阶二的拆因（纠正通宵班计划的归因 ‖ 只读量具 ‖ 池/档位表/训练未动）
 
 - **一问**：`pool:3p` 的「普通↔简单」只剩 2.2σ，是不是 v2.3.21 那次 2P 强弱带对调压窄的？

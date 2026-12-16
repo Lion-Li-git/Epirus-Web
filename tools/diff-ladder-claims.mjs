@@ -88,10 +88,10 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#41ad1ddc5138;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#4b0dbc1136ce;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#a40b4d485244',
-  source: '2026-12-16 池（v2.3.21 2P强弱带校准：V2-FS-CLEAN/LEW64-SOFT-KIT、V2-E3B-F60-PPO/V2-COMBO2P-ARM-PPO 对调，27 枚：hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 / 5P multi / 5P long）· 逐局配对 · rule 替身：2P 普通→简单 8.47±1.77pt（4.8σ）‖ 困难→普通 6.20±1.73pt（3.6σ）；5P multi 普通→简单 9.20±1.50pt（6.1σ）‖ 困难→普通 9.40±1.17pt（8.0σ）；5P long 普通→简单 14.60±1.54pt（9.5σ）‖ 困难→普通 9.13±1.26pt（7.2σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#41ad1ddc5138;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#e605404b256e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
+  source: '2026-12-17 池（v2.3.22 换代：`STYL-MX8CN-P3` 顶 `PGW64-ECO3` 进 hard，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 9.33±1.74pt（5.4σ）‖ 困难→普通 9.20±1.71pt（5.4σ）；5P multi 普通→简单 7.00±1.50pt（4.7σ）‖ 困难→普通 11.33±1.22pt（9.3σ）；5P long 普通→简单 12.13±1.59pt（7.6σ）‖ 困难→普通 10.33±1.31pt（7.9σ）。3P（n=3，**未在册列族**，见下）multi 困难→普通 10.07±1.70（5.9σ）‖ 普通→简单 3.67±1.80（2.0σ）；long 12.87±1.72（7.5σ）‖ 5.40±1.83（3.0σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-16',
+  measuredAt: '2026-12-17',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
    * 为什么要有：12-07 白天强化了一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、
    *   1v1 单挑与攒环破局节奏），阶梯的**绝对电平**跟着掉了 6.2 / 17.3 / 23.3pt，而这件事当时只在下面 `source`
@@ -195,20 +195,30 @@ export const LADDER_CLAIM = {
    *   ⚠ 一句话：**换成员换不出"更软的软带"**（与 §E286 同向：带强度是桌形的函数）。要"真简单"仍只剩两条老杠杆 ——
    *      给简单档单留大 ε，或往软带补**真弱**的成员（库里 Hp<47 的过线包恰恰是龟缩型、被 G4/G5 挡，是改判据级裁定）。
    */
+  /* ===== v2.3.22（12-17 夜班）：`STYL-MX8CN-P3` 顶掉 hard 带 `PGW64-ECO3` 之后的重测 =====
+   * 电平（seed 77000 × 1500 局/档 · rule 替身 · 越低越硬）：2P `34.2/43.4/52.7` ‖ 5P multi `7.0/18.3/25.3` ‖ 5P long `9.6/19.9/32.1`。
+   * 六步全部 ≥2σ，且 2P 两步都比 v2.3.21 更宽（`6.20→9.20` ‖ `8.47→9.33`）——原因就在换代本身：
+   *   新件在 2P 困难档的人类胜率只有 **25.5%**，被替那枚是 **52.4%**（等于一枚软带件占着 hard 座）。
+   * ⚠ 代价要写清：5P 的"普通↔简单"比上批窄了 2~2.5pt（multi `9.20→7.00` ‖ long `14.60→12.13`）。
+   *   机制是 `lv:regular` 走 0.5/0.5 按带混抽，hard 带拿到更硬的件 ⇒ 普通档一起变硬，把这一段吃掉一点；
+   *   7.00±1.50 = 4.7σ ‖ 12.13±1.59 = 7.6σ，离贴线还远，不构成回退理由。
+   * ⚠ 3P（`--pool=1 --n=3`）**不进本账**：它是研究视图读数（multi `3.67±1.80 = 2.0σ` ‖ long `5.40±1.83 = 3.0σ`），
+   *   要登记得按 AGENTS §8 开新列族并把 n 与模式写进 `source`。台阶二偏紧的真因见
+   *   `docs/research/FINDING-2026-12-16-3p-ladder-attribution.md`——不是强弱带对调，是 `lv:regular` 那一席脚本。 */
   modes: {
     "pool:2p": [
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 8.47,
-        "se": 1.77,
+        "d": 9.33,
+        "se": 1.74,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 6.2,
-        "se": 1.73,
+        "d": 9.2,
+        "se": 1.71,
         "sep": true
       }
     ],
@@ -216,15 +226,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.2,
+        "d": 7.0,
         "se": 1.5,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 9.4,
-        "se": 1.17,
+        "d": 11.33,
+        "se": 1.22,
         "sep": true
       }
     ],
@@ -232,15 +242,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 14.6,
-        "se": 1.54,
+        "d": 12.13,
+        "se": 1.59,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 9.13,
-        "se": 1.26,
+        "d": 10.33,
+        "se": 1.31,
         "sep": true
       }
     ],

@@ -1,11 +1,44 @@
 id	verdict	blocks	g4worst	g5worst	holoOther
+CN-DR	pass	—			
+D4a	pass	—			
+DR-R3E	pass	—			
+E3	pass	—			
+FS-DR	pass	—			
+JN-DR	pass	—			
+MN-DR	pass	—			
+MN-DR-recheck	pass	—			
+MN-PG	pass	—			
+MT-DR	pass	—			
+MT-PG	pass	—			
+night2-E1-det-strong	pass	—			
+night2-X2b-fuse	pass	—			
+nov21-rod-tzt2d-r10	pass	—			
+PG-CN	pass	—			
+PG-DR	pass	—			
+PUR-2P	pass	—			
+PUR-DR	pass	—			
+R-s123	pass	—			
+RD-PG	pass	—			
+ROD-DR	pass	—			
+S-s120	pass	—			
+STYL-MX8CN-P3	pass	—			
+T8-s114	pass	—			
+TF-DR	pass	—			
+TF2-DR	pass	—			
+TF2-RD	pass	—			
+V2-ARMFS-CLEAN	pass	—			
+V2-CMINE-CLEAN4	pass	—			
+V2-MINI-CAN-ARM8	pass	—			
+K2	block	G5/long 清不了防席（它夺冠 30%）		30	
+night2-S1	block	F 被集火还手率 15.1% < 20%（被 4 席猛攻时不还手） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还			
+night2-S3	block	G5/long 清不了防席（它夺冠 28%） · G5/multi 清不了防席（它夺冠 61%）		61	
+night2-S6	block	G5/long 清不了防席（它夺冠 26%）		26	
+night2-X5-cannonT	block	F 被集火还手率 2.2% < 20%（被 4 席猛攻时不还手） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还〕 · 行为门未过：G4[scratch/arms/night2-X5-cannonT/long] 无一行脚本能以 >60% 击 · G4/multi 被一行脚本打穿 94%	94		
 A6W64-MINE-PPO	pass	—			
 AR-TK2	pass	—			
 CMINE-BAL-2p31-8p23-s9101	pass	—			
-CN-DR	pass	—			
 COMBO2P-TRANS-PPO	pass	—			
 COMBO5K-MULTI-PPO	pass	—			
-D4a	pass	—			
 day1119-cannon-pg	pass	—			
 DAY1119-PURIFY-T2B	pass	—			
 DG-H1-S1200	pass	—			
@@ -13,30 +46,18 @@ DG-PG2	pass	—
 DG-PG2-ECO-A6	pass	—			
 DG-PG2-SOFT-A3	pass	—			
 DIV-LES-P2	pass	—			
-DR-R3E	pass	—			
-E3	pass	—			
 EXP2-JNDR64-RING	pass	—			
 EXP21-PROTH2-THREAT-2P	pass	—			
-FS-DR	pass	—			
 FS-PPO-6K	pass	—			
 FS2-LE26	pass	—			
-JN-DR	pass	—			
 L1B-S1200	pass	—			
 L1B-S600	pass	—			
 LES2-PPO-6K	pass	—			
-MN-DR	pass	—			
-MN-DR-recheck	pass	—			
 MN-H2-FIX2	pass	—			
-MN-PG	pass	—			
-MT-DR	pass	—			
 MT-H2-S600	pass	—			
-MT-PG	pass	—			
 MT-TAC-B2K	pass	—			
-night2-E1-det-strong	pass	—			
-night2-X2b-fuse	pass	—			
 nov21-armor-tzt2d	pass	—			
 nov21-purify-dsp0	pass	—			
-nov21-rod-tzt2d-r10	pass	—			
 nov22-c3g-s300k	pass	—			
 nov22-c4c-t20	pass	—			
 nov22-ring3-gd6a18	pass	—			
@@ -50,36 +71,24 @@ PFSP-C1-CANMINE	pass	—
 PFSP-C2-CHAIN-P4	pass	—			
 PFSP-C4-LEARM	pass	—			
 PFSP-E1-TFCOMBO	pass	—			
-PG-CN	pass	—			
 PG-CN-S1200	pass	—			
-PG-DR	pass	—			
 PGW64-PPO-6K	pass	—			
 PH-PG3-S600	pass	—			
 PROTO-H2	pass	—			
 PROTO-X1-S600	pass	—			
-PUR-2P	pass	—			
-PUR-DR	pass	—			
 PUR-H1-S600	pass	—			
-R-s123	pass	—			
-RD-PG	pass	—			
 RGMN-SOFT-A1	pass	—			
 RING-PPO-P2	pass	—			
 RINGW64-ARM-TANK-PPO	pass	—			
-ROD-DR	pass	—			
-S-s120	pass	—			
 SOFT-RING-C3G25	pass	—			
 T1b-AB1-CF	pass	—			
 T65-RINGBEAD	pass	—			
-T8-s114	pass	—			
 TA-H1-S600	pass	—			
 TA-R9	pass	—			
 TA-S1	pass	—			
 TA-S2	pass	—			
 TA-S3-R8	pass	—			
 TF-DEWASTE-A1	pass	—			
-TF-DR	pass	—			
-TF2-DR	pass	—			
-TF2-RD	pass	—			
 TFW64-SIX-SOFT-PPO	pass	—			
 TK-FS4	pass	—			
 TK-PG	pass	—			
@@ -88,11 +97,9 @@ TM-S2	pass	—
 TN-PPO-P2	pass	—			
 TN-S2	pass	—			
 V2-ARM-CLEAN	pass	—			
-V2-ARMFS-CLEAN	pass	—			
 V2-ARMFS-P2	pass	—			
 V2-CAN-COMBO-PPO	pass	—			
 V2-CMINE-ARM6-PPO	pass	—			
-V2-CMINE-CLEAN4	pass	—			
 V2-COMBO2P-ARM-PPO	pass	—			
 V2-COMBO5K-P2	pass	—			
 V2-DG-MIR4-PPO	pass	—			
@@ -103,14 +110,8 @@ V2-ECO3-MIR-BAL3	pass	—
 V2-FS-CLEAN	pass	—			
 V2-MINE-ARM-PPO	pass	—			
 V2-MINE-CLEAN	pass	—			
-V2-MINI-CAN-ARM8	pass	—			
 Z0-P31-SOUP-2575	pass	—			
 Z0-P38-REFLECT	pass	—			
-K2	block	G5/long 清不了防席（它夺冠 30%）		30	
-night2-S1	block	F 被集火还手率 15.1% < 20%（被 4 席猛攻时不还手） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还			
-night2-S3	block	G5/long 清不了防席（它夺冠 28%） · G5/multi 清不了防席（它夺冠 61%）		61	
-night2-S6	block	G5/long 清不了防席（它夺冠 26%）		26	
-night2-X5-cannonT	block	F 被集火还手率 2.2% < 20%（被 4 席猛攻时不还手） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还〕 · 行为门未过：G4[scratch/arms/night2-X5-cannonT/long] 无一行脚本能以 >60% 击 · G4/multi 被一行脚本打穿 94%	94		
 nov21-mirror-dsp0	block	行为门未过：G4[scratch/arms/nov21-mirror-dsp0/multi] 无一行脚本能以 >60%  · G5/long 清不了防席（它夺冠 50%）		50	
 nov21-taunt-dsp0b	block	G5/long 清不了防席（它夺冠 29%）		29	
 TFW64-COMBO3-PPO	block	G4/multi 被一行脚本打穿 67%	67		
@@ -439,4 +440,4 @@ HOLO-E3B-P3	block	stance
 HOLO-E3B-P4	block	behavior-gate,behavior-gate			
 MINE-H5-P4	pass	—
 STYL-HOLO-P2	pass	—			
-STYL-MX8CN-P2	pass	—			
+STYL-MX8CN-P2	pass	—

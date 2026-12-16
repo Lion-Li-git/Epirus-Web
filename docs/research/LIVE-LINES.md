@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-16 19:4x（v2.3.21：2P 强弱带校准 4 枚对调 · hard/regular 拉开至 3.6σ · 指纹 `c25e7c6f` ‖ `epirus266`）** · 当前版本 `v2.3.21` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-17 00:4x（v2.3.22：外岛 `STYL-MX8CN-P3` 顶下 hard 带 `PGW64-ECO3` · 2P 台阶两步 5.4σ/5.4σ · 池内 `JSD<0.05` 7→6 对 · 指纹 `c25e7c6f` ‖ `epirus267`）** · 当前版本 `v2.3.22` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,10 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-17 00:4x（v2.3.22 换代 ‖ 五波臂判决 ‖ 千问夜班）**：`main` 现读为基线，**外岛 `STYL-MX8CN-P3`（wid `807ee72d520c4a9a`）顶下 hard 带 `PGW64-ECO3`**，池仍 27 枚（`hard 13 / soft 14`）；准入链一次跑完（`promote --dry` exit 0、2P `98.38%/67.5%`、人席 `90210/90211` **seatKill=0** 最大格 17.0%、`measure-point --bake --fam=28` 105 PASS、`pool-add --audit` 干净、`check-canonical-seat` 27×1、`--part=ship-pool` D234 绿），`epirus266→267` 四方戳同步，夹具 `fx-pool1215b` 未变（被替那枚不在 `hard[:4]+soft[:1]` ⇒ 免全池重扫）。换代后账：`tank 16→15 ‖ taunt 11→10 ‖ cannon 8→9`、`ring 20→19`、蓄能票 `11→10`、天火票 6、`JSD<0.05` `7→6` 对；阶梯 `pool:2p` `34.2/43.4/52.7`（5.4σ/5.4σ）、5P 两模式四步 4.7~9.3σ，`probe-place` 8P multi hard 32.9→**41.7**。
+  **对通宵班计划的三条实测纠正**：① 线 1 的前提不成立——`STYL-MX8CN-P2` 的 3P 面**弱于** `PGW64-ECO3`（`C3R 0.223 vs 0.245 ‖ P3 0.335 vs 0.397`），真正可用的是它被 `pfsp` 治过人席的那粒后代；② 3P 台阶二偏紧的因**不是**强弱带对调（`--banddef` 复原后 multi 侧 3.93 vs 3.67 无可测差），而是 `lv:regular` 那一席脚本，详见 [`FINDING-2026-12-16-3p-ladder-attribution.md`](FINDING-2026-12-16-3p-ladder-attribution.md)，且**注册规则是 ≥2σ、3P 不在此账内**；③ `gate-all --auto` 的判定与门的读取面不符已修（新增 `tools/gate-surface.mjs` + `auditSurfaceRouting` + `--plan`，见 CHANGELOG 12-16 23:3x）。
+  **负结果也入账（别再重跑同族）**：`--holoPen=0.25` 与 `--minePen=0.25` 都只砍用量不抬按次有效率（holo `netEffectRate −5.4%→−7.2%`；mine `triggerRate 6.5%→4.6/5.1%`）；低锚拆近重复对（`anchorKlW=0.02`）打穿 2P 考卷；低反射非高地底座（`TFW64-SIX2-SOFT-PPO`）过不了 2P 门。**下一班入口**：新件 `STYL-MX8CN-P3` 的 `② 买得起却不射 49.2%` 属输入面问题（`--penDeadElec` 与 12-06 的 `lamExp+beadSpendW+charge:-0.20` 都试过，兑现率 11.7→14.3/15.3%），要再推得动 `obs6` 特征面（`js/train/policy2.js` ‖ `training/proto2/arch2.mjs` 孪生账，要用户点名）；另外 `purify` 全池只剩 `DIV-LEW-P1` 一枚载体，`V2-DG-MIR4-PPO` 仍同时扛 `rod/dualGun/mirror` 三键 ⇒ 这两枚不是自由换代位。明细 [`OVERNIGHT-2026-12-16-diversity.md`](OVERNIGHT-2026-12-16-diversity.md)。
 
 - **12-16 22:4x（通宵班交接计划归档 · 给千问接手 · 仅增文档未改池与代码）**：基于 `v2.3.21` 现测 `3P multi 30.8/41.1/45.0%`（`6.0σ / 2.2σ`）与 `3P long 31.7/43.1/48.3%`（`6.6σ / 2.9σ`），写入 [`PLAN-2026-12-16-overnight-3p-diversity.md`](PLAN-2026-12-16-overnight-3p-diversity.md)：明确以 **线 1 `STYL-MX8CN-P2` 加练人席抗压顶 `PGW64-ECO3`**、**线 2 `E3B/COMBO5K` 带穿甲反弹墙保底重训顶 `COMBO5K-MULTI-PPO`**、**线 3 `V2-FS-CLEAN` 轻量补 2P 回 `hard` / `STYL-TZPUR-FAIL1` 补 2P 考卷** 在不丢稀有技能有效率与不多拆家族（固定 `Fam 28`）的前提下补齐 `3P` 区分度并推开高地外风格。
 
