@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-15 22:3x（v2.3.19：DIV-LES-P2 替换 DIV-LES-P1 · 2P 微调 + 稀有技能保持 · 指纹 `c25e7c6f` ‖ `epirus264`）** · 当前版本 `v2.3.19` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-16 17:3x（v2.3.20：`STYL-HOLO-P2` 替换 `HOLO-MINI8-P4` · 7 枚风格化探索入图 · 家族收敛 `Fam 28` · 指纹 `c25e7c6f` ‖ `epirus265`）** · 当前版本 `v2.3.20` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-16 17:3x（v2.3.20 · `STYL-HOLO-P2` 替换 `HOLO-MINI8-P4` + 7 枚风格化探索入图 + 家族并轨 `Fam 28`）**：`STYL-HOLO-P2`（`HOLO-MINI8-P4` 底 `holoPen=0.25 + 2P/5P 混训`）替换 `hard` 带 `HOLO-MINI8-P4`，池维持 27 枚（`hard 13 / soft 14`）；`promote --dry` 全绿（2P `98.25% / min 72.5%`、5P `60.9%`、`G4<=29.7%`、`G5<=12%`）、人席 `90210/90211` `seatKill=0`（`15.5% / 18.5%`）、前线 `B=51.49pt`、`cannon 77→80 / miniT 4→5(1.000) / drain 50→65 / taunt 43→68 / jinshield eff 12.2→18.0`。另将高地外 `STYL-MX8CN-P2`（`ALL(0.51,-0.19)`, `JSD=0.1304`, `promote --dry` 全过，因人席 `只枪压制 46–47%` 踩 `seatKill=3` 暂不越权入池）与 5 枚代表性失败/阻断样本（`STYL-E3B-P2` / `STYL-CMN-FAIL1` / `STYL-PGW-FAIL1` / `STYL-TZPUR-FAIL1` / `FREE-CMN-FAIL1`）全部 `measure-point --bake`（`1062` 行）进图；调整 [`champion-map/pipeline/family-classifier.mjs`](../../champion-map/pipeline/family-classifier.mjs) 按 `ppo-eff2p` 范式把近期 10 枚与本批 7 枚统一并入 **`Fam 28`**（`Fam 29` 消除）。`pool:2p` `41.8 / 41.5 / 47.9`、`pool:multi` `6.3 / 17.3 / 26.8`、`pool:long` `8.9 / 19.4 / 29.0`，同步 `diff-ladder-claims.mjs`、分片包与 `epirus265`。
 
 - **12-15 22:3x（v2.3.19 · DIV-LES-P2 替换 DIV-LES-P1 · 2P 微调 + 稀有技能保持）**：`DIV-LES-P2`（`2PFT-LES-s11`，父本 `DIV-LES-P1`）替换 hard 带 `DIV-LES-P1`，池保持 27 枚（hard 13 / soft 14）；`promote --dry` 通过（2P 考卷 95.81% / 最差 53.75%）、人席 `90210/90211` `seatKill=0`、`measure-point --bake`、全池 Stage-1（fixture `fx-pool1215a→fx-pool1215b`）+ 新包 Stage-2、`check-canonical-seat` 27×1、`ship-pool` 通过；旧包 skill-report raw 移入仓外隔离区。2P `pool:2p` `43.7/44.3/47.9` → `41.1/42.9/47.9`（困难→普通 0.3σ→1.0σ，普通→简单 2.0σ→2.9σ）；5P multi `6.1/14.9/26.8`（7.9σ/8.0σ）、long `7.7/19.5/29.0`（9.5σ/6.2σ）；`probe-place` 5P multi `30.4/40.3/50.9`、long `29.4/45.5/50.8`、8P multi `30.7/40.9/42.1`、long `32.0/42.1/41.1`；全池 min JSD `0.0265`、`JSD<0.02` 0 对；`tools/diff-ladder-claims.mjs`、bundle/manifest/pool-packs、缓存戳 `epirus264` 同步。
 

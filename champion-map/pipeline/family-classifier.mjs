@@ -17,7 +17,26 @@ export function methodOf(meta = {}) {
   return 'unknown';
 }
 
-function methodLabel(method) {
+export function regimeOf(meta = {}, method = methodOf(meta)) {
+  if (method !== 'ppo') return method;
+  const n2 = Number(meta.arenaShare && meta.arenaShare.n2) || 0;
+  if ((n2 >= 50 && Number(meta.wastePen || 0) > 0 && !meta.pfsp)
+    || Number(meta.holoPen || 0) > 0 || Number(meta.minePen || 0) > 0) return 'ppo-eff2p';
+  if (Number(meta.placeW || 0) > 0 || Number(meta.zeroThreatDefPen || 0) > 0) return 'ppo-zpen';
+  if (meta.pfsp) return 'ppo-pfsp';
+  return 'ppo-base';
+}
+
+function methodLabel(method, regime = '') {
+  if (method === 'ppo' && regime) {
+    const r = {
+      'ppo-eff2p': '技能提效与2P多风格 PPO',
+      'ppo-zpen': '位次/零威胁纠偏 PPO',
+      'ppo-pfsp': 'PFSP/齐刷 PPO',
+      'ppo-base': 'PPO 强化',
+    }[regime];
+    if (r) return r;
+  }
   return ({ 'pg-mean': 'PG 均值基线', 'pg-ridge': 'PG 岭基线', supfit: '多教师蒸馏', ga: 'GA 强化', ppo: 'PPO 强化', root: '冷启动', unknown: '未知方法' })[method] || method;
 }
 
@@ -47,18 +66,19 @@ export function buildFamilyProfiles(registryInput, featureInput, readPack) {
     const id = value(r, 'pack_id', regTable);
     try {
       const p = readPack(value(r, 'path', regTable));
-      info.set(id, { method: methodOf(p.meta), input: p.dims.input || '' });
-    } catch { info.set(id, { method: 'unknown', input: '' }); }
+      const m = methodOf(p.meta);
+      info.set(id, { method: m, regime: regimeOf(p.meta, m), input: p.dims.input || '' });
+    } catch { info.set(id, { method: 'unknown', regime: 'unknown', input: '' }); }
   }
   const profiles = new Map();
   for (const r of registryRows) {
     const id = value(r, 'pack_id', regTable), fam = value(r, 'fam', regTable), parent = value(r, 'parent', regTable);
     if (value(r, 'ver', regTable) !== '2.0' || !fam) continue;
-    const self = info.get(id) || { method: 'unknown', input: '' };
+    const self = info.get(id) || { method: 'unknown', regime: 'unknown', input: '' };
     const parentInfo = parent ? info.get(parent) : null;
     const parentMethod = !parent ? 'root' : (parentInfo ? parentInfo.method : 'unknown');
     const p = profiles.get(fam) || { fam, label: value(r, 'fam_label', regTable), input: self.input, members: [] };
-    p.members.push({ id, method: self.method, transition: parentMethod + '→' + self.method,
+    p.members.push({ id, method: self.method, regime: self.regime, transition: parentMethod + '→' + self.method,
       parent: parent || '', feature: features.get(id) || null });
     profiles.set(fam, p);
   }
@@ -90,6 +110,7 @@ export function classifyFamily({ id, dims, meta, parentId, parentMethod, feature
   if (!feature) return { status: 'need-feature', reason: '自动归族需要行为特征；请传 --display 或显式 --fam' };
   const method = methodOverride || methodOf(meta);
   if (method === 'unknown') return { status: 'unknown-method', reason: 'META 无法判定训练方法；请显式 --method 或 --fam' };
+  const regime = regimeOf(meta, method);
   if (parentId && (!parentMethod || parentMethod === 'unknown')) return { status: 'unknown-parent', reason: '父包训练方法未知；请显式 --fam' };
   const pm = parentId ? parentMethod : 'root';
   const transition = pm + '→' + method;
@@ -109,27 +130,29 @@ export function classifyFamily({ id, dims, meta, parentId, parentMethod, feature
     return { fam: p.fam, label: p.label, distance: Math.min(centroidDistance, nearestDistance),
       centroidDistance, nearestDistance, n: count };
   }).sort((a, b) => a.distance - b.distance);
-  // 同父族同方法优先，其次显式方法标签、方法转变、同方法；行为距离同时看质心与最近成员。
+  const sameRegime = (m) => m.method === method && (method !== 'ppo' || m.regime === regime);
+  // 同父族同范式优先，其次显式方法/范式标签、方法转变、同范式；行为距离同时看质心与最近成员。
   const tiers = [
     { name: 'parent', matches: scored.filter((s) => s.fam === String(profiles.find((p) => p.members.some((m) => m.id === parentId))?.fam || '')
-      && compatible.find((p) => p.fam === s.fam).members.some((m) => m.method === method)) },
+      && compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
     { name: 'method-label', matches: scored.filter((s) => {
       const label = compatible.find((p) => p.fam === s.fam).label;
-      return label.endsWith(methodLabel(method) + ' 行为分支') || label.includes('→' + methodLabel(method) + ' 行为分支');
+      const lbl = methodLabel(method, regime);
+      return label.endsWith(lbl + ' 行为分支') || label.includes('→' + lbl + ' 行为分支');
     }) },
-    { name: 'transition', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some((m) => m.transition === transition)) },
-    { name: 'method', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some((m) => m.method === method)) },
+    { name: 'transition', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some((m) => m.transition === transition && sameRegime(m))) },
+    { name: 'method', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
   ];
   for (const tier of tiers) {
     if (!tier.matches.length) continue;
     const best = tier.matches[0];
     if (best.distance <= FAMILY_DISTANCE_MAX) {
-      return { status: 'matched', fam: best.fam, label: best.label, method, transition, tier: tier.name,
+      return { status: 'matched', fam: best.fam, label: best.label, method, regime, transition, tier: tier.name,
         distance: best.distance, candidates: tier.matches.slice(0, 3) };
     }
   }
-  const label = '2.0 obs6.5 ' + methodLabel(pm) + '→' + methodLabel(method) + ' 行为分支（' + id + '）';
-  return { status: 'new', fam: String(maxFam + 1), label, method, transition, distance: scored[0]?.distance ?? null,
+  const label = '2.0 obs6 ' + methodLabel(pm) + '→' + methodLabel(method, regime) + ' 行为分支（' + id + '）';
+  return { status: 'new', fam: String(maxFam + 1), label, method, regime, transition, distance: scored[0]?.distance ?? null,
     nearest: scored[0] || null, candidates: scored.slice(0, 3),
     tierCandidates: Object.fromEntries(tiers.map((t) => [t.name, t.matches.slice(0, 3)])) };
 }

@@ -77,7 +77,7 @@ for (const id of IDS) {
     profile = { fam: decision.fam, label: decision.label, input: info.dims.input, members: [] };
     profiles.push(profile);
   }
-  profile.members.push({ id, method: decision.method, transition: decision.transition, parent: parentId, feature });
+  profile.members.push({ id, method: decision.method, regime: decision.regime, transition: decision.transition, parent: parentId, feature });
   decisions.push({ id, before, ...decision });
   console.log(JSON.stringify({ id, before, after: decision.fam, label: decision.label,
     status: decision.status, tier: decision.tier || '', distance: decision.distance, nearest: decision.nearest?.fam || '',
