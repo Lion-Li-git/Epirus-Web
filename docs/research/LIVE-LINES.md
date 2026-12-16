@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-16 17:3x（v2.3.20：`STYL-HOLO-P2` 替换 `HOLO-MINI8-P4` · 7 枚风格化探索入图 · 家族收敛 `Fam 28` · 指纹 `c25e7c6f` ‖ `epirus265`）** · 当前版本 `v2.3.20` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-16 19:4x（v2.3.21：2P 强弱带校准 4 枚对调 · hard/regular 拉开至 3.6σ · 指纹 `c25e7c6f` ‖ `epirus266`）** · 当前版本 `v2.3.21` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-16 19:4x（v2.3.21 · 2P 强弱带校准：4 枚对调 · 覆盖率总量不变）**：`LEW64-SOFT-KIT`、`V2-COMBO2P-ARM-PPO` 升入 `hard`，`V2-FS-CLEAN`、`V2-E3B-F60-PPO` 降入 `soft`；池仍 27 枚（hard 13 / soft 14），`pool-add --refresh` 后全员 `seatKill=0`、`check-canonical-seat` 27×1、`pool-add --audit` 通过。2P `pool:2p` `41.8/41.5/47.9` → `37.8/44.0/52.5`（困难→普通 −0.27±1.78pt 0.1σ → **+6.20±1.73pt 3.6σ**；普通→简单 +6.33→**+8.47±1.77pt 4.8σ**）；5P multi `7.3/16.7/25.9`（8.0σ/6.1σ）、long `9.7/18.9/33.5`（7.2σ/9.5σ）；`probe-place`（200g）5P multi `30.9/42.4/50.7`、long `35.9/49.6/52.6`、8P multi `32.9/35.0/43.1`、long `35.2/40.6/45.4`；全池 quota 技能总量不变（hard 带 cannon 3→2、全池仍 8/27），最小 JSD 0.0265；`diff-ladder-claims.mjs`、bundle/manifest/pool-packs 与缓存戳 `epirus266` 同步。
 
 - **12-16 17:3x（v2.3.20 · `STYL-HOLO-P2` 替换 `HOLO-MINI8-P4` + 7 枚风格化探索入图 + 家族并轨 `Fam 28`）**：`STYL-HOLO-P2`（`HOLO-MINI8-P4` 底 `holoPen=0.25 + 2P/5P 混训`）替换 `hard` 带 `HOLO-MINI8-P4`，池维持 27 枚（`hard 13 / soft 14`）；`promote --dry` 全绿（2P `98.25% / min 72.5%`、5P `60.9%`、`G4<=29.7%`、`G5<=12%`）、人席 `90210/90211` `seatKill=0`（`15.5% / 18.5%`）、前线 `B=51.49pt`、`cannon 77→80 / miniT 4→5(1.000) / drain 50→65 / taunt 43→68 / jinshield eff 12.2→18.0`。另将高地外 `STYL-MX8CN-P2`（`ALL(0.51,-0.19)`, `JSD=0.1304`, `promote --dry` 全过，因人席 `只枪压制 46–47%` 踩 `seatKill=3` 暂不越权入池）与 5 枚代表性失败/阻断样本（`STYL-E3B-P2` / `STYL-CMN-FAIL1` / `STYL-PGW-FAIL1` / `STYL-TZPUR-FAIL1` / `FREE-CMN-FAIL1`）全部 `measure-point --bake`（`1062` 行）进图；调整 [`champion-map/pipeline/family-classifier.mjs`](../../champion-map/pipeline/family-classifier.mjs) 按 `ppo-eff2p` 范式把近期 10 枚与本批 7 枚统一并入 **`Fam 28`**（`Fam 29` 消除）。`pool:2p` `41.8 / 41.5 / 47.9`、`pool:multi` `6.3 / 17.3 / 26.8`、`pool:long` `8.9 / 19.4 / 29.0`，同步 `diff-ladder-claims.mjs`、分片包与 `epirus265`。
 

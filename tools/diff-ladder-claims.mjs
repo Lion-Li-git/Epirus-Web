@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#251ac0c3819c;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#bd9a6be306eb;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#8f0edcbcc527',
-  source: '2026-12-16 池（STYL-HOLO-P2 替换 HOLO-MINI8-P4，27 枚：hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 / 5P multi / 5P long）· 逐局配对 · rule 替身：2P 普通→简单 6.33±1.73pt（3.7σ）‖ 困难→普通 −0.27±1.78pt（0.1σ，分不开）；5P multi 普通→简单 9.53±1.52pt（6.3σ）‖ 困难→普通 10.93±1.19pt（9.2σ）；5P long 普通→简单 9.60±1.58pt（6.1σ）‖ 困难→普通 10.53±1.25pt（8.4σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#41ad1ddc5138;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#4b0dbc1136ce;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#a40b4d485244',
+  source: '2026-12-16 池（v2.3.21 2P强弱带校准：V2-FS-CLEAN/LEW64-SOFT-KIT、V2-E3B-F60-PPO/V2-COMBO2P-ARM-PPO 对调，27 枚：hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 / 5P multi / 5P long）· 逐局配对 · rule 替身：2P 普通→简单 8.47±1.77pt（4.8σ）‖ 困难→普通 6.20±1.73pt（3.6σ）；5P multi 普通→简单 9.20±1.50pt（6.1σ）‖ 困难→普通 9.40±1.17pt（8.0σ）；5P long 普通→简单 14.60±1.54pt（9.5σ）‖ 困难→普通 9.13±1.26pt（7.2σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-16',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -200,31 +200,31 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 6.33,
-        "se": 1.73,
+        "d": 8.47,
+        "se": 1.77,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": -0.27,
-        "se": 1.78,
-        "sep": false
+        "d": 6.2,
+        "se": 1.73,
+        "sep": true
       }
     ],
     "pool:multi": [
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.53,
-        "se": 1.52,
+        "d": 9.2,
+        "se": 1.5,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.93,
-        "se": 1.19,
+        "d": 9.4,
+        "se": 1.17,
         "sep": true
       }
     ],
@@ -232,15 +232,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.60,
-        "se": 1.58,
+        "d": 14.6,
+        "se": 1.54,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.53,
-        "se": 1.25,
+        "d": 9.13,
+        "se": 1.26,
         "sep": true
       }
     ],
