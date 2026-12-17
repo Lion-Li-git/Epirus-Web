@@ -4,6 +4,11 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-17 21:5x（可复现性门禁：registry active 路径必须在盘且被 git 跟踪）
+
+- `tools/audit-register-coverage.mjs` 新增 **⑥ 全 active 路径可复现**：`registry.tsv` 每行 `status=active` 的 `path` 必须在盘且被 `git ls-files` 跟踪；只查 active，archived 缺盘仍走 ④ 墓碑账。此前 `docs/artifacts/*` 被 `.gitignore` 忽略，曾出现 6 枚代表 + 93 条旧权重"本机有、CI 无"。
+- `--selftest` 新增第四条有牙变异（把 active 行 path 指到未跟踪 scratch 文件 ⇒ `activeNotTracked` 必须增加）；现四条变异全过，`D237` 1/1 绿。无产品/池/权重改动。
+
 ## 12-17 19:4x（演化图补链 · 无产品/池改动 ‖ `Fam 27` 冷启动谱系补齐）
 
 - **T8 祖先链完整进图（Fam 27）**：`CANON-RAND-s2 → T8-SUP-s7 → T8-PPO-s7 → T8-R2-s9 → T8-2PTCH-s7 → T8-2P-PPO-s9 → T8-2P-G5-s7 → T8-2P-G5B-s7`；`T8-2P-G5B-s7` 父边从误填的 `T8-s114` 修正为 `T8-2P-G5-s7`（`T8-s114` 仅是 `T8-SUP-s7` 的 teacher，非权重父）。

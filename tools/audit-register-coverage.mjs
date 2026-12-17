@@ -19,6 +19,9 @@
  *      ⚠ 推断档的**量程实测过**（12-07 夜，26 枚逐枚重测对账）：按 `at` 判 9 枚陈旧，实际漂移 10 枚，
  *      交集只有 7 —— 漏了 `COMBO5K-MULTI`/`COMBO2P-TRANS`/`A6W64-MINE`（漂 17–39pt），误报了
  *      `PFSP-C1-CANMINE`/`PFSP-C2-CHAIN-P4`（其实没漂）。⇒ `at` 只配当提示，判据只能是 `fp` 本身。
+ *   ⑥ 全 active 路径可复现：`registry.tsv` 里每一行 `status=active` 的 `path` 必须在盘且被 git 跟踪；
+ *      `docs/artifacts/*` 被 `.gitignore` 忽略，进图/退役/清理后最容易出现"本机有、CI 无"的假绿。
+ *      只查 active；archived 缺盘走 ④ 墓碑账。
  *
  * 用法：node tools/audit-register-coverage.mjs [--quiet] [--json=<落盘路径>] [--floor=<读数表>] [--selftest]
  *   exit 0 = 全绿；exit 7 = 有缺口（点名到包 × 表）；exit 2 = 参数写错（响亮失败，不静默兜底）
@@ -111,6 +114,24 @@ function arenaFingerprint(ids, floorFile) {
   return { cur, birth, mismatch, inferred, noBasis, fpRows: fp.size };
 }
 
+function trackedFiles() {
+  return new Set(execFileSync('git', ['ls-files'], { encoding: 'utf8', maxBuffer: 64 << 20 }).split(/\r?\n/).filter(Boolean));
+}
+function activeRegistryIssues(regText, tracked) {
+  const L = String(regText || '').replace(/\r/g, '').split('\n');
+  const h = L[0].split('\t');
+  const ix = Object.fromEntries(h.map((c, i) => [c, i]));
+  const notTracked = [], missing = [];
+  for (const l of L.slice(1).filter((x) => x.trim())) {
+    const c = l.split('\t');
+    if (c[ix.status] !== 'active') continue;
+    const p = c[ix.path] || '';
+    if (!p) continue;
+    if (!existsSync(p)) missing.push([c[ix.pack_id], p]);
+    else if (!tracked.has(p)) notTracked.push([c[ix.pack_id], p]);
+  }
+  return { notTracked, missing };
+}
 function audit(poolText) {
   const rows = poolText.replace(/\r/g, '').split('\n').slice(1).filter((x) => x.trim());
   const cols = poolText.replace(/\r/g, '').split('\n')[0].split('\t');
@@ -158,7 +179,12 @@ function audit(poolText) {
       if (!tomb.has(c[0])) lostArchived.push(c[0] + '(wid=' + c[ri.wid] + ')');
     }
   }
-  return { packs: rows.length, gaps, badSrc, dupPayload, lostArchived, missingTables,
+  let activeNotTracked = [], activeMissing = [];
+  if (existsSync('champion-map/data/registry.tsv')) {
+    const ai = activeRegistryIssues(readFileSync('champion-map/data/registry.tsv', 'utf8'), trackedFiles());
+    activeNotTracked = ai.notTracked; activeMissing = ai.missing;
+  }
+  return { packs: rows.length, gaps, badSrc, dupPayload, lostArchived, missingTables, activeNotTracked, activeMissing,
     arena: arenaFingerprint(rows.map((r) => r.split('\t')[ix.id]).filter(Boolean), arg('floor', FLOOR_REL)) };
 }
 
@@ -166,7 +192,7 @@ function audit(poolText) {
  *   12-01 事故：③ `dupPayload` 只 print 不进 `bad` ⇒ `TK-FIELD-H2.bak` 叠两块载荷时仍报 exit 0，
  *   而且下面那句成功文案还写着"载荷唯一"——**尺子自己把漏判说成通过**。⇒ 计数与文案必须同源。
  *   ⑤ 只把**能证明**的那一档（`fp` 列不符）计分；按 `at` 推断出来的陈旧只报不计分（见头注⑤）。 */
-function defectCount(A) { return A.gaps.length + A.badSrc.length + A.dupPayload.length + A.lostArchived.length + (A.arena ? A.arena.mismatch.length : 0); }
+function defectCount(A) { return A.gaps.length + A.badSrc.length + A.dupPayload.length + A.lostArchived.length + (A.arena ? A.arena.mismatch.length : 0) + (A.activeNotTracked ? A.activeNotTracked.length : 0) + (A.activeMissing ? A.activeMissing.length : 0); }
 
 if (SELFTEST) {
   /* 判别力自证：两条独立变异，各自必须让"总分"上升（只打印不计分 = 装饰，12-01 就是这么漏掉 TK-FIELD-H2 的）。
@@ -230,15 +256,38 @@ if (SELFTEST) {
     }
   }
 
+  /* 变异四（⑥）：把一个 active 的 path 指到 scratch 里未跟踪的文件 ⇒ activeNotTracked 必须抓到。 */
+  const REG = 'champion-map/data/registry.tsv';
+  let teeth6 = false, trackNote = '⛔ 读不到 ' + REG;
+  if (existsSync(REG)) {
+    const RT = readFileSync(REG, 'utf8').replace(/\r/g, '');
+    const RL = RT.split('\n');
+    const rh = RL[0].split('\t'), ri = Object.fromEntries(rh.map((c, i) => [c, i]));
+    const idx = RL.findIndex((l, i) => i > 0 && l.split('\t')[ri.status] === 'active');
+    if (idx > 0) {
+      const TMP6 = 'scratch/audit-selftest-untracked.bak';
+      mkdirSync('scratch', { recursive: true });
+      writeFileSync(TMP6, 'selftest', 'utf8');
+      const c6 = RL[idx].split('\t'); c6[ri.path] = TMP6; RL[idx] = c6.join('\t');
+      const tr6 = trackedFiles();
+      const base6 = activeRegistryIssues(RT, tr6);
+      const mut6 = activeRegistryIssues(RL.join('\n'), tr6);
+      teeth6 = mut6.notTracked.some((x) => x[1] === TMP6) && mut6.notTracked.length > base6.notTracked.length;
+      trackNote = 'active 基线未跟踪=' + base6.notTracked.length + ' ‖ 变异后=' + mut6.notTracked.length;
+      try { unlinkSync(TMP6); } catch (e) { trackNote += ' ‖ ⛔ 样本没清掉：' + TMP6; }
+    }
+  }
   say('selftest ‖ 原表总分=' + defectCount(r) + ' ‖ 改名后=' + defectCount(r2) +
     '（缺口 ' + r.gaps.length + '→' + r2.gaps.length + '） ‖ 叠块样本 dupPayload=' + r3.dupPayload.length +
     ' 总分=' + defectCount(r3) + ' ‖ ' + dupClean);
   say('selftest ⑤ ‖ ' + fpNote);
-  const ok = teeth1 && teeth3 && teeth5;
-  say(ok ? '✔ 有牙：改名、叠块、假指纹三条变异都进了总分（不是恒真尺）'
+  say('selftest ⑥ ‖ ' + trackNote);
+  const ok = teeth1 && teeth3 && teeth5 && teeth6;
+  say(ok ? '✔ 有牙：改名、叠块、假指纹、active 未跟踪四条变异都进了总分（不是恒真尺）'
     : '⛔ 无牙：' + (!teeth1 ? '改名后总分没变 ⇒ ① 判不出缺失 ' : '') +
       (!teeth3 ? '叠两块载荷不计分 ⇒ ③ 是装饰不是门 ' : '') +
-      (!teeth5 ? '假指纹不计分或不误报失败 ⇒ ⑤ 判不出规则错配（' + fpNote + '）' : ''));
+      (!teeth5 ? '假指纹不计分或不误报失败 ⇒ ⑤ 判不出规则错配（' + fpNote + '）' : '') +
+      (!teeth6 ? 'active 未跟踪不计分 ⇒ ⑥ 判不出可复现性（' + trackNote + '）' : ''));
   process.exit(ok ? 0 : 7);
 }
 
@@ -249,13 +298,15 @@ if (A.missingTables.length) say('⚠ 在册表本身缺失：' + A.missingTables
 if (A.dupPayload.length) say('⛔ 一枚 .bak 里出现多个权重载荷（JS 语义下后块覆盖前块，而台账取前块）：' + A.dupPayload.map((x) => x[0] + '(' + x[1] + ')').join(' ‖ '));
 if (A.badSrc.length) say('⛔ 出处异常：\n  ' + A.badSrc.map((x) => x[0] + ' → ' + x[1]).join('\n  '));
 if (A.lostArchived.length) say('⛔ `status=archived` 但无墓碑行（读数出处只剩隔离区副本）：' + A.lostArchived.join(' ‖ '));
+if (A.activeNotTracked.length) say('⛔ registry active 但未被 git 跟踪（clean clone 会缺权重）：' + A.activeNotTracked.map((x) => x[0] + ' → ' + x[1]).join(' ‖ '));
+if (A.activeMissing.length) say('⛔ registry active 但文件不在盘：' + A.activeMissing.map((x) => x[0] + ' → ' + x[1]).join(' ‖ '));
 if (A.gaps.length) {
   const byPack = {};
   for (const [id, f] of A.gaps) (byPack[id] = byPack[id] || []).push(f);
   say('⛔ 缺读数的池成员 ' + Object.keys(byPack).length + ' 枚：');
   for (const [id, fs2] of Object.entries(byPack)) say('  ' + id + ' 缺：' + fs2.join(' ‖ '));
 }
-if (defectCount(A) === 0) say('✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑、Arena 读数没有带旧指纹的');
+if (defectCount(A) === 0) say('✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑、Arena 读数没有带旧指纹的、registry active 全在盘且已被 git 跟踪');
 /* ⑤ 的两档都在这里说话：计分的那档进上面的总分，只报的那档单独一行（别混进"全绿"里冒充已验）。 */
 if (A.arena.mismatch.length) say('⛔ Arena 读数的 `fp` 与现行规则指纹不符（这些行不能引用）：' + A.arena.mismatch.join(' ‖ '));
 say('⑤ Arena 指纹账（现行 ' + A.arena.cur + ' ‖ 由 ' + (A.arena.birth || '未知') + ' 这笔提交带来）：表里带 `fp` 的 ' +
