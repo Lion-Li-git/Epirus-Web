@@ -88,8 +88,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#41ad1ddc5138;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#e605404b256e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
-  source: '2026-12-17 池（v2.3.22 换代：`STYL-MX8CN-P3` 顶 `PGW64-ECO3` 进 hard，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 9.33±1.74pt（5.4σ）‖ 困难→普通 9.20±1.71pt（5.4σ）；5P multi 普通→简单 7.00±1.50pt（4.7σ）‖ 困难→普通 11.33±1.22pt（9.3σ）；5P long 普通→简单 12.13±1.59pt（7.6σ）‖ 困难→普通 10.33±1.31pt（7.9σ）。3P（n=3，**未在册列族**，见下）multi 困难→普通 10.07±1.70（5.9σ）‖ 普通→简单 3.67±1.80（2.0σ）；long 12.87±1.72（7.5σ）‖ 5.40±1.83（3.0σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#d084944e8155;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#e1935009729e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
+  source: '2026-12-17 池（v2.3.23 换代：`T8-2P-G5B-s7` 顶 `V2-ARMFS-CLEAN` 进 soft，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 8.33±1.70pt（4.9σ）‖ 困难→普通 9.27±1.71pt（5.4σ）；5P multi 普通→简单 5.07±1.52pt（3.3σ）‖ 困难→普通 11.53±1.22pt（9.5σ）；5P long 普通→简单 8.93±1.61pt（5.6σ）‖ 困难→普通 11.67±1.32pt（8.8σ）。3P（n=3，**未在册列族**，见下）multi 困难→普通 10.00±1.73（5.8σ）‖ 普通→简单 4.20±1.79（2.3σ）；long 12.60±1.71（7.4σ）‖ 4.07±1.81（2.2σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-17',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -205,19 +205,22 @@ export const LADDER_CLAIM = {
    * ⚠ 3P（`--pool=1 --n=3`）**不进本账**：它是研究视图读数（multi `3.67±1.80 = 2.0σ` ‖ long `5.40±1.83 = 3.0σ`），
    *   要登记得按 AGENTS §8 开新列族并把 n 与模式写进 `source`。台阶二偏紧的真因见
    *   `docs/research/FINDING-2026-12-16-3p-ladder-attribution.md`——不是强弱带对调，是 `lv:regular` 那一席脚本。 */
+  /* ===== v2.3.23（12-17 17:2x）：`T8-2P-G5B-s7` 顶掉 soft 带 `V2-ARMFS-CLEAN` 之后的重测 =====
+   * 电平（seed 77000 × 1500 局/档 · rule 替身 · 越低越硬）：2P `34.2/43.5/51.8` ‖ 5P multi `7.0/18.5/23.6` ‖ 5P long `9.6/21.3/30.2`。
+   * 六步全部 ≥2σ（`3.3σ–9.5σ`），研究视图 `3P multi` 亦升为 `31.3/41.3/45.5`（`+10.00pt 5.8σ` / `+4.20pt 2.3σ`）、`3P long` `30.1/42.7/46.7`（`7.4σ` / `2.2σ`）。 */
   modes: {
     "pool:2p": [
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.33,
-        "se": 1.74,
+        "d": 8.33,
+        "se": 1.7,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 9.2,
+        "d": 9.27,
         "se": 1.71,
         "sep": true
       }
@@ -226,14 +229,14 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 7.0,
-        "se": 1.5,
+        "d": 5.07,
+        "se": 1.52,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 11.33,
+        "d": 11.53,
         "se": 1.22,
         "sep": true
       }
@@ -242,15 +245,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 12.13,
-        "se": 1.59,
+        "d": 8.93,
+        "se": 1.61,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.33,
-        "se": 1.31,
+        "d": 11.67,
+        "se": 1.32,
         "sep": true
       }
     ],

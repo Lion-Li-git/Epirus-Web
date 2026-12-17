@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.23 — 12-17（`T8-2P-G5B-s7` 顶下 soft 带 `V2-ARMFS-CLEAN` ‖ `Ldemo/T8` 高技能有效率 2.0 入池 + 千问 6 枚代表进图 `Fam 28` ‖ 缓存戳 `epirus268`）
+
+- **换代一替一**：[`T8-2P-G5B-s7`](docs/artifacts/T8-2P-G5B-s7.bak)（wid `870c9cb727e63a4d`，规范 `2.0` 冷启动经 `T8-s114` 跨线蒸馏 + 2P 桌型混蒸 `STYL-MX8CN-P3` 拆死锁 + PFSP 4v1 长程清防精调）进 `soft`，退役 [`V2-ARMFS-CLEAN`](champion-map/data/page/pool-members.tsv)（`raw` 按 `AGENTS §24` 移入 `cleanup-2026-12-17-retire/` 隔离区，池保持 `27` 枚：`hard 13 / soft 14`）。
+- **准入链全过**：`promote --dry` **exit 0**（`5P 68.0% / E 13% / F 21.6%/29.5% / 穿墙 260 / G 7.64 & 7.12 (S=2.016) / G4 16.7%/23.7% / G5 7%/0% / 珠经济 59.6%`）‖ 2P 全 20 基准 **98.06%（最差 63.75%）** ‖ `90210/90211` **28 格全 `≤22.5%`（`seatKill=0`）** ‖ 24 锚 `Arena B = 16.4389pt` ‖ `Stage-1` 均胜 **51.6%**（`14/30`、`refl 11.4%`、**`charge` 闭环 `76.4%(933)`**、**`railgun 99.3%(289)`**、**`snipe 91.4%(280)`**、**`miniT 100.0%(30)`**）‖ 最近邻 `STYL-MX8CN-P3` `JSD = 0.0691`（高出中位 `0.0575`）；顺带拆掉 `MINE-H5-P1 ↔ V2-ARMFS-CLEAN`（`0.0474`）紧对，`JSD<0.05` 从 **6 → 5 对**。
+- **阶梯与名次改善**：`probe-diff-ladder`（`seed=77000 × 1500g`）`2P 34.2/43.5/51.8%（5.4σ/4.9σ）`、`5P multi 7.0/18.5/23.6%（9.5σ/3.3σ）`、`5P long 9.6/21.3/30.2%（8.8σ/5.6σ）`；诊断视图 `3P multi` 也升为 `31.3/41.3/45.5%（5.8σ/2.3σ）`、`3P long 30.1/42.7/46.7%（7.4σ/2.2σ）`；`probe-place` `8P multi` 由 `41.7/40.0/43.1` 顺正为 **`41.7/44.6/48.4`**，`5P multi 33.5/47.6/51.3`、`5P long 37.8/52.3/57.9`、`8P long 39.5/44.1/49.9`。
+- **`§155` 十项配额全达标**：`armor 15`、`tank 14`、`proto 11`、`taunt 10`、`cannon 8`、`transfer 7`、`miniT 7（6→7）`、`firestorm 6`、`laserEye 6`、`mine 5`（`bigT 15→16`，`fx-pool1215b` 夹具未变）；同步千问昨晚 `6` 枚代表（`EFF-E3B-s7 / DIV-MX8H-s7 / ISL2-E3B-s7 / ISL6-RICH-s7 / ISL9-D30-s11 / TA3-A00-s7`）与 `T8-2P-G5B-s7` 并入演化图 `Fam 28`（`1070` 行、`105 PASS / 0 FAIL`），详见 [`FINDING-2026-12-17-ldemo-transfer-and-overnight-map.md`](docs/research/FINDING-2026-12-17-ldemo-transfer-and-overnight-map.md)。
+
 ## 12-17 02:2x（夜班 · **无产品改动** · `pool-add` 多一行「牌面距离」留痕 ‖ 两把便宜尺进证据盒）
 
 - **改的是入池动作的可见性，不是判据**：[`tools/pool-add.mjs`](tools/pool-add.mjs) 在入池普查之后调用现成尺
