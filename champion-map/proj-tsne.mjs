@@ -309,9 +309,11 @@ function pcaAlign3D(xs, ys, zs) {
 /**
  * 纯线性有机缩尺（2D/3D 共用）：完全移除 tanh 径向封顶，所有群落与外扩尖刺保持 1:1 欧氏二维几何（绝不压成贴边直线）；
  * 仅作 Tukey 三分位归心与按主云 P10..P90 几何均跨度缩至 targetSpan=1.24（保护小轴 >=0.96），
- * 并保留 r>1.75 的非饱和 log1p 应急软护栏（正常布局 maxAbs≈1.1~1.3 完全不触发，且满足 viewer ±2.0 上限）。
+ * 并保留 r>1.45 的非饱和 log1p 软护栏（knee=1.45 / pad=0.06；2.0 子集 9 枚极端冷启动点无护栏时 r≈11，
+ * 旧 1.75/0.25 只能压到 2.66，超出 viewer ±2.0；新参数压到 ~1.75，1.8 子集不受影响；
+ * 2.0 指标 Spearman 0.744→0.734、kNN@10 0.720→0.720，仅极小保真代价）。
  */
-function spreadOrganicND(axes, targetSpan = 1.24, minSpan = 0.96, safeKnee = 1.75, safePad = 0.25) {
+function spreadOrganicND(axes, targetSpan = 1.24, minSpan = 0.96, safeKnee = 1.45, safePad = 0.06) {
   const spans = [];
   const centered = axes.map((arr) => {
     const s = arr.slice().sort((a, b) => a - b);

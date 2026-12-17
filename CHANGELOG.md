@@ -10,6 +10,8 @@
 - **Z0 冷启动根补齐**：`Z0-RAND-w64 → Z0-S2-TKLE → Z0-P6-FIX / Z0-P23-RICH`，P6-FIX、P23-RICH 父边由 `unknown-wid` 改接 `Z0-S2-TKLE`。
 - **失败代表 3 枚进图**：`LDM-SUP-s7`、`LDM-HPPO-s7`、`T8-2P-G5-s9`（均 Fam 27，parent 逐级可核）。
 - 重建后 `display.tsv` / `lineage.tsv` 共 `1082` 行，`rebuild-map` 页内自检 `105 PASS / 0 FAIL`；训练/规则/池/版本未动。
+- **2.0 投影尾部压缩**：`champion-map/proj-tsne.mjs` 软膝 `safeKnee/safePad` 由 `1.75/0.25` 调为 `1.45/0.06`；2.0 子集 9 枚极端冷启动/零行为点（CANON-RAND-s2、Z0-S2-TKLE、Z0-RAND-w64 及 6 枚旧点）三维半径由 max `2.66` 压到 max `1.755`，落回 viewer ±2.0；2.0 Spearman `0.744→0.734`、kNN@10 保持 `0.720`，1.8 子集不受影响。
+- **旧图权重跟踪补账**：复查剩余 115 条未跟踪 registry 路径——93 条 active 权重实际在盘（10.33MB，被 `docs/artifacts/*` 忽略）已 `git add -f` 纳入跟踪；22 条为 archived 且文件已不在盘，保留历史行但不补文件。
 
 ## v2.3.23 — 12-17（`T8-2P-G5B-s7` 顶下 soft 带 `V2-ARMFS-CLEAN` ‖ `Ldemo/T8` 高技能有效率 2.0 入池 + 千问 6 枚代表进图 `Fam 28` ‖ 缓存戳 `epirus268`）
 
