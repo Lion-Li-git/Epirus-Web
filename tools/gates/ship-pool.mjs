@@ -459,6 +459,15 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
       const two = BPD.scriptSeats(t, 1, BB.STYLES);
       ok(!two || !two.seats, '⑫a 只有 1 席 AI（2P 桌）时不许掺（会把池整个盖掉），实测 seats=' + (two ? two.seats : 'null'));
     }
+    /* 2026-12-17 用户裁定：3P 关闭普通档脚本席，5P 保持 p=0.1/s1（byN 按总人数覆写）。 */
+    const regT = ((BB && BB.DIFF_TIERS) || []).find(t => t.id === 'lv:regular');
+    ok(!!regT && !!regT.scriptMix, '⑫f 前提：普通档必须声明 scriptMix（3P byN 覆盖的宿主）');
+    if (regT && regT.scriptMix) {
+      const m3p = BPD.scriptSeats(regT, 2, BB.STYLES);
+      const m5p = BPD.scriptSeats(regT, 4, BB.STYLES);
+      ok(m3p && m3p.seats === 0, '⑫f 3P 普通档脚本席必须为 0（2026-12-17 用户裁定），实测 ' + JSON.stringify(m3p));
+      ok(m5p && m5p.seats === 1 && m5p.p === 0.1, '⑫g 5P 普通档必须保持 p=0.1/s1（不动 5P），实测 ' + JSON.stringify(m5p));
+    }
     const uiS = String(readFileSync('js/ui/ui.js', 'utf8')).split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l));
     /* 只看那一行调用本身（第一版写 `/D\.compose\([^)]*mix/`，但参数里嵌套着 `D.rng((state && ...))` ⇒
      *   `[^)]*` 在第一个右括号就断了，**接线其实是通的、腿却红** —— 又一例"红的是尺子自己"）。 */

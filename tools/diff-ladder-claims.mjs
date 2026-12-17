@@ -47,12 +47,21 @@ export function sigOf(tiers, poolRows = null) {
     const ks = Object.keys(t.poolMix).filter(function (k) { return k !== 'else'; }).sort();
     return ks.map(function (k) { return k + '=' + t.poolMix[k]; }).join('+') + (t.poolMix['else'] ? ('|else=' + t.poolMix['else']) : '');
   };
-  const seatOf = function (t) {
-    const sm = t.scriptMix;
+  const smKey = function (sm) {
     if (!sm) return '-';
     if (sm.p !== undefined) return 'p' + Number(sm.p) + '/s' + (sm.seats | 0) + '/min' + (typeof sm.min === 'number' ? sm.min : 1) + '/' + (sm.ids || []).join('+');
     return 's' + (sm.seats | 0) + '/min' + (typeof sm.min === 'number' ? sm.min : 1) +
       '/' + (sm.ids || []).join('+');
+  };
+  const seatOf = function (t) {
+    const sm = t.scriptMix;
+    if (!sm) return '-';
+    let out = smKey(sm);
+    if (sm.byN) {
+      const ks = Object.keys(sm.byN).sort(function (a, b) { return Number(a) - Number(b); });
+      out += '|byN:' + ks.map(function (k) { return k + '=>' + smKey(Object.assign({}, sm, sm.byN[k])); }).join(',');
+    }
+    return out;
   };
   const rosterOf = function (t) {
     if (!t || t.kind !== 'champ' || (!t.pool && !t.poolMix)) return '-';
@@ -88,8 +97,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#d084944e8155;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit:roster=27#e1935009729e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
-  source: '2026-12-17 池（v2.3.23 换代：`T8-2P-G5B-s7` 顶 `V2-ARMFS-CLEAN` 进 soft，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 8.33±1.70pt（4.9σ）‖ 困难→普通 9.27±1.71pt（5.4σ）；5P multi 普通→简单 5.07±1.52pt（3.3σ）‖ 困难→普通 11.53±1.22pt（9.5σ）；5P long 普通→简单 8.93±1.61pt（5.6σ）‖ 困难→普通 11.67±1.32pt（8.8σ）。3P（n=3，**未在册列族**，见下）multi 困难→普通 10.00±1.73（5.8σ）‖ 普通→简单 4.20±1.79（2.3σ）；long 12.60±1.71（7.4σ）‖ 4.07±1.81（2.2σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#d084944e8155;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=27#e1935009729e;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
+  source: '2026-12-17 池（v2.3.23 换代：`T8-2P-G5B-s7` 顶 `V2-ARMFS-CLEAN` 进 soft，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 8.33±1.70pt（4.9σ）‖ 困难→普通 9.27±1.71pt（5.4σ）；5P multi 普通→简单 5.07±1.52pt（3.3σ）‖ 困难→普通 11.53±1.22pt（9.5σ）；5P long 普通→简单 8.93±1.61pt（5.6σ）‖ 困难→普通 11.67±1.32pt（8.8σ）。3P（n=3，**未在册列族**，见下；2026-12-17 起 3P 普通档关闭脚本席）multi 困难→普通 7.07±1.73（4.1σ）‖ 普通→简单 7.13±1.77（4.0σ）；long 困难→普通 8.40±1.72（4.9σ）‖ 普通→简单 8.27±1.79（4.6σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-17',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -207,7 +216,10 @@ export const LADDER_CLAIM = {
    *   `docs/research/FINDING-2026-12-16-3p-ladder-attribution.md`——不是强弱带对调，是 `lv:regular` 那一席脚本。 */
   /* ===== v2.3.23（12-17 17:2x）：`T8-2P-G5B-s7` 顶掉 soft 带 `V2-ARMFS-CLEAN` 之后的重测 =====
    * 电平（seed 77000 × 1500 局/档 · rule 替身 · 越低越硬）：2P `34.2/43.5/51.8` ‖ 5P multi `7.0/18.5/23.6` ‖ 5P long `9.6/21.3/30.2`。
-   * 六步全部 ≥2σ（`3.3σ–9.5σ`），研究视图 `3P multi` 亦升为 `31.3/41.3/45.5`（`+10.00pt 5.8σ` / `+4.20pt 2.3σ`）、`3P long` `30.1/42.7/46.7`（`7.4σ` / `2.2σ`）。 */
+   * 六步全部 ≥2σ（`3.3σ–9.5σ`），研究视图 `3P multi` 亦升为 `31.3/41.3/45.5`（`+10.00pt 5.8σ` / `+4.20pt 2.3σ`）、`3P long` `30.1/42.7/46.7`（`7.4σ` / `2.2σ`）。
+   * ===== v2.3.24（12-17 22:1x）：用户裁定 3P 关闭普通档脚本席（`lv:regular.scriptMix.byN={3:{p:0}}`）之后，3P 默认命令重测：
+   * multi `31.3/38.3/45.5`（7.07±1.73 = 4.1σ / 7.13±1.77 = 4.0σ）；long `30.1/38.5/46.7`（8.40±1.72 = 4.9σ / 8.27±1.79 = 4.6σ）。
+   * 5P 行为/读数不变（仍 `7.0/18.5/23.6` 与 `9.6/21.3/30.2`）；2P 不变。 */
   modes: {
     "pool:2p": [
       {

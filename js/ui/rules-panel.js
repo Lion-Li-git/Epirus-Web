@@ -55,7 +55,15 @@
     var who = function (x) {
       var sm = '';
       if (x.scriptMix && typeof x.scriptMix.p === 'number') {
-        sm = '（逐席 ' + Math.round(x.scriptMix.p * 100) + '% 概率掺脚本，全桌最多 ' + (x.scriptMix.seats || 0) + ' 席）';
+        var base = '逐席 ' + Math.round(x.scriptMix.p * 100) + '% 概率掺脚本，全桌最多 ' + (x.scriptMix.seats || 0) + ' 席';
+        if (x.scriptMix.byN) {
+          var ov = Object.keys(x.scriptMix.byN).sort(function (a, b) { return Number(a) - Number(b); }).map(function (k) {
+            var o = x.scriptMix.byN[k] || {};
+            var pp = (typeof o.p === 'number') ? o.p : x.scriptMix.p;
+            return k + ' 人桌' + (pp === 0 ? '不掺脚本' : ('逐席 ' + Math.round(pp * 100) + '% 概率掺脚本'));
+          });
+          sm = '（' + (ov.length ? ov.join('；') + '；其余桌' : '') + base + '）';
+        } else sm = '（' + base + '）';
       }
       if (x.poolMix) return '强/弱带混抽' + sm;
       if (x.pool === 'soft') return '弱带冠军' + sm;

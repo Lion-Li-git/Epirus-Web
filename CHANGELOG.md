@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.24 — 12-17（3P 普通档关闭脚本席，5P 不变 ‖ 缓存戳 `epirus269`）
+
+- **装配规则**：`lv:regular.scriptMix` 新增 `byN: { 3: { p: 0 } }`，`js/pool-draw.js:scriptSeats` 按总人数（`aiSeats+1`）覆写；3 人桌普通档不再掺 `st:toolkit`，5P/8P 维持 `p=0.1/s1`，2P 维持 0 席；`js/ui/rules-panel.js` 规则页显示 3 人桌不掺脚本。
+- **签名/门禁**：`tools/diff-ladder-claims.mjs` 的 `sigOf` 纳入 `byN`（2P/5P 行为与在册读数不变）；`tools/gates/ship-pool.mjs` D234 新增 ⑫f/⑫g 锁 3P=0 席、5P=10%，D234 1/1 绿。
+- **3P 默认命令重测**（seed 77000 × 1500g，`probe-diff-ladder`）：multi `31.3/38.3/45.5`（困难→普通 4.1σ、普通→简单 4.0σ）；long `30.1/38.5/46.7`（4.9σ / 4.6σ）；5P 仍为原读数（7.0/18.5/23.6，9.6/21.3/30.2）。缓存戳 `epirus269`。无池/权重变更。
+
 ## 12-17 22:0x（3P/5P 普通档 `scriptMix` 消融提案 + Ldemo 低反 G5 三臂负结果）
 
 - **3P/5P 普通档脚本席消融（只读研究视图，不改产品/夹具）**：`--mixadd=lv:regular>0>st:toolkit` 在现池上让 3P multi 台阶二 2.3σ→4.0σ、long 2.2σ→4.6σ；补测 5P multi 台阶二 3.3σ→6.4σ、long 5.6σ→8.3σ，两步仍 ≥6σ，普通档人类夺冠下移约 4pt、简单不变。提案见 `docs/research/PROPOSAL-2026-12-17-3p-regular-scriptmix.md`；动 `DIFF_TIERS` 前等用户裁定（并同步重算全部阶梯签名/读数）。

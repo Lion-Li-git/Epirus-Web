@@ -1,4 +1,6 @@
-# PROPOSAL — 3P 普通档 `scriptMix` 调整（待裁定，未改产品/夹具）
+# PROPOSAL — 3P 普通档 `scriptMix` 调整（已裁定：3P 关闭，5P 不变）
+
+> **执行状态（2026-12-17 22:1x）**：用户裁定「关 3P 脚本席，5P 不用关」。已落 `js/train/bots.js` 的 `lv:regular.scriptMix.byN = { 3: { p: 0 } }`，`js/pool-draw.js:scriptSeats` 按 `aiSeats+1` 覆写；5P/8P 仍 `p=0.1/s1/st:toolkit`，2P 仍因只有 1 席 AI 推为 0 席。`diff-ladder-claims.mjs` 签名已含 `byN`，D234 ⑫f/⑫g 锁 3P=0 席、5P=10%。默认命令重跑 3P：multi `31.3/38.3/45.5`（台阶一 4.1σ、台阶二 4.0σ），long `30.1/38.5/46.7`（4.9σ / 4.6σ）；5P 行为/读数不变（未改 5P 脚本席）。
 
 > 2026-12-17 白班晚 · 只读研究视图（`--mixadd`）实测于 v2.3.23 现池
 > 目标：给 3P 阶梯第二步（普通→简单）留出可测余量；**未改 `js/train/bots.js` 的 `DIFF_TIERS`**。

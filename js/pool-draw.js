@@ -196,6 +196,18 @@
     var sm = tier && tier.scriptMix;
     if (!sm) return null;
     if (!(aiSeats > 0)) return null;
+    /* 2026-12-17：`byN` 按**总人数 n**（= aiSeats + 1）覆写 scriptMix 字段。
+     *   现用于 3P 关闭普通档脚本席（2 席 AI 里 1 席脚本影响过大），5P 仍走基础 p=0.1/s1。
+     *   只合并 override 写出的字段；键是总人数字符串（'3' / '5' ...）。 */
+    if (sm.byN) {
+      var ovN = sm.byN[String((aiSeats | 0) + 1)];
+      if (ovN) {
+        var sm2 = {};
+        for (var k0 in sm) sm2[k0] = sm[k0];
+        for (var k1 in ovN) sm2[k1] = ovN[k1];
+        sm = sm2;
+      }
+    }
     var raw = sm.ids || [];
     function known(id) {
       for (var i = 0; i < (styles || []).length; i++) if (styles[i].id === id) return true;
