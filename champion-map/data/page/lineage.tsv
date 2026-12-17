@@ -1026,12 +1026,12 @@ T1e-AB1-WALL	26	2.0 obs6 PFSP/齐刷与多技补全线（12-06→08）	2026-12-0
 H6-ARMFS-HRD	26	2.0 obs6 PFSP/齐刷与多技补全线（12-06→08）	2026-12-09T07:46:59.301Z	12099		V2-ARMFS-CLEAN	V2-ARMFS-CLEAN	V2-ARMFS-CLEAN	1b6e17179067d05f																		seedpack-wid						
 S2-T2E-MULTI	26	2.0 obs6 PFSP/齐刷与多技补全线（12-06→08）	2026-12-09T07:18:46.263Z	12092		V2-ARM-CLEAN	V2-ARM-CLEAN	V2-ARM-CLEAN	4226dc43195aa695																		seedpack-wid						
 H5-MINEARM-SNAP	26	2.0 obs6 PFSP/齐刷与多技补全线（12-06→08）	2026-12-09T07:39:47.938Z	12098		V2-MINE-ARM-PPO	V2-MINE-ARM-PPO	V2-MINE-ARM-PPO	8a9c85ec176328e2																		seedpack-wid						
-Z0-P6-FIX	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-10T09:48:06.867Z	9706					ca7de54a188cd5d0																		unknown-wid						
+Z0-P6-FIX	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-10T09:48:06.867Z	9706		Z0-S2-TKLE	Z0-S2-TKLE	Z0-S2-TKLE	ca7de54a188cd5d0																		seedpack-wid						
 Z0-P6-CLEAN	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T06:14:50.533Z	9707		Z0-P6-FIX	Z0-P6-FIX	Z0-P6-FIX	fd5d5014a26c4875																		seedpack-wid						
 Z0-P28-S11PPO	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T05:31:34.149Z	9706		Z0-P6-FIX	Z0-P6-FIX	Z0-P6-FIX	382647f3ff40638f																		seedpack-wid						
 Z0-P27-A6PPO	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T04:28:31.583Z	9706		Z0-P6-FIX	Z0-P6-FIX	Z0-P6-FIX	e6b877eb0a148cd4																		seedpack-wid						
 Z0-S9-LONGTABLE	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T04:57:46.049Z	20261211		Z0-P6-FIX	Z0-P6-FIX	Z0-P6-FIX	bd4bba81cb3f62d6																		seedpack-wid						
-Z0-P23-RICH	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T02:49:28.625Z	9706					23075701fd81d34c																		unknown-wid						
+Z0-P23-RICH	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T02:49:28.625Z	9706		Z0-S2-TKLE	Z0-S2-TKLE	Z0-S2-TKLE	23075701fd81d34c																		seedpack-wid						
 Z0-P38-REFLECT	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T12:53:09.808Z	9720		Z0-P31-SOUP-2575	Z0-P31-SOUP-2575	Z0-P31-SOUP-2575	2c5aa8cc14f6b7f1																		seedpack-wid						
 Z0-P31-SOUP-2575	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T11:44:21.000Z	9707		Z0-P6-CLEAN	Z0-P6-CLEAN	Z0-P6-CLEAN	9e8c3e8281cf003e																		soup	Z0-P30-HUMAN-LOW	Z0-P30-HUMAN-LOW	soup			
 Z0-P30-HUMAN-LOW	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-11T11:10:46.640Z	9713		Z0-P6-CLEAN	Z0-P6-CLEAN	Z0-P6-CLEAN	60cc8c2c899b30d6																		seedpack-wid						
@@ -1068,4 +1068,16 @@ ISL2-E3B-s7	28	2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支
 ISL6-RICH-s7	28	2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支（12-14→16）	2026-12-16T17:47:09.555Z	7		Z0-P23-RICH	Z0-P23-RICH	Z0-P23-RICH	8432b4f5197632a0																		seedpack-wid						
 ISL9-D30-s11	28	2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支（12-14→16）	2026-12-16T18:25:35.871Z	11		ISL6-RICH-s7	ISL6-RICH-s7	ISL6-RICH-s7	348d0c7763aa54e6																		seedpack-wid						
 TA3-A00-s7	28	2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支（12-14→16）	2026-12-16T18:54:43.193Z	7		TAR9W64-FIX	TAR9W64-FIX	TAR9W64-FIX	0dca0fdae08cab39																		seedpack-wid						
-T8-2P-G5B-s7	28	2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支（12-14→16）	2026-12-17T07:41:46.964Z	7		T8-s114	T8-s114	T8-s114	870c9cb727e63a4d																		seedpack						
+T8-2P-G5B-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:41:46.964Z	7		T8-2P-G5-s7	T8-2P-G5-s7	T8-2P-G5-s7	870c9cb727e63a4d																		seedpack-wid						
+CANON-RAND-s2	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T06:14:12.640Z	1001					82384de2bdcb59df																		root						
+T8-SUP-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T06:26:10.051Z	7		CANON-RAND-s2	CANON-RAND-s2	CANON-RAND-s2	cd875d956967a9be																		seedpack-wid						
+T8-PPO-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T06:38:31.517Z	7		T8-SUP-s7	T8-SUP-s7	T8-SUP-s7	d80a63768032afb7																		seedpack-wid						
+T8-R2-s9	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:07:34.426Z	9		T8-PPO-s7	T8-PPO-s7	T8-PPO-s7	ff88639f0863556f																		seedpack-wid						
+T8-2PTCH-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:17:26.914Z	7		T8-R2-s9	T8-R2-s9	T8-R2-s9	d7d8d0165ae52e85																		seedpack-wid						
+T8-2P-PPO-s9	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:21:07.612Z	9		T8-2PTCH-s7	T8-2PTCH-s7	T8-2PTCH-s7	d97af6913f14e3bd																		seedpack-wid						
+T8-2P-G5-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:31:09.883Z	7		T8-2P-PPO-s9	T8-2P-PPO-s9	T8-2P-PPO-s9	54e2d5ae0e36f4c2																		seedpack-wid						
+Z0-RAND-w64	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-10T05:57:38.566Z	unknown					071b0d8f8f711478																		root						
+Z0-S2-TKLE	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-10T09:29:40.558Z	20261210		Z0-RAND-w64	Z0-RAND-w64	Z0-RAND-w64	f83b0373c38fdfb4																		seedpack-wid						
+LDM-SUP-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T06:24:41.553Z	7		CANON-RAND-s2	CANON-RAND-s2	CANON-RAND-s2	07a26a897a4be5e5																		seedpack-wid						
+LDM-HPPO-s7	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T06:29:53.134Z	7		LDM-SUP-s7	LDM-SUP-s7	LDM-SUP-s7	99c80d54df93d697																		seedpack-wid						
+T8-2P-G5-s9	27	2.0 obs6 零先验冷启（12-10→11）	2026-12-17T07:33:17.246Z	9		T8-2P-PPO-s9	T8-2P-PPO-s9	T8-2P-PPO-s9	35094e3889d54970																		seedpack-wid						

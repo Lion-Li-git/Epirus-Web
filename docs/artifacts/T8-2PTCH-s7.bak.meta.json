@@ -1,0 +1,337 @@
+{
+ "tool": "supfit-gd",
+ "tag": "T8-2PTCH-s7",
+ "parent": "scratch/arms/T8-R2-s9.bak",
+ "seed": 7,
+ "collectionSeed": 2654435774,
+ "collectionSalt": 2246822508,
+ "lr": 0.0006,
+ "steps": 180,
+ "groups": 2400,
+ "trainG": 1800,
+ "testG": 600,
+ "objective": "cand",
+ "dagger": 1,
+ "dagTemp": 0.15,
+ "pool": 2400,
+ "shapeBal": 1,
+ "rolloutMode": "step",
+ "classPow": 0.35,
+ "classCap": 0,
+ "teacher": "pack:scratch/arms/T8-R2-s9.bak",
+ "keySplit": 0,
+ "rareOnly": null,
+ "rareFrac": null,
+ "teacherConditionalStats": {
+  "packNoCurse": {
+   "calls": 0,
+   "overrides": 0
+  },
+  "packBeadSpend": {
+   "calls": 0,
+   "overrides": 0
+  },
+  "packGrabFs": {
+   "calls": 0,
+   "overrides": 0
+  }
+ },
+ "arenaPool": null,
+ "arenaShapes": "2:multi@4,2:long@2,3:multi@2,5:multi@2,5:long@2",
+ "arenaShapeWeights": [
+  {
+   "shape": "2:multi",
+   "weight": 4
+  },
+  {
+   "shape": "2:long",
+   "weight": 2
+  },
+  {
+   "shape": "3:multi",
+   "weight": 2
+  },
+  {
+   "shape": "5:multi",
+   "weight": 2
+  },
+  {
+   "shape": "5:long",
+   "weight": 2
+  }
+ ],
+ "teacher2": null,
+ "teacher2frac": null,
+ "teacher2keys": null,
+ "teacher2shapes": null,
+ "teacher3": null,
+ "teacher3frac": null,
+ "teacher3keys": null,
+ "teacher3shapes": null,
+ "teacher4": null,
+ "teacher4frac": null,
+ "teacher4keys": null,
+ "teacher4shapes": null,
+ "shapeTeachers": "2:multi=pack:docs/artifacts/STYL-MX8CN-P3.bak@0.75+pack:scratch/arms/T8-R2-s9.bak@0.25;2:long=pack:docs/artifacts/STYL-MX8CN-P3.bak@0.75+pack:scratch/arms/T8-R2-s9.bak@0.25",
+ "playedAgree": {
+  "n": 2485,
+  "hit": 1653,
+  "stuckCharge": 9,
+  "missCharge": 20,
+  "missFire": 0
+ },
+ "label": {
+  "ok": 4777,
+  "moved": 23,
+  "gone": 0,
+  "keys": 4800,
+  "rare": 0,
+  "byKey": {
+   "ji": 2717,
+   "sword": 548,
+   "snipe": 151,
+   "gun": 412,
+   "reflect": 366,
+   "jinshield": 37,
+   "cannon": 10,
+   "bigT": 1,
+   "charge": 89,
+   "miniT": 10,
+   "bagua": 209,
+   "guard": 123,
+   "holo": 81,
+   "railgun": 37,
+   "ring": 9
+  },
+  "byShape": {
+   "0": {
+    "n": 1600,
+    "ok": 1592,
+    "moved": 8,
+    "keys": {
+     "ji": 993,
+     "sword": 184,
+     "snipe": 109,
+     "gun": 154,
+     "reflect": 100,
+     "jinshield": 27,
+     "cannon": 7,
+     "bigT": 1,
+     "charge": 13,
+     "miniT": 3,
+     "bagua": 4,
+     "guard": 3,
+     "railgun": 2
+    }
+   },
+   "1": {
+    "n": 800,
+    "ok": 792,
+    "moved": 8,
+    "keys": {
+     "ji": 487,
+     "sword": 95,
+     "jinshield": 9,
+     "gun": 75,
+     "bagua": 48,
+     "snipe": 42,
+     "reflect": 30,
+     "guard": 8,
+     "cannon": 3,
+     "charge": 2,
+     "miniT": 1
+    }
+   },
+   "2": {
+    "n": 800,
+    "ok": 799,
+    "moved": 1,
+    "keys": {
+     "ji": 360,
+     "gun": 63,
+     "reflect": 126,
+     "sword": 85,
+     "guard": 43,
+     "holo": 31,
+     "bagua": 80,
+     "charge": 6,
+     "railgun": 6
+    }
+   },
+   "3": {
+    "n": 800,
+    "ok": 798,
+    "moved": 2,
+    "keys": {
+     "ji": 448,
+     "gun": 53,
+     "ring": 5,
+     "charge": 42,
+     "guard": 39,
+     "reflect": 48,
+     "holo": 31,
+     "railgun": 11,
+     "sword": 90,
+     "bagua": 28,
+     "miniT": 4,
+     "jinshield": 1
+    }
+   },
+   "4": {
+    "n": 800,
+    "ok": 796,
+    "moved": 4,
+    "keys": {
+     "ji": 429,
+     "gun": 67,
+     "holo": 19,
+     "guard": 30,
+     "bagua": 49,
+     "reflect": 62,
+     "charge": 26,
+     "railgun": 18,
+     "sword": 94,
+     "ring": 4,
+     "miniT": 2
+    }
+   }
+  },
+  "shapeTeacherHits": {
+   "2:multi": {
+    "pack:docs/artifacts/STYL-MX8CN-P3.bak": 1200,
+    "pack:scratch/arms/T8-R2-s9.bak": 400
+   },
+   "2:long": {
+    "pack:docs/artifacts/STYL-MX8CN-P3.bak": 600,
+    "pack:scratch/arms/T8-R2-s9.bak": 200
+   }
+  }
+ },
+ "supfitGd": {
+  "objective": "cand",
+  "dagger": 1,
+  "rounds": [
+   {
+    "round": 0,
+    "trainG": 1800,
+    "teacherAgree": 0.71,
+    "teacherLl": -1.6169346471292563,
+    "studentAgree": null,
+    "studentN": 0
+   },
+   {
+    "round": 1,
+    "studentG": 2400,
+    "trainG": 2400,
+    "teacherAgree": 0.7566666666666667,
+    "teacherLl": -1.4648898740798109,
+    "studentAgree": 0.69,
+    "studentLl": -3.4468815915076934,
+    "studentN": 600
+   }
+  ],
+  "roundsMoved": [
+   {
+    "round": 1,
+    "moved": 13844,
+    "firstDiff": 116,
+    "dim": 19681
+   }
+  ],
+  "startAgree": 0.83,
+  "startLl": -3.640445309850075,
+  "agree": 0.7566666666666667,
+  "ll": -1.4648898740798109,
+  "wAgree": 0.7062996675644508,
+  "nTest": 600,
+  "nTrain": 2400,
+  "testClassNotInTrain": 0,
+  "startClassNotInTrain": 0,
+  "studentAgree": 0.69,
+  "studentN": 600,
+  "byKey": [
+   {
+    "key": "ji",
+    "n": 327,
+    "hit": 275
+   },
+   {
+    "key": "snipe",
+    "n": 28,
+    "hit": 21
+   },
+   {
+    "key": "sword",
+    "n": 78,
+    "hit": 65
+   },
+   {
+    "key": "reflect",
+    "n": 34,
+    "hit": 28
+   },
+   {
+    "key": "gun",
+    "n": 51,
+    "hit": 28
+   },
+   {
+    "key": "jinshield",
+    "n": 2,
+    "hit": 0
+   },
+   {
+    "key": "bagua",
+    "n": 36,
+    "hit": 11
+   },
+   {
+    "key": "charge#elec#elec",
+    "n": 11,
+    "hit": 6
+   },
+   {
+    "key": "miniT",
+    "n": 2,
+    "hit": 1
+   },
+   {
+    "key": "railgun",
+    "n": 8,
+    "hit": 7
+   },
+   {
+    "key": "holo",
+    "n": 10,
+    "hit": 3
+   },
+   {
+    "key": "guard",
+    "n": 11,
+    "hit": 7
+   },
+   {
+    "key": "ring",
+    "n": 2,
+    "hit": 2
+   }
+  ],
+  "verdict": "⇒ P-A1 只对 key 路径预登记；cand 路径的验收在实战尺（chain-price 的窗/珠/净分）"
+ },
+ "container": {
+  "v": 92,
+  "input": "obs6",
+  "dof": 287,
+  "gen": 3,
+  "keySplit": 0
+ },
+ "lineage": {
+  "parent": "scratch/arms/T8-R2-s9.bak",
+  "gen": 3,
+  "recipe": {
+   "teacher": "pack:scratch/arms/T8-R2-s9.bak",
+   "objective": "weighted candidate log-likelihood log pi(teacher action), class=key#bead (temp=1)",
+   "solver": "Adam+analytic backprop (pg-lib) + DAgger x1"
+  }
+ }
+}

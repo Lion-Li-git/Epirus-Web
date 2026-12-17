@@ -74,7 +74,7 @@
 
 ## 四、昨晚千问通宵班 `6` 枚代表进图（统一并入 `Fam 28`）
 
-已按 [AGENTS.md §20](../../AGENTS.md) 将昨晚各波最有信息量的 `6` 枚代表拷入 [docs/artifacts/](../artifacts/) 并完成 `measure-point --ver=2.0 --fam=28` + 全局 t-SNE 重投影 + `--bake`（页内自检 **`105 PASS / 0 FAIL`**，共 `1069` 行）：
+已按 [AGENTS.md §20](../../AGENTS.md) 将昨晚各波最有信息量的 `6` 枚代表拷入 [docs/artifacts/](../artifacts/) 并完成 `measure-point --ver=2.0 --fam=28` + 全局 t-SNE 重投影 + `--bake`（页内自检 **`105 PASS / 0 FAIL`**，当时 `1070` 行）：
 
 | 进图 ID | 对应波次 / 实验意义 | `parent`（实线 `seedpack-wid`） | 图上坐标 `(xt, yt)` | 实测 `C2R / C3R / C5R / C8R` | `S` |
 |---|---|---|---|---|---|
@@ -84,3 +84,10 @@
 | `ISL6-RICH-s7` | 波 15 最远外岛 `Z0-P23-RICH` 线中坚代表 | `Z0-P23-RICH` | `(0.713, 0.587)` | `.119 / .140 / .154 / .078` | `1.54` |
 | `ISL9-D30-s11` | 波 18B `--dmgW=0.30` 保住 `JSD 0.1685` 收线样本 | `ISL6-RICH-s7` | `(0.791, 0.546)` | `.184 / .073 / .194 / -.009` | `1.89` |
 | `TA3-A00-s7` | 波 20 `TAR9W64-FIX` 零锚 `anchorKlW=0` 救塌格收线样本 | `TAR9W64-FIX` | `(0.731, 0.308)` | `.414 / .358 / .095 / .024` | `1.83` |
+## 五、12-17 晚补链进图（Fam 27）
+
+- 按用户要求把 T8 祖先链补进图（`--ver=2.0 --fam=27`）：`CANON-RAND-s2 → T8-SUP-s7 → T8-PPO-s7 → T8-R2-s9 → T8-2PTCH-s7 → T8-2P-PPO-s9 → T8-2P-G5-s7 → T8-2P-G5B-s7`；
+  `T8-2P-G5B-s7` 父边由误填的 `T8-s114` 修正为 `T8-2P-G5-s7`（`parentSrc=seedpack-wid`）。`T8-s114`（v7）仅是 `T8-SUP-s7` 的 DAgger teacher，不是权重父系。
+- 补 Z0 冷启动根：`Z0-RAND-w64 → Z0-S2-TKLE → Z0-P6-FIX / Z0-P23-RICH`，并把 `Z0-P6-FIX`、`Z0-P23-RICH` 的父边从 `unknown-wid` 接到 `Z0-S2-TKLE`。
+- 失败代表进图 3 枚（均 Fam 27）：`LDM-SUP-s7`（父 `CANON-RAND-s2`，Ldemo 饱和蒸馏）、`LDM-HPPO-s7`（父 `LDM-SUP-s7`，高温 PPO 卡 G/G4/G5）、`T8-2P-G5-s9`（父 `T8-2P-PPO-s9`，E 门 75% 阻断）。
+- 图数据更新后 `display.tsv` / `lineage.tsv` 共 `1082` 行；`rebuild-map --data=champion-map/data` 页内自检 **105 PASS / 0 FAIL**。

@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-17 19:4x（演化图补链 · 无产品/池改动 ‖ `Fam 27` 冷启动谱系补齐）
+
+- **T8 祖先链完整进图（Fam 27）**：`CANON-RAND-s2 → T8-SUP-s7 → T8-PPO-s7 → T8-R2-s9 → T8-2PTCH-s7 → T8-2P-PPO-s9 → T8-2P-G5-s7 → T8-2P-G5B-s7`；`T8-2P-G5B-s7` 父边从误填的 `T8-s114` 修正为 `T8-2P-G5-s7`（`T8-s114` 仅是 `T8-SUP-s7` 的 teacher，非权重父）。
+- **Z0 冷启动根补齐**：`Z0-RAND-w64 → Z0-S2-TKLE → Z0-P6-FIX / Z0-P23-RICH`，P6-FIX、P23-RICH 父边由 `unknown-wid` 改接 `Z0-S2-TKLE`。
+- **失败代表 3 枚进图**：`LDM-SUP-s7`、`LDM-HPPO-s7`、`T8-2P-G5-s9`（均 Fam 27，parent 逐级可核）。
+- 重建后 `display.tsv` / `lineage.tsv` 共 `1082` 行，`rebuild-map` 页内自检 `105 PASS / 0 FAIL`；训练/规则/池/版本未动。
+
 ## v2.3.23 — 12-17（`T8-2P-G5B-s7` 顶下 soft 带 `V2-ARMFS-CLEAN` ‖ `Ldemo/T8` 高技能有效率 2.0 入池 + 千问 6 枚代表进图 `Fam 28` ‖ 缓存戳 `epirus268`）
 
 - **换代一替一**：[`T8-2P-G5B-s7`](docs/artifacts/T8-2P-G5B-s7.bak)（wid `870c9cb727e63a4d`，规范 `2.0` 冷启动经 `T8-s114` 跨线蒸馏 + 2P 桌型混蒸 `STYL-MX8CN-P3` 拆死锁 + PFSP 4v1 长程清防精调）进 `soft`，退役 [`V2-ARMFS-CLEAN`](champion-map/data/page/pool-members.tsv)（`raw` 按 `AGENTS §24` 移入 `cleanup-2026-12-17-retire/` 隔离区，池保持 `27` 枚：`hard 13 / soft 14`）。
