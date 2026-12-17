@@ -8,6 +8,7 @@
 
 - **3P/5P 普通档脚本席消融（只读研究视图，不改产品/夹具）**：`--mixadd=lv:regular>0>st:toolkit` 在现池上让 3P multi 台阶二 2.3σ→4.0σ、long 2.2σ→4.6σ；补测 5P multi 台阶二 3.3σ→6.4σ、long 5.6σ→8.3σ，两步仍 ≥6σ，普通档人类夺冠下移约 4pt、简单不变。提案见 `docs/research/PROPOSAL-2026-12-17-3p-regular-scriptmix.md`；动 `DIFF_TIERS` 前等用户裁定（并同步重算全部阶梯签名/读数）。
 - **Ldemo 低反分支三臂负结果**：`LDM-G5B-s11`（2P 75.56/0）被过饱和底座锁死；`LDMS-G5B-s11`（2P 98.25/78.75、JSD 0.1217）与 `LDMS-G5C-s13`（2P 97.00/73.75、JSD 0.1088）均因 G4/G5[long] 纯防御清场失败（另 G5[multi] 与 G(long) 广度），未入池；记录见 `docs/research/FINDING-2026-12-17-ldemo-g5-negative.md`。无产品/池/权重改动。
+- **T8 多样性臂附加读数**：`T8-DIV-s13`（改桌/席形/seed）2P 98.87/77.50、Stage-1 14/30、charge 82.0%/railgun 96.9%，但对现役最近邻 `T8-2P-G5B-s7` **JSD 0.0041**（几乎同形），不入池；记录并入 `FINDING-2026-12-17-ldemo-g5-negative.md`。
 
 ## 12-17 21:5x（可复现性门禁：registry active 路径必须在盘且被 git 跟踪）
 

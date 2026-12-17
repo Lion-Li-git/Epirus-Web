@@ -17,6 +17,13 @@
 3. **加 charge/railgun shaping 不能替代真正的收场能力**：`LDMS-G5C` 的 Stage-1 charge 268/railgun 121 看着不低，但自对局里 `railgun=0`、`snipe=1`；说明 Stage-1 的「出手」并没有变成 G4/G5 场景里的清防输出。
 4. **`LDM-HPPO` 作为起点已过饱和**（熵约 0.077），PPO 改不动 2P；低反分支想继续，起点必须是 `LDMS-2P-PPO-s7` 这类 2P 已过门且未饱和的底座，并加入真正能在长局打穿纯防御的教师/靶场（例如 T8 的 `charge→railgun` 闭环或 `probe-fieldA` 直接加清防靶），而不是只加 `5:long` 桌次数。
 
+## 附加：T8 多样性臂 `T8-DIV-s13`（同日晚）
+
+- 起点 `T8-2P-G5-s7`，改对手桌（增 `heavyfire/tankline`、去掉 `guardgun/defreflectgun`）、改席形（`5:long@3,5:multi@2,2:multi@3,2:long@2`）、seed 13，仍 3600 局。
+- 2P `98.87% / 77.50%` 过门；Stage-1 `14/30`、均胜 52.58%；`charge 823(82.0%)`、`railgun 259(96.9%)`、`snipe 269(87.4%)`、`miniT 29(86.2%)`、`reflect 645/5391(12.0%)`。
+- **但对现役最近邻是 `T8-2P-G5B-s7`，JSD 仅 0.0041**（`STYL-MX8CN-P3` 0.0735）⇒ 几乎同形，不能作为多样性候选入池；未跑 promote dry。
+- 结论：只改对手桌/席形/seed 不足以让本 T8 配方离开现 T8 吸引域；要造第二风格件需要换教师/目标（如双教师、非 T8 主教师）而不是继续微调桌。
+
 ## 边界
 
 - 三臂均**未入池、未改图、未改训练代码**；产物留在 `scratch/arms/`；Stage-1 报告在 `champion-map/data/skill-report/`（未跟踪候选，不参与池）。
