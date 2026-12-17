@@ -4,6 +4,11 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-17 22:0x（3P/5P 普通档 `scriptMix` 消融提案 + Ldemo 低反 G5 三臂负结果）
+
+- **3P/5P 普通档脚本席消融（只读研究视图，不改产品/夹具）**：`--mixadd=lv:regular>0>st:toolkit` 在现池上让 3P multi 台阶二 2.3σ→4.0σ、long 2.2σ→4.6σ；补测 5P multi 台阶二 3.3σ→6.4σ、long 5.6σ→8.3σ，两步仍 ≥6σ，普通档人类夺冠下移约 4pt、简单不变。提案见 `docs/research/PROPOSAL-2026-12-17-3p-regular-scriptmix.md`；动 `DIFF_TIERS` 前等用户裁定（并同步重算全部阶梯签名/读数）。
+- **Ldemo 低反分支三臂负结果**：`LDM-G5B-s11`（2P 75.56/0）被过饱和底座锁死；`LDMS-G5B-s11`（2P 98.25/78.75、JSD 0.1217）与 `LDMS-G5C-s13`（2P 97.00/73.75、JSD 0.1088）均因 G4/G5[long] 纯防御清场失败（另 G5[multi] 与 G(long) 广度），未入池；记录见 `docs/research/FINDING-2026-12-17-ldemo-g5-negative.md`。无产品/池/权重改动。
+
 ## 12-17 21:5x（可复现性门禁：registry active 路径必须在盘且被 git 跟踪）
 
 - `tools/audit-register-coverage.mjs` 新增 **⑥ 全 active 路径可复现**：`registry.tsv` 每行 `status=active` 的 `path` 必须在盘且被 `git ls-files` 跟踪；只查 active，archived 缺盘仍走 ④ 墓碑账。此前 `docs/artifacts/*` 被 `.gitignore` 忽略，曾出现 6 枚代表 + 93 条旧权重"本机有、CI 无"。
