@@ -8,6 +8,7 @@
 
 - `LDM-T8LONG2-s13`（底座 `LDMS-G5B-s11`，`5:long` 用 `T8-2P-G5B-s7@0.75+base@0.25` 教师）：2P **98.63%/76.25%**、`promote --dry` **exit 0**（G4/G5 全过），但 JSD 0.0459/0.0481 低于池中位且有珠闭环 21.2% / charge 闭环 6.2% 短板，不入池。
 - 降权 `LDM-T8LONG3-s13` 把 JSD 拉到 **0.0979**、charge 闭环 83.3%，但 2P 仅 `beadburst 50%` 卡线；其 PPO 修格臂 `LDM-T8LONG3P-s13` 2P 达 **98.28%/83.75%** 却 G4/G5 long+multi 全败；seed 11 同配方也 G4/G5 全败。
+- 回补臂 `LDM-G5FIX-s13`（LONG3P + `5:long` T8@0.75）仍败：2P 90.44%/最差 0%（`defreflectgun 0%`）、JSD 0.0268（近重复）；该线不再逐段叠跑。
 - 详细记录见 `docs/research/FINDING-2026-12-18-ldemo-shape-teacher.md`；未改池/权重/规则。
 
 ## v2.3.24 — 12-17（3P 普通档关闭脚本席，5P 不变 ‖ 缓存戳 `epirus269`）
