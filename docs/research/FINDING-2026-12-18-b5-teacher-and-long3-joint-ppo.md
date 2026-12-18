@@ -30,12 +30,12 @@
 | 臂 | 2P 80g | Stage-1 | JSD | 技能闭环 | 门 |
 |---|---|---|---|---|---|
 | `LDM-T8LONG3G5-s13` | 96.25% / 最差 **50.0%**（`defreflectgun 50%`） | 12/30，均胜 56.6% | **0.1060**（T8）/0.1061（A6W64） | charge 130 **91.5%**、railgun 76 **96.1%**、snipe 357 **94.7%**、reflect 约 12.7% | 2P 未过，未跑 promote |
-| `LDM-T8LONG3G5-s11` | **98.47% / 最差 87.50% 过门** | 12/30，均胜 57.1% | **0.0715**（T8）/0.0933（P3）/0.1071（H6） | charge 487 **75.2%**、railgun 111 **96.4%**、snipe 326 **88.3%**、reflect 约 14.2% | 2P 过门；`promote --dry` 已启动，但按用户收工指令中止，**没有完整门结果** |
+| `LDM-T8LONG3G5-s11` | **98.47% / 最差 87.50% 过门** | 12/30，均胜 57.1% | **0.0715**（T8）/0.0933（P3）/0.1071（H6） | charge 487 **75.2%**、railgun 111 **96.4%**（perCast 63.1%）、snipe 326 **88.3%**、jinshield **82.6%**、holo 997 **−17.1%**（`wastedDef 711 + wastedOrd 175`） | `Arena B +1.2115pt`；`90210/90211` **28 格 `seatKill=0`**（≤12.0%）；`promote --dry` exit 1（**仅卡 `G4/G5` 对「只防御(不还手)」 `94.7%–98.7% / 97%` + 5P 珠闭环 39.3%**） |
 
 ## 结论与未完成项
 
-1. 联合 2P/5P PPO 比单目标 2P 修格更有希望：seed 13 只差 `defreflectgun` 一格，seed 11 已过 2P 且 JSD 0.0715 仍高于池中位 0.0589、Stage-1 效率高。
-2. **`LDM-T8LONG3G5-s11` 未完成完整验收**：`promote --dry`、`90210/90211` 人席、G4/G5、反退化/广度、5P/8P 阶梯与 coverage-whatif 都未读；不得当作已入池候选。
-3. 没有池/权重/规则/图改动；所有候选 skill-report JSON 已移出仓库到 `D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-12-18-b5-long3/skill-report/`。
+1. 联合 2P/5P PPO 比单目标 2P 修格更有希望：seed 13 只差 `defreflectgun` 一格，seed 11 过 2P 且 `Arena B +1.2115pt`、`90210/90211` `seatKill=0`（`≤12.0%`）、`G 4.28/4.17`、`F 34.4%`、`穿墙 397`、`E 3%`、`反退化 ok` 全过。
+2. **`LDM-T8LONG3G5-s11` 补跑全套验收结论**：唯一阻断项是 `G4/G5` 对 1v1「只防御(不还手)」（`G4 long 94.7% / multi 98.7%`，`G5 97%/97%`）及 5P 自对局珠闭环 `39.3% < 50%`、`holo -17.1% (997)`；未直接进池。
+3. DS 当时没有池/权重/规则/图改动；所有候选 skill-report JSON 已移出仓库到 `D:/code/Epirus-Web-artifacts-quarantine/cleanup-2026-12-18-b5-long3/skill-report/`。
 
-. 后续若要接着做，优先补跑 `LDM-T8LONG3G5-s11` 的 `promote --dry` 与双人席读数，再决定是否换池；B5 线暂不继续。
+4. 后续提效优先实验（接续 `LDM-G5H-s11` / `T8-HOLO-s7` / `CMB5K-HOLO-s7`）见后续工作记录。

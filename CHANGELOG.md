@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.25 — 12-18（提效优先 `T8-HLSOUP-s7` 顶下 soft 带 `T8-2P-G5B-s7` + 补完 `LDM-T8LONG3G5-s11` 验收 ‖ 缓存戳 `epirus270`）
+
+- **`LDM-T8LONG3G5-s11` 补测结案**：`Arena B +1.2115pt`、`90210/90211 seatKill=0`（≤12.0%），但 `promote --dry` exit 1 仅卡 1v4「只防御(不还手)」（`G4 94.7%/98.7%`、`G5 97%/97%`）与 5P 珠 `39.3%`、Stage-1 `holo 997 (-170pt)`；加练 `LDM-G5H-s11` 压 `holo` 至 `29 (-24)` 仍卡 `G4/G5 (98–100%)`；高地 `CMB5K-HOLO-s7` 压真池 `holo` 至 `-10.0pt`（L3）但卡 `G4[multi] 珠爆发 64.7%` 与 `JSD 0.0143`。
+- **`T8-HLSOUP-s7`（`wid 369ff880b3a534ab`）一替一顶入 `soft` 档**：`0.65 T8-HOLO3-s7 + 0.35 T8-HL4-s7` 同盆地线性融合消除单线微调 `multi/long` 刷反弹跷跷板——`90210/90211` 全 `28` 格 `≤23.5%`（**`seatKill=0`**）、`2P 99.06% / 最差 81.25%`（母本 `63.75%`）、`promote --dry` exit 0（`G 7.16/7.13`、`G4 ≤20%`、`G5 0%/0%`、`5P 珠 66.1%`）、`Arena B +13.456pt`；Stage-1 均胜 **`53.92%`（15/30）**、**`cannon 8→9 (+1)`**、**`holo` 盲送 `142(-93) → 62(-29, eff +22.6%, L2)`**、最近邻 `JSD 0.0645(STYL-MX8CN-P3)`；退役 `T8-2P-G5B-s7`（raw 依 `AGENTS.md §24` 移入 `cleanup-2026-12-18-retire/`）。
+- **演化图 / 阶梯 / 缓存戳同步**：`measure-point --ver=2.0 --fam=27 --bake`（`1083` 行、`105 PASS / 0 FAIL`）、重测重烘 `diff-ladder-claims.mjs`（`pool:2p 34.2/43.5/51.5`、`pool:multi 7.0/18.9/23.9`、`pool:long 9.6/20.5/30.5`、`3P 31.3/38.1/45.3` & `30.1/38.6/46.8`，十步全 `>=3.3σ`）、`probe-place`（`5P multi 33.5/47.1/51.4, long 37.8/52.9/59.3 ‖ 8P multi 41.7/44.4/49.4, long 39.5/44.6/49.7`）、分片 bundle 与 `?v=epirus270`，详见 `docs/research/FINDING-2026-12-18-efficiency-first-t8-holosoup.md`。
+
 ## 12-18 13:5x（B5 教师血统 + LONG3 联合 PPO；无产品/池改动）
 
 - `B5-SUP-s11`（`CANON-RAND-s2` + `B5-05-71` 教师）2P 70.88%/0%、JSD 0.1197、低反约 1.5%、charge 77.6%、railgun 82.3%、snipe 87.1%，2P 未过。清理臂 `B5-2PGTCH-s11`（74.41/7.5，JSD 0.0399）与 `B5-P3TCH-s11`（79.22/0，JSD 0.1036；`promote --dry` exit 1：G(long) 广度 2.66、G5[long] 55%）均失败；B5 线暂停。
