@@ -29,13 +29,13 @@
 - **原理依据**：`T8-HLSOUP-s7` 证明 `--holoPen=0.35` 配 `0.65:0.35` 同盆地线性融合，可在保留救援能力（`L2`、`lethalSaved`）与不过穿墙门的前提下，同步抹平 `multi/long` 人席刷反弹跷跷板并大幅压低 `holo` 净亏。
 - **优先目标与替代位**：
   1. **`P12a2-TANK-2P`**（`hard`，`−82.5pt` 第二大亏主）：先用低剂量 `--holoPen=0.28..0.32` + 高 `anchorKlW` 保住 `lethalSaved`/穿墙/2P，再按 `T8-HLSOUP-s7` 的方式做同盆地 1–2 步邻域融合抹平人席跷跷板。**⚠ 本条首臂已被同班 21:31 实测否掉**：原文写"先拿 `PFSP-C2-CHAIN-P4` 做首臂"，而那枚两臂都判负——`holo` 收益拿满（`+72.5 / +99.5pt`、`lethalSaved 10/15`）但 2P `breakdef` 掉到 17.5% / 21.25% ⇒ **不进候选链**（[`FINDING-2026-12-18-holo-pen-targets.md`](FINDING-2026-12-18-holo-pen-targets.md) §一）。本通道在 `P12a2-TANK-2P` 上已跑完并换代（`HOLO-P12-s7`，`v2.3.26`）⇒ 下一个未试的大出血目标取下面的 `P18AW64-MINI-PPO`。
-  2. **`P18AW64-MINI-PPO`**（`hard`，`−68.5pt` 但 `lethalSaved=10` 含金量最高，`holoPen=0.25..0.30` + 高锚，保救即死只砍无威胁白送）。
-  3. **`V2-E3B-F60-PPO` / `COMBO5K-MULTI-PPO` 族**（同时治全池最紧对 `0.0265` + 高频 `holo` 出血）：已有 `EFF-E3B-s7` 被 `F/穿墙=0` 阻断与 `CMB5K-HOLO-s7` 被 `G4[multi] 珠爆发 64.7%` 阻断的负结果；**除非能提出与 `holoPen=0.25..0.40` 不同的新配方**（如加 bead 闭环/穿墙对局比重与更强 PFSP），否则不先重跑。
+  2. **`P18AW64-MINI-PPO`**（`hard`，`−68.5pt` 但 `lethalSaved=10` 全池最高，`2P 98.44% / min 72.5%` 余量足，`holoPen=0.25..0.30` + 高锚 `0.09..0.11` + `HOLO-P12` 护栏，保救即死只砍无威胁白送）。
+  3. **`COMBO5K-MULTI-PPO` 族**（`hard`，`holo 585 / −66pt`，`2P min 0% [beadburst 0%]`，与 `V2-E3B` 构成全池最紧对 `JSD=0.0265`）：已比对 `CMB5K-HOLO-s7` 与 `HOLO-P12-s7` 配方差——前者用了 `holoPen=0.40` 且缺 `beadSpendW=0.25 / lamExp=0.22 / breakdef / pfsp=0.42` 才撞 `G4[multi] 珠爆发 64.7%`；用 `HOLO-P12` 同型带珠经济配方重开（限 `≤2` 臂），有望一次解决出血、`2P 0%` 与 `0.0265` 紧对。`V2-E3B` 若仅重跑 `holoPen=0.25..0.40` 裸臂则暂不开。
 - **验收标准**：`promote --dry` exit 0、`90210/90211` `seatKill=0`、`holo.netPoints` 与真池 `probe-shield-value --support=0` 显著收敛且 `lethalSaved`/穿墙/主池 `Arena B` 不倒退。
 
-### 线 2（高杠杆原位提质）：`mine` 先分层拆因，再对低触发载体做条件化治理
-- **先查原因，不盲加惩罚**（遵循 `PLAN-2026-12-15 §二` + `METHODOLOGY §160`）：用同配置分组对照 `PFSP-C1-CANMINE`（`trig 32%`）与 `A6W64-MINE-PPO`（`6.5%`）、`V2-EC3A-MINE-PPO`（`2.6%`），按 `2P/3P/5P/8P × multi/long` 切开看过期到底集中在小桌/残局还是无集火回合。
-- **训练动作**：对 `A6W64-MINE-PPO`（`hard`，与 `V2-DG-MIR4-PPO` `JSD=0.0418`）及 `V2-EC3A-MINE-PPO`（`soft`，与 `V2-ECO3-MIR-BAL3` `JSD=0.0396`）的 `--minePen` **先核对代码**：12-15/12-17 已有 `--minePen=0.25` 及 `EFF-MINE-s7/s8` 只砍用量、不抬触发率的负结果；若“自覆盖 + 低威胁”就是同一惩罚，不再重跑，只做分桌归因，没有新机制就搁置。若有新条件，再用高 `anchorKlW` 保住原位强度（`A6W64` `Arena +91.8pt`）与地雷配额，并检查紧对是否拉出 `<0.05`。
+### 线 2（先停裸重跑，转只读拆因）：`mine` 代码已核实，无新机制不开训
+- **代码已核对（`training/proto2/ppo-worker.mjs:784–810`）**：现行 `--minePen` **已经实现**「己方已武装自覆盖全罚（`-minePen`）+ 小桌(`alive<=3`)/无威胁(`protoIncoming===0`)过期罚（`-0.75 * minePen`）」——即 12-15/12-17 `MINE-H5-P1`（`trig 2.3%`）与 `--minePen=0.25`（`trig 6.5%→4.6/5.1%`）跑过同一套惩罚机制。
+- **结论与动作**：**按 `AGENTS §15` 冻结既有 `--minePen` 重复训练臂**；只保留 `PFSP-C1-CANMINE`（`trig 32%`）vs `A6W64-MINE-PPO`（`6.5%`）/ `V2-EC3A-MINE-PPO`（`2.6%`）的分人数/模式只读对比拆因（检查 `protoIncoming===0` 是否误判回合中后段威胁），若未发现新条件机制，直接搁置 `mine` 训练。
 
 ### 线 3（老短板替换 + 行为止损拆因）：替换 `TAR9W64-FIX`、拆解 `CMB-9101` 高断链
 - **`TAR9W64-FIX`（`hard` 2P 短板）**：12-17 夜 §三十三/三十四 已有 10 余臂定向摆桌 + 不同锚/剂量，`tankline/heavyfire/reflectmix` 仍 0%、`beadburst` 0%（`COMBO5K`）——**不重复同族剂量**；只有明确采用新的联合 2P/5P PPO 机制（且接受其仍可能失败）才开，否则搁置，或用新练过线的全能 `hard` 候选原位替代。
@@ -50,6 +50,6 @@
 
 ## 三、建议执行节奏
 
-1. **第一批**（12-18 夜班按同班 21:31 实测修订）：线 1 里 `P12a2-TANK-2P` 已完成换代（`HOLO-P12-s7`），`PFSP-C2-CHAIN-P4` 首臂已试并判负（2P `breakdef 17.5% / 21.25%`）⇒ 首臂改成 **`P18AW64-MINI-PPO`**（`−68.5pt`，`lethalSaved=10` 含金量最高，`holoPen=0.25..0.30` + 高锚）；`V2-E3B / COMBO5K` 只有提出不同于既有 `holoPen` 剂量的新配方才开。
-2. **第二批**：运行 `mine` 分桌拆因 + `A6W64-MINE-PPO` / `V2-EC3A-MINE-PPO` 条件化 `--minePen` 试验，同步修补或替换 `TAR9W64-FIX` 2P 短板。
+1. **第一批**（按 12-18 23:4x 千问通宵计划接手，详细步骤见 [`PLAN-2026-12-18-qwen-overnight.md`](PLAN-2026-12-18-qwen-overnight.md)）：线 1 里 `P12a2-TANK-2P` 已完成换代（`HOLO-P12-s7`），`PFSP-C2-CHAIN-P4` 已淘汰（2P `breakdef 17.5% / 21.25%`）⇒ 首臂推进 **`P18AW64-MINI-PPO`**（`−68.5pt`，`lethalSaved=10`，配 `HOLO-P12` 护栏 `holoPen=0.25..0.30` + 高锚 `0.09..0.11`）；紧接用 `HOLO-P12` 完整带珠护栏重试 `COMBO5K-MULTI-PPO`（限 `≤2` 臂）。
+2. **第二批**：`--minePen` 裸重跑已按 `ppo-worker.mjs:784–810` 核实并冻结，改运行 `mine` 分桌只读拆因与 `CMB-9101`/`V2-E3B` `ring` 1 手断链拆因，无新机制则不强开 `mine` 臂；视余力在 `Z0-P38-ZPEN`（强锚保 JSD）/ `V2-ARM-CLEAN` 上减亏试训。
 3. **每支新臂红线**：继续严守 `AGENTS §§15–20`——首包落盘即验 `v/arch/params`、`stage1.perCast` 与真池 `probe-shield-value --support=0` 同看、`promote --dry` exit 0 + `90210/90211 seatKill=0` + `coverage-whatif` 0 倒退后再走完整入池链。
