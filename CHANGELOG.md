@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-18 12:4x（Ldemo/T8 按桌形教师混合臂；无产品/池改动）
+
+- `LDM-T8LONG2-s13`（底座 `LDMS-G5B-s11`，`5:long` 用 `T8-2P-G5B-s7@0.75+base@0.25` 教师）：2P **98.63%/76.25%**、`promote --dry` **exit 0**（G4/G5 全过），但 JSD 0.0459/0.0481 低于池中位且有珠闭环 21.2% / charge 闭环 6.2% 短板，不入池。
+- 降权 `LDM-T8LONG3-s13` 把 JSD 拉到 **0.0979**、charge 闭环 83.3%，但 2P 仅 `beadburst 50%` 卡线；其 PPO 修格臂 `LDM-T8LONG3P-s13` 2P 达 **98.28%/83.75%** 却 G4/G5 long+multi 全败；seed 11 同配方也 G4/G5 全败。
+- 详细记录见 `docs/research/FINDING-2026-12-18-ldemo-shape-teacher.md`；未改池/权重/规则。
+
 ## v2.3.24 — 12-17（3P 普通档关闭脚本席，5P 不变 ‖ 缓存戳 `epirus269`）
 
 - **装配规则**：`lv:regular.scriptMix` 新增 `byN: { 3: { p: 0 } }`，`js/pool-draw.js:scriptSeats` 按总人数（`aiSeats+1`）覆写；3 人桌普通档不再掺 `st:toolkit`，5P/8P 维持 `p=0.1/s1`，2P 维持 0 席；`js/ui/rules-panel.js` 规则页显示 3 人桌不掺脚本。
