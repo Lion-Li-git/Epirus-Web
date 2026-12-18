@@ -30,7 +30,7 @@
 
 ## 二、2.0 纯冷启动跨线蒸馏与轻量 PPO 对照试验（均 `v:92 / S1o / 19,681p`）
 
-用 [make-canon-init.mjs](../../scratch/make-canon-init.mjs) 生成规范 `obs6 + modeBias + hid2=64 + seqOutV2` 随机冷启动起点 `CANON-RAND-s2.bak`（`selftest3` 全绿，`0.00e+0`），按两条路线做了小规模实验（产物均留在 `scratch/arms/`）：
+用 [make-canon-init.mjs](../../training/proto2/make-canon-init.mjs)（12-18 夜班已把这台入口从 `scratch/` 提进产线，`--seed=1001` 逐位复现 `CANON-RAND-s2` 的 `wid 82384de2bdcb59df`） 生成规范 `obs6 + modeBias + hid2=64 + seqOutV2` 随机冷启动起点 `CANON-RAND-s2.bak`（`selftest3` 全绿，`0.00e+0`），按两条路线做了小规模实验（产物均留在 `scratch/arms/`）：
 
 | 试验臂 | 做法 | 2P `40g` 均/最差 | 场A（主动/含反弹） | 最近邻 `JSD` | `Stage-1` 效率与闭环特征 | `promote --dry` / 关键判 |
 |---|---|---|---|---|---|---|
