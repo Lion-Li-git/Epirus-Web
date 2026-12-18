@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-18 16:1x（v2.3.25：`T8-HLSOUP-s7` 顶下 soft 带 `T8-2P-G5B-s7` · `holo` 盲送砍 69% + `cannon 8→9` · `2P 99.06%/81.25%` · `0` 杀 · 指纹 `c25e7c6f` ‖ `epirus270`）** · 当前版本 `v2.3.25` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-18 21:3x（v2.3.26：`HOLO-P12-s7` 顶下 hard 带 `P12a2-TANK-2P` · `holo` 盲送 246→44 手 / 2P 98.19% · 阶梯六步 ≥3.6σ · `0` 杀 · 指纹 `c25e7c6f` ‖ `epirus271`）** · 当前版本 `v2.3.26` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -24,6 +24,7 @@
 
 ## 二、当前交接
 
+- **12-18 21:3x（`v2.3.26` 换代：`HOLO-P12-s7` 顶下 `hard` 带 `P12a2-TANK-2P` · `epirus271`）**：`HOLO-P12-s7`（wid `855dacc9659a4946`，Fam 25 父 `P12a2-TANK-2P`，`holoPen=0.30` + breakdef 池 3000g seed7）2P 80g **98.19%/83.75%**、`promote --dry` exit 0、Stage-1 **19/30 均胜 59.0%**、Stage-1 `holo 44手/−29.0`（母本 246/−82.5）、真池 holo 27 手/−12.5、`90210/90211 seatKill=0`、覆盖 what-if 0 倒退（珠闭环 11→12）、ArenaB rAll 0.7980、JSD 母本 0.0078；池 27 枚（hard 13 / soft 14），`fx-pool1215b` 不变；阶梯 2P multi `32.6/43.3/51.5`、5P multi `8.1/18.5/23.9`、5P long `8.3/20.6/30.5`（六步 ≥3.6σ），3P 诊断 `30.5/38.2/45.3` & `31.0/37.1/46.8`；`probe-place` 5P multi `33.5/47.7/51.4`、long `36.3/51.2/59.3`、8P multi `41.9/44.7/49.4`、long `40.3/45.0/49.7`；`gate-all --auto` rc0、`rebuild-map` 105 PASS/0 FAIL、`pool-add --audit` bad=[]；计划已修订（删 obs7/标注 mine/TAR9 旧负结果），详见 `docs/research/FINDING-2026-12-18-holo-pen-targets.md`。
 - **12-18 16:1x（`v2.3.25` 换代：`T8-HLSOUP-s7` 顶下 `soft` 带 `T8-2P-G5B-s7` + 补完 `LDM-T8LONG3G5-s11` 验收 + 提效优先试验 · `epirus270`）**：
   ① **补完前班 `LDM-T8LONG3G5-s11` 验收并建 `LDM-G5H-s11` 对照**：`LDM-T8LONG3G5-s11` 实测 `Arena B +1.2115pt`、`90210/90211 seatKill=0`（≤12.0%），但 `promote --dry`（exit 1）仅卡 1v4「只防御(不还手)」（`G4 94.7%/98.7%`、`G5 97%/97%`）、5P 珠 `39.3%` 与 Stage-1 `holo 997 (-170pt)`；加练 `LDM-G5H-s11` 压 `holo` 至 `29 (-24)` 仍卡 `G4/G5`（`98–100%`），高地五键 `CMB5K-HOLO-s7` 压 `holo` 净亏至 `-10.0pt`（L3）但卡 `G4[multi] 珠爆发 64.7%` 与 `JSD 0.0143`；
   ② **同盆地融合产出 [`T8-HLSOUP-s7`](../../docs/artifacts/T8-HLSOUP-s7.bak)（`wid 369ff880b3a534ab`，`0.65 T8-HOLO3-s7 + 0.35 T8-HL4-s7`）一替一顶下 `soft` 带 `T8-2P-G5B-s7`**：消除单线微调 `multi/long` 刷反弹跷跷板，`90210/90211` 28 格全 `<=23.5%`（**`seatKill=0`**）、`2P 99.06% / 最差 81.25%`（+17.5pt）、`promote --dry exit 0`（`G4 <=20%, G5 0%/0%, 5P 珠 66.1%, G 7.16/7.13`）、`Arena B +13.456pt`；Stage-1 均胜 `53.92%`（15/30）、`cannon 8→9 (+1)`、`holo` 盲送 `142(-93) → 62(-29, eff 22.6%, L2)`、`JSD 0.0645(STYL-MX8CN-P3)`；完整入图（`Fam 27 · 1083 行 · 105 PASS / 0 FAIL`）、`pool-add`（退役 raw 移入 `cleanup-2026-12-18-retire/`）与重测重烘（`pool:2p 34.2/43.5/51.5`、`pool:multi 7.0/18.9/23.9`、`pool:long 9.6/20.5/30.5`、`3P 31.3/38.1/45.3` & `30.1/38.6/46.8`，十步全 `>=3.3σ`），详见 [`FINDING-2026-12-18-efficiency-first-t8-holosoup.md`](FINDING-2026-12-18-efficiency-first-t8-holosoup.md)。

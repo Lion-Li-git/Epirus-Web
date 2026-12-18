@@ -97,8 +97,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#964564ac243b;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=27#fc9c950ef711;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#21df926591ca',
-  source: '2026-12-18 池（v2.3.25 换代：`T8-HLSOUP-s7` 顶 `T8-2P-G5B-s7` 进 soft，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P 普通→简单 7.93±1.70pt（4.7σ）‖ 困难→普通 9.33±1.71pt（5.5σ）；5P multi 普通→简单 5.07±1.52pt（3.3σ）‖ 困难→普通 11.87±1.21pt（9.8σ）；5P long 普通→简单 10.00±1.58pt（6.3σ）‖ 困难→普通 10.87±1.32pt（8.3σ）。3P（n=3，**未在册列族**，2026-12-17 起 3P 普通档关闭脚本席）multi 困难→普通 6.87±1.72（4.0σ）‖ 普通→简单 7.20±1.77（4.1σ）；long 困难→普通 8.53±1.71（5.0σ）‖ 普通→简单 8.20±1.80（4.6σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#964564ac243b;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=27#3b28aa407708;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#f3de155f32de',
+  source: '2026-12-18 池（v2.3.26 换代：`HOLO-P12-s7` 顶 `P12a2-TANK-2P` 进 hard，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P multi 困难→普通 10.67±1.70pt（6.3σ）‖ 普通→简单 8.20±1.70pt（4.8σ）；5P multi 困难→普通 10.40±1.21pt（8.6σ）‖ 普通→简单 5.47±1.51pt（3.6σ）；5P long 困难→普通 12.33±1.26pt（9.8σ）‖ 普通→简单 9.87±1.56pt（6.3σ）。3P（n=3，**未在册列族**，2026-12-17 起 3P 普通档关闭脚本席）multi 困难→普通 7.73±1.72（4.5σ）‖ 普通→简单 7.13±1.80（4.0σ）；long 困难→普通 6.13±1.72（3.6σ）‖ 普通→简单 9.67±1.78（5.4σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-18',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -225,15 +225,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 7.93,
+        "d": 8.2,
         "se": 1.7,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 9.33,
-        "se": 1.71,
+        "d": 10.67,
+        "se": 1.7,
         "sep": true
       }
     ],
@@ -241,14 +241,14 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 5.07,
-        "se": 1.52,
+        "d": 5.47,
+        "se": 1.51,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 11.87,
+        "d": 10.4,
         "se": 1.21,
         "sep": true
       }
@@ -257,15 +257,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 10.0,
-        "se": 1.58,
+        "d": 9.87,
+        "se": 1.56,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.87,
-        "se": 1.32,
+        "d": 12.33,
+        "se": 1.26,
         "sep": true
       }
     ],

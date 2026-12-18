@@ -31,4 +31,4 @@
 
 `HOLO-P12-s7` 已通过当前候选拔（2P、promote --dry、人席、真池 holo、覆盖、Arena B）；`holo` 仍是负净值（Stage-1 −29 / 真池 −12.5），只是比母本大幅收敛，且与母本几乎同形（JSD 0.0078），属于**同位置提效换代**，不是多样性新血。
 
-**尚未入池/未发布**：需用户确认后再走完整入池链（artifact 入 `docs/artifacts`、`measure-point`/图、`pool-add` 置换与 raw 隔离、bundle/manifest/README/CHANGELOG/LIVE-LINES/缓存戳、门禁与阶梯重测）。候选技能报告已移入 quarantine。
+**已入池（v2.3.26 / epirus271）**：用户确认后执行完整链——artifact 入 `docs/artifacts`、`measure-point --ver=2.0 --fam=25 --parent=P12a2-TANK-2P --bake`、`pool-add --run-promote` 通过并 `--retire=P12a2-TANK-2P`、bundle/manifest/pool-packs 与 README/CHANGELOG/LIVE-LINES/缓存戳、阶梯/名次 claims、`gate-all --auto` rc0、`rebuild-map` 105 PASS/0 FAIL；母本 skill-report raw 在 `cleanup-2026-12-18-retire/`。

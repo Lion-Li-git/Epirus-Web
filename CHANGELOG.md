@@ -10,6 +10,14 @@
 - **`HOLO-P12-s7`**（`P12a2-TANK-2P` + `holoPen=0.30` + breakdef 池）：2P 98.19%/83.75%、`promote --dry` exit 0、Stage-1 19/30 均胜 59.0%、holo 44手/−29（母本 246手/−82.5）、真池 holo 27手/−12.5、人席 seatKill=0、覆盖 what-if 0 倒退、ArenaB rAll 0.7980；JSD 对母本 0.0078（原位升级）。**仅候选，未入池/未发布**。
 - 计划已修订：删 obs7/显式特征条、标注 minePen/TAR9 旧死路；记录见 `docs/research/FINDING-2026-12-18-holo-pen-targets.md`。
 
+## v2.3.26 — 12-18（提效优先：`HOLO-P12-s7` 原位顶替 hard 带 `P12a2-TANK-2P` ‖ 缓存戳 `epirus271`）
+
+- **换代一替一**：[`HOLO-P12-s7`](docs/artifacts/HOLO-P12-s7.bak)（wid `855dacc9659a4946`，Fam 25，父 `P12a2-TANK-2P`）进 `hard`，顶下 `P12a2-TANK-2P`；池仍 `27` 枚（hard 13 / soft 14），`fx-pool1215b` 不变。
+- **准入读数**：`HOLO-P12-s7` = `P12a2-TANK-2P` + `holoPen=0.30` + breakdef 池 3000g seed7：2P 80g **98.19% / 最差 83.75%**（母本同尺 91.78/51.25）；`promote --dry` **exit 0**（G4[long] 6.3%、G4[multi] 39.7%、G5 0%/0%、珠闭环 50%）；Stage-1 **19/30 均胜 59.0%**（母本 53.58%）；Stage-1 `holo` **44 手/−29.0pt**（母本 246/−82.5）；真池 `probe-shield-value --support=0`（60g×4）`holo` 27 手/−12.5pt；人席 `90210/90211` 全格 ≤3%、`seatKill=0`；覆盖 what-if 十项 0 倒退、珠闭环 11→12、天火 4→4；Arena B rShort 0.7239 / rLong 0.8837 / rAll 0.7980；JSD 对母本 0.0078（原位提效，非新风格），次近 `V2-DG-MIR4-PPO` 0.0533。
+- **图谱/流程**：`measure-point --ver=2.0 --fam=25 --parent=P12a2-TANK-2P --bake` 已入图；`pool-add --run-promote` 通过、`--retire=P12a2-TANK-2P` 摘出母本，skill-report raw 入 `cleanup-2026-12-18-retire/`；新旧分片/bundle/manifest 重建，`rebuild-map` 自检 `105 PASS / 0 FAIL`。
+- **阶梯复测**（seed 77000 × 1500g，逐局配对）：2P multi `32.6/43.3/51.5`（困难→普通 10.67±1.70pt 6.3σ，普通→简单 8.20±1.70pt 4.8σ）；5P multi `8.1/18.5/23.9`（10.40±1.21pt 8.6σ / 5.47±1.51pt 3.6σ）；5P long `8.3/20.6/30.5`（12.33±1.26pt 9.8σ / 9.87±1.56pt 6.3σ）；3P 诊断 multi `30.5/38.2/45.3`（4.5σ/4.0σ）、long `31.0/37.1/46.8`（3.6σ/5.4σ）。
+- 计划已修订：删 obs6/obs7 条目，标注 `minePen`/TAR9 旧负结果；详见 `docs/research/FINDING-2026-12-18-holo-pen-targets.md` 与 `docs/research/PLAN-2026-12-18-next-training.md`。
+
 ## v2.3.25 — 12-18（提效优先 `T8-HLSOUP-s7` 顶下 soft 带 `T8-2P-G5B-s7` + 补完 `LDM-T8LONG3G5-s11` 验收 ‖ 缓存戳 `epirus270`）
 
 - **`LDM-T8LONG3G5-s11` 补测结案**：`Arena B +1.2115pt`、`90210/90211 seatKill=0`（≤12.0%），但 `promote --dry` exit 1 仅卡 1v4「只防御(不还手)」（`G4 94.7%/98.7%`、`G5 97%/97%`）与 5P 珠 `39.3%`、Stage-1 `holo 997 (-170pt)`；加练 `LDM-G5H-s11` 压 `holo` 至 `29 (-24)` 仍卡 `G4/G5 (98–100%)`；高地 `CMB5K-HOLO-s7` 压真池 `holo` 至 `-10.0pt`（L3）但卡 `G4[multi] 珠爆发 64.7%` 与 `JSD 0.0143`。
