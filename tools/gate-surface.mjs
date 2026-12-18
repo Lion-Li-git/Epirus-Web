@@ -32,6 +32,10 @@ export function classifySurface(p) {
   if (/^docs\/(METHODOLOGY|RULES-2P|RULES-NP)\.md$/.test(p)) return 'ship';
   /* 池装配契约的输入面（`D234` 那族读它们）⇒ ship，别让它们掉进 meta */
   if (/^champion-map\/(pool-[^/]*|pack-[^/]*|seat-rule|slot-identity|index\.html)/.test(p)) return 'ship';
+  /* 12-18 夜班补：`probe-instruments` 的 D233 腿⑧ 现读 `data/page/lineage.tsv`（ts 钟域对账）与
+   *   `data/page/pool-members.tsv`（分母）⇒ 这两张表按 probe 判，不许掉在 ship 那一层（浅判 = 改了血缘表却只跑到 ship，
+   *   新那条腿永远不会被 --auto 挑中）。下面的 `data/` 通则仍把同目录其余表判 ship。 */
+  if (/^champion-map\/data\/page\/(lineage|pool-members)\.tsv$/.test(p)) return 'probe';
   /* 12-16 补：`ship-pool` 的名册/地图腿实际读这些表（⑮ 阶梯签名、D234 bundle 一致、图节点对账都吃它们）
    *   ⇒ 改它们必须跑到 ship，而不是只跑 16 条仓库纪律。清单由 auditSurfaceRouting 现读门源码维持，
    *   门新读一张表而这里没登记 ⇒ 对账当场点名（不再靠人记得两边一起改）。 */

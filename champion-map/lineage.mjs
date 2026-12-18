@@ -513,7 +513,14 @@ for (const r of REC) { const m = r.m || {};
   const tsCands = [OLDTS[r.id], regr && regr.ts, m.ts, TSFIX[r.id]]
     .filter((x) => x && Number.isFinite(Date.parse(x)))
     .sort((a, b) => Date.parse(a) - Date.parse(b));
-  const TSVAL = tsCands[0] || '';
+  /* 12-18：同瞬时先取**带时区**那一份。无 Z 的串被 Date.parse 当本地钟 ⇒ 上面那句"取最早"会奖励被截掉 Z 的行，
+   *   并把它锁在表里（现役 `T8-HLSOUP-s7` 就是这样比自己的两个父早 8 小时，图上成"父在子后"）。
+   *   只在归一化后同一瞬时（±2s）时换形状；瞬时真冲突（`D1a`/`K5` 那类 lineage 比 META 早几天）仍按原"取最早"，不重排历史。
+   *   ⚠ 截掉 Z 的**源头**在下面写 `out.push` 那行（旧写法 `(r.ts||'').slice(0,19)` 连毫秒带时区一起削）——12-18 已改成"只去毫秒、保留时区"。 */
+  const _zre = /Z$|[+-]\d{2}:?\d{2}$/;
+  const _utc = (x) => Date.parse(_zre.test(x) ? x : x + "Z");
+  const _zone = tsCands.find((x) => _zre.test(x));
+  const TSVAL = (_zone && tsCands.every((x) => Math.abs(_utc(x) - _utc(_zone)) <= 2000)) ? _zone : (tsCands[0] || '');
   if (!m.ts && TSFIX[r.id]) nTsFix++;
   const pofVal = G3SET[r.id] && g3r ? (IDSET.has(g3r.parentOf) ? g3r.parentOf : '') : (byHash || byPath || byArm || bySlot || bySlotInfer || sP1);
   const psrcVal = G3SET[r.id] && g3r
@@ -936,7 +943,7 @@ for (const r of ROWS) {
   if (!d) continue;
   const c = r.cfg;
   const useG3 = !!(G3SET[r.id] && g3r);
-  out.push([r.id, d.n, d.label, (r.ts || '').slice(0, 19),
+  out.push([r.id, d.n, d.label, (r.ts || '').replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.\d+(Z|[+-]\d{2}:?\d{2})?$/, '$1$2'),
     useG3 && g3r.metaSeed ? g3r.metaSeed : r.seed,
     useG3 && g3r.nameSeed !== '' ? g3r.nameSeed : r.id.replace(/^.*-/, ''),
     useG3 && g3r.parent ? g3r.parent : c.parent.slice(0, 8),

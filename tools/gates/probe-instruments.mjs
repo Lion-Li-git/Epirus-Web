@@ -2014,6 +2014,46 @@ try { mkdirSync(join('champion-map', 'data', 'build'), { recursive: true }); } c
   const soupDecl = soupIds.size;
   ok(nVerified <= soupDecl, '⑦ 在盘的 pof2 行 ' + nVerified + ' 条多于声明的融合粒数 ' + soupDecl +
     '（artifact ' + soupMeta.length + ' ∪ registry ' + (soupDecl - soupMeta.length) + '）⇒ 边是从别处冒出来的（表被手改或 wid 反查撞了）');
+  /* ⑧ ts 钟域不许混（12-18 夜班）：现役池每枚的 `lineage.ts` 必须带时区，且与包内 `META.ts` 同一瞬时。
+   *   病：`T8-HLSOUP-s7` 入池时那行写成 `2026-12-18T07:47:50`（毫秒 + `Z` 被截走），`Date.parse` 把无 Z 的串当 +08 本地钟
+   *   ⇒ 融合粒在图上比自己的两个父各早 7h53m / 8h22m（"父在子后"）。而 `lineage.mjs` 的 ORPH 守卫只核**有没有 ts**、
+   *   页内自检只数边画不画得出来 ⇒ 从入池到 CI 全绿，只有人眼看图才发现。
+   *   判据本体只有一份（`champion-map/check-lineage.mjs` ②），本腿查的是它**有没有牙**：
+   *     ⑧a 真表 ⇒ exit 0 且回显"对账 N/N"（分母 = 现役池枚数；少一枚就是没量到，不算过）；
+   *     ⑧b 变异 ⇒ 把某枚池成员的 ts 截成无 Z 形状，必须 exit≠0 并点名那枚。
+   *   输入全在 git 里（27 枚 `.bak` 由 D237 保证在盘且被跟踪）⇒ 干净克隆同样成立，不会又种出一扇"CI 上永远 SKIP"。 */
+  {
+    const POOLT = 'champion-map/data/page/pool-members.tsv';
+    const poolIds = readFileSync(POOLT, 'utf8').replace(/\r/g, '').split('\n').slice(1).filter((l) => l.trim()).map((l) => l.split('\t')[0]);
+    const CL = spawnSync(process.execPath, ['champion-map/check-lineage.mjs'], { encoding: 'utf8' });
+    eq(CL.status, 0, '⑧a 现役池的 lineage/registry 对账（含 ts 钟域）必须全过（实测 status=' + CL.status + '）：'
+      + String(CL.stderr || '').replace(/\n/g, ' | ').slice(0, 240));
+    ok(String(CL.stdout || '').indexOf('现役池 ts 钟域对账 ' + poolIds.length + '/' + poolIds.length) >= 0,
+      '⑧a 必须量满现役池（实测回显 ' + ((String(CL.stdout || '').match(/现役池 ts 钟域对账 \S+/) || ['（无该行）'])[0]) + ' ‖ 池 ' + poolIds.length + ' 枚）');
+    const LT2 = readFileSync('champion-map/data/page/lineage.tsv', 'utf8').replace(/\r\n/g, '\n');
+    const hd2 = LT2.split('\n')[0].split('\t');
+    const iId = hd2.indexOf('id'), iTs2 = hd2.indexOf('ts');
+    const hit = LT2.split('\n').map((l, ix) => ({ l, ix })).find((o) => {
+      const c = o.l.split('\t');
+      return poolIds.indexOf(c[iId]) >= 0 && /\.\d{3}Z$/.test(c[iTs2] || '');
+    });
+    ok(!!hit, '⑧b 造不出变异样本：现役池里没有一枚的 lineage.ts 是"带毫秒 + Z"形状 ⇒ 这把尺量的是谁？');
+    const MUT = 'champion-map/__gate-lineage-ts.tsv';
+    const badId = hit.l.split('\t')[iId];
+    try {
+      const rows = LT2.split('\n');
+      const c = rows[hit.ix].split('\t');
+      c[iTs2] = c[iTs2].replace(/\.\d{3}Z$/, '');
+      rows[hit.ix] = c.join('\t');
+      writeFileSync(MUT, rows.join('\n'), 'utf8');
+      const mut = spawnSync(process.execPath, ['champion-map/check-lineage.mjs', '--lineage=' + MUT], { encoding: 'utf8' });
+      ok(mut.status !== 0, '⑧b 把 ' + badId + ' 的 lineage.ts 截成无 Z 形状，对账却照样 exit 0 ⇒ 这条判据没有牙');
+      ok(String(mut.stderr || '').indexOf(badId) >= 0, '⑧b 红了还必须**点名是哪枚**（实测 stderr='
+        + String(mut.stderr || '').replace(/\n/g, ' | ').slice(0, 160) + '）');
+    } finally {
+      try { rmSync(MUT, { force: true }); } catch (e) { /* 清不掉也不影响判词 */ }
+    }
+  }
 });
 /* ===== D234（§E590 · 千问）冠军池的装配契约不许漂 =====
  * 为什么**立新门**而不是往别处加腿（用户 2026-10-11 23:0x：「不必要死守按照现有的规则」+
