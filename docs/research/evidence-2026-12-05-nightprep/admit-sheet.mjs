@@ -49,17 +49,22 @@ for (const pr of PAIRS) {
   console.log('   闭环          : 臂 珠' + (closer(s1A, 'charge', 0.5) ? '✔' : '✗') + ' 火' + (closer(s1A, 'firestorm', 0.75) ? '✔' : '✗')
     + ' ‖ 母本 珠' + (closer(s1B, 'charge', 0.5) ? '✔' : '✗') + ' 火' + (closer(s1B, 'firestorm', 0.75) ? '✔' : '✗')
     + (closer(s1B, 'charge', 0.5) && !closer(s1A, 'charge', 0.5) ? '  ⇒ ⚠ 赔一枚珠闭环包' : ''));
-  const packPath = resolve(ROOT, flag('pack', '')) ;
-  console.log('④ 2P 考卷       : ' + (existsSync(packPath) ? (() => {
-    const s = one(['tools/promote-champion2p.mjs', '--pack=' + flag('pack', ''), '--games=40', '--json']);
+  /* 12-19 修：原来写 resolve(ROOT, flag("pack",""))，没传 --pack 时它等于仓库根目录 ⇒ existsSync 为真
+   *   ⇒ 拿空 --pack 去叫 promote-champion2p，而那个工具的**空 pack 就是写盘模式**（给线上 2P 兜底包改过戳）。
+   *   现在空值一律判"没给包"。 */
+  const PACKARG = flag('pack', '');
+  const packPath = PACKARG ? resolve(ROOT, PACKARG) : '';
+  const hasPack = packPath !== '';
+  console.log('④ 2P 考卷       : ' + (hasPack ? (() => {
+    const s = one(['tools/promote-champion2p.mjs', '--pack=' + PACKARG, '--games=40', '--json']);
     const line = String(s).split('\n').find((l) => l.startsWith('@@JSON@@'));
     if (!line) return '读不出';
     const j = JSON.parse(line.slice(8));
     return (j.avg * 100).toFixed(2) + '% 最差 ' + (j.min * 100).toFixed(1) + '% ' + (j.gateOk ? '过门' : '✗不过门')
       + ' 挂=' + Object.entries(j.per).filter(([, v]) => v <= 0.5).map(([k, v]) => k + ':' + (v * 100).toFixed(0)).join(',');
   })() : '未量（给 --pack= 才跑）'));
-  console.log('⑤ Arena B 6 粒  : ' + (existsSync(packPath) ? (() => {
-    const s = one(['tools/arena-noise-floor.mjs', '--json', '--id=' + A.id, '--pack=' + flag('pack', '')]);
+  console.log('⑤ Arena B 6 粒  : ' + (hasPack ? (() => {
+    const s = one(['tools/arena-noise-floor.mjs', '--json', '--id=' + A.id, '--pack=' + PACKARG]);
     const j = JSON.parse(String(s).split('\n').filter((l) => l.startsWith('{'))[0]);
     return (j.med >= 0 ? '+' : '') + j.med.toFixed(2) + 'pt（极差 ' + j.spread.toFixed(2) + '）';
   })() : '未量'));

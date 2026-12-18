@@ -1713,7 +1713,7 @@ function tip(d) {
     '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '（' + String(d.fshorts).slice(0, 44) + '）' : '')
       + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '（' + String(d.flongs).slice(0, 44) + '）' : '')
       + ((d.oks === 0 || d.oks === 1) && (d.okl === 0 || d.okl === 1) && d.oks !== d.okl ? ' ⇒ 翻脸' : '')
-      + ' ‖ 混合闸 ' + RYESNO(d.ok) + (d.ok === 0 && d.why ? '（' + String(d.why).slice(0, 40) + '）' : '') +
+      + ' ‖ 混合地板 ' + RYESNO(d.ok) + (d.ok === 0 && d.why ? '（' + String(d.why).slice(0, 40) + '）' : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
     '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名（已丢失权重的旧数据参考）') + ' ‖ 四格卷 · A=${A_SHORT} · B ' + '${B_SHORT} ${CHAMP_SHORT}' +
@@ -4193,11 +4193,12 @@ function paintCard() {
     '进池体检：' + (d.pv === 1 ? '✅ 三条腿全过（有进池资格；老 promote 上槽路径认同一条）' : (d.pv === 0 ? '⛔ ' + String(d.pb) : '未测')) +
     ' ‖ 过线判定（主语 = ' + RSUBNAME() + '）：' + RYESNO(RSUBJ(d)) + (RSUBWHY(d) ? '（栽在 ' + RSUBWHY(d) + '）' : '') +
     ' ‖ 另一把 ' + ROTHNAME() + '：' + RYESNO(ROTH(d)) + (RSUBJ(d) !== ROTH(d) ? ' ⇒ **这一枚两把翻脸**' : '') +
-    /* §E677（用户 10-21 裁「混合闸写在卡片上也行」）：环上不留混合桌那把了，但它仍是 promote 实际用的那道闸
-     *   （promote-champion.mjs:29 与 server/train-server.mjs 共用 audit-lib 的 feasibilityOf）⇒ 卡片留一行，
-     *   免得"图上两把环都不是 promote 判的那把"这件事只能去翻腿表。它是**第三把**，不参与环与壳。
+    /* §E677（用户 10-21 裁「混合闸写在卡片上也行」）：环上不留混合桌那把了，但它仍是 promote 侧那套地板的
+     *   来源（feasibilityOf 单一真源）⇒ 卡片留一行，免得"图上两把环都不是 promote 判的那把"只能去翻腿表。
+     *   它是**第三把**，不参与环与壳。12-19 起这一行的 fails 只含阻断腿（G/反弹墙/还手/座位…），
+     *   场B 收场降到尺、只进 notes，所以图上不会再出现"只因场B 就写未过"。
      *   ⚠ 这段在模板字符串里面：注释里不许写反引号（10-21 一晚第三次栽，见本文件 3549 行那条警告）。 */
-    ' ‖ 五道混合闸（promote 用这把 ‖ 不是环）：' + RYESNO(d.ok) + (d.why ? '（栽在 ' + String(d.why) + '）' : '') +
+    ' ‖ 混合桌地板〔闸 = 会几招 / 反弹墙 / 被围殴还手 / 不偏座；场B 收场是尺、不阻断〕：' + RYESNO(d.ok) + (d.why ? '（栽在 ' + String(d.why) + '）' : '') +
     /* §E590 池层（读 pool-members.tsv，不重算）：这一行回答的是"玩家现在这局会不会遇到它、遇上了算哪一档"。 */
     (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名越过门槛）' : '') +
       ' · 人席否决 ' + (d.psk === null || d.psk < 0 ? '没量过' : d.psk + ' 格') : '')

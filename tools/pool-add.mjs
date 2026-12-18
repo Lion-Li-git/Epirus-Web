@@ -48,6 +48,7 @@ import { resolve as resolvePath, rdTable, seatKillIndex, seatKillIndexBand, pair
 import { rejectUnknownFlags } from './audit-lib.mjs';
 /* 第三道留痕的量具：`arenaFloorOf` 与地板复算尺**同一份实现**（本仓为"量具抄两遍"栽过至少四次）。 */
 import { arenaFloorOf, readFloor, appendFloor, FLOOR_PATH, ARENA_EPOCH } from './arena-noise-floor.mjs';
+import { gate2P, loadPool2P } from './p2-baselines.mjs';
 /* 同分带的宽度**只有单一来源**（`SEL_BAND_BY_K` + `bandFor`，表外的 k 会抛错）—— 抄一个 5.8 进门里就是第二份标定。 */
 import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
@@ -501,6 +502,34 @@ if (PV === 'block') { const c = classifyBlock(PI.blocks); (c.kind === 'hard' ? h
 if (PV === 'untested') soft.push('没过上槽体检（没测 ≠ 过关；要现在跑加 --run-promote）');
 if (SK > 0) soft.push('人席否决 ' + SK + ' 格（参照：' + (REF === 'band' ? '**本带同伴**（§E598 裁定 A）' : '现役（老口径）') + '；§E531 两批同号 ≥20pt；引用时须带 §E587 的检出力脚注）');
 if (SK < 0 && PV !== 'pass') soft.push('人席也没量过（批表里没这枚 ⇒ seatKill=-1，不是 0）');
+/* 12-19 用户点名（「2p 你可以按照 b 做」→ 复核后收窄）：2P 考卷在**入池当刻**升为阻断，但只拦
+ *   "别人做得到而它做不到"的两类（判据只有 `p2-baselines.mjs:gate2P` 一份）：
+ *     ① 结构性零：该格 0 胜 ‖ 池内同格中位数 ≥50%（同池成员普遍打得过这个脚本，只有它被彻底打死）；
+ *     ② 成片落后：≥3 格低于"池内同格 P10 − 自己那格的 1.96SE"。
+ *   为什么不是绝对口径（每格 >50%）：那是**考卷型门**——20 个基准本是相克表，12-19 实扫现役 27 枚按绝对
+ *   旧口径有 4 枚不合格，而 12-09 的在册裁定写的是"2P 只比**不多出明显缺陷**"。
+ *   为什么装在 pool-add 而不是 promote --dry：普查一次要扫几十上百枚（12-17 夜班 76 枚），入池才是一枚一次；
+ *   并且本条**不追溯**在册成员（拿今天的尺追判昨天入池的包 = 因量具换代而莫名掉人）。
+ *   剂量 80 局/格（40 局下 0% 与 2.5% 同形，§158）；分布缺失/考卷跑不成一律算**硬闸**（没量过 ≠ 过关）。 */
+{
+  const DIST = join(ROOT, 'champion-map', 'data', 'page', 'pool-2p-dist.tsv');
+  if (!existsSync(DIST)) {
+    hard.push('2P 闸没有分母（缺 champion-map/data/page/pool-2p-dist.tsv ⇒ 先跑 node tools/pool-2p-dist.mjs；缺分布**不许**退化成绝对 50%，那等于换一把尺）');
+  } else {
+    const ex = spawnSync(process.execPath, ['tools/promote-champion2p.mjs', '--pack=' + PACK, '--games=80', '--json'],
+      { cwd: ROOT, encoding: 'utf8', timeout: 20 * 60 * 1000, maxBuffer: 1 << 24 });
+    const ln = String(ex.stdout || '').split('\n').find((x) => x.startsWith('@@JSON@@'));
+    if (ex.status !== 0 || !ln) {
+      hard.push('2P 考卷没跑成（rc=' + ex.status + '）⇒ 没量过 ≠ 过关：' + String(ex.stderr || '').replace(/\n/g, ' ').slice(0, 150));
+    } else {
+      const j = JSON.parse(ln.slice(8));
+      const g = gate2P(j.per, j.games, loadPool2P(join('champion-map', 'data', 'page', 'pool-2p-dist.tsv')));
+      console.log('   2P 入池闸：' + g.verdict.toUpperCase() + ' —— ' + g.why + '（' + g.games + ' 局/格 ‖ 相对现役池分布）');
+      if (g.verdict === 'unjudged') hard.push('2P 闸判不出结论：' + g.why);
+      else if (g.verdict === 'block') soft.push('2P 闸越过：' + g.why);
+    }
+  }
+}
 
 console.log('== 加入冠军池 ==');
 console.log('   id=' + ID + ' · wid=' + WID.slice(0, 16) + ' · tier=' + TIER + (INVITE ? ' · 点名' : ''));
@@ -534,7 +563,7 @@ if (has('run-promote')) {
   if (ps.status === 0) console.log('   ✔ 已同步 champion-map/data/page/promote.tsv');
   else console.error('   ⚠ promscan 同步失败：' + String(ps.stderr || '').slice(0, 160));
 }
-console.log('   下一步：node tools/build-pool-bundle.mjs --split（整表 + 页面懒加载清单/分片）');
+console.log('   下一步：node tools/build-pool-bundle.mjs --split（整表 + 页面懒加载清单/分片）‖ node tools/pool-2p-dist.mjs（成员集变了 ⇒ 2P 闸的分母要重算，见 p2-baselines 的"分布是条款"）');
 /* 入池触发强度层（用户 11-18 裁定「要进池的时候再跑后面的强度层等东西」）：
  * 先 Stage 1 观察层（Stage 2 的技能选择门依赖它）再 Stage 2 强度层，产物 = data/skill-report/<id>.json。
  * --no-census 跳过（离线补测场景）；跑失败**不阻断入池**（入池判据在 promote/seat 闸，普查是证据不是闸）但必须吼。 */

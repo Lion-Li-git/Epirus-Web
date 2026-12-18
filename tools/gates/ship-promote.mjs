@@ -5,7 +5,7 @@ import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* §改（2026-10-22 千问·第六批）：D103 原来用正则钉 `p2-baselines.mjs` 的**源码字符串**判"有没有登记 beadburst / 是不是表尾"。
  * 这张表本来就 `export`（`tools/promote-champion2p.mjs:23` 已在用它）⇒ 直接读运行时的表，写法/换行/注释怎么改都不误红。
  * 与 `probe-libs.mjs:5` 同一种接法（门文件 import 工具模块，早有先例）。 */
-import { P2_FNAME, P2_NAMES } from '../p2-baselines.mjs';
+import { P2_FNAME, P2_NAMES, GATE2P, gate2P } from '../p2-baselines.mjs';
 /* v1.8.11（D107 换行为腿）：G4 装配的单一来源，门自己真跑它（与 `probe-instruments.mjs` 里 D178 的接法同一先例）。 */
 import { duelAssembly } from '../v2v4-lib.mjs';
 import { OPP_DEFAULT } from '../../training/server/opp-pool.mjs';
@@ -68,10 +68,17 @@ t('D55 F 的口径必须是"场 A 被集火还手率"（考核依据修正），
   ok(al.indexOf('atkWithReflect') >= 0, 'audit-lib 必须同时算出含反弹触发的 atkWithReflect（不改历史 fieldA.atk 尺列）');
   ok(al.indexOf("me = g % 5") >= 0, '冠军座位必须逐局轮换（避免座位相位污染）');
   const pc = readFileSync('tools/promote-champion.mjs', 'utf8');
-  ok(pc.indexOf('atkWithReflect') >= 0 && pc.indexOf('faEff < 0.20') >= 0, '上线体检的 F 阻断必须用含反弹触发的场 A >=20%');
-  ok(pc.indexOf('fAct.atk < 0.25') < 0, '旧的"活跃场进攻率 < 25%"判据必须已移除');
   const sc = readFileSync('tools/screen-champ.mjs', 'utf8');
-  ok(sc.indexOf('atkWithReflect') >= 0 && sc.indexOf('faEff < 0.20') >= 0, '筛选器必须同步用含反弹触发的场 A');
+  /* 12-19 换代（用户：「把F门删了直接换回场A去做阻断」）：场A 只剩**一份**判据，长在 feasibilityOf 里；
+   *   promote 不再自己 push 一条 F。这里钉的是"只剩一把"，不是某句措辞：
+   *   ① 旧写法（promote 自己比 faEff<0.20 并 push）必须已经不在；
+   *   ② promote 必须真的把 feasibilityOf 的「场A 还手」并入 fails（否则合了尺却谁都不拦）；
+   *   ③ 筛选器与打印机都不许再留第二把 retort 之外的尺。 */
+  ok(pc.indexOf('faEff < 0.20') < 0, 'promote 里不许再自备 F 阻断——场A 的判定权在 feasibilityOf（找到旧写法 ⇒ 又变成两把尺）');
+  ok(pc.indexOf("/^场A 还手/") >= 0 && pc.indexOf('faFails') >= 0,
+    'promote 必须把 feasibilityOf 的「场A 还手」那条并入自己的阻断（实测缺该并入）');
+  ok(pc.indexOf('fAct.atk < 0.25') < 0, '旧的"活跃场进攻率 < 25%"判据必须已移除');
+  ok(sc.indexOf('retort') >= 0 && sc.indexOf('faEff < 0.20') < 0, '筛选器必须与阻断同一把尺（retort），且不留旧的含反弹自算式');
   /* 行为断言：两场必须真的不同构造 —— 场 A 的对手出手次数应远多于场 B（B 场对手只ジ） */
   const Wl = { EpirusRules: R, EpirusState: S, EpirusTrainer: T, EpirusPlay: Play };
   Pol.setRng(T.mulberry32(31337));
@@ -131,24 +138,29 @@ t('D16 两个线上冠军包（2P/3P）的规则指纹都必须等于当前规�
   ok(/window\.EPIRUS_CHAMPION\s*=/.test(bundle2), '2P bundle 的冠军槽必须还在（补 meta 不得写坏权重槽）');
 });
 
-t('D61 五道门槛是单一真源：落盘处与出厂换包都必须走 feasibilityOf（复核 §4-6）', function () {
+t('D61 地板门槛是单一真源：落盘处与出厂换包都必须走 feasibilityOf（复核 §4-6 ‖ 12-19：场A 换 retort、场B 降级为尺）', function () {
   /* 〔撤编 2026-11-19〕srv 臂（train-server 落盘可行性）—— 主语已删；promote/lib 两臂保留 */
   const pro = readFileSync('tools/promote-champion.mjs', 'utf8');
   const lib = readFileSync('tools/audit-lib.mjs', 'utf8');
   ok(pro.indexOf('feasibilityOf(') >= 0, '出厂换包处必须调用 feasibilityOf（线上包曾因绕过落盘而没有 feasibility 记录）');
   ok(pro.indexOf('meta.feasibility') >= 0, '出厂包必须把可行性记录写进 meta');
-  /* 阈值必须在 lib 里，且五道齐全（搬运时漏一条 = 静默放宽） */
+  /* 阈值必须在 lib 里，且地板齐全（搬运时漏一条 = 静默放宽）。12-19 起"五道"变"四道地板 + 一把尺"。 */
   const i0 = lib.indexOf('export function feasibilityOf(');
   /* v1.5.201（审计 D61）：原来是"锚点 + 固定 4000 字符窗"。实测最远的钉点离锚 2114 字符，
    * 余量只剩 ~1.9KB —— 代码一挪出窗口，红出来的信息会读成"实现错了"，而真相是"实现搬了"。
    * 改成按**配对花括号**取整个函数体（fnBody），阈值还在不在就是"在不在这个函数里"。 */
   const seg = fnBody(lib, 'export function feasibilityOf(');
   ok(seg.length > 0, '必须能定位 feasibilityOf 的实现段');
-  ok(seg.indexOf('clearedPerGame) < 0.3') >= 0, '五道之一：场B 清场 < 0.3/局');
-  ok(seg.indexOf('atk) < 0.20') >= 0, '五道之二：场A 还手 < 20%');
-  ok(seg.indexOf('effSkills) < 3') >= 0, '五道之三：G < 3');
-  ok(seg.indexOf('dmgPerGame) <= 0.5') >= 0, '五道之四：反弹墙伤害 ≤ 0.5/局');
-  ok(seg.indexOf("s.verdict === 'biased'") >= 0, '五道之五：座位偏座');
+  /* 12-19 用户裁定：场B 从地板**降级为尺** ⇒ 它必须出现在 notes 而**不得**出现在 fails；
+   *   场A 的判据换成含反弹/藤甲/反伤原型/生效转移的 `retort`（旧 `atk` 只留作历史尺列）。
+   *   两条都是"钉阈值在不在同一个函数里"，与下面真调 feasibilityOf 的行为腿配对着看。 */
+  ok(seg.indexOf('clearedPerGame) < 0.3') >= 0 && seg.indexOf("notes.push('场B 清场") >= 0, '场B 必须仍是"清场"判据，且降级后写进 notes（12-19）');
+  ok(seg.indexOf("fails.push('场B 清场") < 0, '场B 已降级 ⇒ feasibilityOf 里不得再有它进 fails 的写法');
+  ok(seg.indexOf('retort) < 0.20') >= 0, '场A 还手的阻断必须读 retort（主动 + 反弹[含藤甲/反伤原型] + 生效转移）');
+  ok(seg.indexOf('isFinite(fA.retort)') >= 0, '缺 retort 必须响亮判"读不到"，不许回退成旧尺 atk');
+  ok(seg.indexOf('effSkills) < 3') >= 0, '地板之二：G < 3');
+  ok(seg.indexOf('dmgPerGame) <= 0.5') >= 0, '地板之三：反弹墙伤害 ≤ 0.5/局');
+  ok(seg.indexOf("s.verdict === 'biased'") >= 0, '地板之四：座位偏座');
   ok(seg.indexOf('winRate <') < 0 && seg.indexOf('winRate >=') < 0, 'feasibilityOf 里不得有任何以胜率为准的比较');
   /* 缺值必须响亮：`!(NaN > 0.5)` 曾是本函数第一个 bug（把"探针没跑"读成"墙瘫了"，假红） */
   ok(seg.indexOf('探针缺失') >= 0, '探针缺失/无值必须显式判失败（不许静默通过，也不许静默判死）');
@@ -156,7 +168,7 @@ t('D61 五道门槛是单一真源：落盘处与出厂换包都必须走 feasib
    *   且缺值会红。牙：把任一条阈值放宽/收紧到合取失效（例如 G 的 <3 改成 <1）⇒ 对应用例红。 */
   const feas = function (o) { return AUDIT.feasibilityOf(o); };
   const base = { seat: { verdict: 'ok', pct: [34, 33, 33] }, G: { effSkills: 4 }, wall: { dmgPerGame: 1.0 },
-    aggr: { fieldA: { atk: 0.5 }, fieldB: { clearedPerGame: 0.5 } } };
+    aggr: { fieldA: { atk: 0.5, retort: 0.5 }, fieldB: { clearedPerGame: 0.5 } } };
   const good = feas(base);
   ok(good.ok === true && good.fails.length === 0, '五道全好时必须 ok=true、fails 为空（实测 fails=' + JSON.stringify(good.fails) + '）');
   const mut = function (patch, re, label) {
@@ -165,12 +177,50 @@ t('D61 五道门槛是单一真源：落盘处与出厂换包都必须走 feasib
     ok(r.ok === false && r.fails.some(function (l) { return re.test(l); }), label + '（实测 fails=' + JSON.stringify(r.fails) + '）');
   };
   mut(function (o) { o.wall.dmgPerGame = 0.3; }, /反弹墙/, '反弹墙伤害 ≤ 0.5/局（打不穿墙）必须红');
-  mut(function (o) { o.aggr.fieldA.atk = 0.1; }, /场A/, '场A 还手 < 20% 必须红');
-  mut(function (o) { o.aggr.fieldB.clearedPerGame = 0.2; }, /场B/, '场B 清场 < 0.3/局必须红');
+  mut(function (o) { o.aggr.fieldA.retort = 0.1; }, /场A/, '场A 还手（retort = 主动 + 反弹[含藤甲/反伤原型] + 生效转移）< 20% 必须红');
+  mut(function (o) { delete o.aggr.fieldA.retort; }, /场A 还手率读不到/, '缺 retort 必须响亮判"读不到"——不许回退成旧尺 atk（那会把"探针没接对"读成"这包不还手"）');
+  /* 12-19 用户裁定：场B 从地板**降级为尺** ⇒ 反向钉：低清场不再产生阻断，但必须在 notes 里留痕自报身份。
+   *   少了这一支，"降级"就会退化成"这条判据悄悄没了"。 */
+  (function () {
+    const o = JSON.parse(JSON.stringify(base)); o.aggr.fieldB.clearedPerGame = 0.0;
+    const r = feas(o);
+    eq(r.fails.length, 0, '场B 清场 0 已不阻断（实测 fails=' + JSON.stringify(r.fails) + '）');
+    ok((r.notes || []).some(function (l) { return /场B 清场/.test(l) && /尺，不阻断/.test(l); }),
+      '场B 必须落进 notes 且自报"尺，不阻断"（实测 notes=' + JSON.stringify(r.notes) + '）');
+  })();
   mut(function (o) { o.G.effSkills = 2.5; }, /G/, 'G < 3 必须红');
   mut(function (o) { o.seat.verdict = 'biased'; o.seat.pct = [60, 20, 20]; }, /座位偏座/, '座位偏座必须红');
   const miss = feas({ seat: { verdict: 'ok' }, G: {}, wall: {}, aggr: { fieldA: {}, fieldB: {} } });
   ok(miss.ok === false && miss.fails.some(function (l) { return l.indexOf('探针缺失') >= 0; }), '探针缺值必须显式红（不许静默通过）');
+  /* ===== 12-19 新增（用户点名"2p 按 b 做"）：2P 入池闸的判据只有一份，且必须有牙 =====
+   *   四格合成夹具覆盖判决的四个出口；再加一条反向牙：**没有分布时必须 unjudged**，
+   *   不许退化成绝对 50%（那是换了一把尺，而 12-09 的在册裁定只允许"不多出明显缺陷"）。 */
+  (function () {
+    const mk = function (over) { const p = {}; for (const k of P2_NAMES) p[k] = 0.9; Object.assign(p, over || {}); return p; };
+    const dist = {}; for (const k of P2_NAMES) dist[k] = { med: 0.9, p10: 0.62, n: 27 };
+    eq(gate2P(mk(), GATE2P.minGames, dist).verdict, 'pass', '全格高于池 P10 时必须放行');
+    eq(gate2P(mk({ beadburst: 0 }), GATE2P.minGames, dist).verdict, 'block', '结构性零（该格 0 胜 ‖ 池同格中位 ≥50%）必须拦');
+    eq(gate2P(mk({ mix: 0.60, wall: 0.58 }), GATE2P.minGames, dist).verdict, 'pass', '只有一两格贴 P10 ⇒ 属正常相克，放行（绝对口径会误杀）');
+    eq(gate2P(mk({ mix: 0.40, wall: 0.38, tankline: 0.35 }), GATE2P.minGames, dist).verdict, 'block', '≥3 格成片低于池 P10 必须拦');
+    eq(gate2P(mk({ beadburst: 0 }), 40, dist).verdict, 'unjudged', '剂量 40 局/格不构成判据（§158：贴线格要加倍才许定性）');
+    eq(gate2P(mk({ beadburst: 0 }), GATE2P.minGames, null).verdict, 'unjudged', '缺池内分布必须 unjudged，**不许**退化成绝对 50% 口径');
+    eq(gate2P(mk({ beadburst: 0 }), GATE2P.minGames, (function () { const d = {}; for (const k of P2_NAMES) d[k] = { med: 0.4, p10: 0.2, n: 27 }; return d; })()).verdict, 'pass',
+      '池同格中位本身 <50% 时，该格 0 胜属"这个脚本本来就难打"⇒ 不算结构性零（判据不许罚相克）');
+    const pa = readFileSync('tools/pool-add.mjs', 'utf8');
+    ok(pa.indexOf('2P 入池闸') >= 0 && pa.indexOf("gate2P(") >= 0, 'pool-add 必须真的调用 gate2P 并印判决（否则入池闸只存在于文档）');
+    ok(pa.indexOf("hard.push('2P 考卷没跑成") >= 0 || pa.indexOf('2P 考卷没跑成') >= 0, '考卷跑不成必须算**硬闸**（没量过 ≠ 过关）');
+    /* 12-19 事故（`admit-sheet` 踩的）：`--pack=` 传**空值**在 `promote-champion2p` 里不是"外部包模式"，而是
+     *   "给线上 2P 兜底包写 meta + 改根 `index.html` 缓存戳"的写盘模式 ⇒ 一次只读的记分表真把那两个产品文件改了。
+     *   牙 = 现跑一次空值（必须响亮 exit 2、且一个字节都不许改），外加钉 `admit-sheet` 不再把空值解析成仓库根。 */
+    const _b4 = readFileSync('js/bundled-champion.js', 'utf8') + readFileSync('index.html', 'utf8');
+    const ep = spawnSync(process.execPath, ['tools/promote-champion2p.mjs', '--pack=', '--json'], { encoding: 'utf8' });
+    eq(ep.status, 2, '空 `--pack=` 必须 exit 2（实测 ' + ep.status + '）⇒ 静默接受等于谁都能误改线上 2P 兜底包');
+    ok(/--pack= 写了但为空/.test(String(ep.stderr || '')), '且必须说清"空值为什么危险"，不许只吐用法');
+    ok(_b4 === readFileSync('js/bundled-champion.js', 'utf8') + readFileSync('index.html', 'utf8'),
+      '被拒的那次必须**没有改动** `js/bundled-champion.js` 与根 `index.html`（否则这条拒的是错误却已经写盘）');
+    ok(readFileSync('docs/research/evidence-2026-12-05-nightprep/admit-sheet.mjs', 'utf8').indexOf('PACKARG ? resolve(ROOT, PACKARG)') >= 0,
+      'admit-sheet 不许再把空 --pack 交给 resolve（那等于仓库根目录 ⇒ existsSync 恒真）');
+  })();
 });
 
 t('D67 G4/G5 行为门：量具可跑 + 只有 G4/G5 进阻断 + 退出码契约（第七轮复核 §15-1）', function () {
@@ -345,7 +395,7 @@ t('D78 第 6 道判据（输出密度 / 经济出口）：**没有"已知好"一
   const mkFeas = function (density, firestorm) {
     return AUDIT.feasibilityOf({
       seat: { verdict: 'ok', pct: [34, 33, 33] }, G: { effSkills: 4 }, wall: { dmgPerGame: 3 },
-      aggr: { fieldA: { atk: 10 }, fieldB: { clearedPerGame: 5 } }, density: density, firestorm: firestorm
+      aggr: { fieldA: { atk: 10, retort: 10 }, fieldB: { clearedPerGame: 5 } }, density: density, firestorm: firestorm
     });
   };
   const badD = mkFeas({ gained: 0, spentRate: 0, expiredPerGame: 20 });

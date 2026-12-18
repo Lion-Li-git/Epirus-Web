@@ -14,6 +14,8 @@
  * `js/train/trainer.js:67-68`（页面训练场的基准）、`server/train-server.mjs:101-102`（多人训练池，
  * 是另一套概念：18 个名字、无 `protomine/prototransfer/tankline`）。本文件只管辖 Node 侧的**2P 考卷**。
  */
+import { readFileSync } from 'node:fs';
+
 export const P2_FNAME = {
   random: 'pickRandom', aggro: 'pickAggro', defend: 'pickDefend', balanced: 'pickBalanced',
   breakdef: 'pickBreakDef', wall: 'pickWall', reflectspam: 'pickReflectSpam', guardspam: 'pickGuardSpam',
@@ -30,3 +32,61 @@ export const P2_FNAME = {
 };
 /* 键序 = 基准顺序（`Object.keys` 按插入序）—— 见上面"顺序是行为输入"。 */
 export const P2_NAMES = Object.keys(P2_FNAME);
+
+/* ===== 12-19 用户点名（「2p 你可以按照 b 做」）→ 复核后收窄成**相对口径 + 只判结构性零** =====
+ * 为什么不用绝对口径（任一格 ≤50% 即拒）：那是一道**考卷型门**。20 个基准本就是一张相克表，要求每格
+ * 都 >50% 等于要求"没有天敌"——12-19 实扫现役 27 枚（80 局/格）按绝对旧口径有 4 枚不合格，旧库更成片红；
+ * 而 12-09 的在册裁定写的是"2P 只比**不多出明显缺陷**"。所以本条只判"别人做得到而它做不到"的两类：
+ *   ① **结构性零**：候选该格 0 胜，而**池内同格中位数 ≥50%** ⇒ 同池成员普遍打得过这个脚本，只有它被彻底打死；
+ *   ② **成片落后**：候选低于"池内同格 P10 减去自己那格的 1.96SE"的格数 ≥3 ⇒ 缺陷不是一处相克，是普遍软。
+ * ⚠ **剂量是条款的一部分**：只有 `games ≥ 80`（局/格）构成判据。40 局下 0% 与 2.5% 同形，而贴着 50% 的那一格
+ *   按 METHODOLOGY §158 属"恰好一半"、要加倍才许定性 ⇒ 剂量不足一律返回 unjudged（**没量过 ≠ 过关**）。
+ * ⚠ **分布是条款的一部分**：没有现役池同格分布也返回 unjudged，**不许退化成绝对 50%**——退化就是换了一把尺。
+ * ⚠ **生效面**：只在入池/换代时判候选，**不追溯在册成员**（拿今天的尺追判昨天入池的包，会因为量具换代而莫名掉人）。
+ */
+export const GATE2P = { minGames: 80, structuralMed: 0.5, behindCells: 3, se95: 1.96 };
+
+/** 现役池同格分布的读法只在这里有一份（表由 `tools/pool-2p-dist.mjs` 生成）。 */
+export function loadPool2P(path) {
+  const rows = readFileSync(path, 'utf8').replace(/\r/g, '').split('\n').filter((l) => l.trim());
+  if (!rows.length) return null;
+  const h = rows[0].split('\t');
+  const iK = h.indexOf('cell'), iMed = h.indexOf('med'), iP10 = h.indexOf('p10');
+  if (iK < 0 || iMed < 0 || iP10 < 0) { console.error('⛔ ' + path + ' 缺 cell/med/p10 列 ⇒ 2P 相对判据没有分母'); process.exit(2); }
+  const iN = h.indexOf('n');
+  const out = {};
+  for (const r of rows.slice(1)) {
+    const c = r.split('\t');
+    const med = Number(c[iMed]), p10 = Number(c[iP10]);
+    if (isFinite(med) && isFinite(p10)) out[c[iK]] = { med: med, p10: p10, n: iN >= 0 ? (Number(c[iN]) || 0) : 0 };
+  }
+  const miss = P2_NAMES.filter((k) => !out[k]);
+  if (miss.length) { console.error('⛔ 分布表缺 ' + miss.length + ' 格（' + miss.slice(0, 5).join(' ') + '）⇒ 整条 2P 判据作废，先重跑分布'); process.exit(2); }
+  return out;
+}
+
+/** `per` = 基准名→胜率(0–1) ‖ `games` = 每格局数 ‖ `pool` = loadPool2P() 的结果。判决只有这一个函数。 */
+export function gate2P(per, games, pool) {
+  const names = P2_NAMES.filter((k) => per && typeof per[k] === 'number');
+  const missing = P2_NAMES.filter((k) => !per || typeof per[k] !== 'number');
+  const low = Number(games);
+  const no = (why) => ({ verdict: 'unjudged', structural: [], behind: [], missing: missing, games: low, why: why });
+  if (!Number.isFinite(low) || low < GATE2P.minGames) return no('剂量 ' + games + ' 局/格 < ' + GATE2P.minGames + ' 局/格 ⇒ 分不出结构性零与噪声');
+  if (missing.length) return no('缺 ' + missing.length + ' 格读数（' + missing.slice(0, 4).join(' ') + '）');
+  if (!pool) return no('没有现役池同格分布 ⇒ 本条判据不成立（不许退化成绝对 50% 口径，那等于换了一把尺）');
+  const se = function (p) { return GATE2P.se95 * Math.sqrt(Math.max(p * (1 - p), 1e-9) / low); };
+  const structural = [], behind = [];
+  for (const k of names) {
+    const d = pool[k];
+    if (!d) continue;
+    if (per[k] === 0 && d.med >= GATE2P.structuralMed) structural.push(k);
+    else if (per[k] + se(per[k]) < d.p10) behind.push(k);
+  }
+  const why = [];
+  if (structural.length) why.push('结构性零 ' + structural.length + ' 格（' + structural.map(function (k) { return k + ' 0 胜 ‖ 池同格中位 ' + (pool[k].med * 100).toFixed(0) + '%'; }).join(' ‖ ') + '）');
+  if (behind.length >= GATE2P.behindCells) why.push('成片落后 ' + behind.length + ' 格（' + behind.map(function (k) { return k + ' ' + (per[k] * 100).toFixed(0) + '% < 池 P10 ' + (pool[k].p10 * 100).toFixed(0) + '%'; }).join(' ‖ ') + '）');
+  return {
+    verdict: why.length ? 'block' : 'pass', structural: structural, behind: behind, missing: missing, games: low,
+    why: why.join(' ‖ ') || ('无结构性零 ‖ 成片落后 ' + behind.length + ' 格（线 ' + GATE2P.behindCells + '）')
+  };
+}

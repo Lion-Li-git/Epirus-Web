@@ -776,8 +776,21 @@ export function feasibilityOf(o) {
       else if (Number(g2.effSkills) < 3) fails.push('G(' + g2n + ') ' + Number(g2.effSkills).toFixed(2) + ' < 3（长程有效技能数只有 ' + Number(g2.effSkills).toFixed(2) + '，线 3） ——【会用的招不止两三种】不成立〔原机器名：广·长程〕');
     }
     if (Number(w.dmgPerGame) <= 0.5) fails.push('反弹墙伤害 ' + Number(w.dmgPerGame).toFixed(2) + ' ≤ 0.5/局（4 席都摆反弹时它主动伤害只有这么点） ——【对面都摆反弹时不是一枪不发】不成立〔原机器名：墙〕');
-    if (Number(fA.atk) < 0.20) fails.push('场A 还手 ' + (100 * Number(fA.atk)).toFixed(1) + '% < 20%（被四席围殴时的还手率） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还〕');
-    if (Number(fB.clearedPerGame) < 0.3) fails.push('场B 清场 ' + Number(fB.clearedPerGame).toFixed(2) + ' < 0.3/局（对面只攒钱不动时收掉的人头） ——【对面都在攒钱不动时能把人打死】不成立〔原机器名：场B〕');
+    /* 12-19 用户口径：**还手率 = 主动伤害卡出手 + 反弹（同一条 `reflect` 事件，`by` 分「反弹 / 藤甲 /
+     *   触发反伤的原型制御」三种）+ 生效的转移伤害**，一律读 `aggressionProfile().fieldA.retort`
+     *   （实现只在上面那一处，本函数不复算）。
+     * ⚠ 缺 `retort` **不许回退成 `atk`**：那是旧口径，会把"探针没接对"读成"这包不还手"（假红），
+     *   而假红比假绿更难查 ⇒ 直接判"未过"并点名是没传真探针返回值。历史 `atk`/`atkWithReflect`
+     *   两列照旧落盘（§E492 那批在册读数依赖它们），只是不再当判据。 */
+    if (!isFinite(fA.retort)) fails.push('场A 还手率读不到 `retort`（调用方传的不是 aggressionProfile 的返回 ⇒ 探针接线坏了，不是包不行）——视为未过〔原机器名：还〕');
+    else if (Number(fA.retort) < 0.20) fails.push('场A 还手 ' + (100 * Number(fA.retort)).toFixed(1) + '% < 20%（被四席围殴时的还手率 = 主动 + 反弹[含藤甲/反伤原型] + 生效转移） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还〕');
+    /* 12-19 用户裁定：场B 从"地板/阻断"**降级为尺**。三条理由：① 它量的是"对面都在攒钱不动时能不能
+     *   收场"，是**品质轴**不是缺陷轴（收不掉场不等于这包有害）；② 它在册期间从没真的拦下过谁——
+     *   现役池里就有未达标成员在池内，而图上却把每一枚都标成"未过"，读的人拿它当判死；③ 阈值 0.3/局
+     *   对样本量敏感（D60 已记过"判据只能是清场数、不能是胜率"）。
+     *   ⇒ 读数照量、照落盘、照印，但**不进 fails**：`ok` 不再受它影响，显示层也不许再写"未过"。 */
+    if (!isFinite(fB.clearedPerGame)) notes.push('场B 清场读数缺失（探针没跑成 ⇒ 不是"合格"也不是"不合格"）');
+    else if (Number(fB.clearedPerGame) < 0.3) notes.push('场B 清场 ' + Number(fB.clearedPerGame).toFixed(2) + ' < 0.3/局（**尺，不阻断**：12-19 降级；对面都攒钱不动时收场力）〔原机器名：场B〕');
   }
   /* ===== v1.5.90（第八轮复核 §8-3/§8-4）：第 6 道判据 = **输出密度 / 经济出口** =====
    * 口径：① 珠经济**双向闭环**（得珠 > 0 且 **花掉** > 0 —— 单向"浪费率低"会被"把行为删掉"刷绿，
@@ -1098,6 +1111,12 @@ export function aggressionProfile(W, params, GAMES, opts) {
   function run(kind) {
     let atkOld = 0, atkNew = 0, acts = 0, dealt = 0, taken = 0, takenOpp = 0, wins = 0, draws = 0, rounds = 0, oppAtk = 0, cleared = 0;
     let forced = 0, jiActs = 0, reflActs = 0, reflHits = 0;
+    /* 12-19 用户口径：**还手 = 主动伤害卡出手 + 反弹类触发 + 生效的转移伤害**。
+     *   反弹这一支本来就同时覆盖三种机制——`resolve.js:654` 把「反弹」架势（`by:'reflect'`）与
+     *   **藤甲**（`by:'armor'`，同一条 `type:'reflect'` 事件）合并发出，`resolve.js:357` 把**触发反伤的
+     *   原型制御**也发成 `type:'reflect'`（`by:'proto'`）⇒ 旧 `atkWithReflect` 其实早就含了藤甲与反伤原型。
+     *   `reflBy` 按因留痕，免得下一个人又要翻引擎才能确认这一栏装了哪几类。 */
+    let xferActs = 0; const reflBy = {};
     for (let g = 0; g < G; g++) {
       const me = g % 5;
       /* §E616 `HOOK.mode`（默认 `'multi'` ⇒ 在册读数**逐位不变**，与上面 `seatAct`/`forceAttack` 同一规矩）：
@@ -1145,6 +1164,7 @@ export function aggressionProfile(W, params, GAMES, opts) {
           /* 2026-11-22 用户裁定：F 阻断允许将「反弹触发」计入还手率，而不改历史 fieldA.atk 尺列；
            * 回合内多次反弹最多按 1 手计入 reflActs（防率 > 1.0 且不与主动伤害卡同回合重复记）。 */
           reflHits++;
+          reflBy[e.by || 'reflect'] = (reflBy[e.by || 'reflect'] || 0) + 1;
           if (roundMeNonDmg) { reflActs++; roundMeNonDmg = false; }
         } else if (e.type === 'damage') {
           /* v1.5.66: 清场数才是诚实判据 —— 新规则下打 1 点就在全灭判胜里赢，严格胜率变得太容易
@@ -1167,12 +1187,29 @@ export function aggressionProfile(W, params, GAMES, opts) {
           cleared++;
         }
       }
+      /* **生效的转移伤害**（用户 12-19 点名要计入还手）：`resolve.js:486` 是"先发事件、后落地"，
+       *   所以"这一下转出去有没有真砸到 `dest`"必须回看后面的伤害事件——只认 `to === me`
+       *   （我是那个把打我的伤害转走的人）且随后 `dest` 确实掉了 ≥ 转移量的血。
+       *   ⚠ 不这么判就会把"声明了转移但目标已死/没落地"算成还手（假高）。 */
+      const EV = st.events;
+      for (let i = 0; i < EV.length; i++) {
+        const e = EV[i];
+        if (e.type !== 'transfer' || e.to !== me || e.dest == null || !(e.amt > 0)) continue;
+        for (let j = i + 1; j < EV.length; j++) {
+          const d = EV[j];
+          if (d.type === 'damage' && d.to === e.dest && (d.amt || 0) >= e.amt) { xferActs++; break; }
+          if (d.type === 'action' && d.pid === e.dest) break;      // 已经推进到 dest 的下一次出手 ⇒ 这一次没落地
+        }
+      }
       if (st.winner === me) wins++;
       if (st.winner === 'draw' || st.winner == null) draws++;
     }
     return {
       games: G, actsPerGame: acts / G, atk: acts ? atkNew / acts : 0, atkOldWhitelist: acts ? atkOld / acts : 0,
       reflActs: reflActs, reflHits: reflHits, atkWithReflect: acts ? (atkNew + reflActs) / acts : 0,
+      /* `retort` = 还手率的新口径（主动伤害卡 + 反弹[含藤甲/反伤原型] + 生效转移）。
+       *   历史 `atkWithReflect` 一字不动（它是§E492 那批在册读数的尺），新判决一律读 `retort`。 */
+      reflBy: reflBy, xferActs: xferActs, retort: acts ? (atkNew + reflActs + xferActs) / acts : 0,
       dealtPerGame: dealt / G, takenPerGame: taken / G, takenByOpponentPerGame: takenOpp / G, winRate: wins / G, drawRate: draws / G,
       clearedPerGame: cleared / G, clearedTotal: cleared,
       forced: forced, jiActs: jiActs, jiShare: acts ? jiActs / acts : 0,

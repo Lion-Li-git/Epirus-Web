@@ -988,3 +988,22 @@ ok(readFileSync('server/opp-champs.mjs', 'utf8').true, '冠军对手必须走 po
 - **验证**：np **166/166 全绿**（门数变了，本班跑的就是新整轮）‖ spec 81/81 ‖ smoke / battle CDP 重建后绿 ‖ map 100 PASS（coords/registry 的 exam4 夹具路径随归位同步改）。
 - **旋钮账**：194 → **65**（−129 根随 v7 线消失）；暗键 46 列为下批删除候选。
 - **连带修正**：coords/registry 的 GD6a-TILT 路径随 exam4 夹具归位同步（⑫c wid 回填）；`pack-aliases.tsv` 补 3 行 role=exam4-fixture-move；training/knobs.mjs 自指指针修正（生成器=它自己）。
+
+## 2026-12-19 夜班（千问）：门禁**并行度**整治（不是删门）+ 场A/场B/2P 判据归属换代
+
+- **动因（用户原话）**：「整理门禁，把没用的门禁大胆删掉，这样你就可以加有用的门禁了。并且可以顺便分析门禁时长因素，最近 CI 又膨胀到五分多钟了」+「场A本来就应该算反弹，除此之外还要计入同属反弹的藤甲、生效的转移伤害以及触发反伤的原型制御」+「2 和 3 按照你的意思做」+「阻断没有必要加太多免得出很多麻烦，但是仓库卫生要做好」。
+- **时长构成（先量再动）**：CI run `50329120437` 全程 **5m08s**；两条**并行**臂决定墙钟——`part probe-instruments` **250s** ‖ `browser` **243s**（其余臂最长只有 ship-promote 169s ⇒ 砍它不省墙钟）。本地 `NP_TIME=1 node tools/np-test.mjs`：**整轮 388.3s，15 道门占 339.0s = 87%**（D88 45.5 ‖ D163 43.1 ‖ D149 35.0 ‖ D178 33.5 ‖ D155 31.9 ‖ D150 31.1 ‖ D105 22.6 ‖ D177 19.5 ‖ D137 18.6 ‖ D67 17.4 ‖ D190 10.7 ‖ D192 8.8 ‖ D218 8.6 ‖ D189 7.5 ‖ D107 5.2）。
+- **审计（两把尺都报，别只引一把）**：`tools/gate-audit-vacuous.mjs`：**A0 无断言 0 ‖ B 恒真断言 0 ‖ C 正向钉散文 0 ‖ D 正向钉源码 4**（门总数 170 与运行时 `grep -c "^t("` 一致）；`gate-census`（12 个部分文件）：**B 一条断言都没有 0 ‖ C 只钉文本 40（上界）‖ A 干净克隆读不到输入 3**（其中 D233 那条是它自己 `--out=` 产出的探针表，不算病）。⇒ **结论与直觉相反：没有"垃圾门"可删**——这一类在 10 月那轮（171→166）已经清完，今天贵的 15 道全是**行为腿**。所以本次动调度与剂量，**门数 170 一字未动**。
+- **做了什么（结构）**：
+  1. **拆部分**：`node tools/gate-resplit.mjs --from=probe-instruments --map=… --write` 把 5 道重腿（D88 D137 D150 D177 D178）拆成 **`probe-rulers`**；四条自证（族并集=全部 ‖ 门体逐字节不变 ‖ 块数/ords/header 一致）全过。登记面（脚本故意不碰，靠 `gate-parts-check` 兜）：`tools/np-test.mjs` 的 `import PART16` ‖ `PARTS` ‖ `PART_GROUPS.probe`。实测 **probe-rulers 142.6s ‖ probe-instruments 33.6s**（原 250s）。CI 的 matrix 从 `--list-parts --json` 现读 ⇒ 加部分不用改 workflow。
+  2. **CI 并行化**：`.github/workflows/gates.yml` 把 browser 作业里 8P/6P/7P 三段"同一仪器换人数"的**顺序**步（各 ~29s）拆成 **`battle-n` 矩阵作业**；browser 243s → ~149s。聚合作业 `gates` 的 `needs`、回显、失败判定三处同步。
+- **做了什么（判据归属）**：
+  1. **场A 收拢成一把尺**：新增 `fieldA.retort` = 主动伤害卡 + `type:'reflect'` 事件（`by` = 反弹 / **藤甲 armor** / **触发反伤的原型 proto**，见 `resolve.js:654` 与 `:357`）+ **生效的转移伤害**（`resolve.js:486` 先事件后落地 ⇒ 回看 `dest` 真掉血才算），另出 `reflBy` 逐因留痕。`feasibilityOf` 的场A 腿改判 `retort`，**缺字段判"读不到 ⇒ 未过"、不许回退成 `atk`**；`tools/promote-champion.mjs` 删掉自备的 `faEff < 0.20` 镜像腿，改为并入 `feasibilityOf` 的那条；`tools/screen-champ.mjs` 同步。**历史 `atk`/`atkWithReflect` 两列一字不动**（§E492 在册读数依赖）。
+  2. **场B 降级为尺**：`feasibilityOf` 把清场写进 `notes` 不进 `fails`；`champion-map/feas.mjs` 的 `legsMode` 标注 `场A[闸]/场B[尺]`。
+  3. **2P 入池闸（相对口径）**：新量具 `tools/pool-2p-dist.mjs` → `champion-map/data/page/pool-2p-dist.tsv`；判据只在 `tools/p2-baselines.mjs:gate2P`；接在 **`tools/pool-add.mjs` 入池当刻**（不接 promote --dry）；剂量 <80 局/格 或 缺分布 ⇒ **硬闸**；结构性零 / 成片落后 ⇒ 软闸（走既有 `--invite`，原话记进 note）；**不追溯**在册成员。
+  4. **token 换代**：`✅ 五道全过` → `✅ 地板全过`（不含数字，以后加减地板不再破契约）。live 消费者只有 4 处：`tools/promote-champion.mjs` 打印、`tools/score13.mjs:48`、`tools/gate-landscape.mjs:61/99`。
+- **连带改的门（口径换代必须同批，否则是假绿）**：D55（不再钉 promote 自备尺，改钉"promote 不许再有第二把 + 必须并入"）‖ D60（场B 改判 notes，并补"缺 retort 必须响亮"与"retort 5% 必须拦住"两条）‖ D61（场A 钉点换 `retort`、场B 反向钉、**2P 闸 8 条合成牙**）‖ D62（合成夹具补 `retort`）‖ D88（分类表 `场B 清场` → `场A 还手`；陷阱语义升级为"尺不许被当成闸"）‖ D230（扫描面从 `readdirSync` 换成 `git ls-files` ⇒ 不再判我这台盘；归档豁免从"整目录算活"改成"**被跟踪才算活**"并补两条牙）。
+- **仓库卫生**：`.gitignore` 的 `docs/research/archive/*` 与 D230 的整目录豁免叠在一起，让 **33 条**在册文档→归档的链接在干净克隆上是死链而门一路绿。处置：把被链到的 **31 件 / 1.1MB** 逐件放回跟踪（白名单必须写成「放行目录 → 排空目录 → 点名文件」三段——`archive/*` 挡掉子目录后，嵌套文件的裸 `!` **根本不生效**，今晚实测踩到），其余 39MB 不进仓。
+- **踩到的坑（写下来免得再来一次）**：把 `可行性〔地板：…〕` 这类**含全角冒号的标签**写进打印机行，会破掉 `gate-landscape`/`D88` 的 `split('：')` 截断锚 ⇒ 表现为"陷阱没装填"红。这不是门坏，是门**抓到了**我改的文案破坏了解析契约；改法是标签内不用冒号。
+- **验证**：`node tools/gate-parts-check.mjs` ①②③④ 全过（12 部分并集 = 170 条）‖ `--only=D230` 1/1 ‖ `--only=D233` 1/1 ‖ 整轮与 map 自检数见 CHANGELOG 同批条目。
+- **做完了的与还欠的**：① **分母仍是该席总出手数**——"出手密度差 4.5 倍时这一栏奖励少出手"这条**没修**，属待裁项；② `data/feasibility.tsv` 全库归口**本班做完**：1062 枚可达权重 × 三档桌形现跑（`feas.mjs` 单一真源），并回 `coords/display/feasibility` 三表并打口径戳 `feas-1219@c25e7c6f`——旧表里只因场B 一条就判未过的 **短环 126 ‖ 长环 192 枚**，新口径 **286 次改判为过**；混合桌翻绿 86 ‖ 翻红 13（13 枚全是 `feas-legacy` 的 vintage，理由都是 G/反弹墙/座位这类地板腿）；权重不在盘上的 33 行一律置"没量"而不是留旧口径的"未过"；③ 历史 901 行无 `Z` 的 lineage ts 仍不平移（`long-33` 是同形状第二例，要一起收须单独点头）。

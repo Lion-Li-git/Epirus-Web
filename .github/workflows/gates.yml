@@ -114,7 +114,7 @@ jobs:
   # ── ③ gates：聚合成**一个**判定（作业名与旧版相同 ⇒ 分支保护/required check 不用改）──
   gates:
     name: gates
-    needs: [plan, part, browser]
+    needs: [plan, part, browser, battle-n]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -127,12 +127,17 @@ jobs:
         run: |
           echo "part 那一档：${{ needs.part.result }}"
           echo "browser 那一档：${{ needs.browser.result }}"
+          echo "battle-N 那一档：${{ needs.battle-n.result }}"
           if [ "${{ needs.part.result }}" != "success" ]; then
             echo "⛔ 有部分红了（或 plan 挂了）⇒ 整轮不成立。去上面 'part <名字>' 那些作业里看是哪一条门，别先重跑。"
             exit 1
           fi
           if [ "${{ needs.browser.result }}" != "success" ]; then
             echo "⛔ 浏览器三档有红 ⇒ 整轮不成立。去 browser 作业里看 smoke / battle / map 的具体判词。"
+            exit 1
+          fi
+          if [ "${{ needs.battle-n.result }}" != "success" ]; then
+            echo "⛔ 6/7/8P 终局对战矩阵有红 ⇒ 整轮不成立。去对应的 'battle NP 终局对战' 作业里看 CDP 日志"
             exit 1
           fi
       - name: 并集守卫（全部部分的并集必须 = 整轮；少跑一条就红。条数由脚本现读 ⇒ 这里不写死）
@@ -147,6 +152,32 @@ jobs:
       #     分诊完之后把这一行改成 `node tools/gate-sentinel.mjs --strict` 即可开始阻断（一处开关）。
       - name: 门禁哨兵（规矩 1：只许测行为 · 只报告）
         run: node tools/gate-sentinel.mjs
+
+  battle-n:
+    # 12-19 夜班（用户：「顺便分析门禁时长因素」）：8P/6P/7P 三段终局对战原来排在 browser 作业里
+    #   **顺序**跑（CI 实测各 ~29s ⇒ 86s 全进墙钟）。三步判的是同一台仪器在 PLAYERS 轴上的三个点，
+    #   彼此无依赖 ⇒ 拆成矩阵并行：browser 作业掉到 ~152s，本档最长一支 ~65s（含 34s setup）。
+    #   判据一个字节没动：仍是 `tools/battle-test.mjs --players=N --cdp-wait=150`，失败照旧进 required gates 聚合。
+    name: battle ${{ matrix.players }}P
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        players: [8, 6, 7]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      # 与 browser 档同源：池分片要现烘（戳从 index.html 现读，不写死），否则 6–8P 走的是整表回退而不是生产路径
+      - name: 生成冠军池懒加载分片
+        run: |
+          $ver = (Select-String -Path index.html -Pattern 'pool-manifest\.js\?v=([0-9A-Za-z]+)').Matches[0].Groups[1].Value
+          Write-Host "池缓存戳 = $ver"
+          node tools/build-pool-bundle.mjs --split --ver=$ver
+      - name: ${{ matrix.players }}P 终局对战（CDP 真 Chrome）
+        run: node tools/battle-test.mjs --players=${{ matrix.players }} --cdp-wait=150
 
   browser:
     # 三档都跑真实 Chrome；任一步失败都会进入 required gates 聚合。
@@ -180,18 +211,6 @@ jobs:
         #   于是"browser 红了"只说出了一半（同一条纪律 11-06 傍晚已经给演化页那一步补过，这里漏了中间那步）。
         if: always()
         run: node tools/battle-test.mjs --cdp-wait=150
-      - name: 8P 终局对战（CDP 真 Chrome）
-        # 12-07：盘点记着"6–8 人只有建局+前几回合，没有打到终局的实战"。
-        # 本步把 8P 真对局跑到 over（同一台仪器，PLAYERS 轴现成）；失败照旧进 required gates 聚合。
-        if: always()
-        run: node tools/battle-test.mjs --players=8 --cdp-wait=150
-      - name: 6P 终局对战（CDP 真 Chrome）
-        # 12-09：8P 已有终局步，6/7P 只有 smoke（建局+回合）。本机实测两步都 BATTLE OK，补成覆盖。
-        if: always()
-        run: node tools/battle-test.mjs --players=6 --cdp-wait=150
-      - name: 7P 终局对战（CDP 真 Chrome）
-        if: always()
-        run: node tools/battle-test.mjs --players=7 --cdp-wait=150
       - name: 冠军演化页页内自检（四个视图 · 阻断）
         if: always()
         run: node tools/map-selfcheck.mjs

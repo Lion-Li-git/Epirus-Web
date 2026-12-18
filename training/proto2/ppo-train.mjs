@@ -148,9 +148,9 @@ if (!Number.isFinite(DEF_CREDIT_W)) { console.error('⛔ --defCreditW 非有限'
 const ZERO_THREAT_DEF_PEN = Math.max(0, Number(arg('zeroThreatDefPen', 0)));
 if (!Number.isFinite(ZERO_THREAT_DEF_PEN)) { console.error('⛔ --zeroThreatDefPen 非有限'); process.exit(2); }
 /* 2026-12-15 技能提效（PLAN-2026-12-15-percast-followup）：全息屏障条件惩罚 + 地雷自覆盖/过期惩罚，缺省 0 关 */
-const HOLO_PEN = Math.max(0, Number(arg('holoPen', 0)));
+const HOLO_PEN = Math.max(0, Number(arg('holoPen', 0)));   // 全息屏障"白送普通目标"那一下扣多少；0=关，在用剂量 0.28–0.40
 if (!Number.isFinite(HOLO_PEN)) { console.error('⛔ --holoPen 非有限'); process.exit(2); }
-const MINE_PEN = Math.max(0, Number(arg('minePen', 0)));
+const MINE_PEN = Math.max(0, Number(arg('minePen', 0)));   // 己方已武装地雷自覆盖 + 过期（alive≤3 或无incoming）扣多少；0=关，过期那一支按 0.75 倍计
 if (!Number.isFinite(MINE_PEN)) { console.error('⛔ --minePen 非有限'); process.exit(2); }
 if (UNLOCK_PROB > 0 && !IS_FIX) {
   console.warn('  ⚠ unlockProb=' + UNLOCK_PROB + ' 但未传 --isFix=1（unlock 下仍按原策略重要性采样缺省；建议加 --isFix=1 纠偏 off-policy 偏差）');

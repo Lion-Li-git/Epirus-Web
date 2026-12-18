@@ -45,7 +45,7 @@ export function parsePromote(txt) {
     const wall = blk.match(/墙 ([\d.]+)\/局/); if (wall) out.raw.wall = Number(wall[1]);
     const seat = blk.match(/(?:座位|极差) ([\d.]+)pt/); if (seat) out.raw.seat = Number(seat[1]);   /* 11-03 深夜：promote 实际印「极差 Npt」（旧格式「座位 Npt」保留兼容）——格式漂移曾把真值读成—被判红 */
     const fb = blk.match(/场B 清场 ([\d.]+)\/局/); if (fb) out.raw.fieldB = Number(fb[1]);
-    out.feasOk = /✅ 五道全过/.test(blk);
+    out.feasOk = /✅ 地板全过/.test(blk);
     out.feasFails = (blk.match(/✗ ([^（；]+)/g) || []).map((s) => s.slice(2).trim());
   }
   /* 广度三行（取严那句才是判据；旁边可行性栏里的是 selfPlay 值，口径不同） */

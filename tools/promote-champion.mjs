@@ -262,18 +262,26 @@ if (fPass.noThreatStanceRate > 0.6) fails.push('E 无威胁时摆架势 ' + (fPa
 *   33.1%（n=40）‖ 33.3%（n=400），而它今天真的在槽里（`promote --dry` 对自己判 ✅ 五道全过）。
 *   假口径宁删不留：那句话等于在说「出厂包过不了自己的门」。 */
 const agg = aggressionProfile(W, params, FEAS_N.aggr);
-const faEff = isFinite(agg.fieldA.atkWithReflect) ? agg.fieldA.atkWithReflect : agg.fieldA.atk;
+/* 12-19 用户口径：**还手率的判定权交给 `feasibilityOf` 那一条腿**（实现只在 `audit-lib` 有一份），本文件不再
+ *   自己判、也不再用 `atkWithReflect` 另立一把尺。原来两套并行的理由写在下面那段 12-09 注里
+ *   （"改口径 = 全图重测，而许多权重已不在盘上"）—— 用户 12-19 明确：**丢失包不再维护、可以重跑全库** ⇒ 收拢成一把尺。
+ *   历史两列 `atk` / `atkWithReflect` 仍然印出来（在册旧读数依赖它们），只是不再当判据。 */
+const faRetort = agg.fieldA.retort;
 /* §E481：这一栏必须**带着分辨率**印。`FEAS_N.aggr` 默认 40 局 ⇒ 20% 量级的率 1.96SE≈12.4pt，而阈值就压在 20% 上
  *   ⇒ 只印点估计会诱导读者把「19.8 与 20.6」当成能分开的两件事（实测不能：见 `docs/artifacts/e470-out/fielda-margin.mjs`
  *     的 n=40/100/200/400 阶梯，同一份实现、同一串种子）。抬样本会改判定（属换口径，等用户裁），这里先把噪声印出来。
  * 2026-11-22 用户裁定：不改 `feasibilityOf` / 地图旧尺 `fieldA.atk`，仅 promote 阻断改为含反弹触发 `atkWithReflect`。 */
-const FA_SE95 = 1.96 * Math.sqrt(Math.max(agg.fieldA.atk * (1 - agg.fieldA.atk), 1e-9) / (FEAS_N.aggr || 40)) * 100;
-console.log('  〔被围殴时会不会还手 → 场A〕被集火还手率 = ' + (agg.fieldA.atk * 100).toFixed(1) + '% ±' + FA_SE95.toFixed(1) + 'pt(n=' + (FEAS_N.aggr || 40) + ', 1.96SE)' +
-  '（含反弹触发 ' + (faEff * 100).toFixed(1) + '%，反弹回合 ' + (agg.fieldA.reflActs || 0) + '/触发 ' + (agg.fieldA.reflHits || 0) +
+const faBase = isFinite(faRetort) ? faRetort : agg.fieldA.atk;
+const FA_SE95 = 1.96 * Math.sqrt(Math.max(faBase * (1 - faBase), 1e-9) / (FEAS_N.aggr || 40)) * 100;
+const rb = agg.fieldA.reflBy || {};
+console.log('  〔被围殴时会不会还手 → 场A〕还手率（判据 = 主动 + 反弹[含藤甲/反伤原型] + 生效转移） = ' + (faBase * 100).toFixed(1) + '% ±' + FA_SE95.toFixed(1) + 'pt(n=' + (FEAS_N.aggr || 40) + ', 1.96SE)' +
+  '（主动伤害卡 ' + (agg.fieldA.atk * 100).toFixed(1) + '% ‖ 反弹出手 ' + (agg.fieldA.reflActs || 0) + '/触发 ' + (agg.fieldA.reflHits || 0) +
+  '，按因分：反弹 ' + (rb.reflect || 0) + ' · 藤甲 ' + (rb.armor || 0) + ' · 原型反伤 ' + (rb.proto || 0) +
+  ' ‖ 生效转移 ' + (agg.fieldA.xferActs || 0) + '；历史两列 atkWithReflect ' + (100 * (agg.fieldA.atkWithReflect || 0)).toFixed(1) + '%）' +
   '；造成伤害 ' + agg.fieldA.dealtPerGame.toFixed(2) + '/局，承受 ' + agg.fieldA.takenPerGame.toFixed(2) + '/局，胜率 ' + (agg.fieldA.winRate * 100).toFixed(0) + '%）' +
   '  〔对面只攒钱不动 → 场B〕无压进攻 = ' + (agg.fieldB.atk * 100).toFixed(0) + '%（伤害 ' + agg.fieldB.dealtPerGame.toFixed(2) + '/局）' +
   '  [旧口径 F=' + (fAct.atk * 100).toFixed(0) + '%，仅作历史对照]');
-if (faEff < 0.20) fails.push('F 被集火还手率 ' + (faEff * 100).toFixed(1) + '% < 20%（主动 ' + (agg.fieldA.atk * 100).toFixed(1) + '% + 反弹触发；被 4 席猛攻时不还手） ——【被围殴时不是只攒钱不还手】不成立〔原机器名：还〕');
+/* 阻断不再在这里发生：由下面的 `feasibilityOf` 那条腿（`场A 还手 …`）并进 `fails`，全仓只有那一份判据。 */
 /* v1.5.57（第五轮复核 §6）：**座位对称性**必须进上线体检。
  * 实测：上线包（v7wall-31）5 席同策略时 long 0 号座 84%、multi 58%（极差 82pt/51pt）——
  * 玩家真正遇到的对手严重偏座；而此前所有体检项都看不见这件事。
@@ -326,7 +334,7 @@ const feas = feasibilityOf({ seat: ss, G: sp, G2: spL, G2name: 'long', wall: rw,
     expiredPerGame: chgE.games ? chgE.expired / chgE.games : 0,
     zeroAtkRate: dens.zeroAtkRate, zeroDealtRate: dens.zeroDealtRate },
   firestorm: fsE });
-console.log('   可行性〔五道地板：会几招 / 反弹墙 / 被围殴会还手 / 不偏座 / 收得了场〕（与训练落盘同源 · 样本量 ' + FEAS_N.tag + '）：' + (feas.ok ? '✅ 五道全过' : '✗ ' + feas.fails.join('；')) +
+console.log('   可行性〔地板=会几招 / 反弹墙 / 被围殴会还手 / 不偏座 ‖ 尺=场B 收场，12-19 降级不阻断〕（与训练落盘同源 · 样本量 ' + FEAS_N.tag + '）：' + (feas.ok ? '✅ 地板全过' : '✗ ' + feas.fails.join('；')) +
   /* ⚠ 2026-10-25「广度取 b」之后，这一行与下面的"广度"栏**可能不同判**：`feasibilityOf` 是**训练落盘口径**（吃 selfPlay 的 G），
    *   而 promote 的阻断 10-25 起改吃**两把量具取严**。两者不一致时必须在这里点名，否则读体检的人会拿"五道全过"当"能出厂"
    *   （本仓规矩 44：打印机必须打印门所判的那个量 —— 这条就是它的新变体：**两道口径都要印**）。 */
@@ -345,15 +353,19 @@ console.log('   可行性〔五道地板：会几招 / 反弹墙 / 被围殴会�
   '/局 · 场A ' + (100 * feas.fieldA).toFixed(1) + '% · 场B 清场 ' + feas.fieldBClears + '/局' +
   '（胜率 ' + (100 * (feas.fieldBWinRate || 0)).toFixed(0) + '% —— **规则红利，不作判据**））' +
   (feas.notes.length ? ' ⚠ ' + feas.notes.join('；') : ''));
-/* 2026-12-09（用户裁定「把打印机改一下就行」）：上一行印的是 feasibilityOf 的**旧尺**，而 promote 真正阻断的是
- *   场A=含反弹 atkWithReflect、墙=反弹墙里穿透卡命中 ≠ 0 —— 两把尺不同却只印一把，12-08 晚班就是把旧尺那个
- *   「✗」当成阻断，白扫了 30 条臂。旧尺**不能改**：图与 feas.tsv 的历史读数按它记，许多权重已不在盘上，改口径
- *   等于全图重测。⇒ 只补印门所判的那把尺，feasibilityOf 一个字不动。
- *   ⚠ 必须另起一行：`tools/score13.mjs` 的 parsePromote 按 `可行性[^\n]*` 整行抓，再按 `✗ ` / `墙 N/局` /
- *   `座位 Npt` / `场B 清场 N/局` / `✅ 五道全过` 取数 —— 混进同一行会把门用尺的读数当成旧尺的阻断项。 */
-console.log('   ⚠ 上一行=feasibilityOf 旧尺（仅记录/供图，**不阻断**）‖ **promote 实际阻断用另一把尺**：被集火含反弹 ' +
-  (faEff * 100).toFixed(1) + '%（线 20%，' + (faEff < 0.20 ? '未达 ⇒ 阻断' : '达标') + '；主动 ' +
-  (agg.fieldA.atk * 100).toFixed(1) + '% + 反弹触发）‖ 穿墙命中 ' + rw.pierceLand + '（=0 才阻断）');
+/* 12-19 收拢（用户：「场A本来就应该算反弹……把F门删了直接换回场A去做阻断」+「丢失包不再维护，可以重跑全库」）：
+ *   原来这里有两把尺——`feasibilityOf` 用纯 `fieldA.atk`（并**只印不拦**），promote 自己用 `atkWithReflect` 拦。
+ *   12-09 之所以不敢合，是因为"改口径 = 全图重测，而许多权重已不在盘上"；那两条前提今天都不成立了。
+ *   ⇒ 现在**只剩一把尺**：还手率 = 主动伤害卡 + 反弹（含藤甲 `by:'armor'`、触发反伤的原型制御 `by:'proto'`）
+ *     + 生效的转移伤害，判定发生在 `feasibilityOf`，promote 只把它并入自己的阻断（下面那段）。
+ *   ⚠ `score13.mjs:parsePromote` 按 `可行性[^\n]*` 整行抓，再按 `✗ ` / `墙 N/局` / `座位 Npt` / `场B 清场 N/局` 取数
+ *     ⇒ 并入的阻断项必须仍落在那一行里，否则 score13 会读成"没阻断"。 */
+{
+  const faFails = (feas.fails || []).filter((x) => /^场A 还手/.test(x));
+  for (const x of faFails) fails.push(x);
+  console.log('   〔场A 判定来源〕`feasibilityOf` 单一真源（本行并入 ' + faFails.length + ' 条阻断）‖ 还手率 = 主动 + 反弹[含藤甲/反伤原型] + 生效转移，线 20%' +
+    ' ‖ 穿墙命中 ' + rw.pierceLand + '（=0 才阻断，这一条仍由 promote 自己判：它是"打得到人"而不是"还手率"）');
+}
 /* ===== 产品代理栏（v1.5.152 · DS 09-22 · 用户裁定"只记录、不阻断"）=====
  * 真桌装配（1 席冠军 + 4 席脚本）· **ε=0.2 soft**（浏览器实际用的探索率）· 长程。
  * 为什么单列：同一包同一 ε=0，镜像装配电磁炮 4.30/局、真桌只有 0.10/局（43 倍）⇒ 门禁/体检判的那个数

@@ -38,6 +38,7 @@ import * as PART12 from './gates/probe-instruments.mjs';
 import * as PART13 from './gates/ui-contract.mjs';
 import * as PART14 from './gates/meta-repo.mjs';
 import * as PART15 from './gates/meta-lint.mjs';
+import * as PART16 from './gates/probe-rulers.mjs';
 /*#np-runner-header
 {"file":"tools/np-test.mjs","ranges":[[98,99],[108,156],[169,179],[204,205],[10490,10506],[12292,12339]],"patched":[12292]}
 #np-runner-header-end*/
@@ -53,6 +54,7 @@ const PARTS = [
   { part: 'ship-artifact', group: 'ship', file: 'tools/gates/ship-artifact.mjs', mod: PART10 },   /* 1 条 */
   { part: 'probe-libs', group: 'probe', file: 'tools/gates/probe-libs.mjs', mod: PART11 },   /* 4 条 */
   { part: 'probe-instruments', group: 'probe', file: 'tools/gates/probe-instruments.mjs', mod: PART12 },   /* 33 条 */
+  { part: 'probe-rulers', group: 'probe', file: 'tools/gates/probe-rulers.mjs', mod: PART16 },   /* 5 条（12-19 由 probe-instruments 拆出：整臂最重的 5 道，实测 148.2s/388.3s）*/
   { part: 'ui-contract', group: 'ui', file: 'tools/gates/ui-contract.mjs', mod: PART13 },   /* 8 条（v1.7.115 加 D236） */
   { part: 'meta-repo', group: 'meta', file: 'tools/gates/meta-repo.mjs', mod: PART14 },   /* 13 条 */
   { part: 'meta-lint', group: 'meta', file: 'tools/gates/meta-lint.mjs', mod: PART15 },   /* 3 条 */
@@ -60,7 +62,7 @@ const PARTS = [
 const PART_GROUPS = {
   engine: ['engine-rules', 'engine-fuzz'],
   ship: ['ship-feas', 'ship-pool', 'ship-promote', 'ship-artifact'],
-  probe: ['probe-instruments', 'probe-libs'],
+  probe: ['probe-instruments', 'probe-libs', 'probe-rulers'],
   meta: ['meta-repo', 'meta-lint'],
   ui: ['ui-contract'],
 };

@@ -521,20 +521,12 @@ t('D205 门号纪律（DS 清单 B8 · 09-30 夜班）：D 号不许撞车，且
  *   换读法靠 `docs/README.md` 第四节的 old→new 对照表。 */
 t('D230 §E357 活引用面里的 `docs/**.md` 指针必须真在盘上（docs 两层化之后，搬目录漏改引用当场红）', function () {
   const LIVE_DIRS = ['tools', 'server', 'js', 'champion-map', 'tests', '.github'];
-  const files = ['README.md'];
-  for (const d of LIVE_DIRS) {
-    const stack = [d];
-    while (stack.length) {
-      const cur = stack.pop();
-      let ents;
-      try { ents = readdirSync(cur, { withFileTypes: true }); } catch (e) { continue; }
-      for (const en of ents) {
-        const p = cur + '/' + en.name;
-        if (en.isDirectory()) { if (en.name !== 'node_modules' && en.name !== 'artifacts') stack.push(p); continue; }
-        if (/\.(mjs|js|html|cmd|yml)$/.test(en.name)) files.push(p);
-      }
-    }
-  }
+  /* 12-19：扫描面从 `readdirSync` 换成 **`git ls-files`**。
+   *   病（今晚实测）：readdir 会读到**只在这台机器上存在**的未跟踪件（`champion-map/archive/` 整目录被 gitignore，
+   *   里面一个脚本指着归档 md）⇒ "干净克隆里根本不存在的文件"能让本门红，而 CI 上它永远看不见同一条引用——
+   *   门在判自己那台盘（R2）。收成真源之后语义也对：**在册文件**的指针才要求在册可达。 */
+  const TRACKED0 = new Set((spawnSync('git', ['ls-files'], { encoding: 'utf8' }).stdout || '').split('\n').filter(Boolean));
+  const files = [...TRACKED0].filter((p) => (p === 'README.md' || LIVE_DIRS.some((d) => p.startsWith(d + '/'))) && /\.(mjs|js|html|cmd|yml)$/.test(p));
   const RE = /docs\/[A-Za-z0-9._\/-]+\.md/g;
   /* 三处**故意留着**的旧锚：它们在规则指纹五件套里，改一个字符就要换代指纹 + 重记两个线上槽的 meta，
    *   而代价只是"注释里的锚要多跳一次" ⇒ 由 docs/README.md 第四节的对照表兜。豁免的是**这一条锚**，不是整个文件，
@@ -550,12 +542,21 @@ t('D230 §E357 活引用面里的 `docs/**.md` 指针必须真在盘上（docs �
   };
   /* 正对照用的假锚（同样拆开写，免得它自己变成一条被扫到的落空引用）。 */
   const FAKE_ANCHOR = 'docs/research/logs/' + '__D230_FAKE_ANCHOR__.md';
+  const FAKE_ARCH_ANCHOR = 'docs/research/archive/2026-12-02-doc-sweep/' + '__D230_FAKE_ARCH__.md';
+  /* 12-19 夜班（用户：「仓库卫生要做好」）：**归档面不再整目录豁免**。
+   *   病（实测）：12-06 把 `docs/research/archive/*` 取消跟踪时，为了让本门别红，直接加了一条
+   *   "归档前缀一律算活"的豁免 ⇒ 从此**在册文档里 33 条指向归档的链接在干净克隆上全是死链**，
+   *   而本门一路绿着——它判的是"我这台盘上有没有"，不是"接班的那台机器能不能读到"（§E335/R2 同族）。
+   *   处置：① 把被在册文档链到的那批（31 件 / 1.1MB）逐件放行回仓（见 .gitignore 的三段式白名单）；
+   *   ② 这里把"在盘"改成"**被 git 跟踪**才算活"——`existsSync` 单独用会把本机私有文件当成公共证据。 */
+  const TRACKED = new Set((spawnSync('git', ['ls-files'], { encoding: 'utf8' }).stdout || '').split('\n').filter(Boolean));
   const isDead = function (f, ref) {
     if (/[<>*{}]/.test(ref)) return false;                    // `docs/OVERNIGHT-<日期>-qoder.md` 这种是**写法**，不是路径
     if (ref.indexOf('docs/artifacts/') === 0) return false;   // 产物面归 D82（那里有它自己的两套检索范围）
-    /* 2026-12-06：归档面已按用户要求 untracked（文件保留本地/仓外），活代码注释仍会引用它们；
-     * 这些是历史锚，不是活文档，不能因为 clean checkout 没有归档就判 D230 红。 */
-    if (ref.indexOf('docs/research/archive/') === 0 || ref.indexOf('champion-map/archive/') === 0 || ref === 'docs/CHANGELOG-archive-2026-11-08.md') return false;
+    if (ref.indexOf('docs/research/archive/') === 0 || ref.indexOf('champion-map/archive/') === 0) {
+      /* 归档锚必须**在仓里**：只在盘上 = 别人读不到 ⇒ 判死（旧豁免让这一类烂了 13 天没人看见）。 */
+      return !TRACKED.has(ref);
+    }
     if (existsSync(ref)) return false;
     return (KNOWN_OLD_ANCHORS[f] || []).indexOf(ref) < 0;
   };
@@ -574,6 +575,12 @@ t('D230 §E357 活引用面里的 `docs/**.md` 指针必须真在盘上（docs �
     + dead.slice(0, 12).join(' ‖ ') + (dead.length > 12 ? ' …共 ' + dead.length + ' 处' : ''));
   ok(isDead('tools/x.mjs', FAKE_ANCHOR),
     '③ 合成正对照：明知不在盘上的指针必须判**死**（判不死 ⇒ ② 是恒真好绿）');
+  /* ③d 12-19 新增：归档豁免换成"跟踪才算活"之后，这条牙盯的就是新判据本身。
+   *   没有它，下一次"为了让本门别红而放宽归档判定"又会悄悄发生（12-06 就是这么烂掉的）。 */
+  ok(isDead('tools/x.mjs', FAKE_ARCH_ANCHOR),
+    '③d 归档面上**没进仓**的锚必须判死（只在盘上 = 接班的机器读不到；一律算活就是 12-06 那个洞）');
+  ok(!isDead('tools/x.mjs', 'docs/research/archive/CHANGELOG-v1.5.320-v1.6.69-full.md'),
+    '③d 反向对照：**已跟踪**的归档锚必须判活（判活反了 ⇒ 白名单形同虚设，D205 的输入也会被误杀）');
   ok(!isDead('tools/x.mjs', 'docs/README.md'),
     '③b 反向对照：真在盘上的必须判**活**（判活反了 ⇒ 整条门会因为路径分隔符/大小写假红）');
   ok(!isDead('js/core/state.js', OLD_PARAMS_PLAN) && isDead('js/core/state.js', FAKE_ANCHOR),

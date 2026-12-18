@@ -150,7 +150,7 @@ t('D60 场B 判据只认清场数，胜率是规则红利（复核 §2-1）', fu
   const base = {
     seat: { verdict: 'ok', spread: 10, decisiveRate: 0.6, pct: [22, 20, 19, 21, 18] },
     G: { effSkills: 4.0, distinctKeys: 11 }, wall: { dmgPerGame: 3.0, pierceLand: 100 },
-    aggr: { fieldA: { atk: 0.3, dealtPerGame: 5 }, fieldB: { clearedPerGame: 1.0, winRate: 0.0 } }
+    aggr: { fieldA: { atk: 0.3, retort: 0.3, dealtPerGame: 5 }, fieldB: { clearedPerGame: 1.0, winRate: 0.0 } }
   };
   /* ① 反向反证：真的在清场（清场 1.0/局）即使胜率 0% 也必须**过** —— 证明判据不是胜率。 */
   const okCase = feasibilityOf(base);
@@ -159,9 +159,19 @@ t('D60 场B 判据只认清场数，胜率是规则红利（复核 §2-1）', fu
   const windfall = JSON.parse(JSON.stringify(base));
   windfall.aggr.fieldB = { clearedPerGame: 0.0, winRate: 1.0 };
   const bad = feasibilityOf(windfall);
-  ok(bad.fails.length === 1, '只有场B 崩掉时应当恰好一条失败（实测 ' + JSON.stringify(bad.fails) + '）');
-  ok(bad.fails[0].indexOf('清场') >= 0, '失败文案必须是"清场"（实测：' + bad.fails[0] + '）');
-  ok(bad.fails[0].indexOf('胜率') < 0, '场B 失败文案里不得出现"胜率"（那是规则红利）');
+  /* 12-19 用户裁定：场B 从地板**降级为尺** ⇒ 这一段换判的对象，但**病没变**：判据只能认清场数，
+   *   永远不许拿胜率说事。现在要成立的是三件事：
+   *   ① 清场 0 不再进 fails（它不拦人）；② 它必须进 notes 且文案是"清场"不是"胜率"；
+   *   ③ 反过来，还手率 retort 崩掉必须进 fails —— 否则"降级"会变成"整个 feasibilityOf 谁都不拦"。 */
+  eq(bad.fails.length, 0, '场B 已降级为尺：清场 0 不该再产生阻断（实测 ' + JSON.stringify(bad.fails) + '）');
+  const nB = (bad.notes || []).filter((x) => /场B 清场/.test(x));
+  eq(nB.length, 1, '场B 读数必须仍进 notes（一条）——只记录不等于不印（实测 notes=' + JSON.stringify(bad.notes) + '）');
+  ok(nB[0].indexOf('清场') >= 0 && nB[0].indexOf('胜率') < 0, '场B 的记录文案必须是"清场"、不得出现"胜率"（那是规则红利）：' + nB[0]);
+  const noRetort = feasibilityOf(JSON.parse(JSON.stringify(Object.assign({}, base, { aggr: { fieldA: { atk: 0.3 }, fieldB: base.aggr.fieldB } }))));
+  ok(noRetort.fails.some((x) => /场A 还手率读不到/.test(x)),
+    '缺 retort 字段必须判"读不到 ⇒ 未过"，**不许回退成旧尺 atk**（假红比假绿难查）：实测 ' + JSON.stringify(noRetort.fails));
+  const lowRetort = JSON.parse(JSON.stringify(base)); lowRetort.aggr.fieldA.retort = 0.05;
+  ok(feasibilityOf(lowRetort).fails.some((x) => /^场A 还手 /.test(x)), '还手率 5% 必须被 feasibilityOf 拦住（判据没被降级顺手削掉）');
   /* ③ 胜率仍然**记录**（可查），但不参与判定 */
   eq(bad.fieldBWinRate, 1, 'fieldBWinRate 必须照实记录');
   eq(bad.fieldBClears, 0, 'fieldBClears 必须照实记录');
@@ -190,13 +200,13 @@ t('D62 座位判据的样本量守卫：小样本必须报"不知道"，不得�
   ok(/SHARE_BIAS = 70/.test(lib), '占比判据必须是"某座 ≥70%"（对称假设下 ~0.2%，任意 n 稳健）');
   /* 行为反证：underpowered 不许判 fail，但必须留 note；biased/missing 必须判 fail。
    * 注意**必须给全四道探针**：缺值本身是另一条失败（见 D61 的"探针缺失"断言）。 */
-  const full = { G: { effSkills: 4.0 }, wall: { dmgPerGame: 3.0 }, aggr: { fieldA: { atk: 0.3 }, fieldB: { clearedPerGame: 1.0 } } };
+  const full = { G: { effSkills: 4.0 }, wall: { dmgPerGame: 3.0 }, aggr: { fieldA: { atk: 0.3, retort: 0.3 }, fieldB: { clearedPerGame: 1.0 } } };
   const up = feasibilityOf(Object.assign({}, full, { seat: { verdict: 'underpowered', basis: 'n=6<50', pct: [40, 30, 15, 10, 5] } }));
   eq(up.fails.length, 0, 'underpowered 不得作为失败条件（否则小样本噪声会挡住所有候选）');
   ok(up.notes.length >= 1 && up.notes[0].indexOf('未判定') >= 0, 'underpowered 必须留下"未判定"的 note（不得沉默）');
   const bi = feasibilityOf(Object.assign({}, full, { seat: { verdict: 'biased', basis: '某座≥70%', pct: [90, 10, 0, 0, 0], spread: 90, decisiveRate: 0.5 } }));
   ok(bi.fails.length >= 1 && bi.fails[0].indexOf('座位') >= 0, 'biased 必须判 fail（实测 ' + JSON.stringify(bi.fails) + '）');
-  const noSeat = feasibilityOf({ G: { effSkills: 4.0 }, wall: { dmgPerGame: 3.0 }, aggr: { fieldA: { atk: 0.3 }, fieldB: { clearedPerGame: 1.0 } } });
+  const noSeat = feasibilityOf({ G: { effSkills: 4.0 }, wall: { dmgPerGame: 3.0 }, aggr: { fieldA: { atk: 0.3, retort: 0.3 }, fieldB: { clearedPerGame: 1.0 } } });
   eq(noSeat.fails.length, 1, '座位探针整个缺失必须判 fail（不许当"均衡"）');
   ok(noSeat.fails[0].indexOf('座位') >= 0, '缺座位探针的失败文案必须点名"座位"（实测：' + noSeat.fails[0] + '）');
 });

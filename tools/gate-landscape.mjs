@@ -58,7 +58,7 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   const feas = (/可行性[^\n]*/.exec(out) || [''])[0];
   const head = feas.split('：').slice(1).join('：').split('（')[0];   // 只取"挂科清单"，别把括号里的读数当挂科
-  const okAll = feas.indexOf('✅ 五道全过') >= 0;
+  const okAll = feas.indexOf('✅ 地板全过') >= 0;
   const blocked = [];
   if (!okAll) {
     if (head.indexOf('座位偏座') >= 0) { blocked.push('座位'); tally['座位偏座']++; }
@@ -66,7 +66,10 @@ for (const f of files) {
      *   而这里只匹配 `/G [\d.]+ < 3/` ⇒ 那一行落到 `(其它)`，`各门阻塞次数` 的 G<3 **少计**（实测 `v7w3c-93` 就是这么掉的）。 */
     if (/G(?:\((?:long|multi)\))?[\s]*[\d.]+ < 3/.test(head)) { blocked.push('G<3'); tally['G<3']++; }
     if (head.indexOf('反弹墙') >= 0) { blocked.push('墙'); tally['反弹墙']++; }
-    if (head.indexOf('场B 清场') >= 0) { blocked.push('场B'); tally['场B 清场']++; }
+    /* 12-19 换代：场B 已从地板降为尺（`feasibilityOf` 把它写进 notes，永远进不了挂科清单）⇒ 这一支
+     *   若留着就是**死分类**（永不命中），而真正在拦人的『场A 还手』反倒没人计数。
+     *   读数 `场B 清场 N/局` 照旧单独取（下面 fbc），只是不再算作挂科项。 */
+    if (head.indexOf('场A 还手') >= 0) { blocked.push('还手'); tally['场A 还手']++; }
     if (head.indexOf('零攻击局') >= 0) { blocked.push('退化'); tally['零攻击局']++; }
     if (!blocked.length) blocked.push('(其它)');
   } else pass++;
@@ -96,7 +99,7 @@ for (const f of files) {
 
 console.log('');
 console.log('=== 汇总（' + rows + ' 个包）');
-console.log('五道全过 = ' + pass + ' / ' + rows + (rows ? '（' + (100 * pass / rows).toFixed(0) + '%）' : ''));
+console.log('地板全过 = ' + pass + ' / ' + rows + (rows ? '（' + (100 * pass / rows).toFixed(0) + '%）' : ''));
 console.log('各门阻塞次数 = ' + GATES.map(function (g) { return g + ' ' + tally[g]; }).join(' · '));
 /* v1.5.100：**广度 vs 清场**是不是此消彼长 —— 用"单卡占比"当广度代理（越低越广），两分法对照。 */
 const withBoth = rowsData.filter(function (d) { return d.mc != null && d.fbc != null; });

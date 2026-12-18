@@ -17,11 +17,11 @@
  *   产物：js/bundled-champion.js（只多一行 meta）+ index.html 的 ?v= 缓存戳
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join, isAbsolute } from 'node:path';
+import { dirname, join, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { rulesFingerprint, fingerprintOfBundle } from './rules-fingerprint.mjs';
-import { P2_FNAME, P2_NAMES } from './p2-baselines.mjs';
+import { P2_FNAME, P2_NAMES, GATE2P, gate2P, loadPool2P } from './p2-baselines.mjs';
 import { rejectUnknownFlags, loadChamp } from './audit-lib.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
  *   （正是「静默忽略 = 假读数」那条规矩要防的事；`gate-sentinel` 一族一直在报告这个缺口）。 */
@@ -37,7 +37,9 @@ const NOTE = flag('note', '');
 const GAMES = Number(flag('games', 40));
 const DRY = process.argv.includes('--dry');
 const SKIP_STAMP = process.argv.includes('--skip-stamp');
-const PACK_ARG = flag('pack', '');
+const PACK_RAW = process.argv.find((a) => a.startsWith('--pack='));
+const PACK_ARG = PACK_RAW === undefined ? '' : PACK_RAW.slice('--pack='.length);
+if (PACK_RAW !== undefined && PACK_ARG === '') { console.error('⛔ --pack= 写了但为空：本工具里"没有 pack"= **改线上 2P 兜底包的 meta 并改 index.html 缓存戳**（写盘模式）。12-19 实测有调用方把空值传进来过 ⇒ 现在一律响亮拒绝；要写盘就别带这个旗标。'); process.exit(2); }
 const EXTERNAL = !!PACK_ARG;
 const JSON_OUT = process.argv.includes('--json');
 const BUNDLE = PACK_ARG ? (isAbsolute(PACK_ARG) ? PACK_ARG : join(ROOT, PACK_ARG)) : join(ROOT, 'js/bundled-champion.js');
@@ -119,16 +121,24 @@ for (let i = 0; i < P2_NAMES.length; i++) {
 const avg = tot / P2_NAMES.length;
 const mn = Math.min.apply(null, P2_NAMES.map((k) => per[k]));
 const gateOk = P2_NAMES.every((k) => per[k] > 0.5);
+/* 12-19 起这张考卷多一个**入池判决**（阈值与算法只在 `p2-baselines.mjs` 有一份，本文件不复算）。
+ *   判决是**相对**的：需要现役池同格分布（`champion-map/data/page/pool-2p-dist.tsv`，由
+ *   `tools/pool-2p-dist.mjs` 生成）。分布表不在 ⇒ 判 `unjudged` 并点名缺什么，**不许退化成绝对 50%**。 */
+const DIST_TSV = join(ROOT, 'champion-map', 'data', 'page', 'pool-2p-dist.tsv');
+let pool2p = null;
+if (existsSync(DIST_TSV)) pool2p = loadPool2P(relative(ROOT, DIST_TSV));
+const g2 = gate2P(per, GAMES, pool2p);
 console.log('\n== 2P 考卷（' + P2_NAMES.length + ' 基准 × ' + GAMES + ' 局，temp 0.15） ==');
 for (const k of P2_NAMES) {
   console.log('   ' + k.padEnd(14) + (per[k] * 100).toFixed(1).padStart(6) + '%' + (per[k] > 0.5 ? '' : '   ← ≤50% 不合格'));
 }
 console.log('   平均 = ' + (avg * 100).toFixed(2) + '%   最差基准 = ' + (mn * 100).toFixed(2) + '%   过门 = ' + (gateOk ? '是' : '否'));
 if (!gateOk) console.warn('   ⚠️ 有基准 ≤50% ⇒ 按项目的冠军门（严格 >50%）这个包不合格。本次只做**如实记录**，不换包；要换请重训后再 promote。');
+console.log('   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥' + (GATE2P.structuralMed * 100).toFixed(0) + '% ‖ 成片落后 = ≥' + GATE2P.behindCells + ' 格低于池 P10 一个 ' + GATE2P.se95 + 'SE ‖ 剂量 <' + GATE2P.minGames + ' 局/格 或缺分布判"未量"）：' + g2.verdict.toUpperCase() + ' —— ' + g2.why);
 
 /* --pack 是只读矩阵模式：绝不写 meta、绝不改缓存戳，避免把池包当线上槽标 */
 if (EXTERNAL) {
-  if (JSON_OUT) console.log('@@JSON@@' + JSON.stringify({ pack: PACK_ARG.replace(/\\/g, '/'), games: GAMES, baselines: P2_NAMES.length, per: per, avg: Number(avg.toFixed(6)), min: Number(mn.toFixed(6)), gateOk: gateOk }));
+  if (JSON_OUT) console.log('@@JSON@@' + JSON.stringify({ pack: PACK_ARG.replace(/\\/g, '/'), games: GAMES, baselines: P2_NAMES.length, per: per, avg: Number(avg.toFixed(6)), min: Number(mn.toFixed(6)), gateOk: gateOk, gate2P: g2 }));
   process.exit(0);
 }
 
