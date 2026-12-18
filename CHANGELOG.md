@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-18 13:5x（B5 教师血统 + LONG3 联合 PPO；无产品/池改动）
+
+- `B5-SUP-s11`（`CANON-RAND-s2` + `B5-05-71` 教师）2P 70.88%/0%、JSD 0.1197、低反约 1.5%、charge 77.6%、railgun 82.3%、snipe 87.1%，2P 未过。清理臂 `B5-2PGTCH-s11`（74.41/7.5，JSD 0.0399）与 `B5-P3TCH-s11`（79.22/0，JSD 0.1036；`promote --dry` exit 1：G(long) 广度 2.66、G5[long] 55%）均失败；B5 线暂停。
+- `LDM-T8LONG3G5-s13`（LONG3 + T8 G5B 联合 2P/5P PPO）2P 96.25%/仅 `defreflectgun 50%`、JSD 0.1060、Stage-1 均胜 56.6%、charge 91.5%/railgun 96.1%/snipe 94.7%，2P 未过；同配方 seed 11 `LDM-T8LONG3G5-s11` **2P 98.47%/87.5% 过门**、JSD 0.0715、均胜 57.1%、charge 75.2%，但 `promote --dry` 已启动后按“收工”中止，完整门/人席/阶梯未读，未入池。
+- 详见 `docs/research/FINDING-2026-12-18-b5-teacher-and-long3-joint-ppo.md`；未改池/权重/规则。
+
 ## 12-18 12:4x（Ldemo/T8 按桌形教师混合臂；无产品/池改动）
 
 - `LDM-T8LONG2-s13`（底座 `LDMS-G5B-s11`，`5:long` 用 `T8-2P-G5B-s7@0.75+base@0.25` 教师）：2P **98.63%/76.25%**、`promote --dry` **exit 0**（G4/G5 全过），但 JSD 0.0459/0.0481 低于池中位且有珠闭环 21.2% / charge 闭环 6.2% 短板，不入池。
