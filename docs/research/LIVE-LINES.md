@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-18 21:3x（v2.3.26：`HOLO-P12-s7` 顶下 hard 带 `P12a2-TANK-2P` · `holo` 盲送 246→44 手 / 2P 98.19% · 阶梯六步 ≥3.6σ · `0` 杀 · 指纹 `c25e7c6f` ‖ `epirus271`）** · 当前版本 `v2.3.26` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-19 03:3x（v2.3.27：`HL-P18HP-s7` 顶下 hard 带 `P18AW64-MINI-PPO` · Arena 同会话配对 +21.4/+24.0pt · `2P 98.59%/76.25%` · `seatKill=0` · 阶梯六步 ≥11.6σ · 池仍 27 枚（hard 13 ‖ soft 14）· 指纹 `c25e7c6f` ‖ `epirus272`；判据换代见下一条 12-19 01:0x）** · 当前版本 `v2.3.27` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-19 03:0x（`v2.3.27` 换代：`HL-P18HP-s7` 顶下 hard 带 `P18AW64-MINI-PPO` · `epirus272`）**：wid `fa6d5e098b5d2d9d`，Fam 25，父 `P18AW64-MINI-PPO`，`holoPen=0.30` 单变量臂（`games=3000 / seed=7 / workers=6`）。**挑它的过程就是本笔的结论**：先把 `HOLO-P12-s7` 的护栏骨架搬到 `P18` 线（1a），两臂都在真池 `8P multi` 把母本 proto 从 34 手洗到 3 手、`lethalSaved` 4→1/0；换回母本桌形（1a3）照样洗 ⇒ **桌形排除**；再只加 `holoPen=0.30`（1a5）⇒ 四格 holo 净值全部收窄（−8.5→−6.5 ‖ −21.5→−17 ‖ −32→−13.5 ‖ −21→−15.5）而 **proto 翻倍**（11→22 ‖ 34→61 ‖ 46→81）⇒ 洗稀有键的是骨架里的 `pfsp / beadSpendW / lamExp`，不是 `holoPen`。账：`2P 80g` **98.59%/76.25%**（母本 98.44%/72.5%）‖ `gate2P` PASS ‖ `promote --dry` exit 0（`✅ 地板全过` + `G4/G5` 全过 —— 12-19 新口径下第一个走完的候选）‖ `90210/90211` **seatKill=0** ‖ Stage-1 **52.42% vs 48.08%（Δ+4.34）**、并集 20/30、目标键 `proto 55→65 ‖ miniT 1→4`、清零键无 ‖ 覆盖 what-if **倒退键数 0**、珠闭环 12→12、天火 4→4 ‖ Arena **同会话现跑配对** +21.4pt（short）/+24.0pt（long）—— 账上 `exam4n-arena-1118.tsv` 那行旧值 0.2417/0.4163 是另一个 vintage，现跑母本得 0.4924/0.6949，**拿旧行比会谎报 +46pt** ‖ 对现役最近邻 **JSD 0.1067**（池中位 0.0575）⇒ 换池后不落近重复档。池 **27 枚 = hard 13 ‖ soft 14**，指纹仍 `c25e7c6f`；`diff-ladder-claims` 换 roster 签名（`roster=27#7dbbe1e03f92` ‖ `13#e76dbc9a2d8b`，sparring `14#…` 未变）并按 **8 seed × 1000 局** 重测六步（2P 16.6σ/14.0σ ‖ 5P multi 26.4σ/11.6σ ‖ 5P long 17.6σ/12.8σ；3P 未在册列族 7.9σ/10.2σ ‖ 8.7σ/15.1σ），`humanAnchor` 复算仍 30.0；`pool-2p-dist.tsv` 重算（成员集变了）。退役侧：`P18AW64-MINI-PPO` 的 skill-report raw 与 4 个 `js/pool-packs/` 历史孤儿分片按 §24 挪进 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-19-retire\`（不物理删）。**顺带否证一条旧归因**：12-18 说 `CMB5K-HOLO-s7` 卡 `G4[multi] 64.7%` 是"缺 beadSpendW/lamExp/breakdef 护栏"，今晚把护栏补齐并降 `holoPen` 到 0.30 反而走到 **70%**、2P `beadburst` 仍 1.3% ⇒ 按计划书自己的止损线（≥68% 即停）**关 COMBO5K 这条线**，详见 `docs/research/FINDING-2026-12-19-holo-guardrail-transfer.md`。
 
 - **12-19 01:0x（夜班 · 无产品改动 · 门禁并行度整治 ‖ 场A 收拢一把尺 ‖ 场B 降级为尺 ‖ 2P 入池闸 ‖ 归档链接卫生）**：`v2.3.26 / epirus271 / 池 27 枚（hard 13 / soft 14）/ 指纹 c25e7c6f` 一字未动，改的是判据归属、调度与账。
   **① 时长**：`gate-audit-vacuous` 给 A0 空转 0 ‖ B 恒真 0 ‖ C 钉散文 0，`gate-census` 给 无断言 0 ‖ 只钉文本 40（上界）⇒ **垃圾门 10 月已清完，贵的是牙**（np 388.3s 里 15 道占 339.0s=87%）。CI 5m08s 的墙钟由两条并行臂决定（`probe-instruments` 250s ‖ `browser` 243s），所以本次**不删门、改调度**：`gate-resplit` 拆出新部分 **`probe-rulers`**（5 道重腿，142.6s ‖ 余 28 道 33.6s，门数仍 170），`gates.yml` 把 8P/6P/7P 三段换人数的顺序步拆成 **`battle-n` 矩阵**（browser 243s→~149s）。登记面：`np-test` import/PARTS/PART_GROUPS ‖ `gate-parts-check` ①②③④ 全过。

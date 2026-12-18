@@ -97,10 +97,10 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#964564ac243b;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=27#3b28aa407708;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#f3de155f32de',
-  source: '2026-12-18 池（v2.3.26 换代：`HOLO-P12-s7` 顶 `P12a2-TANK-2P` 进 hard，27 枚仍 hard 13 ‖ soft 14）＋同一把 makeRuleHuman：seed 77000 × 1500 局/档（2P n=2 ‖ 3P n=3 ‖ 5P n=5 multi/long）· 逐局配对 · rule 替身：2P multi 困难→普通 10.67±1.70pt（6.3σ）‖ 普通→简单 8.20±1.70pt（4.8σ）；5P multi 困难→普通 10.40±1.21pt（8.6σ）‖ 普通→简单 5.47±1.51pt（3.6σ）；5P long 困难→普通 12.33±1.26pt（9.8σ）‖ 普通→简单 9.87±1.56pt（6.3σ）。3P（n=3，**未在册列族**，2026-12-17 起 3P 普通档关闭脚本席）multi 困难→普通 7.73±1.72（4.5σ）‖ 普通→简单 7.13±1.80（4.0σ）；long 困难→普通 6.13±1.72（3.6σ）‖ 普通→简单 9.67±1.78（5.4σ）。single:* 两列族不吃池名册（单包装配），沿用旧读数。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit:roster=14#964564ac243b;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=27#7dbbe1e03f92;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=13#e76dbc9a2d8b',
+  source: '2026-12-19 池（v2.3.27 换代：`HL-P18HP-s7` 顶 `P18AW64-MINI-PPO` 进 hard，仍 27 枚 = hard 13 ‖ soft 14）＋同一把 makeRuleHuman：**8 粒 seed 77000..77007 × 1000 局/档 · 三档逐局配对 · 表内 = 差 ±SE(跨 seed)**（`node scratch/ladder-batch-1219.mjs 8 1000`）。2P multi 困难→普通 10.10±0.61（16.6σ）‖ 普通→简单 7.31±0.52（14.0σ）；2P long 10.27±0.62（16.6σ）‖ 9.96±0.70（14.1σ，**未在册列族**，只作对照）。5P multi 困难→普通 10.94±0.41（26.4σ）‖ 普通→简单 7.50±0.65（11.6σ）；5P long 10.63±0.61（17.6σ）‖ 10.73±0.84（12.8σ）。3P（n=3，**未在册列族**）multi 5.65±0.72（7.9σ）‖ 9.15±0.90（10.2σ）；long 6.44±0.74（8.7σ）‖ 10.59±0.70（15.1σ）。single:* 两列族不吃池名册（单包装配，`--pool=0`）⇒ 本批**没重测**，沿用 12-17 的旧读数。⚠ 别拿本批与 12-18 那批比大小：那批是 `seed 77000 × 1500 局/档`（**单 seed**），SE 口径不同（同一序列 5P multi 困难→普通 10.40±1.21 是"单 seed 内逐局配对"的散布，与"跨 8 seed"不可直接换算）。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-18',
+  measuredAt: '2026-12-19',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
    * 为什么要有：12-07 白天强化了一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、
    *   1v1 单挑与攒环破局节奏），阶梯的**绝对电平**跟着掉了 6.2 / 17.3 / 23.3pt，而这件事当时只在下面 `source`
@@ -220,20 +220,28 @@ export const LADDER_CLAIM = {
    * ===== v2.3.24（12-17 22:1x）：用户裁定 3P 关闭普通档脚本席（`lv:regular.scriptMix.byN={3:{p:0}}`）之后，3P 默认命令重测：
    * multi `31.3/38.3/45.5`（7.07±1.73 = 4.1σ / 7.13±1.77 = 4.0σ）；long `30.1/38.5/46.7`（8.40±1.72 = 4.9σ / 8.27±1.79 = 4.6σ）。
    * 5P 行为/读数不变（仍 `7.0/18.5/23.6` 与 `9.6/21.3/30.2`）；2P 不变。 */
+  /* ===== 12-19 夜班（v2.3.27 换代：HL-P18HP-s7 顶 P18AW64-MINI-PPO 进 hard）=====
+   * 换池动的是 hard 带一枚成员 ⇒ `sigOf` 的 `roster=27#…`（regular 全表）与 `roster=13#…`（hard）两截哈希都变，
+   *   而 `roster=14#…`（sparring = soft 带）**逐字没变** —— 这正是这条签名该有的行为：只罚真正换了名单的那一截。
+   * 批设计照 12-01 的口径：**8 粒 seed × 1000 局/档 · 逐局配对 · 跨 seed 求 ±SE**（生成器 `scratch/ladder-batch-1219.mjs`）。
+   *   ⚠ 12-18 那批写的是 `seed 77000 × 1500 局/档`（单 seed）⇒ 同一条序列的 SE 从 1.2~1.7pt 收到 0.4~0.9pt，
+   *     这是**批设计不同**，不是"台阶变陡了"。两批的 d 本身同向同量级（5P multi 困难→普通 10.40 → 10.94）。
+   * 六步全过：2P 16.6σ/14.0σ ‖ 5P multi 26.4σ/11.6σ ‖ 5P long 17.6σ/12.8σ（3P 未在册列族：7.9σ/10.2σ ‖ 8.7σ/15.1σ）。
+   * `humanAnchor` 复算仍是 30.0（`--stylearm=st:mix` 那一支不吃池成员 ⇒ 换池不动它）‖ `single:*` 未重测（`--pool=0`）。 */
   modes: {
     "pool:2p": [
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 8.2,
-        "se": 1.7,
+        "d": 7.31,
+        "se": 0.52,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.67,
-        "se": 1.7,
+        "d": 10.1,
+        "se": 0.61,
         "sep": true
       }
     ],
@@ -241,15 +249,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 5.47,
-        "se": 1.51,
+        "d": 7.5,
+        "se": 0.65,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 10.4,
-        "se": 1.21,
+        "d": 10.94,
+        "se": 0.41,
         "sep": true
       }
     ],
@@ -257,15 +265,15 @@ export const LADDER_CLAIM = {
       {
         "from": "lv:regular",
         "to": "lv:sparring",
-        "d": 9.87,
-        "se": 1.56,
+        "d": 10.73,
+        "se": 0.84,
         "sep": true
       },
       {
         "from": "lv:hard",
         "to": "lv:regular",
-        "d": 12.33,
-        "se": 1.26,
+        "d": 10.63,
+        "se": 0.61,
         "sep": true
       }
     ],
