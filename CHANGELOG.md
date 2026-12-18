@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-18 20:0x（温和 holoPen 目标试训；候选未入池）
+
+- `HOLO-C2-s7` / `HOLO-C2B-s7`（`PFSP-C2-CHAIN-P4` + `holoPen=0.32/0.30`）：Stage-1 `holo` 从母本 294手/−109.5pt/救3 降到 31手/+72.5pt/救10 与 78手/+99.5pt/救15，但 2P `breakdef` 17.5%/21.25% 未过，淘汰。
+- **`HOLO-P12-s7`**（`P12a2-TANK-2P` + `holoPen=0.30` + breakdef 池）：2P 98.19%/83.75%、`promote --dry` exit 0、Stage-1 19/30 均胜 59.0%、holo 44手/−29（母本 246手/−82.5）、真池 holo 27手/−12.5、人席 seatKill=0、覆盖 what-if 0 倒退、ArenaB rAll 0.7980；JSD 对母本 0.0078（原位升级）。**仅候选，未入池/未发布**。
+- 计划已修订：删 obs7/显式特征条、标注 minePen/TAR9 旧死路；记录见 `docs/research/FINDING-2026-12-18-holo-pen-targets.md`。
+
 ## v2.3.25 — 12-18（提效优先 `T8-HLSOUP-s7` 顶下 soft 带 `T8-2P-G5B-s7` + 补完 `LDM-T8LONG3G5-s11` 验收 ‖ 缓存戳 `epirus270`）
 
 - **`LDM-T8LONG3G5-s11` 补测结案**：`Arena B +1.2115pt`、`90210/90211 seatKill=0`（≤12.0%），但 `promote --dry` exit 1 仅卡 1v4「只防御(不还手)」（`G4 94.7%/98.7%`、`G5 97%/97%`）与 5P 珠 `39.3%`、Stage-1 `holo 997 (-170pt)`；加练 `LDM-G5H-s11` 压 `holo` 至 `29 (-24)` 仍卡 `G4/G5 (98–100%)`；高地 `CMB5K-HOLO-s7` 压真池 `holo` 至 `-10.0pt`（L3）但卡 `G4[multi] 珠爆发 64.7%` 与 `JSD 0.0143`。
