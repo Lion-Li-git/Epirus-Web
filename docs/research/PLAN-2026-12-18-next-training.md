@@ -28,7 +28,7 @@
 ### 线 1（最稳 · 复用 `T8-HLSOUP-s7` 已验证模板）：温和 `--holoPen` + 同盆地融合清理高出血载体
 - **原理依据**：`T8-HLSOUP-s7` 证明 `--holoPen=0.35` 配 `0.65:0.35` 同盆地线性融合，可在保留救援能力（`L2`、`lethalSaved`）与不过穿墙门的前提下，同步抹平 `multi/long` 人席刷反弹跷跷板并大幅压低 `holo` 净亏。
 - **优先目标与替代位**：
-  1. **`PFSP-C2-CHAIN-P4`**（`soft`，`−109.5pt` 第一大亏主；此前无 `holoPen` 试训记录）与 **`P12a2-TANK-2P`**（`hard`，`−82.5pt` 第二大亏主）：先用低剂量 `--holoPen=0.28..0.32` + 高 `anchorKlW` 保住 `lethalSaved`/穿墙/2P，再按 T8-HLSOUP-s7 的方式做同盆地 1–2 步邻域融合抹平人席跷跷板；先拿 `PFSP-C2-CHAIN-P4` 做首臂。
+  1. **`P12a2-TANK-2P`**（`hard`，`−82.5pt` 第二大亏主）：先用低剂量 `--holoPen=0.28..0.32` + 高 `anchorKlW` 保住 `lethalSaved`/穿墙/2P，再按 `T8-HLSOUP-s7` 的方式做同盆地 1–2 步邻域融合抹平人席跷跷板。**⚠ 本条首臂已被同班 21:31 实测否掉**：原文写"先拿 `PFSP-C2-CHAIN-P4` 做首臂"，而那枚两臂都判负——`holo` 收益拿满（`+72.5 / +99.5pt`、`lethalSaved 10/15`）但 2P `breakdef` 掉到 17.5% / 21.25% ⇒ **不进候选链**（[`FINDING-2026-12-18-holo-pen-targets.md`](FINDING-2026-12-18-holo-pen-targets.md) §一）。本通道在 `P12a2-TANK-2P` 上已跑完并换代（`HOLO-P12-s7`，`v2.3.26`）⇒ 下一个未试的大出血目标取下面的 `P18AW64-MINI-PPO`。
   2. **`P18AW64-MINI-PPO`**（`hard`，`−68.5pt` 但 `lethalSaved=10` 含金量最高，`holoPen=0.25..0.30` + 高锚，保救即死只砍无威胁白送）。
   3. **`V2-E3B-F60-PPO` / `COMBO5K-MULTI-PPO` 族**（同时治全池最紧对 `0.0265` + 高频 `holo` 出血）：已有 `EFF-E3B-s7` 被 `F/穿墙=0` 阻断与 `CMB5K-HOLO-s7` 被 `G4[multi] 珠爆发 64.7%` 阻断的负结果；**除非能提出与 `holoPen=0.25..0.40` 不同的新配方**（如加 bead 闭环/穿墙对局比重与更强 PFSP），否则不先重跑。
 - **验收标准**：`promote --dry` exit 0、`90210/90211` `seatKill=0`、`holo.netPoints` 与真池 `probe-shield-value --support=0` 显著收敛且 `lethalSaved`/穿墙/主池 `Arena B` 不倒退。
@@ -50,6 +50,6 @@
 
 ## 三、建议执行节奏
 
-1. **第一批**：先做线 1 的未试大出血目标 `PFSP-C2-CHAIN-P4`（首臂：低剂量 `holoPen` + 高锚 + 2P/5P 混训，必要时同盆地融合），再做 `P12a2-TANK-2P`；`V2-E3B / COMBO5K` 只有提出不同于既有 `holoPen` 剂量的新配方才开。
+1. **第一批**（12-18 夜班按同班 21:31 实测修订）：线 1 里 `P12a2-TANK-2P` 已完成换代（`HOLO-P12-s7`），`PFSP-C2-CHAIN-P4` 首臂已试并判负（2P `breakdef 17.5% / 21.25%`）⇒ 首臂改成 **`P18AW64-MINI-PPO`**（`−68.5pt`，`lethalSaved=10` 含金量最高，`holoPen=0.25..0.30` + 高锚）；`V2-E3B / COMBO5K` 只有提出不同于既有 `holoPen` 剂量的新配方才开。
 2. **第二批**：运行 `mine` 分桌拆因 + `A6W64-MINE-PPO` / `V2-EC3A-MINE-PPO` 条件化 `--minePen` 试验，同步修补或替换 `TAR9W64-FIX` 2P 短板。
 3. **每支新臂红线**：继续严守 `AGENTS §§15–20`——首包落盘即验 `v/arch/params`、`stage1.perCast` 与真池 `probe-shield-value --support=0` 同看、`promote --dry` exit 0 + `90210/90211 seatKill=0` + `coverage-whatif` 0 倒退后再走完整入池链。
