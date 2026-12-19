@@ -1559,24 +1559,22 @@ function tip(d) {
   *   ⇒ 卡片 = **身份 + 特性剖面**。总分那一行（F 与"高于地板"）与所有解释性旁注都拿掉了：
   *     F 是图上那根轴，名次行已经带着它；剖面才是这张卡要回答的问题。 */
   return d.id + (d.archived ? ' 【已丢失权重的旧数据参考】' : '') + (d.lin ? ' 【' + d.lin + '】' : (!d.pt && d.ph ? ' 【曾入冠军池】' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '') +
-    (d.dn > 1 ? '\\n本枚代表 ' + d.dn + ' 份同一权重（面板原占 ' + d.dn + ' 行）：' + d.dups : '') +
+    (d.dn > 1 ? '\\n同权重 ×' + d.dn + '：' + d.dups : '') +
     '\\n家族 ' + d.fam +
     '\\nRNG seed 后缀=' + d.seed + ' ‖ META.seed=' + (d.ms || '—') + ' ‖ 训出 ' + (d.ts || '—') +
     /* §E607（用户 10-15 00:3x：「把图上无父节点和父节点不可考分别标注出来」）：
      *   原来这三种情况都印同一句「（父指针未落档）」⇒ 冷启动的臂、解不出来的实录、SLOT 合成锚点，读起来都像"数据漏了"。
      *   现在按 lineage.mjs 新记的 parentSrc 分开说（表里没有这三种值的旧表 ⇒ 退回原来那句，不瞎猜）。 */
     '\\n热启动父 ' + (d.par || '—') + (d.pof ? ' = ' + d.pof
-      : (d.psrc === 'cold' ? '：冷启动（无父边，不是漏记）'
-        : (d.psrc === 'synthetic' ? '：合成锚点（盘上没留档，占位）'
-          : (d.psrc === 'unresolved' ? '：不可考（权重解不出 ⇒ 待补证据）' : '')))) +
-    '\\n短程四格 ' + H4STR(d, '') + ' ‖ 长程四格 ' + H4STR(d, 'L') + ' ‖ 加权差(长−短) ' + X4D(d) +
-    '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) + '（C 页面 − C 贪心）' +
-    '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '（' + String(d.fshorts).slice(0, 44) + '）' : '')
-      + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '（' + String(d.flongs).slice(0, 44) + '）' : '')
-      + ((d.oks === 0 || d.oks === 1) && (d.okl === 0 || d.okl === 1) && d.oks !== d.okl ? ' ⇒ 翻脸' : '') +
+      : (d.psrc === 'cold' ? '（冷启动）'
+        : (d.psrc === 'synthetic' ? '（合成锚点）'
+          : (d.psrc === 'unresolved' ? '（不可考）' : '')))) +
+    '\\n短程四格 ' + H4STR(d, '') + ' ‖ 长程四格 ' + H4STR(d, 'L') + ' ‖ 长−短 ' + X4D(d) +
+    '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) +
+    '\\n环/过线：短程 ' + RYESNO(d.oks) + ' ‖ 长程 ' + RYESNO(d.okl) +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
-    '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名（已丢失权重的旧数据参考）') + ' ‖ 四格卷 · A=${A_SHORT} · B ' + '${B_SHORT} ${CHAMP_SHORT}' +
+    '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名') +
     (d.pv === null || d.pv === undefined ? '' : '\\npromote --dry：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : '⛔ ' + (d.pb || d.pvText))) +
     /* §E590 池层：只印读数，口径那句话（"两批同号 ≥20pt"）留给图例，卡片不写旁注（用户 10-10 的排版裁定）。 */
     (d.pt ? '\\n冠军池 · ' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
@@ -1584,7 +1582,7 @@ function tip(d) {
       ' ‖ 体检 ' + (d.ppv || '未记') : '') +
     /* §E600-A：'对现役配对决斗 A−B' 那一行从明细撤掉 —— 它的主语是"某一枚参照包"（'duel-run.mjs' 的默认参照
      *   至今是已退役的 Ldemo），而 'METHODOLOGY.md' 110 条量过 A−B 不传递。'da/db/dm/ds' 四列留表里当账。 */
-    '\\n──── 特性剖面 ‖ P = 本屏 ' + N + ' 枚里 ≤ 该读数的占比 ────' + prof(d);
+    '\\n──── 特性剖面 ────' + prof(d);
 }
 /* §E574 两件事都必须在这条函数里成立（用户报"缩小范围的瞬间整张黑一下"，实测在他机器上一次拖拽触发了 9 次 fit0）：
  *   ① **幂等**：给 canvas 的 width/height 赋值 = 清空画布，哪怕赋的是同一个值。原来这里无条件赋值
@@ -4038,7 +4036,7 @@ function paintCard() {
   if (i < 0 || !P[i]) { el.style.display = 'none'; el.textContent = ''; return; }
   var d = P[i];
   var head = d.id + (d.archived ? ' 【已丢失权重的旧数据参考】' : '') + (d.lin ? ' 【' + d.lin + '】' : '') + (d.pt ? ' ‖ ' + d.pt + ' 带成员' : (d.ph ? ' ‖ 曾入冠军池' : '')) + (d.kin ? ' 〔' + d.kin + '〕' : '')
-    + (d.sv && String(d.id).indexOf('SLOT-') === 0 ? '（版本号 ' + d.sv + ' ‖ 标签上写的就是它）' : '');   /* §E463 卡上给全身份 */
+    + (d.sv && String(d.id).indexOf('SLOT-') === 0 ? ' v' + d.sv : '');   /* §E463 卡上给全身份 */
   var _ch = (st.chain && st.mode !== 'tree') ? ensureChain() : null;
   var _missChain = (_ch && _ch.missingNames && _ch.missingNames.length)
     ? ['⚠ 追溯链存在缺失（已跨越/略过失权祖先直连现存节点）：' + _ch.missingNames.join(' → ')] : [];
@@ -4051,11 +4049,10 @@ function paintCard() {
      *   而不截的话 v7seat24-31 那条本来读得出"四条腿各差多少"，截 60 就断成"场B 清场 0.20 < "（阈值那半句没了）。
      *   这张卡是"为什么这枚不能上槽"的唯一自证位，半句等于没写。*/
     '进池体检：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : (d.pv === 0 ? '⛔ ' + String(d.pb || d.pvText) : '未测')) +
-    ' ‖ 过线判定（主语 = ' + RSUBNAME() + '）：' + RYESNO(RSUBJ(d)) + (RSUBWHY(d) ? '（栽在 ' + RSUBWHY(d) + '）' : '') +
-    ' ‖ 另一把 ' + ROTHNAME() + '：' + RYESNO(ROTH(d)) + (RSUBJ(d) !== ROTH(d) ? ' ⇒ **这一枚两把翻脸**' : '') +
+    ' ‖ 过线：短程 ' + RYESNO(d.oks) + ' ‖ 长程 ' + RYESNO(d.okl) +
     /* 卡片只保留当前桌形的短程 / 长程两把纯桌闸。 */
     /* §E590 池层（读 pool-members.tsv，不重算）：这一行回答的是"玩家现在这局会不会遇到它、遇上了算哪一档"。 */
-    (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名越过门槛）' : '') +
+    (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
       ' · 人席否决 ' + (d.psk === null || d.psk < 0 ? '没量过' : d.psk + ' 格') : '')
   ].concat(_missChain).concat(relLines(d)).concat(d.dn > 1 ? ['⚠ 同一份权重占 ' + d.dn + ' 行：' + String(d.dups).split(',').slice(0, 4).join(' ‖ ') + (d.dn > 4 ? ' 等 ' + d.dn + ' 行' : '')] : []);
   el.style.display = 'block'; el.textContent = body.join('\\n');
@@ -4621,7 +4618,7 @@ function tick() {
   if (t < 1) requestAnimationFrame(tick);
 }
 /* ===== §E620 工具栏分三段 ===== */
-var BAR_VIEW = { sortb: ['1d'], fitt: ['map', '1d', '3db'], edgerow: ['tree'], bside: ['map', 'tree'], bdrag: ['map', 'tree', '3db'],
+var BAR_VIEW = { sortb: ['1d'], fitt: ['map', '1d', '3db'], helpt: ['1d', 'map', 'tree', '3db'], edgerow: ['tree'], bside: ['map', 'tree'], bdrag: ['map', 'tree', '3db'],
   chainb: ['1d', 'map', '3db'],   /* §E763：链条的主语只有这三张（谱系图已有全套父边，见 edgerow） */
   bisos: ['3db'], bh: ['1d', 'map'] };
 function barVis() { for (var k in BAR_VIEW) { var el = document.getElementById(k); if (!el) continue;
@@ -4793,6 +4790,8 @@ document.getElementById('reset').onclick = function () {
   else { st.yaw = 0.62; st.pit = 0.40; }
   req(); };
 document.getElementById('fitt').onclick = function () { var el = document.getElementById('fit');
+  var on = el.style.display === 'none'; el.style.display = on ? 'block' : 'none'; this.classList.toggle('on', on); };
+document.getElementById('helpt').onclick = function () { var el = document.getElementById('help');
   var on = el.style.display === 'none'; el.style.display = on ? 'block' : 'none'; this.classList.toggle('on', on); };
 var Tt = document.getElementById('T');
 Tt.addEventListener('input', function () { st.T = +Tt.value; document.getElementById('Tv').textContent = (+Tt.value).toFixed(2);
@@ -7600,6 +7599,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '#whint{color:var(--dim);font-size:11px;min-width:0}\n' +
 '#winax{border:1px solid var(--line);border-radius:3px;touch-action:none}\n' +
 '#fit{position:absolute;left:14px;bottom:14px;color:var(--dim);font-size:11px;max-width:640px;line-height:1.5}\n' +
+'#help{position:absolute;left:14px;top:48px;max-width:460px;max-height:60%;overflow:auto;background:rgba(19,26,41,.95);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.55;color:var(--ink);display:none;z-index:8}\n' +
 /* §E338 三块新面板（用户 ②③⑤）：
  *   #card   = 选中那枚的"冠军卡"（含**相对现役**的位置，这是 ③ 后半句要的）
  *   #side   = 冠军序列（按上线时刻排的一列，点一下加入对比）+ 对比表
@@ -7675,9 +7675,11 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<span id="g3h" class="tbgrp" title="第三段：只有当前这张图用得上的（换图就收起来，不占地方）">本图</span>' +
 '<button id="sortb" class="mob-opt">排序：F 名次</button>' +
 '<button id="fitt" class="mob-opt">投影判据 ⓘ</button>' +
+'<button id="helpt" class="mob-opt">说明 ⓘ</button>' +
 '</div>\n' +
 '<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
+'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +
 '<div id="fam"></div>\n' +
