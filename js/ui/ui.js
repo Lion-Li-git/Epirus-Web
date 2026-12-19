@@ -188,6 +188,7 @@
     const typedSeed = seedRaw === '' ? NaN : Number(seedRaw);
     const seedOk = Number.isFinite(typedSeed) && typedSeed >= 0 && typedSeed <= 0xFFFFFFFF && Math.floor(typedSeed) === typedSeed;
     B.matchSeed = seedOk ? (typedSeed >>> 0) : ((Math.random() * 4294967296) >>> 0);
+    B.seedWarning = (seedRaw !== '' && !seedOk) ? ('种子无效：请输入 0–4294967295 的整数；本局已改用随机种子 ' + B.matchSeed + '。') : null;
     B._poolDraw = null; B._poolDrawKey = null;   // 新局重新抽签；局内由 poolPlan 冻结（见那里的注释）
     B.state = S.createState(B.modeKey, { next: Trainer.mulberry32(B.matchSeed) }, n, sdOpts());
     /* v1.5.66：**每局一个槽位/顺序盐** —— 让目标枚举顺序与结算相位在页面上也不再有身份
@@ -245,8 +246,8 @@
       addLog('div', 'ev dim', '⚠ 冠军池还没就绪（' + (pst === 'not-yet' ? 'bundle 还没执行到，脚本顺序问题' : pst === 'no-bundle' ? 'bundle 未加载/形状不对' : pst) +
         '）⇒ 本局对手是回退装配（' + esc(B.oppInfo) + '）。池就绪后新开一局即恢复池装配。');
     })();
-    hint(B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）'
-      : (diesAtNextStart(B.state) ? NIGHTMARE_HINT : promptHint(oppInfo, n)));
+    hint(B.seedWarning || (B.packsReady === false ? '本局冠军包加载中…（技能格暂时置灰）'
+      : (diesAtNextStart(B.state) ? NIGHTMARE_HINT : promptHint(oppInfo, n))));
   }
 
   function diffName(d) {
@@ -897,7 +898,7 @@ function toast(msg, ms) {
       if (L.fellBack && L.fellBack()) addLog('div', 'ev dim', '⚠ 冠军包分片加载失败，本局已回退整表；详情见浏览器 console');
       buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
       if (POOL.bad.length) addLog('div', 'ev dim', '⚠ 冠军包分片解不开：' + POOL.bad.join('、') + ' ⇒ 对应席位回退单包');
-      if (B.state && !B.state.over && !B.locked) hint(promptHint(oi, B.state.p.length));
+      if (B.state && !B.state.over && !B.locked) hint(B.seedWarning || promptHint(oi, B.state.p.length));
     }).catch(function (e) {
       if (B.packToken !== token) return;
       B.packsReady = true;
@@ -909,7 +910,7 @@ function toast(msg, ms) {
       addLog('div', 'ev dim', '⚠ 冠军包分片加载失败（' + esc(B.packLoadError) + '）⇒ ' + fallbackText +
         '；本局成员未从池中除名（网络故障不等于成员损坏，冷却 30s 后的新局会重试分片路径）。');
       buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
-      if (B.state && !B.state.over && !B.locked) hint('冠军包加载失败，已按当前人数回退；可以先出招。');
+      if (B.state && !B.state.over && !B.locked) hint(B.seedWarning || '冠军包加载失败，已按当前人数回退；可以先出招。');
     });
     B.packsLoad = done;
     return done;
@@ -1943,25 +1944,65 @@ function toast(msg, ms) {
       else closeModal();
     }
   };
+  function visibleDialogRoot() {
+    for (const id of ['modal-root', 'overlay-root', 'guide-root']) {
+      const el = $(id);
+      if (el && !el.classList.contains('hidden')) return el;
+    }
+    return null;
+  }
+  function dialogFocusables(root) {
+    return Array.prototype.slice.call(root.querySelectorAll(
+      'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) { return el.getClientRects().length > 0; });
+  }
   document.addEventListener('keydown', function (ev) {
+    const scope = visibleDialogRoot();
+    if (ev.key === 'Tab' && scope) {
+      const fs = dialogFocusables(scope);
+      if (!fs.length) { ev.preventDefault(); return; }
+      const first = fs[0], last = fs[fs.length - 1], active = document.activeElement;
+      if (!scope.contains(active)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); }
+      else if (ev.shiftKey && active === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && active === last) { ev.preventDefault(); first.focus(); }
+      return;
+    }
     if (ev.key !== 'Escape') return;
     if (B.picking) cancelPick();
     else if ($('modal-root') && !$('modal-root').classList.contains('hidden')) closeModal();
+    else if ($('overlay-root') && !$('overlay-root').classList.contains('hidden')) closeOverlay();
   });
   function openOverlay(html, buttons) {
     if (window.EpirusReplay && typeof window.EpirusReplay.stopAuto === 'function') window.EpirusReplay.stopAuto();
-    if ($('overlay-card')) $('overlay-card').classList.remove('replay-card');
-    $('overlay-card').innerHTML = html +
+    const root = $('overlay-root'), card = $('overlay-card');
+    const wasHidden = root.classList.contains('hidden');
+    if (wasHidden) root._returnFocus = document.activeElement;
+    if (card) card.classList.remove('replay-card');
+    card.innerHTML = html +
       '<div class="btns" style="display:flex;justify-content:center;gap:10px">' +
       buttons.map(function (b) { return '<button class="obtn">' + b.label + '</button>'; }).join('') + '</div>';
-    const btns = $('overlay-card').querySelectorAll('.obtn');
+    const btns = card.querySelectorAll('.obtn');
     buttons.forEach(function (b, i) { btns[i].onclick = b.fn; });
-    $('overlay-root').classList.remove('hidden');
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', '对局结果');
+    root.classList.remove('hidden');
+    if (btns[0]) btns[0].focus();
   }
   function closeOverlay() {
+    const root = $('overlay-root');
+    const wasOpen = root && !root.classList.contains('hidden');
     if (window.EpirusReplay && typeof window.EpirusReplay.stopAuto === 'function') window.EpirusReplay.stopAuto();
     if ($('overlay-card')) $('overlay-card').classList.remove('replay-card');
-    $('overlay-root').classList.add('hidden');
+    if (root) {
+      root.classList.add('hidden');
+      const prev = root._returnFocus;
+      root._returnFocus = null;
+      if (wasOpen) {
+        if (prev && typeof prev.focus === 'function' && document.contains(prev)) { try { prev.focus(); } catch (e) {} }
+        else { const g = $('skillgrid'); if (g) { try { g.focus(); } catch (e2) {} } }
+      }
+    }
   }
 
   /* ---------- Tab ---------- */
@@ -2003,6 +2044,10 @@ function toast(msg, ms) {
     $('tab-battle').setAttribute('aria-selected', which === 'battle' ? 'true' : 'false');
     if ($('tab-train')) $('tab-train').setAttribute('aria-selected', which === 'train' ? 'true' : 'false');
     $('tab-rules').setAttribute('aria-selected', which === 'rules' ? 'true' : 'false');
+    for (const id of ['tab-battle', 'tab-train', 'tab-rules']) {
+      const el = $(id);
+      if (el) el.tabIndex = el.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    }
     $('page-battle').classList.toggle('hidden', which !== 'battle');
     if ($('page-train')) $('page-train').classList.toggle('hidden', which !== 'train');
     $('page-rules').classList.toggle('hidden', which !== 'rules');
@@ -2561,6 +2606,20 @@ function toast(msg, ms) {
     $('tab-battle').onclick = function () { showTab('battle'); };
     if ($('tab-train')) $('tab-train').onclick = function () { showTab('train'); };
     $('tab-rules').onclick = function () { showTab('rules'); };
+    const tabEls = Array.prototype.slice.call(document.querySelectorAll('nav.tabs [role="tab"]'));
+    tabEls.forEach(function (el, i) {
+      el.onkeydown = function (ev) {
+        let next = -1;
+        if (ev.key === 'ArrowRight') next = (i + 1) % tabEls.length;
+        else if (ev.key === 'ArrowLeft') next = (i - 1 + tabEls.length) % tabEls.length;
+        else if (ev.key === 'Home') next = 0;
+        else if (ev.key === 'End') next = tabEls.length - 1;
+        if (next < 0) return;
+        ev.preventDefault();
+        tabEls[next].focus();
+        tabEls[next].click();
+      };
+    });
     applyAxes();   // 首屏同步一次（人数/血量 → 模式键）
     $('btn-lastlog').onclick = showLastBattle;
     /* 日志框：留在原 grid 全宽行，收起显示摘要（动作条 + 自动换行事件），展开切换完整日志面板。 */

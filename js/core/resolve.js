@@ -1243,7 +1243,8 @@
         me.ep = round2(me.ep + 1);
         ev(state, { type: 'ep', pid: i, delta: 1 });
       } else if (ea.key === SK.CHARGE) {
-        const kind = (ea.opt && ea.opt.bead) || 'elec';
+        const rawKind = ea.opt && ea.opt.bead;
+        const kind = (rawKind === 'boom') ? 'boom' : 'elec';
         me[kind] = 1; me.beadNew = kind;
         ev(state, { type: 'bead', pid: i, kind, delta: 1 });
       } else if (ea.key === SK.RING) {
@@ -1254,7 +1255,7 @@
       }
     }
 
-    // 激光眼破防快照：所有激光眼按目标分组；每发只消耗最外层 1 层（2026-12-13），多余发才在 ④d 打出 1 点光伤
+    // 激光眼破防快照：同目标多发同时结算；合计破 min(发数,层数) 层，余下每发打 1 点光伤；破层协助与余伤均分给全体施放者
     const laserConsumed = {};
     const laserMultiHits = [];
     const laserByTgt = {};
@@ -1282,24 +1283,26 @@
       for (const hf of hfs) layers.push({ kind: 'holo', pid: hf });
       if (hasGuardDef) layers.push({ kind: 'guard' });
       if (hasBaguaExtra) layers.push({ kind: 'bagua' });
-      if (!layers.length) continue;
-      const cs = cs0.slice().sort(function (a, b) { return a.pid - b.pid; });
-      for (const c of cs) {
+      /* 同回合的多发激光眼同时结算：每发都参与全部破层/余伤，事件归因等分给全体施放者。
+       * pid 排序只用于生成稳定的名单，不决定谁先破层或谁拿归因。 */
+      const allPids = cs0.map(function (c) { return c.pid; }).sort(function (a, b) { return a - b; });
+      const byField = allPids.length === 1 ? { byPid: allPids[0] } : { byPids: allPids.slice() };
+      for (const c of cs0) {
         laserConsumed[c.pid] = true;
         if (c.srcMirror) ev(state, { type: 'mirror', pid: c.pid, from: c.from, to: c.to, key: SK.LASER_EYE });
       }
-      const broken = Math.min(cs.length, layers.length);
+      const broken = Math.min(allPids.length, layers.length);
       for (let k = 0; k < broken; k++) {
-        const layer = layers[k], shot = cs[k];
-        if (layer.kind === 'holo') setVoid(state, layer.pid, SK.LASER_EYE, shot.pid);
-        else if (layer.kind === 'guard') setVoid(state, t, SK.LASER_EYE, shot.pid);
+        const layer = layers[k];
+        if (layer.kind === 'holo') setVoid(state, layer.pid, SK.LASER_EYE, allPids);
+        else if (layer.kind === 'guard') setVoid(state, t, SK.LASER_EYE, allPids);
         else {
           state.p[t].baguaExtra = false;
-          ev(state, { type: 'voided', pid: t, by: SK.LASER_EYE, voids: SK.SHIFT, byPid: shot.pid });
+          ev(state, Object.assign({ type: 'voided', pid: t, by: SK.LASER_EYE, voids: SK.SHIFT }, byField));
         }
       }
-      if (cs.length > broken) {
-        laserMultiHits.push({ to: t, hits: cs.length - broken, pids: cs.slice(broken).map(function (c) { return c.pid; }) });
+      if (allPids.length > broken) {
+        laserMultiHits.push({ to: t, hits: allPids.length - broken, pids: allPids.slice() });
       }
     }
 

@@ -837,13 +837,14 @@ t('D20 狙击"被干扰"只认"狙击手本人被攻击"（多人局；v1.5.13 �
   eq(st.p[1].hp, 3, '2 人局被干扰时目标不掉血');
 });
 
-t('D22 蓄能的珠类型不得泄漏给对手（v1.5.15 修用户报的信息泄漏）', function () {
-  /* 规则：`蓄能` 选电珠还是爆珠**只有本人知道**，其他角色只知道"有人蓄能了"。
-   * 旧实现把类型直接喂给了 AI（特征里 `.elec/.boom` 的对手项，以及逐对手的 elec/boom 两项）。
-   * 判据：构造两个**只差"2 号位的珠类型"**的状态 ⇒ **0 号位看到的特征向量必须逐位相同**。 */
+t('D22 暗选珠种不得泄漏：v7 特征、实战脚本与同状态席位评估都只看公开信息', function () {
+  /* 规则：`蓄能` 选电珠还是爆珠只有本人知道，其他角色只知道“有人持珠/刚蓄能”。
+   * 给足 ep 才会走到前摇判断；只改珠种而选项/输出不同即泄漏。 */
   const mk = function (elec, boom) {
     const st = S.createState('multi', { next: T.mulberry32(9) }, 3);
-    st.p[1].elec = elec; st.p[1].boom = boom;
+    st.round = 3;
+    st.p[0].ep = 4; st.p[0].ringStreak = 5; st.p[0].cannonCount = 1;
+    st.p[1].ep = 3; st.p[1].elec = elec; st.p[1].boom = boom;
     return st;
   };
   const diffIdx = function (a, b) {
@@ -853,12 +854,34 @@ t('D22 蓄能的珠类型不得泄漏给对手（v1.5.15 修用户报的信息�
   };
   const fA = Pol.features(mk(1, 0), 0), fB = Pol.features(mk(0, 1), 0), fC = Pol.features(mk(0, 0), 0);
   eq(fA.length, fB.length, '特征长度必须一致');
-  eq(diffIdx(fA, fB).length, 0, '对手持电珠 vs 持爆珠 ⇒ 特征必须**完全相同**（泄漏下标=' + JSON.stringify(diffIdx(fA, fB)) + '）');
-  /* 但两条**公开**信息必须保留（否则是把公开信息也一起砍了） */
+  eq(diffIdx(fA, fB).length, 0, '对手持电珠 vs 持爆珠 ⇒ 特征必须完全相同（泄漏下标=' + JSON.stringify(diffIdx(fA, fB)) + '）');
   ok(diffIdx(fA, fC).length > 0, '必须仍能感知"有对手持珠（类型未知）"');
   const st3 = S.createState('multi', { next: T.mulberry32(9) }, 3);
   st3.p[1].lastSkill = R.SK.CHARGE;
   ok(diffIdx(Pol.features(st3, 0), fC).length > 0, '必须仍能感知"有对手刚蓄能"');
+
+  const pickWith = function (fn, elec, boom) {
+    const st = mk(elec, boom);
+    st.actions = [null, null, null];
+    return fn(st, 0, Play.legalActions(st, 0));
+  };
+  const tkA = pickWith(Bots.pickToolKit, 1, 0), tkB = pickWith(Bots.pickToolKit, 0, 1);
+  eq(tkB.key, tkA.key, '杂货铺在持电珠/持爆珠两种暗选下必须选同一招（实际 ' + tkA.key + ' vs ' + tkB.key + '）');
+  const rh = Bots.makeRuleHuman({ EpirusRules: R }, {}, function () { return 0.5; });
+  const rhA = pickWith(rh, 1, 0), rhB = pickWith(rh, 0, 1);
+  eq(rhB.key, rhA.key, '人类路数在持电珠/持爆珠两种暗选下必须选同一招（实际 ' + rhA.key + ' vs ' + rhB.key + '）');
+
+  /* 同时决策的纯净性：插入另一席的评估不能改变 0 号席在同一状态下的选择。 */
+  const mst = S.createState('multi', { next: function () { return 0.55; } }, 3);
+  mst.round = 3;
+  mst.p[0].ep = 1; mst.p[1].ep = 1; mst.p[2].ep = 1;
+  mst.p[0].hp = 3; mst.p[1].hp = 1; mst.p[2].hp = 2;
+  mst.p[1].lastSkill = R.SK.JI; mst.p[2].lastSkill = R.SK.GUARD;
+  const leg0 = Play.legalActions(mst, 0), leg1 = Play.legalActions(mst, 1);
+  const m0a = Bots.pickBalanced(mst, 0, leg0);
+  Bots.pickBalanced(mst, 1, leg1);
+  const m0b = Bots.pickBalanced(mst, 0, leg0);
+  eq(m0b.key, m0a.key, '席位评估顺序不得改变同一状态下的选择（前 ' + m0a.key + ' / 后 ' + m0b.key + '）');
 });
 
 t('D14 全息屏障必须给**目标**套盾（原始规则），不是给施放者自己', function () {
@@ -2093,8 +2116,8 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
   }
 });
 
-t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打光伤（2026-12-13 裁定）', function () {
-  /* ① 2 发激光眼打 1 层 GUARD：第 1 发破盾(byPid=0)，第 2 发打 1 光伤(sourceShares=[1]) */
+t('D258 多发激光眼同时结算：合计破层、余伤平均归因（2026-12-19 用户裁定）', function () {
+  /* ① 2 发激光眼打 1 层 GUARD：合计破 1 层（全体 byPids=[0,1]）、余 1 发打光伤（全体 sourceShares=[0,1]）。 */
   const s2 = S.createState('multi', { next: mulberry32(901) }, 3);
   for (let i = 0; i < 3; i++) { s2.p[i].hp = 5; s2.p[i].ep = 9; s2.p[i].boom = 2; }
   X.startTurn(s2);
@@ -2103,15 +2126,44 @@ t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打
   S.attemptAction(s2, 2, R.SK.GUARD, {});
   X.resolveActions(s2);
   const v2 = s2.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; });
-  eq(v2.length, 1, '两层防御中只有 1 层可破，事件 1 条');
-  eq(v2[0].byPid, 0, '破层归因第 1 发（排序后 pid 0）');
-  eq(s2.p[2].hp, 4, '第 2 发是多余发，打出 1 点光伤（5→4）');
+  eq(v2.length, 1, '两层施放者合计只破 1 层，事件 1 条');
+  eq(JSON.stringify(v2[0].byPids), '[0,1]', '破层协助必须同时列出全体激光眼施放者 [0,1]');
+  eq(v2[0].byPid, undefined, '多施放者不得再写成单席 byPid');
+  eq(s2.p[2].hp, 4, '2 发破 1 层后余 1 发打出 1 点光伤（5→4）');
   const d2 = s2.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
   eq(d2.length, 1, '只产生 1 条光伤事件');
-  eq(d2[0].source, null, '均摊光伤不独占 source');
-  eq(JSON.stringify(d2[0].sourceShares), '[1]', '光伤归因多余发 [1]');
+  eq(d2[0].source, null, '均分光伤不独占 source');
+  eq(JSON.stringify(d2[0].sourceShares), '[0,1]', '光伤归因必须均分给全体施放者 [0,1]');
 
-  /* ② 全灭平分裁决 & rankOf 消除座位偏置 */
+  /* ② 2 发对 2 层（防御+次轮八卦）：两层都破、无光伤，每条破层事件都均分。 */
+  const s2b = S.createState('multi', { next: mulberry32(901) }, 3);
+  for (let i = 0; i < 3; i++) { s2b.p[i].hp = 5; s2b.p[i].ep = 9; s2b.p[i].boom = 2; }
+  X.startTurn(s2b);
+  s2b.p[2].baguaExtra = true;
+  S.attemptAction(s2b, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2b, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2b, 2, R.SK.GUARD, {});
+  X.resolveActions(s2b);
+  const v2b = s2b.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; });
+  eq(v2b.length, 2, '2 发合计破 2 层');
+  ok(v2b.every(function (e) { return JSON.stringify(e.byPids) === '[0,1]'; }), '两层破防事件都必须均分给 [0,1]');
+  eq(s2b.p[2].hp, 5, '没有余发时不得造成光伤');
+  eq(s2b.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; }).length, 0, '无余发光伤事件');
+
+  /* ③ 2 发打无防目标：两发都是余伤，每条光伤同样均分给 [0,1]。 */
+  const s2c = S.createState('multi', { next: mulberry32(901) }, 3);
+  for (let i = 0; i < 3; i++) { s2c.p[i].hp = 5; s2c.p[i].ep = 9; s2c.p[i].boom = 2; }
+  X.startTurn(s2c);
+  S.attemptAction(s2c, 0, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2c, 1, R.SK.LASER_EYE, { target: 2 });
+  S.attemptAction(s2c, 2, R.SK.JI, {});
+  X.resolveActions(s2c);
+  const d2c = s2c.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
+  eq(s2c.p[2].hp, 3, '无防时 2 发各造成 1 点光伤');
+  eq(d2c.length, 2, '2 发余伤产生 2 条伤害事件');
+  ok(d2c.every(function (e) { return JSON.stringify(e.sourceShares) === '[0,1]'; }), '无防合击的每条光伤也必须均分给 [0,1]');
+
+  /* ④ 全灭平分裁决 & rankOf 消除座位偏置 */
   const tieSt = S.createState('multi', { next: mulberry32(902) }, 3);
   for (let i = 0; i < 3; i++) tieSt.p[i].hp = 0;
   tieSt.events = [{ type: 'damage', to: 2, amt: 1, source: null, sourceShares: [0, 1], via: R.SK.LASER_EYE }];
@@ -2141,7 +2193,7 @@ t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打
   ok(sHolo.actions[3].voided, 'P3 的全息屏障被破');
   eq(sHolo.p[2].hp, 4, '破全息后第 2 发激光眼打出 1 光伤（5→4）');
 
-  /* ④ 对照：两发打无防目标仍是两发 1 光伤（5→3），且各自计 source */
+  /* ④ 对照：两发打无防目标仍是两发 1 光伤（5→3），归因按全体均分 */
   const sNoDef = S.createState('multi', { next: mulberry32(905) }, 3);
   for (let i = 0; i < 3; i++) { sNoDef.p[i].hp = 5; sNoDef.p[i].ep = 9; sNoDef.p[i].boom = 2; }
   X.startTurn(sNoDef);
@@ -2164,7 +2216,7 @@ t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打
   eq(sL2.p[2].hp, 5, '两层刚好各消耗 1 发 ⇒ 无多余发，不造成光伤');
   eq(sL2.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; }).length, 0, '不得产生光伤事件');
 
-  /* ④c 3 发打 GUARD+HOLO：两层破 + 1 点光伤，归因第 3 发 */
+  /* ④c 3 发打 GUARD+HOLO：合计两层破 + 1 点光伤，归因全体施放者 [0,1,4] */
   const sL3 = S.createState('multi', { next: mulberry32(908) }, 5);
   for (let i = 0; i < 5; i++) { sL3.p[i].hp = 5; sL3.p[i].ep = 9; sL3.p[i].boom = 2; }
   X.startTurn(sL3);
@@ -2174,11 +2226,13 @@ t('D258 多发激光眼打同一有防目标：一发破一层，多余发才打
   S.attemptAction(sL3, 3, R.SK.HOLO, { target: 2 });
   S.attemptAction(sL3, 4, R.SK.LASER_EYE, { target: 2 });
   X.resolveActions(sL3);
-  ok(sL3.actions[2].voided && sL3.actions[3].voided, '3 发的前两发应破掉两层');
-  eq(sL3.p[2].hp, 4, '第 3 发是多余发，造成 1 点光伤');
+  ok(sL3.actions[2].voided && sL3.actions[3].voided, '3 发合计破掉两层');
+  eq(sL3.p[2].hp, 4, '余 1 发造成 1 点光伤');
+  const vL3 = sL3.events.filter(function (e) { return e.type === 'voided' && e.by === R.SK.LASER_EYE; });
+  ok(vL3.every(function (e) { return JSON.stringify(e.byPids) === '[0,1,4]'; }), '两层破防协助均分给 [0,1,4]');
   const dL3 = sL3.events.filter(function (e) { return e.type === 'damage' && e.via === R.SK.LASER_EYE; });
   eq(dL3.length, 1, '只产生 1 条光伤事件');
-  eq(JSON.stringify(dL3[0].sourceShares), '[4]', '光伤归因多余发 [4]');
+  eq(JSON.stringify(dL3[0].sourceShares), '[0,1,4]', '光伤归因均分给全体施放者 [0,1,4]');
 
   /* ⑤ 过载炮第 3 次命中清空目标 ep 时记录 byPid（供辅助统计归因） */
   const sCan = S.createState('multi', { next: mulberry32(906) }, 3);

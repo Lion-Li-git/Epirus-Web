@@ -203,6 +203,15 @@ async function main() {
     try { window.EpirusUI.showRecap(); var t=(document.getElementById('overlay-root').textContent||''); return t.indexOf('复盘')>=0 ? 1 : 0; }
     catch(e){ return 'ERR:'+e.message; } })()`);
   check('3 人：本局复盘面板可打开', recapBtn === 1, String(recapBtn));
+  const recapSlider = await evalJS(`(function(){
+    var r=document.getElementById('rpl-range'); if(!r) return null;
+    r.value='0'; r.dispatchEvent(new Event('input',{bubbles:true}));
+    var mid=document.getElementById('rpl-range');
+    r.value=r.max; r.dispatchEvent(new Event('input',{bubbles:true}));
+    var fin=document.getElementById('rpl-range');
+    return {same:fin===r && mid===r, connected:!!(fin&&fin.isConnected), value:fin?fin.value:'', max:r.max, label:r.getAttribute('aria-valuetext')||''};
+  })()`);
+  check('3 人：复盘进度条连续拖动不重建节点', !!recapSlider && recapSlider.same && recapSlider.connected && recapSlider.value === recapSlider.max && recapSlider.label.length > 0, JSON.stringify(recapSlider));
   await evalJS(`(function(){document.getElementById('overlay-root').classList.add('hidden');return 1;})()`);
 
   mkdirSync('docs/artifacts', { recursive: true });

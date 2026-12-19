@@ -248,6 +248,9 @@
     }
 
     if (!def) return fail('invalid', '未知技能');
+    if (key === R.SK.CHARGE && opt && opt.bead != null && opt.bead !== 'elec' && opt.bead !== 'boom') {
+      return fail('invalid', '蓄能珠种无效（只允许 elec / boom）');
+    }
     if (!canUseSkillInMode(state, key)) return fail('invalid', '该模式不可用');
     if (key === R.SK.DUAL_GUN && (tg == null || tg2 == null)) return fail('invalid', '双枪射手需要两个不同的存活目标');
     // 禁用倒计时：强行使用 -1HP 且无效（§2.2-1 / R29）

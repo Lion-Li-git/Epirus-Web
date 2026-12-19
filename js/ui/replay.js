@@ -219,11 +219,51 @@
     var frames = (opts && opts.frames) || [];
     if (!frames.length) return;
     var idx = frames.length - 1;
+    var total = Math.max(0, frames.length - 1);
     var stats = computeStats(frames, opts.state);
     var maxScore = 0;
     for (var s0 = 0; s0 < stats.length; s0++) if (stats[s0].score > maxScore) maxScore = stats[s0].score;
+    var statsRows = stats.map(function (r) {
+      var mvp = (maxScore > 0 && r.score === maxScore) ? ' <span class="rpl-mvp">MVP</span>' : '';
+      return '<tr><td>' + esc(r.name) + mvp + '</td><td><b>' + r.score + '</b></td><td>' + r.dealt + '</td><td>' + r.assist + '</td><td>' + r.taken + '</td><td>' + r.blocked + '</td><td>' + r.reflected + '</td></tr>';
+    }).join('');
 
     card.classList.add('replay-card');
+    card.innerHTML =
+      '<div class="rpl-hd">' +
+        '<h2>📜 本局复盘（共 ' + total + ' 回合）</h2>' +
+        '<div class="rpl-meta">' +
+          esc((opts.modeName || '') + ' · ' + (opts.diffLabel || '')) +
+          (opts.matchSeed != null ? (' · 种子 <code>' + esc(opts.matchSeed) + '</code> <button type="button" class="ctl rpl-copy" id="rpl-copy-seed">复制种子</button>') : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="rpl-controls">' +
+        '<button type="button" class="ctl" id="rpl-first" title="跳到开局">⏮</button>' +
+        '<button type="button" class="ctl" id="rpl-prev" title="上一回合">◀</button>' +
+        '<button type="button" class="ctl primary" id="rpl-auto">▶ 自动播放</button>' +
+        '<button type="button" class="ctl" id="rpl-next" title="下一回合">▶</button>' +
+        '<button type="button" class="ctl" id="rpl-last" title="跳到终局">⏭</button>' +
+        '<input type="range" id="rpl-range" aria-label="复盘回合" min="0" max="' + total + '" value="' + idx + '">' +
+        '<span class="rpl-rnd" aria-live="polite"></span>' +
+      '</div>' +
+      '<div class="rpl-board" id="rpl-board"></div>' +
+      '<div class="rpl-acts" id="rpl-acts"></div>' +
+      '<div class="rpl-log" id="rpl-log"></div>' +
+      '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（分数 / 伤害 / 辅助 / 承伤 / 格挡 / 反弹）</summary>' +
+        '<table class="eval rpl-stats"><tr><th>玩家</th><th>个人分数</th><th>造成伤害</th><th>辅助次数</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
+      '</details>' +
+      '<div class="btns" style="display:flex;justify-content:center;gap:10px;margin-top:12px">' +
+        '<button class="obtn" id="rpl-export">导出记录</button>' +
+        '<button class="obtn" id="rpl-close">关闭</button>' +
+        '<button class="obtn" id="rpl-new">再来一局</button>' +
+      '</div>';
+
+    var range = document.getElementById('rpl-range');
+    var roundLabel = document.querySelector('#overlay-card .rpl-rnd');
+    var autoBtn = document.getElementById('rpl-auto');
+    var boardEl = document.getElementById('rpl-board');
+    var actsEl = document.getElementById('rpl-acts');
+    var logEl = document.getElementById('rpl-log');
 
     function render() {
       var f = frames[idx];
@@ -237,73 +277,54 @@
             return '<div class="' + esc(sl.cls || 'ev') + '">' + sl.html + '</div>';
           }).join('')
         : '<div class="ev dim">（本帧无结算事件）</div>';
-      var statsRows = stats.map(function (r) {
-        var mvp = (maxScore > 0 && r.score === maxScore) ? ' <span class="rpl-mvp">MVP</span>' : '';
-        return '<tr><td>' + esc(r.name) + mvp + '</td><td><b>' + r.score + '</b></td><td>' + r.dealt + '</td><td>' + r.assist + '</td><td>' + r.taken + '</td><td>' + r.blocked + '</td><td>' + r.reflected + '</td></tr>';
-      }).join('');
-
-      card.innerHTML =
-        '<div class="rpl-hd">' +
-          '<h2>📜 本局复盘（共 ' + Math.max(0, frames.length - 1) + ' 回合）</h2>' +
-          '<div class="rpl-meta">' +
-            esc((opts.modeName || '') + ' · ' + (opts.diffLabel || '')) +
-            (opts.matchSeed != null ? (' · 种子 <code>' + esc(opts.matchSeed) + '</code> <button type="button" class="ctl rpl-copy" id="rpl-copy-seed">复制种子</button>') : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="rpl-controls">' +
-          '<button type="button" class="ctl" id="rpl-first" title="跳到开局">⏮</button>' +
-          '<button type="button" class="ctl" id="rpl-prev" title="上一回合">◀</button>' +
-          '<button type="button" class="ctl primary" id="rpl-auto">' + (autoTimer ? '⏸ 暂停' : '▶ 自动播放') + '</button>' +
-          '<button type="button" class="ctl" id="rpl-next" title="下一回合">▶</button>' +
-          '<button type="button" class="ctl" id="rpl-last" title="跳到终局">⏭</button>' +
-          '<input type="range" id="rpl-range" min="0" max="' + (frames.length - 1) + '" value="' + idx + '">' +
-          '<span class="rpl-rnd">' + (f.round === 0 ? '开局' : ('第 ' + f.round + ' 回合')) + ' / ' + Math.max(0, frames.length - 1) + '</span>' +
-        '</div>' +
-        '<div class="rpl-board">' + renderBoardCards(f) + '</div>' +
-        '<div class="rpl-acts">' + actionsHtml + '</div>' +
-        '<div class="rpl-log">' + logsHtml + '</div>' +
-        '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（分数 / 伤害 / 辅助 / 承伤 / 格挡 / 反弹）</summary>' +
-          '<table class="eval rpl-stats"><tr><th>玩家</th><th>个人分数</th><th>造成伤害</th><th>辅助次数</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
-        '</details>' +
-        '<div class="btns" style="display:flex;justify-content:center;gap:10px;margin-top:12px">' +
-          '<button class="obtn" id="rpl-export">导出记录</button>' +
-          '<button class="obtn" id="rpl-close">关闭</button>' +
-          '<button class="obtn" id="rpl-new">再来一局</button>' +
-        '</div>';
-
-      document.getElementById('rpl-first').onclick = function () { stopAuto(); idx = 0; render(); };
-      document.getElementById('rpl-prev').onclick = function () { stopAuto(); if (idx > 0) idx--; render(); };
-      document.getElementById('rpl-next').onclick = function () { stopAuto(); if (idx < frames.length - 1) idx++; render(); };
-      document.getElementById('rpl-last').onclick = function () { stopAuto(); idx = frames.length - 1; render(); };
-      document.getElementById('rpl-range').oninput = function () { stopAuto(); idx = Number(this.value) || 0; render(); };
-      document.getElementById('rpl-auto').onclick = function () {
-        if (autoTimer) { stopAuto(); render(); return; }
-        if (idx >= frames.length - 1) idx = 0;
-        autoTimer = setInterval(function () {
-          if (idx >= frames.length - 1) { stopAuto(); render(); return; }
-          idx++;
-          render();
-        }, 850);
-        render();
-      };
-      var cp = document.getElementById('rpl-copy-seed');
-      if (cp) {
-        cp.onclick = function () {
-          var s = String(opts.matchSeed);
-          if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
-            global.navigator.clipboard.writeText(s).then(function () { cp.textContent = '已复制 ✓'; }).catch(function () { cp.textContent = s; });
-          } else {
-            cp.textContent = s;
-          }
-        };
-      }
-      document.getElementById('rpl-export').onclick = function () { if (opts.onExport) opts.onExport(); };
-      document.getElementById('rpl-close').onclick = function () { stopAuto(); if (opts.onClose) opts.onClose(); };
-      document.getElementById('rpl-new').onclick = function () { stopAuto(); if (opts.onNewGame) opts.onNewGame(); };
+      var label = (f.round === 0 ? '开局' : ('第 ' + f.round + ' 回合')) + ' / ' + total;
+      range.value = String(idx);
+      range.setAttribute('aria-valuetext', label);
+      roundLabel.textContent = label;
+      autoBtn.textContent = autoTimer ? '⏸ 暂停' : '▶ 自动播放';
+      boardEl.innerHTML = renderBoardCards(f);
+      actsEl.innerHTML = actionsHtml;
+      logEl.innerHTML = logsHtml;
     }
 
+    document.getElementById('rpl-first').onclick = function () { stopAuto(); idx = 0; render(); };
+    document.getElementById('rpl-prev').onclick = function () { stopAuto(); if (idx > 0) idx--; render(); };
+    document.getElementById('rpl-next').onclick = function () { stopAuto(); if (idx < frames.length - 1) idx++; render(); };
+    document.getElementById('rpl-last').onclick = function () { stopAuto(); idx = frames.length - 1; render(); };
+    range.oninput = function () { stopAuto(); idx = Number(this.value) || 0; render(); };
+    autoBtn.onclick = function () {
+      if (autoTimer) { stopAuto(); render(); return; }
+      if (idx >= frames.length - 1) idx = 0;
+      autoTimer = setInterval(function () {
+        if (idx >= frames.length - 1) { stopAuto(); render(); return; }
+        idx++;
+        render();
+      }, 850);
+      render();
+    };
+    var cp = document.getElementById('rpl-copy-seed');
+    if (cp) {
+      cp.onclick = function () {
+        var s = String(opts.matchSeed);
+        if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+          global.navigator.clipboard.writeText(s).then(function () { cp.textContent = '已复制 ✓'; }).catch(function () { cp.textContent = s; });
+        } else {
+          cp.textContent = s;
+        }
+      };
+    }
+    document.getElementById('rpl-export').onclick = function () { if (opts.onExport) opts.onExport(); };
+    document.getElementById('rpl-close').onclick = function () { stopAuto(); if (opts.onClose) opts.onClose(); };
+    document.getElementById('rpl-new').onclick = function () { stopAuto(); if (opts.onNewGame) opts.onNewGame(); };
+
     render();
+    var wasHidden = root.classList.contains('hidden');
+    if (wasHidden) root._returnFocus = document.activeElement;
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', '本局复盘');
     root.classList.remove('hidden');
+    range.focus();
   }
 
   global.EpirusReplay = {

@@ -8006,10 +8006,10 @@
  "id": "Z0-P38-ZPEN",
  "wid": "77b6fcb1e8743eb0",
  "tier": "soft",
- "rulesFingerprint": "c25e7c6f",
+ "rulesFingerprint": "fd390b23",
  "fixtureKey": "fx-pool1215b",
- "measuredAt": "2026-12-15T14:23:00.506Z",
- "stageSec": 28,
+ "measuredAt": "2026-12-19T11:20:39.768Z",
+ "stageSec": 17.7,
  "stage2": {
   "shortlist": [
    "tank",
@@ -8213,16 +8213,16 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": 0.020833333333333332,
-      "se": 0.0814843637555269,
+      "delta": 0.10416666666666667,
+      "se": 0.08011285995999186,
       "forceHit": 1
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 48,
-      "delta": -0.041666666666666664,
-      "se": 0.059238169759886924,
+      "delta": -0.125,
+      "se": 0.070616585358254,
       "forceHit": 1
      }
     ]
@@ -8429,8 +8429,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": 0.25,
-      "se": 0.13055824196677338,
+      "deltaLost": 0.3333333333333333,
+      "se": 0.1421338109037403,
       "forceHit": null
      }
     ]
@@ -8445,8 +8445,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": 0,
-      "se": 0.17407765595569785,
+      "deltaLost": 0.25,
+      "se": 0.13055824196677338,
       "forceHit": null
      }
     ]
@@ -8461,8 +8461,8 @@
       "kind": "ban",
       "econ": "native",
       "games": 12,
-      "deltaLost": 0.08333333333333333,
-      "se": 0.19299604852813632,
+      "deltaLost": -0.25,
+      "se": 0.17943514064131835,
       "forceHit": null
      }
     ]
@@ -8478,7 +8478,7 @@
       "econ": "native",
       "games": 12,
       "deltaLost": 0,
-      "se": 0.12309149097933274,
+      "se": 0,
       "forceHit": null
      }
     ]
@@ -8493,17 +8493,17 @@
       "kind": "forced",
       "econ": "rich",
       "games": 48,
-      "delta": -0.3125,
-      "se": 0.06761023307918171,
-      "forceHit": 0.9059561128526645
+      "delta": -0.22916666666666666,
+      "se": 0.06130657275434797,
+      "forceHit": 0.9021207177814029
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 48,
-      "delta": -0.3333333333333333,
-      "se": 0.0687614164172529,
-      "forceHit": 0.9059561128526645
+      "delta": -0.2708333333333333,
+      "se": 0.07729688169403569,
+      "forceHit": 0.9021207177814029
      }
     ]
    },
@@ -8517,17 +8517,17 @@
       "kind": "forced",
       "econ": "rich",
       "games": 12,
-      "delta": -0.5833333333333334,
-      "se": 0.14864709750264077,
-      "forceHit": 0.8481012658227848
+      "delta": -0.3333333333333333,
+      "se": 0.1421338109037403,
+      "forceHit": 0.8536585365853658
      },
      {
       "kind": "forced",
       "econ": "native",
       "games": 12,
-      "delta": -0.3333333333333333,
-      "se": 0.1421338109037403,
-      "forceHit": 0.8481012658227848
+      "delta": -0.16666666666666666,
+      "se": 0.16666666666666666,
+      "forceHit": 0.8536585365853658
      }
     ]
    },
@@ -8542,7 +8542,7 @@
       "econ": "native",
       "games": 12,
       "deltaLost": 0.16666666666666666,
-      "se": 0.11236664374387367,
+      "se": 0.16666666666666666,
       "forceHit": null
      }
     ]

@@ -209,7 +209,7 @@
     return histCache.map[pid];
   }
 
-  /* ---- 状态特征（pid 视角，全部公开信息） ---- */
+  /* ---- 状态特征（pid 视角，全部公开信息；对手珠种不可见） ---- */
   function featuresV7(state, pid) {
     const me = state.p[pid];
     const agg = oppAgg(state, pid);
@@ -224,10 +224,7 @@
       me.hp / hp, agg.minHp / hp,
       Math.min(me.ep, 12) / 12, Math.min(agg.maxEp, 12) / 12,
       Math.min(me.elec, 1), Math.min(me.boom, 1),
-      /* v1.5.15 修**信息泄漏**（用户报的 bug）：`蓄能` 选电珠还是爆珠**只有本人知道**，
-       * 别人只知道"有人蓄能了" ⇒ 对手的珠**类型**绝不能进特征（原来这里是
-       * `anyOp(o.elec) / anyOp(o.boom)`，等于把类型直接告诉 AI）。两个槽位保留、语义换成**公开信息**：
-       * ①"有对手持珠（类型未知）" ②"有对手刚蓄能"。槽位数不变 ⇒ 老权重仍可加载（但行为会变，必须重测）。 */
+      /* `蓄能` 选电珠还是爆珠只有本人知道；对手特征只编码持珠与刚蓄能，不编码珠种。 */
       anyOp(function (o) { return (o.elec || o.boom) ? 1 : 0; }), anyOp(function (o) { return o.lastSkill === SK.CHARGE ? 1 : 0; }),
       idxOf(me.lastSkill), catOf(me.lastSkill), priOf(me.lastSkill),
       idxOf(op.lastSkill), catOf(op.lastSkill), priOf(op.lastSkill),
@@ -259,10 +256,10 @@
        * multi 模式没有 maxRounds ⇒ 仍是 /60，已有冠军包的读数逐位不变。 */
       state.round / ((state.mode && state.mode.maxRounds) || R.MAX_ROUNDS),
       Math.max(-1, Math.min(1, (me.ep - agg.maxEp) / 12)),
-      // ---- 前摇威胁（任一对手）----
-      anyOp(function (o) { return (o.elec > 0 && o.ep >= 2) ? 1 : 0; }),   // 电磁炮前摇
+      // ---- 前摇威胁（任一对手；只读公开信息“持有珠”，不读暗选的珠种）----
+      anyOp(function (o) { return (((o.elec || 0) + (o.boom || 0)) > 0 && o.ep >= 2) ? 1 : 0; }),   // 持珠 + 电磁炮费用
       agg.maxEp >= 5 ? 1 : 0,                                              // 大雷前摇
-      anyOp(function (o) { return ((o.boom > 0 && o.ep >= 1) || (o.lastSkill === SK.LASER_EYE && o.ep >= 2)) ? 1 : 0; }),
+      anyOp(function (o) { return ((((o.elec || 0) + (o.boom || 0)) > 0 && o.ep >= 1) || (o.lastSkill === SK.LASER_EYE && o.ep >= 2)) ? 1 : 0; }),
       anyOp(function (o) { return (o.ep >= 3 && o.ringStreak === 0) ? 1 : 0; }),
       agg.maxEp >= 2 ? 1 : 0,                                              // 穿透攻击前摇
       anyOp(function (o) { return o.lastSkill === SK.CHARGE ? 1 : 0; }),

@@ -4,6 +4,15 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.29 — 12-19 19:2x（规则公平性与 UI 修复 · `epirus274` · 规则指纹 `fd390b23`）
+
+- **暗选珠种不再泄漏给实战 AI**：`js/train/bots.js` 的杂货铺计划层与人类路数只读“对手持有珠”（不区分电/爆），`js/train/policy.js` 的两条 v7 前摇特征也改为“持珠+资源”公开信息；`obs6` 现役池不受影响，训练侧作弊教师通道未改。D22 回归覆盖 v7 特征、实战脚本与同状态席位顺序纯净性。
+- **脚本不再共享跨席位记忆**：移除 `bots.js` 的模块级 `__mem` 与 `__pbMem`，改从 `state.events` 公开行动史恢复最近生效技能；插入另一席评估不再改变同一状态下原席位选择。**阶梯电平换尺**：`st:mix` 替身锚随脚本公平化由 30.0% 重算为 26.5%（200 局 seed 77000），旧 `st:mix` 读数成为旧 vintage，不与新数混比。
+- **多发激光眼同时结算**：同目标 k 发合计破 min(k,层数) 层，余下每发 1 光伤；每次破层事件写全体 `byPids`、每条光伤写全体 `sourceShares`，辅助与伤害均分。同步更新 RULES-2P / RULES-NP / 卡面 / 规则说明与 D258。
+- **核心与交互修复**：蓄能 `bead` 仅允许 `elec|boom`，非法值作废且不覆写玩家字段；复盘滑杆增量更新不再重建 DOM，支持连续拖动/键盘并补 `aria-label`/`aria-valuetext`；目标/结算/复盘弹层补焦点循环、初始焦点归还与 dialog 语义；页签支持方向键；非法种子明确提示已改用随机种子。
+- **产线工具**：`gate-drafts-parallel.mjs` 汇总全部子进程失败码并拒绝未知参数；`promote-dry-batch.mjs` 拒绝未知参数与非法 `--jobs`。
+- **复测**：`spec-run` 120/120；`engine-rules` 64/64；`engine-fuzz` 13/13；`ui-contract` 9/9；训练 `selftest` 38 条及浏览器/训练镜像逐位对齐；真实 Chrome 复测滑杆、焦点、页签、非法种子无 JS 错误。内置 2P 考卷 98.75%/最差 80.00%、5P 考卷 1st 55.2%/严胜 55.2% 复跑一致；27 枚池 skill-report 按新指纹重扫并烘焙，权重未动。
+
 ## v2.3.28 — 12-19 17:2x（换代：`HP-ARM-SOUP-G` 提效融合入 `soft` 带替 `V2-ARM-CLEAN` · `epirus273` · 5 枚代表对照进图）
 
 - **这枚是怎么挑出来的**：在 `V2-ARM-CLEAN` 上跑 4 批 12 臂单变量 `holoPen` 试验，证明续训 `proto` 坍缩与 `G4[multi]` 珠爆发呈严格单调负相关（`proto 32→66→126–131→173→182→187` 对应 `99.7%→99.3%→75–78.7%→60.3%→53.0%→41.0%`）；用强锚定或同盆地融合守住防御盆地后，**`HP-ARM-SOUP-G`**（`0.50 V2-ARM-CLEAN + 0.50 HP-ARM-G-s11`，`wid 968eeb938e65ce0b`，Fam 26）成为全面领先的候补。详见 [`docs/research/FINDING-2026-12-19-v2-arm-clean-holopen.md`](docs/research/FINDING-2026-12-19-v2-arm-clean-holopen.md)。

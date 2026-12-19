@@ -8,11 +8,18 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rejectUnknownFlags } from './audit-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
-const flag = (n, d) => { const h = argv.find((a) => a.indexOf('--' + n + '=') === 0); return h ? h.split('=')[1] : d; };
-const JOBS = Math.max(1, Math.min(8, Number(flag('jobs', 2)) || 2));
+rejectUnknownFlags(argv, ['jobs', 'skip-gate-drafts'], 'promote-dry-batch');
+const flag = (n, d) => { const h = argv.find((a) => a.indexOf('--' + n + '=') === 0); return h ? h.split('=').slice(1).join('=') : d; };
+const jobsRaw = flag('jobs', null);
+let JOBS = 2;
+if (jobsRaw != null) {
+  JOBS = Number(jobsRaw);
+  if (!Number.isInteger(JOBS) || JOBS < 1 || JOBS > 8) { console.error('⛔ --jobs 必须是 1..8 的整数（收到 ' + jobsRaw + '）'); process.exit(64); }
+}
 const EXTRA = argv.filter((a) => a === '--skip-gate-drafts');
 const packs = argv.filter((a) => !a.startsWith('--'));
 if (!packs.length) { console.error('用法：node tools/promote-dry-batch.mjs --jobs=2 [--skip-gate-drafts] <pack1> <pack2> ...'); process.exit(2); }

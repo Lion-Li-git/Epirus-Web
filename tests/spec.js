@@ -920,6 +920,38 @@
     eq(st.p[0].boom, 0, '无需爆珠');
   });
 
+  t('蓄能珠种白名单：非法 bead 拒绝且不覆写其他玩家字段', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    st.p[0].ep = 2;
+    X.startTurn(st);
+    const r = S.attemptAction(st, 0, SK.CHARGE, { bead: 'hp' });
+    eq(r.outcome, 'invalid', '非法珠种必须作废');
+    eq(st.p[0].hp, 3, '不得覆写 HP');
+    eq(st.p[0].ep, 2, '作废不扣费');
+    const okR = S.attemptAction(st, 0, SK.CHARGE, { bead: 'boom' });
+    eq(okR.outcome, 'ok', '合法爆珠仍可出招');
+    X.resolveActions(st); X.endTurn(st);
+    eq(st.p[0].boom, 1, '合法珠种正常发放');
+    eq(st.p[0].hp, 3, 'HP 保持');
+  });
+
+  t('多发激光眼同时结算：破层协助与余伤归因都均分', function () {
+    const st = S.createState('multi', noJudge(), 3);
+    for (const p of st.p) { p.hp = 5; p.ep = 9; p.boom = 2; }
+    X.startTurn(st);
+    S.attemptAction(st, 0, SK.LASER_EYE, { target: 2 });
+    S.attemptAction(st, 1, SK.LASER_EYE, { target: 2 });
+    S.attemptAction(st, 2, SK.GUARD, {});
+    X.resolveActions(st);
+    const v = st.events.filter(e => e.type === 'voided' && e.by === SK.LASER_EYE);
+    const d = st.events.filter(e => e.type === 'damage' && e.via === SK.LASER_EYE);
+    eq(v.length, 1, '2 发合计破 1 层');
+    eq(JSON.stringify(v[0].byPids), '[0,1]', '破层协助均分名单');
+    eq(d.length, 1, '余 1 发造成 1 点光伤');
+    eq(JSON.stringify(d[0].sourceShares), '[0,1]', '光伤归因均分名单');
+    eq(st.p[2].hp, 4, '目标只受 1 点余伤');
+  });
+
   t('R22 藤甲：自身反弹架势，对手被挂火弱(下回合火伤+1)', function () {
     const st = game(); setEp(st, 5, 5); st.p[0].hp = st.p[1].hp = 3;
     // 回合1：你穿藤甲(自身反弹架势)，对手枪击；反弹 + 给对手挂火弱

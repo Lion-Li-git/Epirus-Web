@@ -45,29 +45,41 @@
   }
   function oppInDefense(you) { return stanceOf(you) !== 'none'; }
 
-  /* 轻量跨回合记忆：跟踪“对手最近一次防御的回合”，区分循环防御者(每2回合防一次)与真激进者(从不防)。
-   * bots 默认无状态；因 UI 预决策用 cloneState(会丢 state 上的字段)，这里用模块级、每局(round==1)重置。 */
-  let __mem = { lastDefRound: -1000, oppMightDefend: false };
-  /* 2026-12-13：`round===1` 在**每一席**的 noteOpp 里都会成立；旧实现每个脚本席各 reset 一次，
-   *   后一席把前一席刚记下的“对手刚防过”抹掉（同桌脚本席互相清记忆）。改成每局只在**第一次**进
-   *   round 1 时 reset：用模块级上一回合号判，不依赖 state 对象身份（各席可能拿到不同 clone）。 */
-  let __memRound = 0;
-  function resetBotMem() { __mem = { lastDefRound: -1000, oppMightDefend: false }; }
-  /* §E209（**只给研究侧仪器用**，默认无人调用 ⇒ 出厂路径逐字不变）：
-   * `__mem` 是模块级、只在 `state.round === 1` 自重置的。任何"在母局中途插入 rollout"的量具都会把
-   * **rollout 的回合号**写进 `lastDefRound`，母局下一手读到的是别的轨迹的历史
-   * （实测：rollout 跑到 20 回合 ⇒ 回到母局第 5 手时 `(5 - 19) <= 2` 成立 ⇒ bot 以为对手刚防过）。
-   * ⇒ 加一对快照/恢复，让仪器能把这段历史**围起来**。`--resetmem`（只抹不还原）不够：它把母局自己的真历史也抹了。 */
-  function snapshotBotMem() { return { lastDefRound: __mem.lastDefRound, oppMightDefend: __mem.oppMightDefend, memRound: __memRound }; }
-  function restoreBotMem(s) { if (s) { __mem = { lastDefRound: s.lastDefRound | 0, oppMightDefend: !!s.oppMightDefend }; __memRound = s.memRound | 0; } }
-  function noteOpp(state, pid) {
-    /* 新局（round 1 第一次）或悔棋回到更早回合：都重置，避免拿“未来回合”的记忆。 */
-    if (state.round < __memRound || (state.round === 1 && __memRound !== 1)) resetBotMem();
-    __memRound = state.round;
-    const you = oppOf(state, pid);
-    if (stanceOf(you) !== 'none') __mem.lastDefRound = state.round - 1;
-    __mem.oppMightDefend = (state.round - __mem.lastDefRound) <= 2;  // 最近2回合内防过 → 可能再防
+  /* 从公开行动史恢复某席最近 k 个回合真正生效的技能（最新在前），不存模块级状态。
+   * 旧实现把“最近两回合是否防过”放进全模块共享的 __mem，后评估的席位会覆盖先评估席位的记忆。 */
+  function recentEffectiveSkills(state, playerPid, k) {
+    const p = state.p && state.p[playerPid];
+    if (!p) return [];
+    const out = [p.lastSkill || null];
+    if (out.length >= k) return out;
+    const evs = state.events || [];
+    const acts = [];
+    for (let i = 0; i < evs.length; i++) {
+      const e = evs[i];
+      if (e && e.type === 'action' && e.pid === playerPid) acts.push(i);
+    }
+    /* 最新一条 action 事件对应 p.lastSkill；再往前逐回合检查是否 outcome=ok 且未被 voided。 */
+    for (let n = acts.length - 2; n >= 0 && out.length < k; n--) {
+      const idx = acts[n], nextIdx = acts[n + 1], ae = evs[idx];
+      let voided = false;
+      for (let j = idx + 1; j < nextIdx; j++) {
+        const e = evs[j];
+        if (e && e.type === 'voided' && e.pid === playerPid) { voided = true; break; }
+      }
+      out.push((ae.outcome === 'ok' && !voided) ? ae.key : null);
+    }
+    return out;
   }
+  function oppDefendedRecently(state, you) {
+    if (!you) return false;
+    const oppPid = (you.id != null) ? you.id : state.p.indexOf(you);
+    if (oppPid < 0) return false;
+    return recentEffectiveSkills(state, oppPid, 2).some(function (k) { return k && stanceOf({ lastSkill: k }) !== 'none'; });
+  }
+  /* 状态已完全由 state 承载；保留空实现供既有量具调用。 */
+  function resetBotMem() {}
+  function snapshotBotMem() { return {}; }
+  function restoreBotMem() {}
 
   /* 最佳“能破当前架势”的攻击；只挑可负担（aff 已含可负担过滤）。返回 key 或 null。
    * 关键修正：对手摆防御架势时绝不打普通枪会被挡/反，要优先穿透技；
@@ -99,10 +111,10 @@
     return null;
   }
   // 对手正常/激进：优先穿透技；若对手最近防过(可能是循环防御)→攒穿透，否则可用枪抓机会
-  function reactOffense(me, you, byKey, aff, allowGun) {
+  function reactOffense(state, me, you, byKey, aff, allowGun) {
     const p = pickAttack(me, you, byKey, aff);
     if (p) return p;
-    const useGun = allowGun || !__mem.oppMightDefend;   // 进攻型 bot，或对手不防 → 打枪
+    const useGun = allowGun || !oppDefendedRecently(state, you);   // 进攻型 bot，或对手不防 → 打枪
     if (useGun && stanceOf(you) === 'none' && aff(SK.GUN)) return SK.GUN;
     if (aff(SK.JI) && me.ep < (allowGun ? 3 : 2)) return SK.JI;
     if (allowGun && aff(SK.GUN)) return SK.GUN;   // 进攻兜底
@@ -122,7 +134,7 @@
     const aff = k => byKey[k] && byKey[k].affordable;
     if (me.hp <= 1 && aff(SK.DRAIN)) return SK.DRAIN;
     if (oppInDefense(you)) { const r = reactDefense(me, you, byKey, aff); if (r) return r; }
-    const r = reactOffense(me, you, byKey, aff, true); if (r) return r;
+    const r = reactOffense(state, me, you, byKey, aff, true); if (r) return r;
     if (me.mineArmed && aff(SK.TAUNT)) return SK.TAUNT;
     if (aff(SK.MINE)) return SK.MINE;
     if (aff(SK.JI)) return SK.JI;
@@ -138,14 +150,13 @@
     if (me.ep >= 3 && aff(SK.MINE)) return SK.MINE;
     if (me.ep >= 2 && aff(SK.TRANSFER)) return SK.TRANSFER;
     if (oppInDefense(you)) { const r = reactDefense(me, you, byKey, aff); if (r) return r; }
-    const r = reactOffense(me, you, byKey, aff, false); if (r) return r;
+    const r = reactOffense(state, me, you, byKey, aff, false); if (r) return r;
     if (aff(SK.GUARD) && rnd(state) < 0.5) return SK.GUARD;
     return pickAggro(state, pid, legal);
   }
 
   function pickBalanced(state, pid, legal) {
     const me = state.p[pid], you = oppOf(state, pid);
-    noteOpp(state, pid);
     const byKey = {}; legal.forEach(l => byKey[l.key] = l);
     const aff = k => byKey[k] && byKey[k].affordable;
     if (me.tauntActive) {
@@ -154,7 +165,7 @@
     if (me.hp <= 2 && you.ep >= 3 && rnd(state) < 0.4 && aff(SK.PROTO)) return SK.PROTO;
     if (me.hp === 1 && aff(SK.DRAIN)) return SK.DRAIN;
     if (oppInDefense(you)) { const r = reactDefense(me, you, byKey, aff); if (r) return r; }
-    const r = reactOffense(me, you, byKey, aff, false); if (r) return r;
+    const r = reactOffense(state, me, you, byKey, aff, false); if (r) return r;
     if (me.ep >= 4 && aff(SK.BIG_T)) return SK.BIG_T;
     if (me.ep >= 3 && rnd(state) < 0.35 && aff(SK.MINE)) return SK.MINE;
     if (aff(SK.GUN) && rnd(state) < 0.6) return SK.GUN;
@@ -170,7 +181,7 @@
       for (const k of [SK.SNIPE, SK.RAILGUN, SK.TANK, SK.SWORD, SK.GUN, SK.DRAIN]) if (aff(k)) return k;
     }
     const r = reactDefense(me, you, byKey, aff); if (r) return r;
-    const o = reactOffense(me, you, byKey, aff, false); if (o) return o;
+    const o = reactOffense(state, me, you, byKey, aff, false); if (o) return o;
     if (me.elec === 0 && aff(SK.CHARGE)) return SK.CHARGE;
     if (me.ep >= 4 && aff(SK.BIG_T)) return SK.BIG_T;
     if (aff(SK.JI)) return SK.JI;
@@ -201,7 +212,6 @@
 
   function pickAdaptive(state, pid, legal) {
     const me = state.p[pid], you = oppOf(state, pid);
-    noteOpp(state, pid);
     const byKey = {}; legal.forEach(l => byKey[l.key] = l);
     const aff = k => byKey[k] && byKey[k].affordable;
     const defOpp = oppInDefense(you);
@@ -220,7 +230,7 @@
       if (aff(SK.GUN)) return SK.GUN;
     }
     // 正常 → 开火优先，偶尔铺垫
-    const o = reactOffense(me, you, byKey, aff, false); if (o) return o;
+    const o = reactOffense(state, me, you, byKey, aff, false); if (o) return o;
     if (me.ep < 3 && aff(SK.JI)) return SK.JI;
     if (me.elec === 0 && aff(SK.CHARGE)) return SK.CHARGE;
     if (me.ep >= 5 && aff(SK.BIG_T)) return SK.BIG_T;
@@ -447,7 +457,7 @@
   function planThreatScore(state, pid) {
     let s = 0;
     for (const i of mpOpps(state, pid)) { const o = state.p[i];
-      if (o.ep >= 5 || (o.elec || 0) >= 1) s += 2; else if (o.ep >= 2) s += 1; }
+      if (o.ep >= 5 || ((o.elec || 0) + (o.boom || 0)) > 0) s += 2; else if (o.ep >= 2) s += 1; }
     return s;
   }
   /* ===== 计划线**消融开关**（研究旋钮，用户 10-23：「杂货铺里各种计划都算得上是可以学习（当然不是必须学习）的长程规划方案」）=====
@@ -551,7 +561,7 @@
     /* P2-避雷针：「看到有人蓄能或攒到 5ep 以上的时候倾向于使用」——电珠在手 = 电磁炮/大雷的入口，六成抬手 */
     if (mpAff(bk, SK.ROD) && rnd(state) < 0.6) {
       for (const i of mpOpps(state, pid)) { const o = state.p[i];
-        if (o.ep >= 5 || o.elec >= 1) { if (planSkipped('P2', 'P2')) break; return { key: SK.ROD, target: null }; } }
+        if (o.ep >= 5 || ((o.elec || 0) + (o.boom || 0)) > 0) { if (planSkipped('P2', 'P2')) break; return { key: SK.ROD, target: null }; } }
     }
     /* P7-断环（用户 10-15 晚「断环加一下吧」；机制 = 小雷 void 掉对方的环 ⇒ 他 `ringStreak` 归零、得重花 3 珠重开，
      *   千问 `s35-ringbreak.mjs` 实测机制侧 **14/14 与 10/10 = 100% 生效**，且这条线**不需要任何新维**：
@@ -787,24 +797,14 @@
   /* 跨回合观察：近 5 回合里"领先者"摆架势的次数。
    * 为什么不做成"预测本回合意图"：引擎在决策时刻不提供对手意图（所有人同时声明），
    * 上一版读 `lastSkill === PROTO` 做了 120 次检查、**0 次命中**（拿上一回合的招当这一回合的意图）。
-   * 这里只记**可观测的历史频率**，不假装预知。⚠️ 仿 __mem 既有模式：模块级、round===1 重置。 */
+   * 这里只记**可观测的历史频率**，不假装预知。 */
   const DS_WIN = 5;
   const DS_STANCE_NEED = 2;
   const DS_STANCE = [SK.GUARD, SK.SHIFT, SK.REFLECT, SK.PROTO, SK.JINSHIELD, SK.ARMOR, SK.BAGUA];
-  let __pbMem = { seenRound: -1, recent: [] };
-  function resetProtoMem() { __pbMem = { seenRound: -1, recent: [] }; }
   function dsStanceSeen(state, tl) {
-    const rd = state.round || 1;
-    if (rd === 1 || rd < __pbMem.seenRound) resetProtoMem();
     if (tl == null) return 0;
-    if (__pbMem.seenRound !== rd) {
-      __pbMem.seenRound = rd;
-      const sk = state.p[tl].lastSkill;
-      __pbMem.recent.push(DS_STANCE.indexOf(sk) >= 0 ? 1 : 0);
-      if (__pbMem.recent.length > DS_WIN) __pbMem.recent.shift();
-    }
     let c = 0;
-    for (const v of __pbMem.recent) c += v;
+    for (const sk of recentEffectiveSkills(state, tl, DS_WIN)) if (DS_STANCE.indexOf(sk) >= 0) c++;
     return c;
   }
 
@@ -1523,7 +1523,8 @@ function makeRuleHuman(W, opts, rnd) {
     const initHp = (state.mode && state.mode.hp) || 3;
     const drainCap = (state.mode && state.mode.drainHpMax != null) ? state.mode.drainHpMax : 1;
     const threatOf = function (q) {
-      let s = (q.ringStreak || 0) * 6 + (q.ep || 0) * 1.3 + ((q.elec || 0) ? 5 : 0) + ((q.boom || 0) ? 3 : 0);
+      const beadThreat = ((q.elec || 0) + (q.boom || 0)) > 0 ? 4 : 0;
+      let s = (q.ringStreak || 0) * 6 + (q.ep || 0) * 1.3 + beadThreat;
       if ((q.hp || 0) <= 1.5) s += 3.5;
       else if (q.hp >= 4) s += 1.5;
       if (q.lastTarget === pid || q.lastTarget2 === pid) s += 2.5;
@@ -1537,16 +1538,17 @@ function makeRuleHuman(W, opts, rnd) {
     const topThreat = ranked[0];
     const hp1 = ranked.filter(function (q) { return q.hp <= 1; });
     const hp2 = ranked.filter(function (q) { return q.hp <= 2; });
-    let maxFoeEp = 0, richFoes = 0, bigTFoes = 0, elecFoes = 0, guardFoes = 0, aimedAtMe = 0, miniThreatFoes = 0;
+    let maxFoeEp = 0, richFoes = 0, bigTFoes = 0, beadFoes = 0, guardFoes = 0, aimedAtMe = 0, miniThreatFoes = 0;
     for (const q of opps) {
       const e = q.ep || 0;
+      const hasBead = ((q.elec || 0) + (q.boom || 0)) > 0;
       if (e > maxFoeEp) maxFoeEp = e;
-      if (e >= 2 || (q.elec || 0) > 0 || (q.boom || 0) > 0) richFoes++;
+      if (e >= 2 || hasBead) richFoes++;
       if (e >= 5) bigTFoes++;
-      if ((q.elec || 0) > 0) elecFoes++;
+      if (hasBead) beadFoes++;
       if (e >= 2 && !(q.rodGuard > 0)) miniThreatFoes++;
       if (GUARD_SET.has(q.lastSkill)) guardFoes++;
-      if ((q.lastTarget === pid || q.lastTarget2 === pid) && (e >= 1 || (q.elec || 0) > 0)) aimedAtMe++;
+      if ((q.lastTarget === pid || q.lastTarget2 === pid) && (e >= 1 || hasBead)) aimedAtMe++;
     }
     const disabledAny = me.cooldown && Object.keys(me.cooldown).some(function (k) { return (me.cooldown[k] || 0) > 0; });
     const cannonPhase = ((me.cannonCount || 0) % 3) + 1;
@@ -1557,7 +1559,7 @@ function makeRuleHuman(W, opts, rnd) {
     })();
     const hasExtraShield = !!(me.guardNext || me.baguaExtra);
     const inCriticalHp = me.hp <= 1 || (initHp >= 4 && me.hp <= 2);
-    const highThreatField = bigTFoes >= 1 || elecFoes >= 1 || (opps.length >= 2 && richFoes >= 2) || aimedAtMe >= 1;
+    const highThreatField = bigTFoes >= 1 || beadFoes >= 1 || (opps.length >= 2 && richFoes >= 2) || aimedAtMe >= 1;
 
     /* ① 被挑衅时优先打不被反/不送命的合法进攻卡 */
     if (me.tauntActive) {
@@ -1618,12 +1620,12 @@ function makeRuleHuman(W, opts, rnd) {
       return ret(SK.RING);
     }
 
-    /* ⑥ 残血保命（大雷/电珠威胁交避雷针或原型制御/转移，普通威胁交零费反弹或防御） */
-    if (aff(SK.ROD) && (bigTFoes >= 1 || elecFoes >= 1) && !(me.rodGuard > 0) && inCriticalHp && rand() < cfg.rodBias) {
+    /* ⑥ 残血保命（大雷/持珠威胁交避雷针或原型制御/转移，普通威胁交零费反弹或防御） */
+    if (aff(SK.ROD) && (bigTFoes >= 1 || beadFoes >= 1) && !(me.rodGuard > 0) && inCriticalHp && rand() < cfg.rodBias) {
       return ret(SK.ROD);
     }
     if (me.hp <= 1 && richFoes >= 1 && !hasExtraShield) {
-      if ((bigTFoes >= 1 || elecFoes >= 1) && aff(SK.PROTO)) return ret(SK.PROTO);
+      if ((bigTFoes >= 1 || beadFoes >= 1) && aff(SK.PROTO)) return ret(SK.PROTO);
       if (aff(SK.TRANSFER) && (aimedAtMe >= 1 || bigTFoes >= 1) && !GUARD_SET.has(topThreat.lastSkill) && rand() < 0.45) {
         return ret(SK.TRANSFER, topThreat.id);
       }
