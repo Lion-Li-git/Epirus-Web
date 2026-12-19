@@ -238,9 +238,9 @@ recomputePV('all');
  *   "凡缓存由 Fv 导出的量，键就要带上 Fv 的每一个自由度"是同一条规矩。主语换了而缓存不换，
  *   印出去的就是上一档桌的数（那正是用户 10-16 点名的"读数与状态脱钩"）。 */
 var RKEY = '';
-function ringTally() { var k = 'ring#' + st.ftab; if (RKEY === k) return; RKEY = k;
+function ringTally() { var k = 'ring#' + st.ftab + '#' + st.batch + '#' + (st.cmp || []).join(','); if (RKEY === k) return; RKEY = k;
   OKL = []; POKJ = 0; var nHas = 0, nPass = 0;
-  for (var i = 0; i < N; i++) { if (P[i].archived) continue; var o = RSUBJ(P[i]);
+  for (var i = 0; i < N; i++) { if (P[i].archived || !batchKeep(P[i])) continue; var o = RSUBJ(P[i]);
     if (o === 1 || o === 0) { nHas++; if (o === 1) { nPass++; OKL.push([P[i].x2, P[i].y2]); } } }
   POKJ = nHas; BASEP = nHas ? nPass / nHas : 0.15; }
 /* §E308 实测过进池体检的枚数（分母只算实测过的，别把"没测"说成"没过"）*/
@@ -468,10 +468,11 @@ var INC = (function () {
  *   batchOf 从"训出日期"改成"版本"——st.batch 的全部缓存键/快照/行表机制原样复用（键域变成 {'1.8','2.0'}），
  *   下拉的分组、排序（'1.8'<'2.0' 字典序恰好对）、"最新一批"按钮全部自动跟着对。 */
 function batchOf(d) { return d.ver || (d.ts ? String(d.ts).slice(0, 10) : ''); }
+function batchKeep(d) { return st.batch === 'all' || batchOf(d) === st.batch || (st.batch !== '2.0' && !!d.lin && batchOf(d) !== '2.0') || (st.cmp && st.cmp.indexOf(d.id) >= 0); }
 var BATCH = [];                                    /* [{k:'1.8'|'2.0', n:枚数, no:第几批}] 按版本正序 */
 (function () { var m = {}; for (var i = 0; i < N; i++) { var k = batchOf(P[i]); if (!k) continue; m[k] = (m[k] || 0) + 1; }
   Object.keys(m).sort().forEach(function (k, ix) { BATCH.push({ k: k, n: m[k], no: ix + 1 }); }); })();
-var VIS = new Uint8Array(N), NVIS = N, NACTIVE = P.filter(function (d) { return !d.archived; }).length || N, LAST_VIS_MODE = '';
+var VIS = new Uint8Array(N), NVIS = N, NACTIVE = P.filter(function (d) { return !d.archived; }).length || N, NVER = NACTIVE, LAST_VIS_MODE = '';
 /* ===== §E371 强度窗口（用户 10-06 深夜：「默认显示全范围，然后可以手动拉强度上下顶点，
  *   用满色域渲染中间的点而超出范围的不显示」）=====
  *   切的是**头号尺 F**（= Hp/100 + T·S），不是"当前颜色那一档" —— 标签上就写 F窗口，
@@ -511,7 +512,7 @@ function inWin(d) { if (!fKnown(d)) return false;   /* v1.8.27：当前桌形这
 function recomputeVIS() { NVIS = 0; LAST_VIS_MODE = st.mode;
   for (var i = 0; i < N; i++) { var d = P[i];
     if (d.archived && st.mode !== 'tree') { VIS[i] = 0; continue; }
-    var keep = st.batch === 'all' || batchOf(d) === st.batch || (st.batch !== '2.0' && !!d.lin && batchOf(d) !== '2.0') || st.cmp.indexOf(d.id) >= 0;
+    var keep = batchKeep(d);
     /* §G3：'2.0 系'模式**严格只画 2.0 点**——v7 的冠军记录行（d.lin）不再钉住（用户令"只包含2.0点"；
      *   '1.8 及以前'与'全部'两模式里冠军钉住的老规矩不变：分界参照物不能被切没）。 */
     if (keep && !inWin(d)) keep = false;   /* §E371 窗口：越界一律不画，冠军也不例外 */
@@ -618,7 +619,7 @@ function Ftxt(d) { return fKnown(d) ? Fv(d).toFixed(3) : '未测'; }
  *   epsagg 那份"**两 seed 配对均值**"仍然只服务 Δε 那条腿（de）—— 它必须同批成对，不能换成 coords 的单批值。 */
 /* 11-07 H5 撤场：hpNow（旧页面口径读数）整台退出（体随头一起删） */
 /* 当前桌形这一档"有读数"的枚数：图例与页头都读它，**不再拿 NEPS 顶替**（NEPS 管的是 Δε 那条腿的分母）。 */
-function NHP() { let n = 0; for (let i = 0; i < N; i++) if (!P[i].archived && X4(P[i]) !== null) n++; return n; }
+function NHP() { let n = 0; for (let i = 0; i < N; i++) if (!P[i].archived && batchKeep(P[i]) && X4(P[i]) !== null) n++; return n; }
 /* 名次必须跟着尺重算：coords.tsv 的 rank 列是**考卷口径 + 出厂 T** 下算的，沿用就会把"第 N 名"读成旧尺。
  *   §E617 抽成函数：换桌形（st.ftab）之后名次要重排，否则卡片上那句"第 N 名"还是默认桌的。
  *   rkExam 只在**第一次**跑时从表里的 rank 抄走（那是出厂账），之后再跑不许覆盖 —— 否则第二遍抄的是自己算出来的数，
@@ -627,9 +628,11 @@ var RKX_DONE = false;
 /* v1.8.27：比较子先过一层 rkKey ⇒ 当前桌形**没读数**的那几枚垫到底，而不是让 NaN 把排序变成"维持原序"
  *   （NaN 参与减法返回 NaN，sort 把它当 0 ⇒ 旧写法下这几枚会散落在中间，卡片却写"第 N 名"= 显示错的）。 */
 function rkKey(d) { if (d.archived) return -Infinity; var v = Fv(d); return isFinite(v) ? v : -Infinity; }
-function recalcRank() { var o = []; for (var i = 0; i < DATA.length; i++) if (!DATA[i].archived) o.push(i); else { if (!RKX_DONE) DATA[i].rkExam = null; DATA[i].rk = null; }
+function recalcRank() { var o = []; for (var i = 0; i < DATA.length; i++) {
+    if (DATA[i].archived) { if (!RKX_DONE) DATA[i].rkExam = null; DATA[i].rk = null; continue; }
+    if (batchKeep(DATA[i])) o.push(i); else { if (!RKX_DONE) DATA[i].rkExam = DATA[i].rk; DATA[i].rk = null; } }
   o.sort(function (a, b) { return rkKey(DATA[b]) - rkKey(DATA[a]); });
-  NACTIVE = o.length;
+  NVER = o.length;
   for (var k = 0; k < o.length; k++) { if (!RKX_DONE) DATA[o[k]].rkExam = DATA[o[k]].rk; DATA[o[k]].rk = k + 1; } RKX_DONE = true; }
 recalcRank();
 function fRange() { var a = Infinity, b = -Infinity; for (var i = 0; i < N; i++) { if (P[i].archived) continue; var v = Fv(P[i]); if (v < a) a = v; if (v > b) b = v; } return [a, b]; }
@@ -1058,7 +1061,7 @@ function tip(d) {
     '\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '：' + failItems(d.fshorts) : '') + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '：' + failItems(d.flongs) : '') +
     (d.pof2 ? '\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
-    '\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名') +
+    '\n名次 ' + (d.rk != null ? (d.rk + '/' + NVER) : '不计入排名') +
     (d.pv === null || d.pv === undefined ? '' : '\npromote --dry：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : '⛔ ' + (d.pb || d.pvText))) +
     /* §E590 池层：只印读数，口径那句话（"两批同号 ≥20pt"）留给图例，卡片不写旁注（用户 10-10 的排版裁定）。 */
     (d.pt ? '\n冠军池 · ' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
@@ -3289,8 +3292,8 @@ function drawBody() {
     if (_sp && _lg && _sp.style.display !== 'none') _sp.style.top = (_lg.offsetTop + _lg.offsetHeight + 10) + 'px'; }
   var n = 0; for (var kk in st.hi) if (st.hi[kk]) n++;
   ringTally();   /* §E677 表头要说得出"当前这圈环是哪把闸"，顺带把计数刷新（按桌形缓存 ⇒ 仍是状态的纯函数，§E622 那条判得住）*/
-  document.getElementById('stat').textContent = NACTIVE + ' 种活跃打法（含 ' + (N - NACTIVE) + ' 枚失权旧谱系节点 ‖ 原始 ' + NRAW + ' 行）· 投影 xt/yt（多维行为签名 t-SNE）· 真当过线上冠军 ' + P.filter(isEverChamp).length +
-    ' 枚 · 父链 ' + P.filter(function (d) { return d.kin === '父链'; }).length + ' 枚 · 父边 ' + P.filter(function (d) { return !!d.pof && d.pof !== d.id; }).length + ' 条可画 · T = ' + st.T.toFixed(2) + ' · ' + (st.ftab === 'long' ? ('F = 长程桌（5血；已测 ' + NHP() + '/' + NACTIVE + '）') : 'F = 默认桌（3血）') + ' · 环 = ' + RSUBNAME() + '（过 ' + OKL.length + '/' + POKJ + ' ‖ 没量 ' + (NACTIVE - POKJ) + '）' + ' · ' + (st.mode === 'map' && st.color !== 'fam' ? ('底图 = ' + colorTitle() + '（点=素点）') : ('颜色 = ' + colorTitle())) +
+  document.getElementById('stat').textContent = NVER + ' 种活跃打法' + (st.batch !== 'all' ? '（版本 ' + st.batch + '）' : '') + '（全部活跃 ' + NACTIVE + ' 枚 ‖ 失权旧谱系 ' + (N - NACTIVE) + ' 枚 ‖ 原始 ' + NRAW + ' 行）· 投影 xt/yt（多维行为签名 t-SNE）· 真当过线上冠军 ' + P.filter(function (d) { return batchKeep(d) && isEverChamp(d); }).length +
+    ' 枚 · 父链 ' + P.filter(function (d) { return batchKeep(d) && d.kin === '父链'; }).length + ' 枚 · 父边 ' + P.filter(function (d) { return batchKeep(d) && !!d.pof && d.pof !== d.id; }).length + ' 条可画 · T = ' + st.T.toFixed(2) + ' · ' + (st.ftab === 'long' ? ('F = 长程桌（5血；已测 ' + NHP() + '/' + NVER + '）') : 'F = 默认桌（3血；已测 ' + NHP() + '/' + NVER + '）') + ' · 环 = ' + RSUBNAME() + '（过 ' + OKL.length + '/' + POKJ + ' ‖ 没量 ' + (NACTIVE - POKJ) + '）' + ' · ' + (st.mode === 'map' && st.color !== 'fam' ? ('底图 = ' + colorTitle() + '（点=素点）') : ('颜色 = ' + colorTitle())) +
     (st.mode === 'map' || st.mode === 'tree' ? ' · ' + (st.elev < 0.5 ? '平面' : '立体') : '') +
     /* §E371 窗口不是"关着"的状态就必须报出来：只画了 312 枚却写着"901 枚候选"，读图人会把一张局部图当全库。
      *   现役被切掉时额外点名 —— 那时图上的绿红分界（rel 档）与色带上的针都指向一个**不在图上**的东西。 */
@@ -3616,9 +3619,10 @@ document.getElementById('batch').addEventListener('change', function () {
   var k = this.value, tp = (typeof VER_PAGES !== 'undefined' && VER_PAGES[k]) ? VER_PAGES[k] : '';
   if (tp && tp !== SELF_PAGE && !NAVLOCK) { location.href = tp; return; }
   st.batch = k;
+  recalcRank();
   if (PROJCOLS && typeof setProj === 'function') setProj(k);
   recomputeVIS();
-  if (st.iso) syncIso();
+  syncIso();
   buildFamBar(); paintSide(); req(); });
 /* ===== 单页化：换投影 = 换可见点的二维/三维坐标 + 作废几何缓存 + 相机复位 =====
  * 地图与三维行为轴消费不同维度的 fit，但两者必须来自同一个版本子集。 */
@@ -4397,7 +4401,7 @@ var CHKDETAIL = 0;
     if (kv[0] === 'dgate') DGATE = (+kv[1] === 0 ? 0 : 1);
     if (kv[0] === 'm0') DM0 = Math.max(0, Math.min(20, +kv[1] || 0)); }
   /* 装载时那一次 recomputeVIS 跑在深链之前 ⇒ 不补这一句，#flo=/#fhi= 只会重铺色带、不会真的少画点。 */
-  if (WSEEN) recomputeVIS();
+  recomputeVIS(); recalcRank();
   /* §E312 两场各有各的刻度 ⇒ 深链只给 isof 不给 isot 时，必须把阈值换成**那场自己的**默认值
    *   （#isof=pot 若沿用 ok 场的 40%，会把整片云圈进去、纯度退回底率 = 一张什么都没圈的壳）。
    *   两个都给时按字面 honored，并把这条线记进那一场的格子，回来切场不会丢。*/
@@ -5876,7 +5880,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
       for (var q2 = 0; q2 < 2; q2++) {
         var tab = q2 ? 'long' : 'multi', ind = 0, indHas = 0;
         st.ftab = tab; ringTally();
-        for (var i2 = 0; i2 < N; i2++) { if (P[i2].archived) continue; var rr = (tab === 'long') ? P[i2].okl : P[i2].oks;
+        for (var i2 = 0; i2 < N; i2++) { if (P[i2].archived || !batchKeep(P[i2])) continue; var rr = (tab === 'long') ? P[i2].okl : P[i2].oks;
           if (rr === 1) ind++; if (rr === 1 || rr === 0) indHas++; }
         if (OKL.length !== ind) bad.push(tab + ' 档图例印 ' + OKL.length + ' 枚，独立数出来 ' + ind + ' 枚 ⇒ 环的主语没跟着桌形换');
         if (POKJ !== indHas) bad.push(tab + ' 档分母印 ' + POKJ + '，独立 ' + indHas + ' ⇒ 没量/没过混了');
