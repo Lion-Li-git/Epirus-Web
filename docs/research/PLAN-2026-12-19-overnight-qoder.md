@@ -44,6 +44,12 @@
    - ring 高断链已验掉：两枚代表 `netEp +421 / +542`，不是目标缺口，不建轻量止损臂。
    - obs6 输入面不立项 obs7；教师/Critic 可吃特权信息，实战 Actor 不许。
 
+6. **05:5x 壳豁免定量（交班第一件的账）**
+   - 只读普查 `feasibility.tsv` × 现役 25 枚：5 枚 `ok=0`（hard 2 / soft 3），五枚栽在同一条【反弹墙伤害 ≤0.5/局】；另 2 枚 `ok` 空读但两把桌形表都是 1。
+   - 一次临时诊断（加计数器 + 重烘 + 跑 `shot.mjs`，跑完 `git checkout` 撤干净，树已确认回到 HEAD）：假想取消豁免会当场红这 5 枚，场值全是 **0.000**。
+   - 裁定：**不改在册判据**（壳是过线概率场，圈住不过线的点会削弱主判据），此项降级为池组成问题；顺带查出 `ftab` 不在 hash 键里 ⇒ `missPool` 只在长程主语下跑，短程声称过线的三枚从没被校过。
+   - 证据：`docs/research/evidence-2026-12-20-seat-vintage/shell-exemption-1220.md` + 同名 `-raw.txt`（106 PASS 原始 stdout）。
+
 ## 三、DOING
 
 - `1aed2210` 的 CI：除 `probe-rulers`、`browser` 外已 success；无 Pages 路径变更。
