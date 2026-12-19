@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-19 03:3x（v2.3.27：`HL-P18HP-s7` 顶下 hard 带 `P18AW64-MINI-PPO` · Arena 同会话配对 +21.4/+24.0pt · `2P 98.59%/76.25%` · `seatKill=0` · 阶梯六步 ≥11.6σ · 池仍 27 枚（hard 13 ‖ soft 14）· 指纹 `c25e7c6f` ‖ `epirus272`；判据换代见下一条 12-19 01:0x）** · 当前版本 `v2.3.27` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-19 17:2x（v2.3.28：`HP-ARM-SOUP-G` 提效融合顶下 soft 带 `V2-ARM-CLEAN` · 真池 holo +28.5pt / Arena B +6.6pt · `2P 93.38%/58.75%` · `seatKill=0` · 阶梯六步 ≥7.23σ · 5 枚代表对照进图 · 池仍 27 枚（hard 13 ‖ soft 14）· 指纹 `c25e7c6f` ‖ `epirus273`）** · 当前版本 `v2.3.28` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-19 17:2x（`v2.3.28` 换代：`HP-ARM-SOUP-G` 顶下 soft 带 `V2-ARM-CLEAN` · `epirus273` · 5 枚对照进图）**：`HP-ARM-SOUP-G`（`0.50 V2-ARM-CLEAN + 0.50 HP-ARM-G-s11`，`wid 968eeb938e65ce0b`，Fam 26）真池 `--support=0` 双 seed `holo 300/−140.5/L7` vs 母本 `343/−169.0/L8`（净省 `+28.5pt`，`avgPlace` 55.9 vs 56.1）、配对 `Arena B` `rAll +6.6pt`、`2P 93.38%/58.75%` `gate2P PASS`、`promote --dry exit 0`（`G4[multi] 41.0%`）、`90210/90211 seatKill=0`、覆盖 0 倒退、替换后池内最小 JSD 仍 `0.0265`（`<0.02` 为 0 对）。5 枚代表对照/失败臂一并进图（`unified.tsv` 1093 行），并顺带修复 `rebuild-version-projections.mjs` 与 `pool-sync.mjs` 对旧 `display.tsv`/`build-view.mjs` 的陈旧调用；阶梯 `8 seed × 1000g` 六步 ≥7.23σ，`humanAnchor` 仍 30.0，详见 [`FINDING-2026-12-19-v2-arm-clean-holopen.md`](FINDING-2026-12-19-v2-arm-clean-holopen.md)。
 
 - **12-19 10:3x（收工账 · `v2.3.27 / epirus272 / 池 27 枚（hard 13 ‖ soft 14）/ 指纹 c25e7c6f` 已上线）**：本班两块都落了地。
   **① 判据与门禁**：场A 收拢成一把尺（`retort` = 主动 + 反弹[含藤甲/反伤原型] + 生效转移）、场B 降级为尺、2P 入池闸改相对现役池同格分布并接在 `pool-add` 当刻、`token` 换代成不含数字的 `✅ 地板全过`；门禁**没有删**（两把审计器都报无垃圾门，贵的 15 道全是行为腿）而是改调度：新部分 `probe-rulers`（`probe-instruments` 250s → 142.6 + 33.6s）‖ CI 的 8P/6P/7P 顺序步拆成 `battle-n` 矩阵 ⇒ **CI 实测 5m12s → 3m46s**。全库归口跑完（1062 枚 × 三档桌形 = 3186 次现判），只因场B 判未过的短环 126 ‖ 长环 192 枚里 **286 次改判为过**，权重已移出仓的 33 行置"没量"而不是留旧口径的"未过"。

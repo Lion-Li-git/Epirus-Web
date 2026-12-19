@@ -107,9 +107,9 @@ if (CHECK) {
 if (!before.nDrift) { say('✔ 无需同步（逐枚一致）'); process.exit(0); }
 
 /* ---- 重烘 + 回读复核 ---- */
-/* 页面已改吃 data/build/coords-view.tsv；干净克隆里这个目录不存在，先编译再烘（D234⑩c 的 CI 路径）。 */
-try { execFileSync(process.execPath, [join(HERE, 'pipeline/build-view.mjs')], { cwd: ROOT, stdio: QUIET ? 'pipe' : 'inherit' }); }
-catch (e) { console.error('⛔ build-view 失败：' + e.message); process.exit(2); }
+/* 页面已改吃 data/unified.tsv；干净克隆里也从源表重编后再烘（D234⑩c 的 CI 路径）。 */
+try { execFileSync(process.execPath, [join(HERE, 'pipeline/build-unified.mjs')], { cwd: ROOT, stdio: QUIET ? 'pipe' : 'inherit' }); }
+catch (e) { console.error('⛔ build-unified 失败：' + e.message); process.exit(2); }
 const OUT = arg('out', 'index.html');                       /* viewer 的 `--out` 按 champion-map/ 解析 */
 const bak = CHART + '.bak';
 copyFileSync(CHART, bak);
@@ -120,6 +120,8 @@ copyFileSync(CHART, bak);
 const BF = join(HERE, 'bake-flags.txt');
 let FLAGS = [];
 try { FLAGS = readFileSync(BF, 'utf8').trim().split(/\s+/).filter(Boolean); } catch (e) { FLAGS = []; }
+const UNIFIED = join(HERE, 'data', 'unified.tsv');
+FLAGS = FLAGS.filter(x => !x.startsWith('--fit=')).concat(['--fit=' + UNIFIED]);
 if (FLAGS.length) say('重烘旗标（bake-flags.txt）：' + FLAGS.join(' '));
 else say('⚠ bake-flags.txt 不在 ⇒ 退回裸默认旗标重烘（规范链断了，先修旗标文件）');
 say('重烘中：node champion-map/viewer.mjs ' + FLAGS.join(' ') + ' --out=' + OUT + '（原图备份 ' + bak + '）');

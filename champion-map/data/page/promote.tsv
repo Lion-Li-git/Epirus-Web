@@ -6,6 +6,7 @@ E3	pass	—
 FS-DR	pass	—			
 HL-P18HP-s7	pass	—			
 HOLO-P12-s7	pass	—			
+HP-ARM-SOUP-G	pass	—			
 JN-DR	pass	—			
 MN-DR	pass	—			
 MN-DR-recheck	pass	—			
@@ -445,3 +446,8 @@ HOLO-E3B-P4	block	behavior-gate,behavior-gate
 MINE-H5-P4	pass	—
 STYL-HOLO-P2	pass	—			
 STYL-MX8CN-P2	pass	—
+HP-ARM-F-s11	pass	—			
+HP-ARM-G-s11	block	G4/multi 被一行脚本打穿 60%（珠爆发 60.3%）	60		
+HP-ARMP-CTL-s7	block	G4/multi 被一行脚本打穿 100%（珠爆发 99.7%）	100		
+HP-ARMP-s11	block	G4/multi 被一行脚本打穿 94%（珠爆发 94.3%）	94		
+HP-ARM-BB-CTL-s7	block	G4/multi 被一行脚本打穿 99%（珠爆发 99.3%）	99

@@ -1,7 +1,7 @@
 # FINDING — 2026-12-19 `V2-ARM-CLEAN` 单变量 `holoPen` 试验：`proto ↔ G4[multi]` 耦合与 `HP-ARM-SOUP-G` 候选
 
 > **基线**：`v2.3.27 / epirus272 / 池 27 枚（hard 13 / soft 14）/ 指纹 c25e7c6f`。
-> **仅产出研究结论与 `scratch/arms/` 候选，未改池/权重/规则/产品**（等用户确认后再走 `v2.3.28` 换代全链）。
+> **状态**：用户确认后已于 **`v2.3.28 / epirus273`** 落地——`HP-ARM-SOUP-G` 换入 `soft` 替 `V2-ARM-CLEAN`，另有 5 枚代表对照/失败臂（`HP-ARM-G-s11`、`HP-ARMP-CTL-s7`、`HP-ARMP-s11`、`HP-ARM-BB-CTL-s7`、`HP-ARM-F-s11`）一并进进化图（`fam=26`, `ver=2.0`）。
 > **选题依据**（真池 `--support=0 / seed=4242 / 80g × 4 格`，`poolSig=9081aeede11a`）：
 > - **`V2-ARM-CLEAN`**：**`holo 230 手 / −115.0pt / L5`**（`proto 232`）——现役池真实出血最大且 `feas=1/1/1`（为 `V2-E3B 67/−20.0` 的 `5.8×`、`V2-COMBO5K-P2 50/−23.5` 的 `4.9×`、`V2-ECO3-MIR-BAL3 51/−17.0` 的 `6.8×`；且 `V2-E3B` 现已因反弹墙 0 伤 `feas=0/0/0`）。
 > - 注：下文 `V2-ARM-CLEAN` 配对表（`176/−82.0`）与初筛表（`230/−115.0`）差异来自排除集 `EXCLUDE`（同跑 `--pack=` 时 `poolSig` 一致，**仅同一次跑内横向配对**）。
@@ -54,4 +54,5 @@
 ## 三、结论与建议
 
 - **`HP-ARM-SOUP-G`**（`scratch/arms/HP-ARM-SOUP-G.bak`，`wid 968eeb938e65ce0b`）在**真池 `holo`（+28.5pt）、`Arena B`（+6.6pt）、`2P`、`G4[multi]` 安全余量（19pt）、人席（≤11.5%, 0 杀）、覆盖（0 倒退）**全部领先，且 `avgPlace` 稳住 `55.9`（未像 `F-s11` 掉到 `52.6`）；唯一权衡是 Stage-1（非真池夹具）`holo` 净值为 `−61` vs 母本 `−54`（尽管 `use 373→265`, `eff 1.3%→2.3%`, `L1→L3`）。
-- 若用户确认替换 `soft` 带 `V2-ARM-CLEAN`，可按 `AGENTS §20` 完整链（先 `docs/artifacts/HP-ARM-SOUP-G.bak` 与其父 `HP-ARM-G-s11.bak` 入库并保留 UTC `Z` 时间戳、`measure-point --bake`、`pool-add --replace=V2-ARM-CLEAN --run-promote` → 再 `--retire=V2-ARM-CLEAN`、重测阶梯、`gate-all --auto`）落地为 `v2.3.28`。
+- **已落地（`v2.3.28 / epirus273`）**：`HP-ARM-SOUP-G`（`docs/artifacts/HP-ARM-SOUP-G.bak`，`wid 968eeb938e65ce0b`）已按 `AGENTS §20` 完整链换入 `soft` 带顶替 `V2-ARM-CLEAN`（`pool-members.tsv` 仍 `27 = hard 13 / soft 14`），另有 5 枚代表对照/失败臂一并进进化图（`fam=26`, `ver=2.0`, `unified.tsv` 1093 行）；退役侧 `V2-ARM-CLEAN.json` 与孤儿分片已按 `AGENTS §24` 移入 `cleanup-2026-12-19-retire/`（`V2-ARM-CLEAN.bak` 本体仍留仓内与图上）。
+- **顺带修掉两个 `9cb1b3cc` 留下的陈旧调用**：`champion-map/pipeline/rebuild-version-projections.mjs`（`display.tsv` → `unified.tsv`）与 `champion-map/pool-sync.mjs`（`build-view.mjs` → `build-unified.mjs` + `--fit=unified.tsv`）。

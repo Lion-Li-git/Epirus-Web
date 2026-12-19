@@ -15,8 +15,8 @@ const VERSIONS = [['1.8', '18'], ['2.0', '20']];
 const SOURCE = ['xt', 'yt', 'xt3', 'yt3', 'zt3'];
 const FEAT = ['dmg', 'heavy', 'holo', 'rounds', 'drawRate', 'zeroRate', 'seatSpread', 'distinctKeys', 'charges', 'waste', 'noThreatStance', 'fieldAAtk'];
 
-const display = readTable(join(DATA, 'display.tsv'));
-for (const c of ['id', 'ver'].concat(FEAT)) if (display.ix[c] === undefined) throw new Error('display.tsv 缺列 ' + c);
+const display = readTable(join(DATA, 'unified.tsv'));
+for (const c of ['id', 'ver'].concat(FEAT)) if (display.ix[c] === undefined) throw new Error('unified.tsv 缺列 ' + c);
 const header = display.header.slice();
 for (const c of VERSION_PROJ_COLS) if (!header.includes(c)) header.push(c);
 const ix = Object.fromEntries(header.map((c, i) => [c, i]));
@@ -36,7 +36,7 @@ for (const [ver, suffix] of VERSIONS) {
   let changed = 0;
   for (const r of fitted.rows) {
     const dst = byId.get(r[fitted.ix.id]);
-    if (!dst) throw new Error('投影结果含 display 未知 id：' + r[fitted.ix.id]);
+    if (!dst) throw new Error('投影结果含 unified 未知 id：' + r[fitted.ix.id]);
     for (let i = 0; i < SOURCE.length; i++) {
       const v = r[fitted.ix[SOURCE[i]]];
       if (!Number.isFinite(Number(v))) throw new Error(ver + ' 投影非数：' + r[fitted.ix.id] + ' ' + SOURCE[i]);
@@ -64,7 +64,7 @@ for (const [ver, suffix] of VERSIONS) {
   console.log('版本 ' + ver + ' 自证：' + moved + '/' + members.length + ' 枚三维坐标不同于全库 fit ‖ 二维 P10–P90 x/y=' + spanX.toFixed(3) + '/' + spanY.toFixed(3));
 }
 
-if (DRY) { console.log('--dry：计算完成，未写 display/projections'); process.exit(0); }
+if (DRY) { console.log('--dry：计算完成，未写 unified/projections'); process.exit(0); }
 const projections = readTable(join(DATA, 'projections.tsv'));
 const phead = projections.header.slice();
 for (const c of VERSION_PROJ_COLS) if (!phead.includes(c)) phead.push(c);
@@ -72,10 +72,10 @@ const pix = Object.fromEntries(phead.map((c, i) => [c, i]));
 const prows = projections.rows.map((r) => {
   const out = phead.map((_, i) => r[i] ?? '');
   const src = byId.get(out[pix.pack_id]);
-  if (!src) throw new Error('projections 含 display 未知 id：' + out[pix.pack_id]);
+  if (!src) throw new Error('projections 含 unified 未知 id：' + out[pix.pack_id]);
   for (const c of VERSION_PROJ_COLS) out[pix[c]] = src[ix[c]];
   return out;
 });
-writeTable(join(DATA, 'display.tsv'), { header, rows }, { backup: false });
+writeTable(join(DATA, 'unified.tsv'), { header, rows }, { backup: false });
 writeTable(join(DATA, 'projections.tsv'), { header: phead, rows: prows }, { backup: false });
-console.log('已写 display.tsv / projections.tsv：' + rows.length + ' 行，版本投影列 ' + VERSION_PROJ_COLS.length + ' 个');
+console.log('已写 unified.tsv / projections.tsv：' + rows.length + ' 行，版本投影列 ' + VERSION_PROJ_COLS.length + ' 个');
