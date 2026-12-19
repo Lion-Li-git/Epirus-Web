@@ -773,6 +773,22 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
         const stale = spawnSync(process.execPath, [join(process.cwd(), 'tools', 'p2-baselines.mjs'), staleFile], { cwd: process.cwd(), encoding: 'utf8' });
         eq(stale.status, 2, '⑮c 正对照：把 2P 分母的 rulesFingerprint 改成旧值必须被拒绝（实测 exit=' + stale.status + '）');
       }
+      /* 池名册维度：12-20 的漏口。同规模换槽（一进一退）既不改规则指纹也不改枚数，只改名单 ⇒
+         光比 `poolN` 会把上一代名单的 med/p10 当成现役基准。生成器已带 `poolSig`，这里验它真的有牙。 */
+      const iSig = staleSource[0].split('\t').indexOf('poolSig');
+      ok(iSig >= 0, '⑮c 2P 分母表必须有 poolSig 列（实测表头 ' + staleSource[0] + '）⇒ 重跑 node tools/pool-2p-dist.mjs');
+      if (iSig >= 0) {
+        const otherRows = staleSource.map((l, i) => {
+          if (!i) return l;
+          const c = l.split('\t');
+          c[iSig] = '000000000000';
+          return c.join('\t');
+        });
+        const otherFile = join(staleDir, 'pool-2p-dist-othersig.tsv');
+        writeFileSync(otherFile, otherRows.join('\n') + '\n');
+        const other = spawnSync(process.execPath, [join(process.cwd(), 'tools', 'p2-baselines.mjs'), otherFile], { cwd: process.cwd(), encoding: 'utf8' });
+        eq(other.status, 2, '⑮c 正对照：把 2P 分母的 poolSig 改成别的名单必须被拒绝（实测 exit=' + other.status + ' ‖ ' + String(other.stdout || other.stderr || '').trim().slice(-160) + '）');
+      }
     } finally {
       rmSync(staleDir, { recursive: true, force: true });
     }

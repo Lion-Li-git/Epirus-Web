@@ -17,6 +17,19 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
+import { poolSeatSignature } from '../champion-map/seat-rule.mjs';
+
+/* 池名册签名与 canonical 人席表用同一个函数（`poolSeatSignature`），两处读者不许各写一份哈希口径。 */
+const POOL_TABLE = 'champion-map/data/page/pool-members.tsv';
+function currentPoolSig() {
+  let raw;
+  try { raw = readFileSync(POOL_TABLE, 'utf8'); } catch (e) {
+    console.error('⛔ 读不到 ' + POOL_TABLE + ' ⇒ 没法核对 2P 相对分布属于哪一份池名册'); process.exit(2);
+  }
+  const lines = raw.replace(/\r/g, '').split('\n').filter((l) => l.trim());
+  const h = {}; lines[0].split('\t').forEach((k, i) => { h[k] = i; });
+  return poolSeatSignature({ h: h, rows: lines.slice(1).map((l) => l.split('\t')) });
+}
 
 export const P2_FNAME = {
   random: 'pickRandom', aggro: 'pickAggro', defend: 'pickDefend', balanced: 'pickBalanced',
@@ -58,17 +71,26 @@ export function loadPool2P(path) {
   if (iK < 0 || iMed < 0 || iP10 < 0) { console.error('⛔ ' + path + ' 缺 cell/med/p10 列 ⇒ 2P 相对判据没有分母'); process.exit(2); }
   if (iFp < 0) { console.error('⛔ ' + path + ' 缺 rulesFingerprint 列 ⇒ 无法证明分母与当前规则同尺，先重跑 pool-2p-dist'); process.exit(2); }
   const iN = h.indexOf('n');
+  const iSig = h.indexOf('poolSig');
   const out = {};
   const fps = new Set();
+  const sigs = new Set();
   for (const r of rows.slice(1)) {
     const c = r.split('\t');
     fps.add(c[iFp]);
+    if (iSig >= 0) sigs.add(c[iSig]);
     const med = Number(c[iMed]), p10 = Number(c[iP10]);
     if (isFinite(med) && isFinite(p10)) out[c[iK]] = { med: med, p10: p10, n: iN >= 0 ? (Number(c[iN]) || 0) : 0 };
   }
   if (fps.size !== 1) { console.error('⛔ ' + path + ' 的 rulesFingerprint 不唯一（' + Array.from(fps).join(' ') + '）⇒ 这张相对分布混了尺，拒绝使用'); process.exit(2); }
   const curFp = rulesFingerprint();
   if (Array.from(fps)[0] !== curFp) { console.error('⛔ ' + path + ' 属于规则指纹 ' + Array.from(fps)[0] + '，当前为 ' + curFp + ' ⇒ 先重跑 pool-2p-dist，不许拿旧分布判新包'); process.exit(2); }
+  /* 池成员变了也要重算：分布是**现役池**的 med/p10，同规模换槽不会改指纹也不会改枚数，只改名单。
+   *   12-19 的口径缺口就漏在这里——只盯指纹，于是"一进一退"之后的候选仍在与上一代名单比。 */
+  if (iSig < 0) { console.error('⛔ ' + path + ' 缺 poolSig 列 ⇒ 证明不了分母属于当前池名册（同规模换槽读不出来），先重跑 pool-2p-dist'); process.exit(2); }
+  if (sigs.size !== 1) { console.error('⛔ ' + path + ' 的 poolSig 不唯一（' + Array.from(sigs).join(' ') + '）⇒ 这张分母混了两份名单，拒绝使用'); process.exit(2); }
+  const curSig = currentPoolSig();
+  if (Array.from(sigs)[0] !== curSig) { console.error('⛔ ' + path + ' 的池名册签名是 ' + Array.from(sigs)[0] + '，现役池为 ' + curSig + ' ⇒ 换槽/换档后必须重跑 pool-2p-dist，不许拿上一代名单的分布判这枚'); process.exit(2); }
   const miss = P2_NAMES.filter((k) => !out[k]);
   if (miss.length) { console.error('⛔ 分布表缺 ' + miss.length + ' 格（' + miss.slice(0, 5).join(' ') + '）⇒ 整条 2P 判据作废，先重跑分布'); process.exit(2); }
   return out;
@@ -126,5 +148,5 @@ if (directPath === import.meta.url) {
     console.error('⛔ ' + distPath + ' 的池规模 n 不唯一或不为正（读到 ' + sizes.join(' ') + '）');
     process.exit(2);
   }
-  console.log('2P 相对分母 OK: path=' + distPath + ' cells=' + Object.keys(dist).length + ' poolN=' + sizes[0] + ' games=' + games[0]);
+  console.log('2P 相对分母 OK: path=' + distPath + ' cells=' + Object.keys(dist).length + ' poolN=' + sizes[0] + ' games=' + games[0] + ' poolSig=' + currentPoolSig());
 }

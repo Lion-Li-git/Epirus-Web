@@ -16,7 +16,8 @@
 - **代价写成明账，不留隐藏项**：`coverage-whatif` 十项目标里只剩 **`mine 4/24` 差 1**（`round(24/5)=5`），`armor/tank 12/12` 正好半池，`laserEye 5/5` 回到"恰在线、无异源余量"；蓄能闭环票 `12 → 11`。多样性反而变好：`JSD<0.05` 由 5 对降到 **3 对**，最小仍 `0.0265`（`COMBO5K-MULTI-PPO ↔ V2-E3B-F60-PPO`），分母 276 对。
 - 同池 `probe-place`（`seed=20261209 × 200g`，hard/soft/mixed 顺序）：`5P multi 29.4 / 48.4 / 43.5` ‖ `5P long 30.0 / 51.4 / 44.1` ‖ `8P multi 34.3 / 47.1 / 43.1` ‖ `8P long 36.3 / 45.1 / 41.8`。
 - **难度阶梯按 24 枚名单重测并同步在册账**：`scratch/ladder-batch-1220.mjs`（并行 + 逐格流式落 `scratch/logs/ladder-batch-1220.jsonl`，中断可续跑）跑 `8 seed × 1000 局/档 × {2,3,5,6,7,8}P × {multi,long}` = 96 格，`scratch/sync-ladder-claims-1220.cjs` 把读数与 `sigOf(现表)` 一起回填 [`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs)（数字不手打，任一格不满足 `|d| ≥ 2·se` 或翻序即拒绝写入）。9 条在册列族 18 个相邻对全部正序分得开，最窄的一档是 `pool8:multi` 困难→普通 `4.46±0.64 = 7.02σ`（上一批最窄 7.21σ）；旁证列族 2P long、3P multi/long 同批量到。
-- **交给下一班裁的两件**：① `mine` 载体缺 1，要新臂补；② 图壳不变量对 `ok=0` 成员豁免、对 `okLong=1` 子代检查这种不对称是否合理（属于改在册判据，夜班不动）。
+- **补掉 12-19 漏口的第二半**：`pool-2p-dist` 的相对分布表新增 `poolSig` 列（与 canonical 人席表共用 `champion-map/seat-rule.mjs` 的 `poolSeatSignature`），`tools/p2-baselines.mjs:loadPool2P` 对缺列、多签名、签名≠现役池一律 exit 2，ship-pool D234⑮c 追加"把 `poolSig` 改坏必须被拒"的正对照。**为什么必须补**：同规模的一进一退既不改规则指纹也不改枚数，只比 `rulesFingerprint` 与 `poolN` 的分母闸会一路放行，让新候选拿着上一代名单的 `med/p10` 受审。定向复跑（不是整轮）：`--part=ship-pool 1/1`。
+- **交给下一班裁的一件**：图壳不变量只检查"自己声称过线"的点，`ok=0` 的历史成员因此被豁免——本夜退役的三枚里有成员正靠这条豁免一直绿着（`V2-COMBO2P-ARM-PPO` 记 `ok=0 ‖ okLong=0`）。要不要改成"`ok=0` 不许留池"或"照样必须在壳内"，属于改在册判据，夜班不动。另一件已在本班补掉：`mine` 载体缺 1 要新臂补，写在 PLAN 的 P4。
 
 ## 12-20 00:1x（通宵班 · 2P 分母门禁补牙 ‖ 候选筛选收口 · 产品/池未动）
 

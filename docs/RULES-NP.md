@@ -83,14 +83,14 @@
 | 两个内置包 meta / 构建考卷 | D16 | `tools/promote-champion2p.mjs`、`tools/promote-champion.mjs` |
 | 现役池技能报告与页面（枚数随 `pool-members.tsv`，不写死） | ship-pool D234 | `tools/pool-skill-report.mjs --stage=1/2 --all-pool --jobs=…` 后 `--bake` |
 | Arena page 与噪声地板 | probe-instruments D237 | `tools/arena-eval.mjs`、`tools/arena-noise-floor.mjs` |
-| 2P 相对分母 | `tools/p2-baselines.mjs` 指纹/剂量闸 + ship-pool D234⑮c（12-19 补） | `tools/pool-2p-dist.mjs --jobs=… --games=80` |
+| 2P 相对分母 | `tools/p2-baselines.mjs` 指纹/剂量/**池名册签名**闸 + ship-pool D234⑮c（12-19 补指纹与剂量，12-20 补 `poolSig` 与正对照） | `tools/pool-2p-dist.mjs --jobs=… --games=80` |
 | canonical 人席两批表 | ship-pool D234⑮d、`pool-seat-canonical` 的 `rulesFingerprint / poolSig / games` 闸（12-20 补） | `tools/pool-seat-canonical.mjs --force`（200 局/格 × `90210,90211`） |
 | 难度阶梯签名与读数 | ship-pool D234⑮ | `tools/probe-diff-ladder.mjs` 批表 + `tools/diff-ladder-claims.mjs` |
 | 四方版本戳 | meta-repo D8 | README、CHANGELOG、index.html、pages.yml 同步后重烘池 bundle |
 
 12-19 事故定性：只重算了 Arena，漏了 2P 相对分母；该表会把新候选的 2P 成绩拿来与旧规则池分布比较。现在 `loadPool2P` 对缺列、多指纹、旧指纹一律响亮 exit 2；分母生成器则以 `--gate2p=0` 只产原始读数，避免“旧表拦住生成新表”的自锁。12-20 继续把这条账接到 `ship-pool D234⑮c/⑮d`：前者核对 2P 页面分母的指纹、池规模和 80 局/格剂量，后者核对 canonical 人席两批表的规则指纹、池名册签名、200 局/格剂量和逐枚覆盖；两条都有旧值正对照，证明闸不是只写在文档里。
 
-换代触发点有两类，不只一类：**规则/脚本指纹变了**（上表）和**池成员变了（换槽）**。后者同样让分母失效——2P 相对分布是按成员集算的 `med/p10`，人席带内基准是 leave-one-out 的池均值。canonical 人席表已经带 `poolSig`，换槽会被 D234⑮d 直接抓住；2P 页面分母目前只带 `rulesFingerprint` 与 `n`，同规模换槽读不出来，所以换槽后必须手动重跑 `pool-2p-dist`，不能沿用旧表判新候选。
+换代触发点有两类，不只一类：**规则/脚本指纹变了**（上表）和**池成员变了（换槽）**。后者同样让分母失效——2P 相对分布是按成员集算的 `med/p10`，人席带内基准是 leave-one-out 的池均值。canonical 人席表带 `poolSig`，换槽被 D234⑮d 直接抓住；2P 页面分母 12-20 起也带 `poolSig`（`poolSeatSignature` 同一函数，与门 ⑮d 共享口径），`loadPool2P` 对缺列、多签名、签名≠现役池一律响亮 exit 2，D234⑮c 再用"改坏 poolSig 必须 exit 2"的正对照证明这条牙在。**同规模的一进一退不改指纹也不改枚数**，只比 `rulesFingerprint` 与 `poolN` 是抓不到的——这正是 12-19 漏口的第二半。
 
 **换代与证据**：`rules.js` 是指纹五件套之一 ⇒ 指纹 `ebdbff36 → 2c061b15`，门 D16 因此必须重记两个 bundle 的
 `meta.rulesFingerprint`/`fingerprintRefresh`。"既有模式读数逐位不变"是**实测**而不是断言：

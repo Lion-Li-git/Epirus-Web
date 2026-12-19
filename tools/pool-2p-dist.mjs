@@ -16,6 +16,7 @@ import { spawn } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { P2_NAMES, GATE2P } from './p2-baselines.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
+import { poolSeatSignature } from '../champion-map/seat-rule.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['games', 'out', 'exclude', 'pool', 'jobs'], 'pool-2p-dist');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -78,11 +79,18 @@ for (let i = 0; i < ids.length; i += JOBS) {
 if (bad.length) { console.error('⛔ ' + bad.length + ' 枚没出全读数 ⇒ 分布不落盘（少测当跑完是最坏的一种假绿）：' + bad.join(' ‖ ')); process.exit(2); }
 
 const q = (arr, f) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
-const lines = ['cell\tmed\tp10\tmin\tmax\tn\tgames\tbuiltAt\trulesFingerprint'];
+/* 分布是"**这份名单**的同格 med/p10" ⇒ 只带规则指纹不够：同规模换槽（一进一退）不改指纹也不改枚数，
+ *   却会让候选与上一代名单比。带 `poolSig`（与 canonical 人席表同一个 `poolSeatSignature`）后，读者一比对就响。
+ * ⚠ 用了 `--exclude` 时签名按**排除后的名单**算 ⇒ 读者（`p2-baselines`）会按现役池全表比对而响亮拒绝，这是有意的：
+ *   排除视图不能当在册分母用。 */
+const poolLines = readFileSync(POOL, 'utf8').replace(/\r/g, '').split('\n').filter((l) => l.trim());
+const poolH = {}; poolLines[0].split('\t').forEach((k, i) => { poolH[k] = i; });
+const poolSig = poolSeatSignature({ h: poolH, rows: poolLines.slice(1).map((l) => l.split('\t')).filter((r) => r[poolH.id] !== EXCLUDE) });
+const lines = ['cell\tmed\tp10\tmin\tmax\tn\tgames\tbuiltAt\trulesFingerprint\tpoolSig'];
 for (const k of P2_NAMES) {
   const vals = ids.map((id) => perOf[id][k]);
   lines.push([k, q(vals, 0.5).toFixed(4), q(vals, 0.1).toFixed(4), Math.min(...vals).toFixed(4), Math.max(...vals).toFixed(4),
-    vals.length, GAMES, new Date().toISOString().slice(0, 10), rulesFingerprint()].join('\t'));
+    vals.length, GAMES, new Date().toISOString().slice(0, 10), rulesFingerprint(), poolSig].join('\t'));
 }
 writeFileSync(OUT, lines.join('\n') + '\n', 'utf8');
-console.log('✔ 写了 ' + OUT + '：' + P2_NAMES.length + ' 格 × ' + ids.length + ' 枚现役池（' + GAMES + ' 局/格' + (EXCLUDE ? ' ‖ 已排除 ' + EXCLUDE : '') + '）');
+console.log('✔ 写了 ' + OUT + '：' + P2_NAMES.length + ' 格 × ' + ids.length + ' 枚现役池（' + GAMES + ' 局/格 ‖ poolSig=' + poolSig + (EXCLUDE ? ' ‖ 已排除 ' + EXCLUDE : '') + '）');
