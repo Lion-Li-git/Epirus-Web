@@ -12,20 +12,22 @@
  * 自证：每枚都必须真出 20 格读数；少一枚 ⇒ 响亮 exit 2（不许"少测几枚"当成跑完，同 §R8）。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { P2_NAMES, GATE2P } from './p2-baselines.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['games', 'out', 'exclude', 'pool'], 'pool-2p-dist');
+rejectUnknownFlags(process.argv.slice(2), ['games', 'out', 'exclude', 'pool', 'jobs'], 'pool-2p-dist');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const GAMES = Number(arg('games', 80));
+const JOBS = Number(arg('jobs', 1));
 const OUT = arg('out', 'champion-map/data/page/pool-2p-dist.tsv');
 const POOL = arg('pool', 'champion-map/data/page/pool-members.tsv');
 const EXCLUDE = arg('exclude', '');
 if (!Number.isFinite(GAMES) || GAMES < GATE2P.minGames) {
   console.error('⛔ --games= 必须 ≥ ' + GATE2P.minGames + '（40 局下 0% 与 2.5% 同形，METHODOLOGY §158）'); process.exit(2);
 }
+if (!Number.isInteger(JOBS) || JOBS < 1 || JOBS > 8) { console.error('⛔ --jobs= 必须是 1–8 的整数（收到 ' + arg('jobs', 1) + '）'); process.exit(2); }
 if (!existsSync(POOL)) { console.error('⛔ 缺池名册 ' + POOL); process.exit(2); }
 const ids = readFileSync(POOL, 'utf8').replace(/\r/g, '').split('\n').slice(1)
   .filter((l) => l.trim()).map((l) => l.split('\t')[0]).filter((id) => id && id !== EXCLUDE);
@@ -37,19 +39,41 @@ const iPath = RH.indexOf('path');
 const P = new Map();
 for (const r of reg.slice(1)) { const c = r.split('\t'); if (c[0]) P.set(c[0], c[iPath]); }
 
+function runOne(id) {
+  return new Promise((resolve) => {
+    const pack = P.get(id);
+    if (!pack || !existsSync(pack)) { resolve({ id, bad: id + '(包不在盘)' }); return; }
+    const child = spawn(process.execPath, ['tools/promote-champion2p.mjs', '--pack=' + pack, '--games=' + GAMES, '--gate2p=0', '--json'], { cwd: process.cwd() });
+    let stdout = '', stderr = '';
+    const timer = setTimeout(() => { child.kill(); }, 1800000);
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('error', (e) => { clearTimeout(timer); resolve({ id, bad: id + '(spawn ' + String(e.message || e).slice(0, 80) + ')' }); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const ln = String(stdout).split('\n').find((x) => x.startsWith('@@JSON@@'));
+      if (!ln) { resolve({ id, bad: id + '(rc=' + code + ' ' + String(stderr || stdout).replace(/\n/g, ' ').slice(0, 120) + ')' }); return; }
+      try {
+        const j = JSON.parse(ln.slice(8));
+        const miss = P2_NAMES.filter((k) => typeof j.per[k] !== 'number');
+        if (miss.length) { resolve({ id, bad: id + '(缺 ' + miss.length + ' 格)' }); return; }
+        resolve({ id, per: j.per, avg: j.avg, min: j.min });
+      } catch (e) {
+        resolve({ id, bad: id + '(JSON ' + String(e.message || e).slice(0, 80) + ')' });
+      }
+    });
+  });
+}
+
 const perOf = {}; const bad = [];
-for (const id of ids) {
-  const p = P.get(id);
-  if (!p || !existsSync(p)) { bad.push(id + '(包不在盘)'); continue; }
-  const r = spawnSync(process.execPath, ['tools/promote-champion2p.mjs', '--pack=' + p, '--games=' + GAMES, '--json'],
-    { encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24 });
-  const ln = String(r.stdout || '').split('\n').find((x) => x.startsWith('@@JSON@@'));
-  if (!ln) { bad.push(id + '(rc=' + r.status + ')'); continue; }
-  const j = JSON.parse(ln.slice(8));
-  const miss = P2_NAMES.filter((k) => typeof j.per[k] !== 'number');
-  if (miss.length) { bad.push(id + '(缺 ' + miss.length + ' 格)'); continue; }
-  perOf[id] = j.per;
-  console.log('   ' + id.padEnd(21) + ' 平均 ' + (j.avg * 100).toFixed(2) + '% 最差 ' + (j.min * 100).toFixed(2) + '%');
+for (let i = 0; i < ids.length; i += JOBS) {
+  const chunk = ids.slice(i, i + JOBS);
+  const done = await Promise.all(chunk.map(runOne));
+  for (const r of done) {
+    if (r.bad) { bad.push(r.bad); continue; }
+    perOf[r.id] = r.per;
+    console.log('   ' + r.id.padEnd(21) + ' 平均 ' + (r.avg * 100).toFixed(2) + '% 最差 ' + (r.min * 100).toFixed(2) + '%');
+  }
 }
 if (bad.length) { console.error('⛔ ' + bad.length + ' 枚没出全读数 ⇒ 分布不落盘（少测当跑完是最坏的一种假绿）：' + bad.join(' ‖ ')); process.exit(2); }
 

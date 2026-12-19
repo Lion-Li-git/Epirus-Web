@@ -28,7 +28,7 @@ import { rejectUnknownFlags, loadChamp } from './audit-lib.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("promote-champion2p.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['dry', 'games', 'note', 'skip-stamp', 'pack', 'json'], "promote-champion2p");
+  rejectUnknownFlags(process.argv.slice(2), ['dry', 'games', 'note', 'skip-stamp', 'pack', 'json', 'gate2p'], "promote-champion2p");
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -123,18 +123,24 @@ const mn = Math.min.apply(null, P2_NAMES.map((k) => per[k]));
 const gateOk = P2_NAMES.every((k) => per[k] > 0.5);
 /* 12-19 起这张考卷多一个**入池判决**（阈值与算法只在 `p2-baselines.mjs` 有一份，本文件不复算）。
  *   判决是**相对**的：需要现役池同格分布（`champion-map/data/page/pool-2p-dist.tsv`，由
- *   `tools/pool-2p-dist.mjs` 生成）。分布表不在 ⇒ 判 `unjudged` 并点名缺什么，**不许退化成绝对 50%**。 */
+ *   `tools/pool-2p-dist.mjs` 生成）。分布表不在 ⇒ 判 `unjudged` 并点名缺什么，**不许退化成绝对 50%**。
+ *   `--gate2p=0` 只给分布生成器使用：它要产出的正是这张分母，不能让旧分母反过来拦住新测量。 */
+const JUDGE_2P = String(flag('gate2p', '1')) !== '0';
 const DIST_TSV = join(ROOT, 'champion-map', 'data', 'page', 'pool-2p-dist.tsv');
 let pool2p = null;
-if (existsSync(DIST_TSV)) pool2p = loadPool2P(relative(ROOT, DIST_TSV));
-const g2 = gate2P(per, GAMES, pool2p);
-console.log('\n== 2P 考卷（' + P2_NAMES.length + ' 基准 × ' + GAMES + ' 局，temp 0.15） ==');
+if (JUDGE_2P && existsSync(DIST_TSV)) pool2p = loadPool2P(relative(ROOT, DIST_TSV));
+const g2 = JUDGE_2P
+  ? gate2P(per, GAMES, pool2p)
+  : { verdict: 'raw', structural: [], behind: [], missing: P2_NAMES.filter((k) => typeof per[k] !== 'number'), games: GAMES, why: '--gate2p=0：只量原始 20 格，不做入池判决' };
+console.log('\n== 2P 考卷（' + P2_NAMES.length + ' 基准 × ' + GAMES + ' 局，temp 0.15' + (JUDGE_2P ? '' : ' ‖ 原始模式') + ') ==');
 for (const k of P2_NAMES) {
   console.log('   ' + k.padEnd(14) + (per[k] * 100).toFixed(1).padStart(6) + '%' + (per[k] > 0.5 ? '' : '   ← ≤50% 不合格'));
 }
 console.log('   平均 = ' + (avg * 100).toFixed(2) + '%   最差基准 = ' + (mn * 100).toFixed(2) + '%   过门 = ' + (gateOk ? '是' : '否'));
 if (!gateOk) console.warn('   ⚠️ 有基准 ≤50% ⇒ 按项目的冠军门（严格 >50%）这个包不合格。本次只做**如实记录**，不换包；要换请重训后再 promote。');
-console.log('   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥' + (GATE2P.structuralMed * 100).toFixed(0) + '% ‖ 成片落后 = ≥' + GATE2P.behindCells + ' 格低于池 P10 一个 ' + GATE2P.se95 + 'SE ‖ 剂量 <' + GATE2P.minGames + ' 局/格 或缺分布判"未量"）：' + g2.verdict.toUpperCase() + ' —— ' + g2.why);
+console.log('   2P 入池闸（' + (JUDGE_2P
+  ? '12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥' + (GATE2P.structuralMed * 100).toFixed(0) + '% ‖ 成片落后 = ≥' + GATE2P.behindCells + ' 格低于池 P10 一个 ' + GATE2P.se95 + 'SE ‖ 剂量 <' + GATE2P.minGames + ' 局/格 或缺分布判"未量"'
+  : '原始模式：跳过相对判决，只输出逐格原始值') + '）：' + g2.verdict.toUpperCase() + ' —— ' + g2.why);
 
 /* --pack 是只读矩阵模式：绝不写 meta、绝不改缓存戳，避免把池包当线上槽标 */
 if (EXTERNAL) {

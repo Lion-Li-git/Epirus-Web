@@ -15,6 +15,7 @@
  * 是另一套概念：18 个名字、无 `protomine/prototransfer/tankline`）。本文件只管辖 Node 侧的**2P 考卷**。
  */
 import { readFileSync } from 'node:fs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 export const P2_FNAME = {
   random: 'pickRandom', aggro: 'pickAggro', defend: 'pickDefend', balanced: 'pickBalanced',
@@ -46,20 +47,27 @@ export const P2_NAMES = Object.keys(P2_FNAME);
  */
 export const GATE2P = { minGames: 80, structuralMed: 0.5, behindCells: 3, se95: 1.96 };
 
-/** 现役池同格分布的读法只在这里有一份（表由 `tools/pool-2p-dist.mjs` 生成）。 */
+/** 现役池同格分布的读法只在这里有一份（表由 `tools/pool-2p-dist.mjs` 生成）。
+ *  12-19 复核：分母与候选必须同规则指纹；旧指纹表不能继续给新考卷当相对基准。 */
 export function loadPool2P(path) {
   const rows = readFileSync(path, 'utf8').replace(/\r/g, '').split('\n').filter((l) => l.trim());
   if (!rows.length) return null;
   const h = rows[0].split('\t');
-  const iK = h.indexOf('cell'), iMed = h.indexOf('med'), iP10 = h.indexOf('p10');
+  const iK = h.indexOf('cell'), iMed = h.indexOf('med'), iP10 = h.indexOf('p10'), iFp = h.indexOf('rulesFingerprint');
   if (iK < 0 || iMed < 0 || iP10 < 0) { console.error('⛔ ' + path + ' 缺 cell/med/p10 列 ⇒ 2P 相对判据没有分母'); process.exit(2); }
+  if (iFp < 0) { console.error('⛔ ' + path + ' 缺 rulesFingerprint 列 ⇒ 无法证明分母与当前规则同尺，先重跑 pool-2p-dist'); process.exit(2); }
   const iN = h.indexOf('n');
   const out = {};
+  const fps = new Set();
   for (const r of rows.slice(1)) {
     const c = r.split('\t');
+    fps.add(c[iFp]);
     const med = Number(c[iMed]), p10 = Number(c[iP10]);
     if (isFinite(med) && isFinite(p10)) out[c[iK]] = { med: med, p10: p10, n: iN >= 0 ? (Number(c[iN]) || 0) : 0 };
   }
+  if (fps.size !== 1) { console.error('⛔ ' + path + ' 的 rulesFingerprint 不唯一（' + Array.from(fps).join(' ') + '）⇒ 这张相对分布混了尺，拒绝使用'); process.exit(2); }
+  const curFp = rulesFingerprint();
+  if (Array.from(fps)[0] !== curFp) { console.error('⛔ ' + path + ' 属于规则指纹 ' + Array.from(fps)[0] + '，当前为 ' + curFp + ' ⇒ 先重跑 pool-2p-dist，不许拿旧分布判新包'); process.exit(2); }
   const miss = P2_NAMES.filter((k) => !out[k]);
   if (miss.length) { console.error('⛔ 分布表缺 ' + miss.length + ' 格（' + miss.slice(0, 5).join(' ') + '）⇒ 整条 2P 判据作废，先重跑分布'); process.exit(2); }
   return out;

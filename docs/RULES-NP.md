@@ -74,6 +74,21 @@
 真正拦人数的从来是页面下拉。人数变成独立的一根轴之后，`long` 也可能只开 2 人 ⇒ 留着"3"就成了一句假话。
 处理照 v1.5.18 删 `guardLimit` 的先例（门 D226⑥ 钉它不许回来）。
 
+### 规则／脚本换代后的读数刷新账（2026-12-19 定）
+
+指纹敏感的不只是引擎：`tools/rules-fingerprint.mjs` 现覆盖 `rules.js / resolve.js / state.js / play.js / policy.js / policy2.js`。换指纹后，下列**现役证据**必须一起换代；历史研究行允许保留旧 `fp`，但不得再参与新候选比较：
+
+| 产物 | 现成执法点 | 刷新入口 |
+|---|---|---|
+| 两个内置包 meta / 构建考卷 | D16 | `tools/promote-champion2p.mjs`、`tools/promote-champion.mjs` |
+| 27 枚技能报告与页面 | ship-pool D234 | `tools/pool-skill-report.mjs --stage=1/2 --all-pool --jobs=…` 后 `--bake` |
+| Arena page 与噪声地板 | probe-instruments D237 | `tools/arena-eval.mjs`、`tools/arena-noise-floor.mjs` |
+| 2P 相对分母 | `tools/p2-baselines.mjs:loadPool2P` 指纹闸（12-19 补） | `tools/pool-2p-dist.mjs --jobs=… --games=80` |
+| 难度阶梯签名与读数 | ship-pool D234⑮ | `tools/probe-diff-ladder.mjs` 批表 + `tools/diff-ladder-claims.mjs` |
+| 四方版本戳 | meta-repo D8 | README、CHANGELOG、index.html、pages.yml 同步后重烘池 bundle |
+
+12-19 事故定性：只重算了 Arena，漏了 2P 相对分母；该表会把新候选的 2P 成绩拿来与旧规则池分布比较。现在 `loadPool2P` 对缺列、多指纹、旧指纹一律响亮 exit 2；分母生成器则以 `--gate2p=0` 只产原始读数，避免“旧表拦住生成新表”的自锁。
+
 **换代与证据**：`rules.js` 是指纹五件套之一 ⇒ 指纹 `ebdbff36 → 2c061b15`，门 D16 因此必须重记两个 bundle 的
 `meta.rulesFingerprint`/`fingerprintRefresh`。"既有模式读数逐位不变"是**实测**而不是断言：
 同种子（77000）把产品考卷 2925 桌 × 6 局在改动前后各跑一遍，`multi` 与 `long` 两份落盘 **sha1 逐字节相同**

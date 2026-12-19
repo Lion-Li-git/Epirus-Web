@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.31 — 12-19 23:3x（2P 相对分母随规则指纹换代 · `epirus276`）
+
+- **修掉一个入池假比较面**：现役池 `pool-2p-dist.tsv` 此前仍是 `c25e7c6f`，而 v2.3.29 起 `gate2P` 已用 `fd390b23` 的新 2P 读数判候选；旧分布会把新成绩放到旧池子上比。现在 [`tools/p2-baselines.mjs`](tools/p2-baselines.mjs) 的 `loadPool2P` 对缺 `rulesFingerprint` 列、混入多个指纹、指纹与当前值不同三种情况都响亮 exit 2，**不许静默退化成绝对 50% 口径**。
+- **分母工具不再自锁**：[`tools/pool-2p-dist.mjs`](tools/pool-2p-dist.mjs) 新增 `--jobs=1..8`；它调用 [`tools/promote-champion2p.mjs`](tools/promote-champion2p.mjs) 时传 `--gate2p=0`，只收原始 20 格读数、不拿旧表判新表。默认行为仍执行相对闸。本次 27 枚 × 20 格 × 80 局重算，产物全量 `fd390b23 / n=27 / games=80`。
+- **发布账**：[`docs/RULES-NP.md`](docs/RULES-NP.md) 补“规则／脚本换代后的读数刷新账”，明确内置 bundle、27 枚 skill-report、Arena、2P 分母、阶梯账和四方版本戳各自的执法点与刷新入口；历史旧表保留旧 `fp`，不回填假新。
+- **验证**：`ship-pool` D234 **1/1** ‖ `probe-instruments` **28/28** ‖ `meta-repo` 待本笔版本同步后复核；`promote-champion2p` 默认相对判决未改，仅新增显式原始模式。
+
 ## v2.3.30 — 12-19 23:2x（简单档 5–8P 放开两席脚本 · `epirus275`）
 
 - **档位装配**：`lv:sparring.scriptMix` 保持逐席 `p=0.35`，但通过 `byN` 将 **5–8P 的脚本席上限放宽到 2 席**；2P 仍不掺、3P / 4P 仍最多 1 席。第一席固定 `st:mix`，第二席才会取 `st:toolkit`。规则说明面板、README 与 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md) 同步；权重与规则指纹未动。
