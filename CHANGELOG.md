@@ -11,6 +11,7 @@
 - **多发激光眼同时结算**：同目标 k 发合计破 min(k,层数) 层，余下每发 1 光伤；每次破层事件写全体 `byPids`、每条光伤写全体 `sourceShares`，辅助与伤害均分。同步更新 RULES-2P / RULES-NP / 卡面 / 规则说明与 D258。
 - **核心与交互修复**：蓄能 `bead` 仅允许 `elec|boom`，非法值作废且不覆写玩家字段；复盘滑杆增量更新不再重建 DOM，支持连续拖动/键盘并补 `aria-label`/`aria-valuetext`；目标/结算/复盘弹层补焦点循环、初始焦点归还与 dialog 语义；页签支持方向键；非法种子明确提示已改用随机种子。
 - **产线工具**：`gate-drafts-parallel.mjs` 汇总全部子进程失败码并拒绝未知参数；`promote-dry-batch.mjs` 拒绝未知参数与非法 `--jobs`。
+- **Arena 读数同步（CI D237 修复）**：规则指纹换代后按现行流程重算 27 枚现役池 `exam4n-arena-page-1214.tsv`（`fail=0`）并重测 `arena-noise-floor-1214.tsv` 6 粒地板（接线自证最大偏差 `0.0024pt`，极差 min `9.29` / 中位 `20.56` / max `44.34pt`）；`arenaB-conditions-1214-page.tsv` 追加新指纹留痕。
 - **复测**：`spec-run` 120/120；`engine-rules` 64/64；`engine-fuzz` 13/13；`ui-contract` 9/9；训练 `selftest` 38 条及浏览器/训练镜像逐位对齐；真实 Chrome 复测滑杆、焦点、页签、非法种子无 JS 错误。内置 2P 考卷 98.75%/最差 80.00%、5P 考卷 1st 55.2%/严胜 55.2% 复跑一致；27 枚池 skill-report 按新指纹重扫并烘焙，权重未动。
 
 ## v2.3.28 — 12-19 17:2x（换代：`HP-ARM-SOUP-G` 提效融合入 `soft` 带替 `V2-ARM-CLEAN` · `epirus273` · 5 枚代表对照进图）
