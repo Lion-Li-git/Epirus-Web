@@ -1,6 +1,6 @@
 # HANDOFF — 12-20 通宵班（Qoder）交班：池 25 枚 / `v2.3.33` / `epirus278`
 
-> 交班时刻：2026-12-20 05:4x。计划原文与逐时账见 [`PLAN-2026-12-19-overnight-qoder.md`](PLAN-2026-12-19-overnight-qoder.md)，判决细节见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四至七节。
+> 交班时刻：2026-12-20 05:5x。计划原文与逐时账见 [`PLAN-2026-12-19-overnight-qoder.md`](PLAN-2026-12-19-overnight-qoder.md)，判决细节见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四至七节。
 
 ## 一、现在是什么状态（全部现读复核过）
 
@@ -30,7 +30,7 @@
 ## 五、量具与底稿位置
 
 - 产线量具：`tools/pool-seat-canonical.mjs`（两批人席表，分片流式、`--reuse-chunks/--reuse-stamp` 可续）、`tools/pool-2p-dist.mjs`（现带 `poolSig`）、`tools/p2-baselines.mjs`（直校入口 + 三道代次闸）。
-- 本班新增可复用量具（**已入 git**）：`docs/research/evidence-2026-12-20-seat-vintage/` 下 `ladder-batch-1220.mjs`、`sync-ladder-claims-1220.cjs`、`seat-gap-detail.cjs`、`mine-replacement-screen.cjs`、`append-seat-row.cjs`。
+- 本班新增可复用量具（**已入 git**）：`docs/research/evidence-2026-12-20-seat-vintage/` 下 `ladder-batch-1220.mjs`、`sync-ladder-claims-1220.cjs`、`seat-gap-detail.cjs`、`mine-replacement-screen.cjs`、`append-seat-row.cjs`。另有壳豁免探针的读法与原文：`shell-exemption-1220.md` ‖ `shell-exemption-1220-raw.txt`（临时诊断已 revert，页内代码没留改动；复现只需 `#ftab=long|multi` 两遍 `shot.mjs`）。
 - 退役件证据（**没物理删**）：`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-20-retire\` 下三枚 `skill-report` 原件 + 四枚 `js/pool-packs` 分片；旧版人席表在 `docs/research/archive/2026-12-20-seat-vintage/`。
 - 原始 stdout 留痕：`champion-map/seat-raw-9021{0,1}-<stamp>.txt`（五代人席表，含本班每次名单换代）。
 
