@@ -37,7 +37,7 @@ const DUMPDEFS = process.argv.includes('--dumpdefs');
 /* ⚠ 读表一律先把 CRLF 归一成 LF：本仓工作树是 CRLF，`split('\n')` 会把**末列**留成带裸 \r 的串
  *   ⇒ `indexOf('path')` 返回 −1（path 恰好就是 coords.tsv 的末列，实测被 git checkout 兜一圈后就是这样）。*/
 const rd = f => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
-const ids = rd(join(HERE, 'data/page/coords.tsv')).trim().split('\n').slice(1).map(l => l.split('\t')[0]);
+const ids = rd(join(HERE, 'data/unified.tsv')).trim().split('\n').slice(1).map(l => l.split('\t')[0]);
 /* 2026-11-23：退役 sidecar 后，1.8 的 wid 仍以现有生成表的身份列兜底；lineage-g3 不再参与。 */
 const OLDWID = {}, OLDTS = {};
 try {
@@ -92,11 +92,11 @@ for (const id of ids) if (REGROW[id] && REGROW[id].ver === '2.0') G3SET[id] = 1;
  *   名单和路径同表同序，下游（本文件、`feas.mjs`）不再各自拼约定路径。 */
 const PATHOF = {};
 {
-  const CL = rd(join(HERE, 'data/page/coords.tsv')).trim().split('\n');
+  const CL = rd(join(HERE, 'data/unified.tsv')).trim().split('\n');
   const ch = CL[0].split('\t'), iId = ch.indexOf('id'), iPath = ch.indexOf('path');
-  if (iPath < 0) { console.error('⛔ coords.tsv 没有 path 列 ⇒ 先跑 node champion-map/attach-path.mjs'); process.exit(2); }
+  if (iPath < 0) { console.error('⛔ unified.tsv 没有 path 列 ⇒ 先跑 build-unified'); process.exit(2); }
   for (const l of CL.slice(1)) { const c = l.split('\t'); if (c[iId] && c[iPath]) PATHOF[c[iId]] = c[iPath]; }
-  console.log('路径表（coords.tsv 的 path 列）：' + Object.keys(PATHOF).length + ' 条');
+  console.log('路径表（unified.tsv 的 path 列）：' + Object.keys(PATHOF).length + ' 条');
 }
 const ARCHMETA = {};
 {
