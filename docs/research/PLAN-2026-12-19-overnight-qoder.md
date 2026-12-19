@@ -105,6 +105,19 @@
 
 ## 四、NEXT（按序，预算 7.5h；每项完成后更新本文件并提交推送）
 
+**06:0x 逐条状态（读本节先看这里；下面的原文保留作过程留痕，不再逐条划掉）**：
+
+| 条目 | 状态 | 依据 |
+|---|---|---|
+| P0-A 2P 分母代次 | **完成** | `pool-2p-dist` 落 `poolSig` ‖ `p2-baselines` 缺列/失配 exit 2 ‖ D234⑮c 带正对照 ‖ 现读 `poolN=25 games=80 poolSig=499d5d0a1664` |
+| P0-B 读数刷新账 | **完成** | 两张 canonical 人席表带 `rulesFingerprint/poolSig/games` ‖ `check-canonical-seat` 25×1 ‖ `docs/RULES-NP.md` 刷新账补上"换成员"这一类触发 |
+| P1-A `mine` 只读分诊 | **目标已达成，分诊未做** | 十项目标靠库件 `V2-MINE-ARM-PPO` 补回（05:1x），但"威胁判断把以后会来误判成现在无威胁"这条**仍未验**——留给下一班，别当已结 |
+| P1-B 替换候选短名单 | **未做** | 顶 `TAR9W64-FIX` 的异血统 hard 候选没找；最紧跨带对 `COMBO5K ↔ V2-E3B` 只做了贴线复量 |
+| P2 线 A 条件化 holo | **判负关闭** | 7 枚真池复筛全负且无合格母本（`METHODOLOGY`/FINDING 二节） |
+| P2 线 B 跨血统 hard | **按停止线止** | 便宜筛 4 枚全不过 ⇒ 不叠 seed、不转训练；产物见 `docs/artifacts` |
+| P3 入池与收口 | **以另一种形态完成** | 本班没有新训练产物够格入池，池 27→24→25 全走完整链；`v2.3.33 / epirus278` 已推 |
+| P4 下一班入口 | **有效** | 见 `HANDOFF-2026-12-20-seat-vintage-closeout.md` §三（第 1 件已于 05:5x 量清并给出不改的建议） |
+
 ### P0-A：2P 相对分母去旧指纹（目标 00:10 前）
 
 1. 给 `tools/p2-baselines.mjs:loadPool2P` 增加当前 `rulesFingerprint` 校验；失配必须响亮拒绝，不允许退化成绝对 50%。
