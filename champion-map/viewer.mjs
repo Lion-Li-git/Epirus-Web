@@ -4395,7 +4395,7 @@ function rotStep3D(rotSt, x, y, sign) {
    * 不依赖落鼠位置与半径；pitch 到边界只停该轴，水平拖动仍有效。 */
   var dx = x - rotSt.px, dy = y - rotSt.py;
   rotSt.px = x; rotSt.py = y;
-  return [sign * dx * ROT_KY, dy * ROT_KP];
+  return [-sign * dx * ROT_KY, dy * ROT_KP];
 }
 function dragKind(btn, altKey, shiftKey) {
   if (btn === 2) return 'rot';
@@ -5291,10 +5291,10 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
   var piv3 = camPivotClient();
   mdown(0, piv3[0], piv3[1] + 90); mmove(piv3[0] + 80, piv3[1] + 130); mup();
-  var rotLowOk = st.dragAct === 'rot' && st.yaw > 0.62 + 0.20 && st.ox3 === 0;
+  var rotLowOk = st.dragAct === 'rot' && st.yaw < 0.62 - 0.20 && st.ox3 === 0;
   st.yaw = 0.62; st.pit = 0.40;
   mdown(0, piv3[0], piv3[1] - 90); mmove(piv3[0] + 80, piv3[1] - 50); mup();
-  var rotTopOk = st.yaw > 0.62 + 0.20;
+  var rotTopOk = st.yaw < 0.62 - 0.20;
   mdown(0, 300, 300, { altKey: true }); mmove(330, 320); mup();
   var altPanOk = Math.abs(st.ox3 - 30 * devicePixelRatio) < 1e-6 && Math.abs(st.oy3 - 20 * devicePixelRatio) < 1e-6;
   var _bdEl = document.getElementById('bdrag'); if (_bdEl) _bdEl.click();
@@ -5306,8 +5306,8 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   st.dragAct = 'rot'; st.dragPin = 0; st.mode = '3db'; st.yaw = 0.62; st.pit = 0.40; st.ox3 = 0; st.oy3 = 0;
   var piv4 = camPivotClient();
   mdown(0, piv4[0] + 90, piv4[1]); mmove(piv4[0], piv4[1]); mmove(piv4[0] - 90, piv4[1]); mup();
-  var centerOk = isFinite(st.yaw) && Math.abs(st.yaw - (0.62 - 180 * ROT_KY)) < 0.03;
-  T('三维态穿过枢纽：轨迹成线性位移积分（无死区、不翻转）', centerOk, '实测 yaw=' + st.yaw.toFixed(4) + ' 期望=' + (0.62 - 180 * ROT_KY).toFixed(4));
+  var centerOk = isFinite(st.yaw) && Math.abs(st.yaw - (0.62 + 180 * ROT_KY)) < 0.03;
+  T('三维态穿过枢纽：轨迹成线性位移积分（无死区、不翻转）', centerOk, '实测 yaw=' + st.yaw.toFixed(4) + ' 期望=' + (0.62 + 180 * ROT_KY).toFixed(4));
   /* ②c 触屏单指拖（含连续划过上下半区不反向）+ 双指捏合缩放 */
   if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
@@ -5325,13 +5325,13 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tU1], targetTouches: [tU1], changedTouches: [tU1], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tU2], targetTouches: [tU2], changedTouches: [tU2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tU2], cancelable: true }));
-    var touchTopOk = st.yaw > 0.62 + 0.20;
+    var touchTopOk = st.yaw < 0.62 - 0.20;
     st.yaw = 0.62; st.pit = 0.40;
     var tD1 = mkT(4, tpiv[0], tpiv[1] + 100), tD2 = mkT(4, tpiv[0] + 80, tpiv[1] + 100);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tD1], targetTouches: [tD1], changedTouches: [tD1], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchmove', { touches: [tD2], targetTouches: [tD2], changedTouches: [tD2], cancelable: true }));
     cv.dispatchEvent(new TouchEvent('touchend', { touches: [], targetTouches: [], changedTouches: [tD2], cancelable: true }));
-    var touchBotOk = st.yaw > 0.62 + 0.20;
+    var touchBotOk = st.yaw < 0.62 - 0.20;
     st.mode = 'map'; st.elev = 0; st.dragAct = 'pan'; st.k = 1; st.ox = 0; st.oy = 0;
     var tP1 = mkT(1, 200, 200), tP2 = mkT(2, 300, 200);
     cv.dispatchEvent(new TouchEvent('touchstart', { touches: [tP1, tP2], targetTouches: [tP1, tP2], changedTouches: [tP1, tP2], cancelable: true }));
