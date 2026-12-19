@@ -78,17 +78,17 @@ for (const r of rd.rows) if (r.pack_id && r.ruler_id) { const k = r.pack_id + '|
 const getv = (id, rid, cell, hor) => { const v = val.get(id + '|' + rid + '|' + cell + '|' + hor); return v === undefined || v === '' ? null : v; };
 const getn = (id, rid, cell, hor) => { const v = nval.get(id + '|' + rid + '|' + cell + '|' + hor); return v === undefined ? '' : v; };
 const CELLS = [2, 3, 5, 8], W4 = { 2: 0.15, 3: 0.25, 5: 0.45, 8: 0.15 };
-const byNumDesc = (a, b) => Number((b.match(/(\d+)$/) || [0, 0])[1]) - Number((a.match(/(\d+)$/) || [0, 0])[1]);
-const GA = ru.rows.map((r) => r.ruler_id).filter((id) => /^a-v2coop-exam-\d+$/.test(id)).sort(byNumDesc);
-const GB = ru.rows.map((r) => r.ruler_id).filter((id) => /^b-arena-pl-\d+$/.test(id)).sort(byNumDesc);
-function complete(id, rid, hor) { return CELLS.every((c) => getv(id, rid, c, hor) !== null); }
+/* Δε 统一口径：同一把逻辑贪心 A 尺由两批互不重叠的读数组成（1118 旧包 1043 + 1213 新包 43，重叠 0），
+ * 贪心 B 用当前全量 1214（1063 包）。不再按包动态挑“同名存在”或覆盖度；集内每格取该包所在批次的值。 */
+const GA = ['a-v2coop-exam-1118', 'a-v2coop-exam-1213'];
+const GB = ['b-arena-pl-1214'];
+function getvg(id, rids, cell, hor) { for (const rid of rids) { const v = getv(id, rid, cell, hor); if (v !== null) return v; } return null; }
+function complete(id, rids, hor) { return CELLS.every((c) => getvg(id, rids, c, hor) !== null); }
 function deOf(id, hor) {
-  const ar = GA.find((rid) => complete(id, rid, hor));
-  const br = GB.find((rid) => complete(id, rid, hor));
-  if (!ar || !br) return '';
+  if (!complete(id, GA, hor) || !complete(id, GB, hor)) return '';
   let acc = 0, sw = 0;
   for (const c of CELLS) {
-    const ap = getv(id, A, c, hor), bp = getv(id, B, c, hor), ag = getv(id, ar, c, hor), bg = getv(id, br, c, hor);
+    const ap = getv(id, A, c, hor), bp = getv(id, B, c, hor), ag = getvg(id, GA, c, hor), bg = getvg(id, GB, c, hor);
     if (ap === null || bp === null || ag === null || bg === null) continue;
     acc += W4[c] * (((+ap + +bp) / 2) - ((+ag + +bg) / 2)); sw += W4[c];
   }
@@ -137,9 +137,8 @@ for (const id of ids) {
       if (av !== null && bv !== null) r['C' + c + 'R' + hz.suf] = String(((+av) + (+bv)) / 2);
     }
   }
-  const _ds = deOf(id, 'short'), _dl = deOf(id, 'long');
-  if (_ds !== '') r.De = _ds;
-  if (_dl !== '') r.DeL = _dl;
+  /* 统一口径：固定贪心尺算不出就留空，不继承旧混合口径的 Δε。 */
+  r.De = deOf(id, 'short'); r.DeL = deOf(id, 'long');
   const fr = feasById.get(id);
   if (fr) { r.okLong = fr.okLong || ''; r.failsLong = fr.failsLong || ''; r.okShort = fr.okShort || ''; r.failsShort = fr.failsShort || ''; r.g2 = fr.g2 || ''; r.feasTag = fr.tag || ''; r.feasFails = fr.fails || ''; }
   const pr = poolById.get(id);
@@ -156,5 +155,5 @@ for (const id of ids) {
 writeTsv(UNI, head, rows);
 console.log('unified.tsv: ' + rows.length + ' 行 × ' + head.length + ' 列 ⇒ ' + UNI);
 console.log('Δε 覆盖: short=' + rows.filter(r => r.De !== '').length + ' / ' + rows.length + ' ‖ long=' + rows.filter(r => r.DeL !== '').length);
-console.log('当前尺: A=' + A + ' B=' + B + ' ‖ greedyA=' + GA.join(',') + ' ‖ greedyB=' + GB.join(','));
+console.log('当前尺: A=' + A + ' B=' + B + ' ‖ greedyA=' + GA.join('+') + '(同尺两批) ‖ greedyB=' + GB.join(','));
 console.log('池成员: ' + rows.filter(r => r.poolTier).length + ' ‖ promote verdict: ' + rows.filter(r => r.promoteVerdict).length);

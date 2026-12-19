@@ -19,5 +19,5 @@
 
 ## 自动更新规则
 - `rebuild-map` 每次都会重跑 `build-unified`，自动刷新：当前 A/B 尺四格读数与计数、`Δε`（按完整覆盖选贪心尺，页面尺变化不影响原始贪心读数）、features、投影、短/长程 feasibility、池层、promote 裁决、家族/父子身份。
-- `Δε = 页面综合分 − 贪心综合分`；贪心 A/B 分别从 `a-v2coop-exam-*` / `b-arena-pl-*` 里选能覆盖四格的最新一条，避免稀疏新批把 `Δε` 打成未测。
+- `Δε = 页面综合分 − 贪心综合分`；口径固定：贪心 A = 同一把逻辑尺的两批互不重叠读数 `a-v2coop-exam-1118`（1043 包）+ `a-v2coop-exam-1213`（43 新包，重叠 0），贪心 B = 当前全量 `b-arena-pl-1214`（1063 包）。四格必须齐全，缺格才判未测，不按包动态换尺。
 - 旧 `display.tsv`、`build/`、`page/coords.tsv`、旧 `exam4n-*`/`arena*` 与旧派生表已移入 `champion-map/archive/2026-12-19-legacy-data/`；页面不读旧表。
