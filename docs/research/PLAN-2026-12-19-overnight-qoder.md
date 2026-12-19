@@ -53,6 +53,8 @@
 - 7 枚代表包的真池 holo/proto 复筛完成（任务 `bdtd0obj6`，28 格）：全部 holo 净值仍为负，出血最重的是 `HP-ARM-SOUP-G`（320 局 `-84.0`，184 手、有效率 14.1%），其次 `HL-P18HP-s7`（`-55.5`）；没有一枚同时具备足够出手与可承受名次余量 ⇒ **线 A 不开 holoPen 训练臂**。
 - `LDM-G5TEACH-s15`（任务 `b1lvdwoaz`）：启动后核对 12-18 研究账，发现这是已关闭的“PPO 修 2P 后形状教师回补 G”串行补丁路线；于第 100 步停止，**未产最终包**。此臂不作为候选，也不再叠 seed。
 - 线 B 的在册短名单全部便宜筛失败；本夜不再沿 Ldemo/T8 串行补丁线重跑。
+- 给 2P 页面分母补门禁：[`tools/p2-baselines.mjs`](../../tools/p2-baselines.mjs) 支持直接校验；[`tools/gates/ship-pool.mjs`](../../tools/gates/ship-pool.mjs) D234⑮c 核指纹、池规模、剂量并加旧指纹正对照。定向复跑（不是整轮）：ship-pool 1/1、ship-promote 19/19、meta-repo 13/13、meta-lint 3/3。
+- 发现 P0-B 清单仍漏一宗：四张 canonical/ML2 人席表没有规则指纹列，旧读数无法自动识别 vintage；下一块先做只读清点，再决定按表头补列与刷新，不能边改读者边漏读者。
 
 ## 四、NEXT（按序，预算 7.5h；每项完成后更新本文件并提交推送）
 

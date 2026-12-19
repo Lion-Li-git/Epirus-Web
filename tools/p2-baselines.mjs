@@ -15,6 +15,7 @@
  * 是另一套概念：18 个名字、无 `protomine/prototransfer/tankline`）。本文件只管辖 Node 侧的**2P 考卷**。
  */
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 export const P2_FNAME = {
@@ -97,4 +98,33 @@ export function gate2P(per, games, pool) {
     verdict: why.length ? 'block' : 'pass', structural: structural, behind: behind, missing: missing, games: low,
     why: why.join(' ‖ ') || ('无结构性零 ‖ 成片落后 ' + behind.length + ' 格（线 ' + GATE2P.behindCells + '）')
   };
+}
+
+const directPath = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
+if (directPath === import.meta.url) {
+  const distPath = process.argv[2];
+  if (!distPath || process.argv.length > 3) {
+    console.error('用法：node tools/p2-baselines.mjs <champion-map/data/page/pool-2p-dist.tsv>');
+    process.exit(64);
+  }
+  const dist = loadPool2P(distPath);
+  const lines = readFileSync(distPath, 'utf8').replace(/\r/g, '').split('\n').filter((l) => l.trim());
+  const header = lines[0].split('\t');
+  const iGames = header.indexOf('games'), iN = header.indexOf('n');
+  if (iGames < 0 || iN < 0) {
+    console.error('⛔ ' + distPath + ' 缺 games/n 列 ⇒ 无法核对相对分母的剂量与池规模');
+    process.exit(2);
+  }
+  const rows = lines.slice(1).map((row) => row.split('\t'));
+  const games = Array.from(new Set(rows.map((row) => Number(row[iGames]))));
+  const sizes = Array.from(new Set(rows.map((row) => Number(row[iN]))));
+  if (games.length !== 1 || games[0] < GATE2P.minGames) {
+    console.error('⛔ ' + distPath + ' 的每格剂量不是同一无关值且不低于 ' + GATE2P.minGames + '（读到 ' + games.join(' ') + '）');
+    process.exit(2);
+  }
+  if (sizes.length !== 1 || sizes[0] <= 0) {
+    console.error('⛔ ' + distPath + ' 的池规模 n 不唯一或不为正（读到 ' + sizes.join(' ') + '）');
+    process.exit(2);
+  }
+  console.log('2P 相对分母 OK: path=' + distPath + ' cells=' + Object.keys(dist).length + ' poolN=' + sizes[0] + ' games=' + games[0]);
 }

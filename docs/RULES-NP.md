@@ -83,11 +83,11 @@
 | 两个内置包 meta / 构建考卷 | D16 | `tools/promote-champion2p.mjs`、`tools/promote-champion.mjs` |
 | 27 枚技能报告与页面 | ship-pool D234 | `tools/pool-skill-report.mjs --stage=1/2 --all-pool --jobs=…` 后 `--bake` |
 | Arena page 与噪声地板 | probe-instruments D237 | `tools/arena-eval.mjs`、`tools/arena-noise-floor.mjs` |
-| 2P 相对分母 | `tools/p2-baselines.mjs:loadPool2P` 指纹闸（12-19 补） | `tools/pool-2p-dist.mjs --jobs=… --games=80` |
+| 2P 相对分母 | `tools/p2-baselines.mjs` 指纹/剂量闸 + ship-pool D234⑮c（12-19 补） | `tools/pool-2p-dist.mjs --jobs=… --games=80` |
 | 难度阶梯签名与读数 | ship-pool D234⑮ | `tools/probe-diff-ladder.mjs` 批表 + `tools/diff-ladder-claims.mjs` |
 | 四方版本戳 | meta-repo D8 | README、CHANGELOG、index.html、pages.yml 同步后重烘池 bundle |
 
-12-19 事故定性：只重算了 Arena，漏了 2P 相对分母；该表会把新候选的 2P 成绩拿来与旧规则池分布比较。现在 `loadPool2P` 对缺列、多指纹、旧指纹一律响亮 exit 2；分母生成器则以 `--gate2p=0` 只产原始读数，避免“旧表拦住生成新表”的自锁。
+12-19 事故定性：只重算了 Arena，漏了 2P 相对分母；该表会把新候选的 2P 成绩拿来与旧规则池分布比较。现在 `loadPool2P` 对缺列、多指纹、旧指纹一律响亮 exit 2；分母生成器则以 `--gate2p=0` 只产原始读数，避免“旧表拦住生成新表”的自锁。12-20 继续把这条账接到 `ship-pool D234⑮c`：门禁直接校验页面表的指纹、池规模和 80 局/格剂量，并把表中的指纹改成旧值作为正对照，证明闸不是只写在文档里。
 
 **换代与证据**：`rules.js` 是指纹五件套之一 ⇒ 指纹 `ebdbff36 → 2c061b15`，门 D16 因此必须重记两个 bundle 的
 `meta.rulesFingerprint`/`fingerprintRefresh`。"既有模式读数逐位不变"是**实测**而不是断言：

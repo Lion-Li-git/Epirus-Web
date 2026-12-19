@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-20 00:1x（通宵班 · 2P 分母门禁补牙 ‖ 候选筛选收口 · 产品/池未动）
+
+- [`tools/p2-baselines.mjs`](tools/p2-baselines.mjs) 增加直接校验入口：除 `loadPool2P` 的指纹/缺列/缺格外，还核对 `games` 唯一且不低于 80、`n` 唯一为正。当前 `pool-2p-dist.tsv` 实测 `20 cells / poolN=27 / games=80 / fd390b23`。
+- [`tools/gates/ship-pool.mjs`](tools/gates/ship-pool.mjs) 的 D234⑮c 接住页面表本身：分母池规模必须等于现役 27 枚、剂量不得低于 80，且把 `rulesFingerprint` 改成旧值后必须 exit 2；这条不只在候选加载分布时才响。
+- 候选账收口：LDM 联合臂与两枚备胎均未过 G4/G5；`LDM-G5PAIR-s14` 证明短期解锁只扩菜单而不形成稀缺键行为；形状教师回补臂在核对 12-18 已关闭路线后停止且未产最终包。7 枚真池全息复筛确认 holo 仍净负，但没有同时满足出血量、名次余量与未关闭条件的母本。详见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](docs/research/FINDING-2026-12-19-overnight-candidate-screen.md)。
+
 ## 12-19 23:5x（训练侧 mine 过期改窗口账 ‖ LDM 联合清场臂启动 · 产品/池未动）
 
 - [`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs) 的内联地雷过期判据抽到 [`training/proto2/mine-shape-lib.mjs`](training/proto2/mine-shape-lib.mjs)。`--minePen` 语义收窄：自覆盖仍全罚；过期不再看上一回合的 `protoIncoming`，而是看埋设当回合起 3 个回合窗口内是否出现可引爆 incoming；窗口无 incoming 且当时 `alive>=4` 才扣 `0.75 * minePen`，小桌只记录。这样避开旧口径对 2P/3P 的三重负偏置，也修正 1 回合快照对 3 回合债务的时间错配。

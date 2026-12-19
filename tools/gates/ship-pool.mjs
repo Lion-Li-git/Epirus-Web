@@ -744,6 +744,37 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
       const dr = spawnSync(process.execPath, ['tools/pool-add.mjs', '--id=' + reTier[th.id], '--tier=' + targetTier, '--dry'], { cwd: process.cwd(), encoding: 'utf8' });
       eq(dr.status, 0, '⑮ `pool-add --id=' + reTier[th.id] + ' --tier=' + targetTier + ' --dry` 跨档路径必须跑通（exit=' + dr.status + '）：' + String(dr.stdout || dr.stderr || '').slice(-200));
     }
+    /* ⑮c 2P 相对分母必须与当前池、当前规则指纹同代。12-19 事故：产品规则换了三代，`pool-2p-dist.tsv` 仍停在旧指纹，
+       候选侧却已拿新指纹重跑；只在 promote 加载时才报错不够，页面会继续展示陈旧分布。 */
+    const D2P = 'champion-map/data/page/pool-2p-dist.tsv';
+    ok(existsSync(D2P), '⑮c 2P 相对分母表不在：' + D2P + ' ⇒ 跑 node tools/pool-2p-dist.mjs');
+    const d2 = spawnSync(process.execPath, ['tools/p2-baselines.mjs', D2P], { cwd: process.cwd(), encoding: 'utf8' });
+    eq(d2.status, 0, '⑮c 现役池 2P 相对分母未与当前规则/剂量同代：' + String(d2.stderr || d2.stdout || '').trim().slice(-260));
+    const d2Row = String(d2.stdout || '').match(/poolN=(\d+) games=(\d+)/);
+    if (d2Row) {
+      eq(Number(d2Row[1]), trows.length, '⑮c 2P 分母池规模 ' + d2Row[1] + ' ≠ 当前池成员 ' + trows.length + ' ⇒ 换池后须重跑 node tools/pool-2p-dist.mjs');
+      ok(Number(d2Row[2]) >= 80, '⑮c 2P 分母剂量 ' + d2Row[2] + ' 局/格低于在册线 80 局/格');
+    }
+    const staleDir = mkdtempSync(join(tmpdir(), 'np-d234-p2fp-'));
+    try {
+      const staleFile = join(staleDir, 'pool-2p-dist.tsv');
+      const staleSource = readFileSync(D2P, 'utf8').replace(/\r/g, '').split('\n').filter(l => l.trim());
+      const iFp = staleSource[0].split('\t').indexOf('rulesFingerprint');
+      ok(iFp >= 0, '⑮c 正对照前置：2P 分母表必须有 rulesFingerprint 列（实测表头 ' + staleSource[0] + '）');
+      if (iFp >= 0) {
+        const staleRows = staleSource.map((l, i) => {
+          if (!i) return l;
+          const c = l.split('\t');
+          c[iFp] = '00000000';
+          return c.join('\t');
+        });
+        writeFileSync(staleFile, staleRows.join('\n') + '\n');
+        const stale = spawnSync(process.execPath, [join(process.cwd(), 'tools', 'p2-baselines.mjs'), staleFile], { cwd: process.cwd(), encoding: 'utf8' });
+        eq(stale.status, 2, '⑮c 正对照：把 2P 分母的 rulesFingerprint 改成旧值必须被拒绝（实测 exit=' + stale.status + '）');
+      }
+    } finally {
+      rmSync(staleDir, { recursive: true, force: true });
+    }
   }
 });
 }
