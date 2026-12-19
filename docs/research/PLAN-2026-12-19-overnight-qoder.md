@@ -49,6 +49,7 @@
    - 一次临时诊断（加计数器 + 重烘 + 跑 `shot.mjs`，跑完 `git checkout` 撤干净，树已确认回到 HEAD）：假想取消豁免会当场红这 5 枚，场值全是 **0.000**。
    - 裁定：**不改在册判据**（壳是过线概率场，圈住不过线的点会削弱主判据），此项降级为池组成问题。两把桌形主语都跑过：缺省长程 `105 PASS`（5 枚 `okLong=0` 被豁免）‖ `#ftab=multi` 短程也 `105 PASS`（只剩 2 枚 `okShort=0` 被豁免）⇒ 无潜伏红。中途误判过 "`ftab` 不在 hash 键里"（只 grep 到 `viewer.mjs:4856`），实际在 `4897`，已作废并在文书里点名。
    - 证据：`docs/research/evidence-2026-12-20-seat-vintage/shell-exemption-1220.md` + 同名 `-raw.txt`（106 PASS 原始 stdout）。
+   - 交叉验证顺手撞出**尺本身的问题**：人席表的反弹族三格逐字同值（现读 52×2 全等 ‖ 归档 380×2 全等），因由在 `tools/audit-lib.mjs:55-66` 那两席的兜底支路从不触发 ⇒ 实际只有 **5 个独立人类形状**，且"打不穿墙"与"被刷反弹"在池层面几乎不相关（9.8 vs 9.0，组内跨 0–26.5）⇒ 记进 FINDING 第八节 + 交班 §三第 4 件，并把 `champion-map/seat-rule.mjs` 的注释更正（**判据一字未动**，`check-canonical-seat` 仍 25×1 过）。
 
 ## 三、DOING
 
@@ -200,4 +201,4 @@
 - 不写“预计”除非有现跑计时依据；
 - 计划全部跑完也不等于收工；剩余时间转 P1 只读分诊或下一批短名单，直到 07:00。
 
-交班账见 [`HANDOFF-2026-12-20-seat-vintage-closeout.md`](HANDOFF-2026-12-20-seat-vintage-closeout.md)（状态、下一班三件事、量具与证据位置、两条方法账）。
+交班账见 [`HANDOFF-2026-12-20-seat-vintage-closeout.md`](HANDOFF-2026-12-20-seat-vintage-closeout.md)（状态、下一班四件事、量具与证据位置、方法账）。
