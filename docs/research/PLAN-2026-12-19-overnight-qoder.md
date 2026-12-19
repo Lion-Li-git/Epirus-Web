@@ -51,6 +51,12 @@
    - 证据：`docs/research/evidence-2026-12-20-seat-vintage/shell-exemption-1220.md` + 同名 `-raw.txt`（106 PASS 原始 stdout）。
    - 交叉验证顺手撞出**尺本身的问题**：人席表的反弹族三格逐字同值（现读 52×2 全等 ‖ 归档 380×2 全等），因由在 `tools/audit-lib.mjs:55-66` 那两席的兜底支路从不触发 ⇒ 实际只有 **5 个独立人类形状**，且"打不穿墙"与"被刷反弹"在池层面几乎不相关（9.8 vs 9.0，组内跨 0–26.5）⇒ 记进 FINDING 第八节 + 交班 §三第 4 件，并把 `champion-map/seat-rule.mjs` 的注释更正（**判据一字未动**，`check-canonical-seat` 仍 25×1 过）。
 
+7. **06:1x–06:3x 两件只读收口（FINDING 第八、九节）**
+   - 交叉表撞出**尺的问题**：canonical 人席表的反弹族三格逐字同值（现读 104/104 ‖ 归档 760/760），因由 `tools/audit-lib.mjs:55-66` 的兜底支路从不触发 ⇒ 实际只有 5 个独立人类形状、反弹维在 `seatKill` 里被计两遍。已核**没有门禁把重复列当独立证据**（`check-canonical-seat.mjs:40` 只校列位；`seatKilledAuto` 逐枚一票）⇒ 属读法账，名单不回滚；只改 `champion-map/seat-rule.mjs` 的注释（判据一字未动，CI `gates` 在 `8d56894e` success ‖ `pages` 亦 success）。
+   - 顺手否掉自己写下的机制句：**"人席反弹杀刀与打不穿反弹墙是同一缺陷的两面"在池层面不成立**（墙不合格 5 枚反弹席均 9.8 ‖ 合格 20 枚均 9.0 ‖ 组内跨 0–26.5），已降级为"退役那三枚身上成立"。⇒ 下一班要分开修两件事，别指望一个旋钮同时治两者。
+   - 量具 `wall-vs-seat-1220.cjs`（自带三格同值自证行）+ 输出 `.txt` 已入 git。
+   - P1-A 前提过期（见上表）：`mine` 威胁旧条件已被窗口账替换且 `--minePen` 缺省 0 ⇒ **不立项**，要重开先点名 `--minePen>0`。
+
 ## 三、DOING
 
 - `1aed2210` 的 CI：除 `probe-rulers`、`browser` 外已 success；无 Pages 路径变更。
