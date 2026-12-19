@@ -394,7 +394,7 @@ if (existsSync(promP)) {
   const pr2 = readFileSync(promP, 'utf8').trim().split('\n'); const p2h = pr2[0].split('\t');
   const iId = p2h.indexOf('id'), iV = p2h.indexOf('verdict'), iB = p2h.indexOf('blocks');
   for (const l of pr2.slice(1)) { const c = l.split('\t'); if (!c[iId]) continue;
-    PROM[c[iId]] = { pass: c[iV] === 'pass', b: String(c[iB] || '').slice(0, 150) }; }
+    PROM[c[iId]] = { pass: c[iV] === 'pass', verdict: String(c[iV] || ''), b: String(c[iB] || '').slice(0, 150) }; }
   console.log('进池体检实测 ' + Object.keys(PROM).length + ' 枚（✅ ' +
     Object.values(PROM).filter(function (x) { return x.pass; }).length + ' ‖  ' +
     Object.values(PROM).filter(function (x) { return !x.pass; }).length + '）');
@@ -670,9 +670,8 @@ const DATA = rows.map(r => ({
    *   来源是 tools/soup-pack.mjs 写进包 meta 的实录（每粒来源的 wid），由 lineage.mjs 反查成图上的节点。*/
   pof2: LIN[r.id] ? (LIN[r.id].parentOf2 || '') : '', psrc2: LIN[r.id] ? (LIN[r.id].parentSrc2 || '') : '',
   pof3: LIN[r.id] ? (LIN[r.id].parentOf3 || '') : '', psrc3: LIN[r.id] ? (LIN[r.id].parentSrc3 || '') : '',
-  ok: OKM && (r.id in OKM) ? (OKM[r.id].ok ? 1 : 0) : null,
   gl: (G2M && (r.id in G2M)) ? G2M[r.id] : (OKM && (r.id in OKM) && isFinite(OKM[r.id].g2) ? OKM[r.id].g2 : null),
-  pv: r.id in PROM ? (PROM[r.id].pass ? 1 : 0) : null, pb: r.id in PROM ? PROM[r.id].b : '',
+  pv: r.id in PROM ? (PROM[r.id].pass ? 1 : 0) : null, pvText: r.id in PROM ? PROM[r.id].verdict : '', pb: r.id in PROM ? PROM[r.id].b : '',
   /* §E590 池层：pt = 该枚在池里的档（hard/mid/low），不在池里 = ''；psk = 人席否决格数（-1 = 没量过）；pi = 用户点名越过门槛 */
   pt: r.id in POOLM ? POOLM[r.id].tier : '', psk: r.id in POOLM ? POOLM[r.id].sk : null,
   ppv: r.id in POOLM ? POOLM[r.id].pv : '', pi: r.id in POOLM ? POOLM[r.id].inv : false,
@@ -693,7 +692,6 @@ const DATA = rows.map(r => ({
   flongs: String(r.failsLong || ''),
   oks: (r.okShort === undefined || r.okShort === '-' || r.okShort === '') ? null : +r.okShort,
   fshorts: String(r.failsShort || ''),
-  why: OKM && (r.id in OKM) ? OKM[r.id].fails : '',
   dmg: +r.dmg, heavy: +r.heavy, holo: +r.holo, rounds: +r.rounds, draw: +r.drawRate, zero: +r.zeroRate,
   seat: +r.seatSpread, keys: +r.distinctKeys, chg: +r.charges, waste: +r.waste, stance: +r.noThreatStance, atk: +r.fieldAAtk, rw: +r.rwDmg
 }));
@@ -844,7 +842,7 @@ console.log('家族 ' + Object.keys(FAMLAB).length + ' 个（来自 lineage.tsv�
     ' ‖ 两把都有读数 ' + both.length + ' 枚 ‖ **翻脸 ' + (flipUp.length + flipDown.length) + ' 枚**（短程不过→长程过 ' + flipUp.length +
     ' ‖ 短程过→长程不过 ' + flipDown.length + '）‖ 环跟着桌形换主语（短程档=全腿短程 ‖ 长程档=全腿长程）' +
     (flipUp.length ? ' ‖ 例：' + flipUp.slice(0, 5).map(d => d.id).join(' ') : '') + (flipDown.length ? ' ‖ 例：' + flipDown.slice(0, 5).map(d => d.id).join(' ') : '')); }
-console.log('（在册混合桌闸 = ' + (OKSRC || '无') + ' ‖ 图上 ' + DATA.filter(d => d.ok === 1).length + '/' + DATA.filter(d => d.ok !== null).length + ' 过 ‖ 它仍是 promote 侧那道闸，只是不再当环）');
+console.log('（在册混合桌闸 = ' + (OKSRC || '无') + '）');
 
 /* E404 DS（D-3）：壳的 WebGL2 后端放在独立文件里，生成时内联（避开模板字面量的转义坑）。 */
 const GLJS = readFileSync(join(HERE, 'gl-mesh.js'), 'utf8');
@@ -1712,12 +1710,11 @@ function tip(d) {
     '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) + '（C 页面 − C 贪心）' +
     '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '（' + String(d.fshorts).slice(0, 44) + '）' : '')
       + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '（' + String(d.flongs).slice(0, 44) + '）' : '')
-      + ((d.oks === 0 || d.oks === 1) && (d.okl === 0 || d.okl === 1) && d.oks !== d.okl ? ' ⇒ 翻脸' : '')
-      + ' ‖ 混合地板 ' + RYESNO(d.ok) + (d.ok === 0 && d.why ? '（' + String(d.why).slice(0, 40) + '）' : '') +
+      + ((d.oks === 0 || d.oks === 1) && (d.okl === 0 || d.okl === 1) && d.oks !== d.okl ? ' ⇒ 翻脸' : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
     '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名（已丢失权重的旧数据参考）') + ' ‖ 四格卷 · A=${A_SHORT} · B ' + '${B_SHORT} ${CHAMP_SHORT}' +
-    (d.pv === null || d.pv === undefined ? '' : '\\npromote --dry：' + (d.pv === 1 ? '✅ 三条腿全过' : '⛔ ' + d.pb)) +
+    (d.pv === null || d.pv === undefined ? '' : '\\npromote --dry：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : '⛔ ' + (d.pb || d.pvText))) +
     /* §E590 池层：只印读数，口径那句话（"两批同号 ≥20pt"）留给图例，卡片不写旁注（用户 10-10 的排版裁定）。 */
     (d.pt ? '\\n冠军池 · ' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
       ' ‖ 人席否决 ' + (d.psk === null || d.psk < 0 ? '没量过' : d.psk + ' 格') +
@@ -3361,7 +3358,7 @@ function drawMap(fr) {
     ? '点 = 家族 · 底色 = F（蓝 = 低 → 红 = 高 · 针 = 最强一批均值那一档，它在库内第 ' + Math.round(incPct()) + ' 百分位）'
     : '底色 = ' + colorTitle() + ' · 点 = 自动素点（灰=未测）';
   g.fillText(st.elev < 0.5
-    ? '滚轮/双指 = 缩放 · 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转视角' : '平移') + ' · ' + mapColorFoot + ' · 绿环 = 过了训练侧五道检查 · 池环 = 冠军池按档着色 · 点一枚 = 选中 · 缩放 ×' + st.k.toFixed(2)
+    ? '滚轮/双指 = 缩放 · 左键/单指 = ' + (curDragAct() === 'rot' ? '旋转视角' : '平移') + ' · ' + mapColorFoot + ' · 绿环 = ' + RSUBNAME() + '过线 · 池环 = 冠军池按档着色 · 点一枚 = 选中 · 缩放 ×' + st.k.toFixed(2)
     : '左键/单指 = ' + (curDragAct() === 'rot' ? '旋转（Alt+左键/双指 = 平移）' : '平移（Alt+左键/顶部切换 = 旋转 · 防在线右键手势冲突）') + ' · 滚轮/双指 = 缩放 · 柱高 = ' + (st.goodTop ? 'F − F_min（越高越好）' : 'F_max − F（越低越好 = 冠军在阱底）') + ' · ' + mapColorFoot,
     14 * devicePixelRatio, h - 12 * devicePixelRatio);
 }
@@ -4190,15 +4187,10 @@ function paintCard() {
      *   实测全库 why 最长 131 字符（R391）‖ pb 最长 128（v7tgt4-63）⇒ 折行后最多 4 行，装得下；
      *   而不截的话 v7seat24-31 那条本来读得出"四条腿各差多少"，截 60 就断成"场B 清场 0.20 < "（阈值那半句没了）。
      *   这张卡是"为什么这枚不能上槽"的唯一自证位，半句等于没写。*/
-    '进池体检：' + (d.pv === 1 ? '✅ 三条腿全过（有进池资格；老 promote 上槽路径认同一条）' : (d.pv === 0 ? '⛔ ' + String(d.pb) : '未测')) +
+    '进池体检：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : (d.pv === 0 ? '⛔ ' + String(d.pb || d.pvText) : '未测')) +
     ' ‖ 过线判定（主语 = ' + RSUBNAME() + '）：' + RYESNO(RSUBJ(d)) + (RSUBWHY(d) ? '（栽在 ' + RSUBWHY(d) + '）' : '') +
     ' ‖ 另一把 ' + ROTHNAME() + '：' + RYESNO(ROTH(d)) + (RSUBJ(d) !== ROTH(d) ? ' ⇒ **这一枚两把翻脸**' : '') +
-    /* §E677（用户 10-21 裁「混合闸写在卡片上也行」）：环上不留混合桌那把了，但它仍是 promote 侧那套地板的
-     *   来源（feasibilityOf 单一真源）⇒ 卡片留一行，免得"图上两把环都不是 promote 判的那把"只能去翻腿表。
-     *   它是**第三把**，不参与环与壳。12-19 起这一行的 fails 只含阻断腿（G/反弹墙/还手/座位…），
-     *   场B 收场降到尺、只进 notes，所以图上不会再出现"只因场B 就写未过"。
-     *   ⚠ 这段在模板字符串里面：注释里不许写反引号（10-21 一晚第三次栽，见本文件 3549 行那条警告）。 */
-    ' ‖ 混合桌地板〔闸 = 会几招 / 反弹墙 / 被围殴还手 / 不偏座；场B 收场是尺、不阻断〕：' + RYESNO(d.ok) + (d.why ? '（栽在 ' + String(d.why) + '）' : '') +
+    /* 卡片只保留当前桌形的短程 / 长程两把纯桌闸。 */
     /* §E590 池层（读 pool-members.tsv，不重算）：这一行回答的是"玩家现在这局会不会遇到它、遇上了算哪一档"。 */
     (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名越过门槛）' : '') +
       ' · 人席否决 ' + (d.psk === null || d.psk < 0 ? '没量过' : d.psk + ' 格') : '')
@@ -4261,7 +4253,7 @@ function paintSide() {
     row('四格夺1率（当前桌）', function (d) { return H4STR(d); });
     row('S 广度', function (d) { return d.S.toFixed(2); });
     row('当选键', function (d) { return d.mxsc === null || d.mxsc === undefined ? '未测' : d.mxsc.toFixed(3); });   /* §E600-A：原来是「当选键差」（对某一枚参照包取差），参照物退场后改画绝对值 */
-    row('进池体检', function (d) { return d.pv === 1 ? '过' : (d.pv === 0 ? '栽' : '未测'); });
+    row('进池体检', function (d) { return d.pvText || '未测'; });
     row('过线', function (d) { return RYESNO(RSUBJ(d)); });   /* 原来这行叫「最优」，可它印的是过/不过，不是名次 */
     row('珠/局', function (d) { return (d.chg === null || isNaN(d.chg)) ? '—' : d.chg.toFixed(2); });
     row('浪费ep', function (d) { return (d.waste === null || isNaN(d.waste)) ? '—' : d.waste.toFixed(2); });
