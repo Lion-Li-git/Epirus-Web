@@ -737,6 +737,7 @@ function RSUBNAME() { return RLONG() ? '全腿长程闸' : '全腿短程闸'; }
 function ROTH(d) { return RLONG() ? d.oks : d.okl; }          /* 另一把纯桌闸的判定（卡片要两把并排印）*/
 function ROTHNAME() { return RLONG() ? '全腿短程闸' : '全腿长程闸'; }
 function RYESNO(v) { return v === 1 ? '是' : (v === 0 ? '否' : '没量过'); }   /* 「没量」与「没过」不许同形 */
+function failItems(s) { return String(s || '').split('；').map(function (x) { x = x.trim(); var k = x.search(/（|——|〔/); if (k >= 0) x = x.slice(0, k).trim(); return x; }).filter(Boolean).join('；'); }
 function RSUBSRC() { return RLONG() ? (LSRCJ || '（没读到全腿长程的腿表）') : (MSRCJ || '（没读到全腿短程的腿表）'); }
 function recomputePV(verFilter) {
   var xa = [], ya = [];
@@ -1571,7 +1572,7 @@ function tip(d) {
           : (d.psrc === 'unresolved' ? '（不可考）' : '')))) +
     '\\n短程四格 ' + H4STR(d, '') + ' ‖ 长程四格 ' + H4STR(d, 'L') + ' ‖ 长−短 ' + X4D(d) +
     '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) +
-    '\\n环/过线：短程 ' + RYESNO(d.oks) + ' ‖ 长程 ' + RYESNO(d.okl) +
+    '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '：' + failItems(d.fshorts) : '') + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '：' + failItems(d.flongs) : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
     '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NACTIVE) : '不计入排名') +
@@ -4049,7 +4050,7 @@ function paintCard() {
      *   而不截的话 v7seat24-31 那条本来读得出"四条腿各差多少"，截 60 就断成"场B 清场 0.20 < "（阈值那半句没了）。
      *   这张卡是"为什么这枚不能上槽"的唯一自证位，半句等于没写。*/
     '进池体检：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : (d.pv === 0 ? '⛔ ' + String(d.pb || d.pvText) : '未测')) +
-    ' ‖ 过线：短程 ' + RYESNO(d.oks) + ' ‖ 长程 ' + RYESNO(d.okl) +
+    ' ‖ 过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '：' + failItems(d.fshorts) : '') + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '：' + failItems(d.flongs) : '') +
     /* 卡片只保留当前桌形的短程 / 长程两把纯桌闸。 */
     /* §E590 池层（读 pool-members.tsv，不重算）：这一行回答的是"玩家现在这局会不会遇到它、遇上了算哪一档"。 */
     (d.pt ? ' ‖ 冠军池：' + d.pt + ' 档' + (d.pi ? '（点名）' : '') +
@@ -7679,7 +7680,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '</div>\n' +
 '<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
-'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
+'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +
 '<div id="fam"></div>\n' +
