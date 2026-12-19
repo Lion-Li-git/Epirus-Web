@@ -1,0 +1,37 @@
+# HANDOFF — 12-20 通宵班（Qoder）交班：池 25 枚 / `v2.3.33` / `epirus278`
+
+> 交班时刻：2026-12-20 05:4x。计划原文与逐时账见 [`PLAN-2026-12-19-overnight-qoder.md`](PLAN-2026-12-19-overnight-qoder.md)，判决细节见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四至七节。
+
+## 一、现在是什么状态（全部现读复核过）
+
+- 产品 `v2.3.33` ‖ 缓存戳 `epirus278` ‖ 规则指纹 `fd390b23` ‖ `main` 的 HEAD 用 `git log -1 --oneline` 现读（本表不写死 SHA）；交班时 CI 的 `gates` 与 `pages` 两条对最新提交都是 success。
+- 冠军池 **25 枚（hard 12 ‖ soft 13）**，全部满足：代次合格的 `90210/90211` 人席两批表 `seatKill=0` ‖ `promoteVerdict=pass` ‖ 在册十项目标键缺口 0（含 `mine 5/25`）‖ 图页内自检四视图 `105 PASS / 0 FAIL`。
+- 代次一致性：`pool-2p-dist.tsv` 与两张 canonical 人席表同为 `poolSig=499d5d0a1664` ‖ `games=80 / 200` ‖ `fp=fd390b23`；`check-canonical-seat ✅ 25 枚 × 1 对`；`pool-add --audit bad=[]`。
+- 多样性：`JSD<0.02` 0 对 ‖ `<0.05` 4 对（分母 300）‖ 最小 `0.0265`（`COMBO5K-MULTI-PPO ↔ V2-E3B-F60-PPO`）。
+- 难度阶梯：18 个在册相邻对全部正序，最窄 `pool8:long` 普通→简单 `6.59±0.86 = 7.68σ`；`tools/diff-ladder-claims.mjs` 的读数与 `sigOf(现表)` 同批回填。
+
+## 二、本班做了什么（一句话版）
+
+代次合格的人席尺一重算就揭出三枚"人类长局刷反弹能赢它 30% 上下"的在册成员 ⇒ 全部退役（27→24）；三次修复尝试（子代续训、Z0 三枚、EC3A 正反两向）都没同时过两把尺；最后用一把 60 秒的卡影像尺从库里挑出真正带雷的 `V2-MINE-ARM-PPO` 入池补回 `mine`（24→25）。判据侧补了两道闸：canonical 人席表的代次校验（12-20 上午）与 2P 相对分母的 `poolSig` 闸（含正对照）。
+
+## 三、下一班的三件事（按优先级）
+
+1. **图壳对 `ok=0` 成员的豁免要不要改**（属改在册判据，AGENTS §10 要用户点头）。现状：页内自检只把"自己声称过线"的点纳入 `真过线` 集合，因此 `V2-COMBO2P-ARM-PPO`（`ok=0 ‖ okLong=0`，反弹墙两格都不达标）一直不被"现役池一枚不许落在壳外"这条检查。改成"`ok=0` 不许留池"或"照样必须在壳内"都会立刻牵动在册成员，先出方案再动。
+2. **贴线成员复量**：`COMBO5K-MULTI-PPO` 在 `long·全程刷反弹` 两批都 26.5%，带内差约 +18.9pt（线下 1.1pt）；400 局/格加倍旁测是 27.3 / 24.5，仍线下但只剩 0.3pt。**动任何 hard 成员之前先复量它**（带内参照会随名单移动，这是本班两次教训）。
+3. **COMBO2P 线的补法**：要补的是"打穿反弹墙"的机制，不是再叠续训臂——两枚反例（`V2EC3A-RSH-s1` pfsp+反弹桌、`V2EC3A-RSH2-s2` 镜像的 `defTax+dmgW`）都把目标维度推反了，权重都在 `docs/artifacts`，别重训。
+
+## 四、要继续入池时的命令骨架（顺序别换）
+
+完整清单已固化进 [`docs/POOL-CONTRACT.md`](../POOL-CONTRACT.md) 的"附录：入池收口必跑清单（2026-12-20 定）"。最容易被漏的一条：`arenaB-conditions-1214.tsv` 的行**不在 `pool-add` 的自动普查里**，要单独 `node tools/arena-eval.mjs --pack=<bak> --id=<id>`，然后跑 `node tools/np-test.mjs --part=probe-instruments`（D237 就在里面）——本班 `e5834595` 就是因此红了一次 CI，`5ed95470` 修好。
+
+## 五、量具与底稿位置
+
+- 产线量具：`tools/pool-seat-canonical.mjs`（两批人席表，分片流式、`--reuse-chunks/--reuse-stamp` 可续）、`tools/pool-2p-dist.mjs`（现带 `poolSig`）、`tools/p2-baselines.mjs`（直校入口 + 三道代次闸）。
+- 本班新增可复用量具（**已入 git**）：`docs/research/evidence-2026-12-20-seat-vintage/` 下 `ladder-batch-1220.mjs`、`sync-ladder-claims-1220.cjs`、`seat-gap-detail.cjs`、`mine-replacement-screen.cjs`、`append-seat-row.cjs`。
+- 退役件证据（**没物理删**）：`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-20-retire\` 下三枚 `skill-report` 原件 + 四枚 `js/pool-packs` 分片；旧版人席表在 `docs/research/archive/2026-12-20-seat-vintage/`。
+- 原始 stdout 留痕：`champion-map/seat-raw-9021{0,1}-<stamp>.txt`（五代人席表，含本班每次名单换代）。
+
+## 六、两条方法账（这次真金白银换来的）
+
+- **名单未定稿前不要跑贵尺**：难度阶梯与人席表都现读池表，本班因中途换名单停了三次阶梯批（每批 96 格 ≈ 25 分钟）。顺序应当是"入池决定 → 两批人席 → 2P 分母 → 图壳 → 阶梯 → 版本戳"。
+- **稀缺维度可以先用便宜尺验**：`mine` 票要不要补，本来要"入池后跑普查"才知道；`tools/card-usage.mjs --games=60` 六十秒就能看出谁真埋雷（`V2-MINE-CLEAN` 与 `MINE-H5-P4` 都不埋），省掉一整轮入池测量还避开了"名字带雷"的陷阱。
