@@ -4,7 +4,7 @@
 
 ## 一、现在是什么状态（全部现读复核过）
 
-- 产品 `v2.3.33` ‖ 缓存戳 `epirus278` ‖ 规则指纹 `fd390b23` ‖ `main` 的 HEAD 用 `git log -1 --oneline` 现读（本表不写死 SHA）；交班时 CI 的 `gates` 与 `pages` 两条对最新提交都是 success。
+- 产品 `v2.3.33` ‖ 缓存戳 `epirus278` ‖ 规则指纹 `fd390b23` ‖ `main` 的 HEAD 用 `git log -1 --oneline` 现读（本表不写死 SHA）；交班时 CI 的 `gates` 与 `pages` 两条对**带版本戳的那一笔**（`5ed95470`，即 `epirus278` 的产物笔）都是 success；其后只有纯文档笔在跑门禁，产品面未动。
 - 冠军池 **25 枚（hard 12 ‖ soft 13）**，全部满足：代次合格的 `90210/90211` 人席两批表 `seatKill=0` ‖ `promoteVerdict=pass` ‖ 在册十项目标键缺口 0（含 `mine 5/25`）‖ 图页内自检四视图 `105 PASS / 0 FAIL`。
 - 代次一致性：`pool-2p-dist.tsv` 与两张 canonical 人席表同为 `poolSig=499d5d0a1664` ‖ `games=80 / 200` ‖ `fp=fd390b23`；`check-canonical-seat ✅ 25 枚 × 1 对`；`pool-add --audit bad=[]`。
 - 多样性：`JSD<0.02` 0 对 ‖ `<0.05` 4 对（分母 300）‖ 最小 `0.0265`（`COMBO5K-MULTI-PPO ↔ V2-E3B-F60-PPO`）。
