@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-19 17:2x（v2.3.28：`HP-ARM-SOUP-G` 提效融合顶下 soft 带 `V2-ARM-CLEAN` · 真池 holo +28.5pt / Arena B +6.6pt · `2P 93.38%/58.75%` · `seatKill=0` · 阶梯六步 ≥7.23σ · 5 枚代表对照进图 · 池仍 27 枚（hard 13 ‖ soft 14）· 指纹 `c25e7c6f` ‖ `epirus273`）** · 当前版本 `v2.3.28` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-19 23:2x（v2.3.30：简单档 5–8P 最多两席脚本 · 18 条在册配对台阶全正序 · `st:mix` 锚仍 26.5 · 池仍 27 枚（hard 13 ‖ soft 14）· 规则指纹 `fd390b23` ‖ `epirus275`）** · 当前版本 `v2.3.30` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-19 23:2x（`v2.3.30`：简单档 5–8P 放开两席脚本 · `epirus275` · 权重与池未动）**：`lv:sparring.scriptMix` 保持逐席 `p=0.35`，新增 `byN` 将 5/6/7/8P 的席数上限放开到 2；2P 仍不掺，3/4P 仍最多 1 席，第一席 `st:mix`、第二席 `st:toolkit`。同批补齐 v2.3.29 脚本公平化后欠跑的 2/3/5P 阶梯，并按本次实际暴露面用 8 并发补跑 6/7/8P：8 seed × 1000 局/档，18 条在册相邻对全部正序分得开，最低 7.21σ；新增 6/7/8P 12 条最低 10.69σ。`st:mix` 人类替身锚复算仍 26.5，`single:*` 与池名次底稿未重测。**尾巴未清**：`champion-map/data/page/pool-2p-dist.tsv` 仍记 `c25e7c6f`，下一枚候选走 `pool-add` 前必须先重算并给分布读取加指纹一致性闸。
 
 - **12-19 17:2x（`v2.3.28` 换代：`HP-ARM-SOUP-G` 顶下 soft 带 `V2-ARM-CLEAN` · `epirus273` · 5 枚对照进图）**：`HP-ARM-SOUP-G`（`0.50 V2-ARM-CLEAN + 0.50 HP-ARM-G-s11`，`wid 968eeb938e65ce0b`，Fam 26）真池 `--support=0` 双 seed `holo 300/−140.5/L7` vs 母本 `343/−169.0/L8`（净省 `+28.5pt`，`avgPlace` 55.9 vs 56.1）、配对 `Arena B` `rAll +6.6pt`、`2P 93.38%/58.75%` `gate2P PASS`、`promote --dry exit 0`（`G4[multi] 41.0%`）、`90210/90211 seatKill=0`、覆盖 0 倒退、替换后池内最小 JSD 仍 `0.0265`（`<0.02` 为 0 对）。5 枚代表对照/失败臂一并进图（`unified.tsv` 1093 行），并顺带修复 `rebuild-version-projections.mjs` 与 `pool-sync.mjs` 对旧 `display.tsv`/`build-view.mjs` 的陈旧调用；阶梯 `8 seed × 1000g` 六步 ≥7.23σ，`humanAnchor` 仍 30.0，详见 [`FINDING-2026-12-19-v2-arm-clean-holopen.md`](FINDING-2026-12-19-v2-arm-clean-holopen.md)。
 

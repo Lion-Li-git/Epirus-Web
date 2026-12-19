@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.30 — 12-19 23:2x（简单档 5–8P 放开两席脚本 · `epirus275`）
+
+- **档位装配**：`lv:sparring.scriptMix` 保持逐席 `p=0.35`，但通过 `byN` 将 **5–8P 的脚本席上限放宽到 2 席**；2P 仍不掺、3P / 4P 仍最多 1 席。第一席固定 `st:mix`，第二席才会取 `st:toolkit`。规则说明面板、README 与 [`docs/POOL-CONTRACT.md`](docs/POOL-CONTRACT.md) 同步；权重与规则指纹未动。
+- **配对阶梯重测**：2/3/5P 用 `scratch/ladder-batch-1219.mjs 8 1000`，6/7/8P 用 `scratch/ladder-batch-1230-extra.mjs 8 8 "6,7,8"`，均为 **8 seed 77000..77007 × 1000 局/档 · 同 seed 跨档逐局配对**。在册相邻台阶扩成 18 条且全部正序分得开：2P multi `15.03σ / 7.21σ`、2P long `16.92σ / 15.19σ`、5P multi `21.60σ / 14.94σ`、5P long `22.53σ / 27.49σ`，新增 6/7/8P 的 12 条最低 `10.69σ`。`st:mix` 人类替身锚复算仍 **26.5%**；`single:*` 不吃池名册与本档掺席，沿用旧读数。
+- **验证（定向，不是整轮）**：`ship-pool` D234 **1/1** ‖ `meta-lint` **3/3** ‖ `probe-instruments` **28/28** ‖ `ui-contract` **9/9** ‖ `file://` 与 HTTP 懒加载 smoke 均 **SMOKE OK** ‖ `np-probe` **18/18**、无 JS 错误。版本戳同步 `v2.3.30 / epirus275`，重建 `js/bundled-champion-pool.js`、`js/pool-manifest.js` 与 `js/pool-packs/`。
+
 ## v2.3.29 — 12-19 19:2x（规则公平性与 UI 修复 · `epirus274` · 规则指纹 `fd390b23`）
 
 - **暗选珠种不再泄漏给实战 AI**：`js/train/bots.js` 的杂货铺计划层与人类路数只读“对手持有珠”（不区分电/爆），`js/train/policy.js` 的两条 v7 前摇特征也改为“持珠+资源”公开信息；`obs6` 现役池不受影响，训练侧作弊教师通道未改。D22 回归覆盖 v7 特征、实战脚本与同状态席位顺序纯净性。

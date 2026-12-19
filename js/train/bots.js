@@ -1858,10 +1858,11 @@ function makeRuleHuman(W, opts, rnd) {
        *   ⚠ 早先逐席被否证的真因：cap 错写成 AI席−min（n=5 时 3 席）⇒ 简单档能抽到 3~4 席脚本。 */
       /* 10-21 用户口径：逐席独立掷 p（最多 seats 席）。
        *   2026-11-23 重平衡全池（38→25 枚：hard 13 ‖ soft 12）后重测：p=0.7/s2 下 long 台阶一仅 +0.80pt(0.4σ)、
-       *   调降为 p=0.35/s1（保留 st:mix + st:toolkit，至多 1 席脚本）后，双模式四相邻台阶全部 ≥2σ 且无反超。 */
+       *   调降为 p=0.35/s1（保留 st:mix + st:toolkit，至多 1 席脚本）后，双模式四相邻台阶全部 ≥2σ 且无反超。
+       *   2026-12-19 用户改令：5P 及以上允许两席，仍保持 p=0.35；2–4P 的上限不因本次改动放宽。 */
       /* 2026-12-01：long 侧台阶一已由 12-01 池 1500g 复测改成正序（+11.73±1.25 / +3.47±0.90）；
        * 下面 note 里 10-15 / §E622 的"long 实测翻序"是历史读数，不是现状。 */
-      scriptMix: { p: 0.35, seats: 1, min: 1, ids: ['st:mix', 'st:toolkit'] },
+      scriptMix: { p: 0.35, seats: 1, min: 1, ids: ['st:mix', 'st:toolkit'], byN: { 5: { seats: 2 }, 6: { seats: 2 }, 7: { seats: 2 }, 8: { seats: 2 } } },
       note: '桌上是**最弱那一批**（枚数按 `champion-map/data/page/pool-members.tsv` 的 soft 带**现数**，别在这里抄数字 —— 池每换一次就漂；当前值按 `js/pool-manifest.js` 的 `members` 逐枚 `tier` 计数），探索比默认档多一档（ε=0.2/k5/soft；用户 10-12 16:4x 定「简单 0.2 ‖ 普通与困难 0.1」）。'
         + '⚠ §E610 更正了这档的读数口径：本档装配（10-15 那批） = **2 席软带冠军 + 2 席脚本**（`scriptMix` 声明的两席都是 `st:toolkit`，10-15 裁定；**10-21 起改为逐席概率 p=0.7、最多 2 席**），'
         + '而 10-15 之前那两批阶梯量具**没读这一层**（把 `compose` 的掺席参数硬写成空）⇒ 那批的"简单档"其实是四席全池包。按现状装配重测（§E622 · 8 seed×1000 逐局配对，`docs/artifacts/e608-out/recheck-mix2-summary.txt`）：'
