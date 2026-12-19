@@ -343,3 +343,18 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 - **EXAM_POOL_V1 退役为冻结化石**：未来扫库只跑当前池； 代码路径保留（零维护、取证可复算）；
   历史文档/台账里的 X̄₄ 数字标 v1 口径。锚门 D235（meta-repo）守两版序列哈希：v2#fbf59889 / v1#27901ec8。
 - 口径纪律：A、B 分列引用；综合作主排序；单轴说强不算强。
+
+## 附录：入池收口必跑清单（2026-12-20 定）
+
+新成员写进 `pool-members.tsv` 之后，下面这些**必须跑到同一次代次**，否则门红或留下假绿：
+
+1. `node tools/pool-2p-dist.mjs --jobs=8 --games=80` ⇒ 相对分母换名单（`poolSig` 不匹配时 `p2-baselines` 会响亮拒绝，12-20 补）
+2. `node tools/pool-seat-canonical.mjs --force --jobs=6` ⇒ canonical 两批人席表（`poolSig / rulesFingerprint / games=200`）
+3. `node tools/check-canonical-seat.mjs` ‖ `node tools/pool-add.mjs --refresh --dry` ‖ `--audit` ⇒ 期望 `要改 0 行` 且 `bad=[]`
+4. `node tools/build-pool-bundle.mjs --split --ver=<新戳>` ‖ `node champion-map/rebuild-map.mjs` ⇒ 页内自检必须 `105 PASS / 0 FAIL`（含"现役池一枚不许落在壳外"）
+5. `node tools/arena-eval.mjs --pack=<bak> --id=<id>` ⇒ **`arenaB-conditions-1214.tsv` 的行不在 `pool-add` 的自动普查里**；漏了会在 CI 的 D237 才显形（12-20 实测踩过一次）
+6. `node tools/np-test.mjs --part=probe-instruments`（D237 就在里面）‖ `--part=ship-pool` ‖ `--part=ship-promote` ‖ `--part=meta-repo` ‖ `--part=ui-contract`；这些是**定向**跑，不等于整轮
+7. 名单定稿后才跑难度阶梯（`probe-diff-ladder` 每格现读池表 ⇒ 中途改名单等于白跑），再 `docs/research/evidence-2026-12-20-seat-vintage/sync-ladder-claims-1220.cjs` 回填 `sigOf(现表)`
+8. 版本戳四方同步（README / CHANGELOG / `index.html` 的 `?v=` 与"程序 v…" / `pages.yml --ver=`）
+
+退役侧另加一条：被摘行成员的 `skill-report` 原件与 `js/pool-packs/` 分片一律**挪到仓外**（AGENTS §24），挪之前对 `champion-map/data/registry.tsv`。
