@@ -31,7 +31,7 @@
 ## 五、量具与底稿位置
 
 - 产线量具：`tools/pool-seat-canonical.mjs`（两批人席表，分片流式、`--reuse-chunks/--reuse-stamp` 可续）、`tools/pool-2p-dist.mjs`（现带 `poolSig`）、`tools/p2-baselines.mjs`（直校入口 + 三道代次闸）。
-- 本班新增可复用量具（**已入 git**）：`docs/research/evidence-2026-12-20-seat-vintage/` 下 `ladder-batch-1220.mjs`、`sync-ladder-claims-1220.cjs`、`seat-gap-detail.cjs`、`mine-replacement-screen.cjs`、`append-seat-row.cjs`。另有壳豁免探针的读法与原文：`shell-exemption-1220.md` ‖ `shell-exemption-1220-raw.txt`（临时诊断已 revert，页内代码没留改动；复现只需 `#ftab=long|multi` 两遍 `shot.mjs`）。
+- 本班新增可复用量具（**已入 git**）：`docs/research/evidence-2026-12-20-seat-vintage/` 下 `ladder-batch-1220.mjs`、`sync-ladder-claims-1220.cjs`、`seat-gap-detail.cjs`、`mine-replacement-screen.cjs`、`append-seat-row.cjs`；06:1x 再加 `wall-vs-seat-1220.cjs`（墙 × 人席交叉表，自带"反弹三格同值"自证行）与输出 `wall-vs-seat-1220.txt`。另有壳豁免探针的读法与原文：`shell-exemption-1220.md` ‖ `shell-exemption-1220-raw.txt`（临时诊断已 revert，页内代码没留改动；复现只需 `#ftab=long|multi` 两遍 `shot.mjs`）。
 - 退役件证据（**没物理删**）：`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-20-retire\` 下三枚 `skill-report` 原件 + 四枚 `js/pool-packs` 分片；旧版人席表在 `docs/research/archive/2026-12-20-seat-vintage/`。
 - 原始 stdout 留痕：`champion-map/seat-raw-9021{0,1}-<stamp>.txt`（五代人席表，含本班每次名单换代）。
 
@@ -47,3 +47,10 @@
 规矩：**凡是"要不要改某条在册判据"的待裁项，交班时必须带上"改了会红谁、红几枚"**。跑不动也要写明跑不动的原因和成本（这条的临时诊断 = 改页内代码 + 重烘 + 一次 `shot.mjs`，约 4 分钟，跑完 `git checkout` 撤干净）。
 
 ⚠ 同一段的两个自我更正：我先写"`ftab` 不在页内 hash 键里 ⇒ 壳只在长程主语下跑"，那是 grep 只看了 `viewer.mjs:4843-4856` 半屏，键其实就在 `4897`。补跑 `#ftab=multi` 直接证伪。⇒ 判"某个键不存在"要把那段函数体整块读完，或者直接跑一遍。
+
+## 八、06:1x 追加：异常读数先查"是不是接错线"，但接错线背后可能藏着真事
+
+`wall-vs-seat-1220.cjs` 第一版三个反弹格逐枚同值，我先按"脚本接错列"去核原件——核的过程里用错了 awk 列序（`$5` 是 `seed0`，表头有 5 个前置列），第二次用表头索引重数才确认：**列没接错，是尺本身如此**（原型兜底从不触发）。两件事分开记：
+- 若我当时只写"脚本 bug 已修"就交班，这条在册注释的错（`seat-rule.mjs` 说"只有末格重复"）就会继续误导下一个读 `seatKill` 的人。
+- 若我当时直接宣布"三列同源所以 seatKill 算重了"而不回去核 `audit-lib.mjs` 的定义与门禁消费点，就会把一件"读法账"说成"判据账"，白白动摇本班三枚退役的正当性。
+- ⇒ 规矩不变，但补一条：**异常读数查到"仪器没问题"之后，要继续问"那这个仪器实际在量什么"**——本夜两次（`ok=0` 豁免、反弹三格）都是这么挖出来的。
