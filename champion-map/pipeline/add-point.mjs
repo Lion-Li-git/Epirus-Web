@@ -3,10 +3,10 @@
  * 输入：
  *   --pack=<权重路径> --id=<id> --ver=<1.8|2.0> [--fam=] [--fam-label=] [--lineage=]
  *   --readings=<长表：ruler_id,cell,horizon,value,n>  （A/B 当前读数）
- *   --display=<一行 display 表，表头必须等于 data/display.tsv>  （--bake 时必给）
+ *   --display=<一行 display 表，表头必须等于 data/unified.tsv>  （--bake 时必给）
  *   [--batch=] [--fixture=] [--source=] [--parent=<id>] [--bake] [--dry]
- * 行为：登记 registry → 追加 batch/readings/display（+ features/projections）→ build-view
- *       →（--bake）rebuild-map → shot 98/0。
+ * 行为：登记 registry → 追加 batch/readings/unified（+ features/projections/feasibility）→ build-unified
+ *       →（--bake）rebuild-map → shot 页内自检。
  * 注：本脚本不跑测量；读数/display 由 ruler-measure / 门禁产出后喂进来。
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readTable, writeTable } from '../map-table.mjs';
 import { loadRulers } from './rulers.mjs';
-import { buildView, buildCoordsView, VERSION_PROJ_COLS } from './build-view.mjs';
+import { VERSION_PROJ_COLS } from './build-view.mjs';
 import { parseMeta, widOf } from '../pack-id.mjs';
 import { FAMILY_FEATURES, buildFamilyProfiles, classifyFamily, methodOf, packDims, readPackInfo } from './family-classifier.mjs';
 
@@ -50,7 +50,7 @@ const rulers = loadRulers(join(DATA, 'rulers.tsv'));
 const batches = readTable(join(DATA, 'batches.tsv'));
 if (BATCH && batches.rows.some((r) => r[batches.ix.batch_id] === BATCH)) { console.error('⛔ batch 已存在：' + BATCH); process.exit(2); }
 const rd = readTable(join(DATA, 'readings/current.tsv'));
-const display = readTable(join(DATA, 'display.tsv'));
+const display = readTable(join(DATA, 'unified.tsv'));
 if (reg.rows.some((r) => r[reg.ix.pack_id] === ID)) { console.error('⛔ registry 已有 ' + ID); process.exit(2); }
 
 /* 自动谱系行（11-12 用户：新点不能只进地图；id/fam/ts/wid/seed/parent 一次写全）。
@@ -316,7 +316,7 @@ function fillDisplayC(row, id) {
 let dispRow = null;
 if (DISP) {
   const D = readTable(DISP);
-  if (D.header.join('\t') !== display.header.join('\t')) { console.error('⛔ display 表头与 data/display.tsv 不一致'); process.exit(2); }
+  if (D.header.join('\t') !== display.header.join('\t')) { console.error('⛔ display 表头与 data/unified.tsv 不一致'); process.exit(2); }
   if (D.rows.length !== 1) { console.error('⛔ display 必须恰好 1 行'); process.exit(2); }
   if (D.rows[0][D.ix.id] !== ID) { console.error('⛔ display.id=' + D.rows[0][D.ix.id] + ' ≠ --id=' + ID); process.exit(2); }
   dispRow = D.rows[0].slice();
@@ -354,7 +354,7 @@ const wt = (file, table, rows) => writeTable(join(DATA, file), { header: table.h
 wt('registry.tsv', reg, reg.rows.concat([newReg]));
 wt('batches.tsv', batches, batches.rows.concat([newBatch]));
 wt('readings/current.tsv', rd, rd.rows.concat(newReadings));
-if (dispRow) wt('display.tsv', display, display.rows.concat([dispRow]));
+if (dispRow) wt('unified.tsv', display, display.rows.concat([dispRow]));
 /* 从 display 同步 features/projections（新点 canonical 列不能只留在 display） */
 if (dispRow) {
   const ft = readTable(join(DATA, 'features.tsv'));
@@ -388,14 +388,11 @@ if (PJ) {
   wt('projections.tsv', pt, pt.rows.concat([prow]));
 }
 try {
-  const v = buildView({ data: DATA, compare: join(DATA, '.no-compare') });
-  const cv = buildCoordsView({ data: DATA });
-  console.log('build: exam-view ' + v.rows.length + ' 行 ‖ coords-view ' + cv.rows.length + ' 行，无 display ' + cv.missingDisplay.length);
-  if (DATA === resolve(DATA, '..', 'data') && resolve(DATA, '..') === resolve(fileURLToPath(import.meta.url), '..', '..')) {
-    execFileSync('node', [resolve(DATA, '..', '..', 'tools/sync-page-coords.mjs')], { cwd: resolve(DATA, '..', '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
-  }
   if (BAKE) {
     const out = execFileSync('node', [join(DATA, '..', 'rebuild-map.mjs'), '--data=' + DATA], { cwd: resolve(DATA, '..', '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
+    console.log(out.trim().split('\n').slice(-4).join('\n'));
+  } else {
+    const out = execFileSync('node', [join(DATA, '..', 'pipeline/build-unified.mjs'), '--data=' + DATA], { cwd: resolve(DATA, '..', '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
     console.log(out.trim().split('\n').slice(-4).join('\n'));
   }
 } catch (e) {

@@ -16,8 +16,13 @@
 | `page/lineage.tsv` | 家族/父边输入 |
 | `page/pool-members.tsv` / `pool-history.tsv` / `promote.tsv` | 冠军池与进池裁决输入 |
 | `page/slot-timeline.tsv` / `slot-history.tsv` | 上线槽位身份输入 |
+| `arena-league-1214.tsv` / `arena-league-1214-page.tsv` | 现行 24 锚 Arena 联盟标定表（`tools/arena-eval.mjs` 输入） |
+| `arenaB-conditions-1214.tsv` / `arenaB-conditions-1214-page.tsv` | 现行 Arena 逐次测量条件留痕（`arena-eval.mjs` 追加、`audit-register-coverage.mjs` 对账） |
+| `exam4n-arena-1214.tsv` / `exam4n-arena-page-1214.tsv` | 现行 Arena 逐包得分表（`measure-point.mjs` / `arena-eval.mjs` 写入、`audit-register-coverage.mjs` 对账） |
+| `arena-noise-floor-1214.tsv` | 现行 Arena 批间噪底账 |
+| `behavior-signatures.tsv` | 现行 87 维行为签名表（`measure-point.mjs` 写入、`proj-tsne.mjs` 读取） |
 
 ## 自动更新规则
 - `rebuild-map` 每次都会重跑 `build-unified`，自动刷新：当前 A/B 尺四格读数与计数、`Δε`（按完整覆盖选贪心尺，页面尺变化不影响原始贪心读数）、features、投影、短/长程 feasibility、池层、promote 裁决、家族/父子身份。
 - `Δε = 页面综合分 − 贪心综合分`；口径固定：贪心 A = 同一把逻辑尺的两批互不重叠读数 `a-v2coop-exam-1118`（1043 包）+ `a-v2coop-exam-1213`（43 新包，重叠 0），贪心 B = 当前全量 `b-arena-pl-1214`（1063 包）。四格必须齐全，缺格才判未测，不按包动态换尺。
-- 旧 `display.tsv`、`build/`、`page/coords.tsv`、旧 `exam4n-*`/`arena*` 与旧派生表已移入 `champion-map/archive/2026-12-19-legacy-data/`；页面不读旧表。
+- 旧 `display.tsv`、`build/`、`page/coords.tsv`、旧 `1118`/`1213` 读数与派生表已移入 `champion-map/archive/2026-12-19-legacy-data/`；页面只读 `unified.tsv`。

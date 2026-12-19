@@ -30,6 +30,7 @@ export function classifySurface(p) {
    * v2.0.7 注：`js/train/` ‖ `js/bundled*` 仍是**产品面**（浏览器 bundle + 玩家 AI，probe 组的门在读）。 */
   if (/^js\/train\/|^js\/bundled|^tools\/(eval-5p|style-exam|promote-champion|ring2-run|human-pool|pool-frontier-lib|probe-|analyze-|keep-artifact)/.test(p)) return 'probe';
   if (/^docs\/(METHODOLOGY|RULES-2P|RULES-NP)\.md$/.test(p)) return 'ship';
+  if (/^docs\/research\/evidence-2026-12-05-nightprep\/admit-sheet\.mjs$/.test(p)) return 'ship';
   /* 池装配契约的输入面（`D234` 那族读它们）⇒ ship，别让它们掉进 meta */
   if (/^champion-map\/(pool-[^/]*|pack-[^/]*|seat-rule|slot-identity|index\.html)/.test(p)) return 'ship';
   /* 12-18 夜班补：`probe-instruments` 的 D233 腿⑧ 现读 `data/page/lineage.tsv`（ts 钟域对账）与
@@ -39,7 +40,7 @@ export function classifySurface(p) {
   /* 12-16 补：`ship-pool` 的名册/地图腿实际读这些表（⑮ 阶梯签名、D234 bundle 一致、图节点对账都吃它们）
    *   ⇒ 改它们必须跑到 ship，而不是只跑 16 条仓库纪律。清单由 auditSurfaceRouting 现读门源码维持，
    *   门新读一张表而这里没登记 ⇒ 对账当场点名（不再靠人记得两边一起改）。 */
-  if (/^champion-map\/data\/(page\/|display\.tsv|skill-report\/|arena-noise-floor-|exam4n-|arenaB-|projections\.tsv|behavior-signatures\.tsv|features\.tsv|readings\/)/.test(p)) return 'ship';
+  if (/^champion-map\/data\/(page\/|unified\.tsv|display\.tsv|skill-report\/|arena-noise-floor-|arena-league-|exam4n-|arenaB-|projections\.tsv|behavior-signatures\.tsv|features\.tsv|readings\/)/.test(p)) return 'ship';
   /* 权重产物与在册账（`probe-instruments` 直接 readdir/读它们下判词）⇒ probe */
   if (/^docs\/artifacts(\/|$)/.test(p) || /^champion-map\/data\/registry\.tsv$/.test(p)) return 'probe';
   /* 量具面：`tools/*.mjs` 与 `champion-map/*.mjs`、`docs/debug/**` ⇒ probe（probe 组的门读它们） */

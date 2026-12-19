@@ -229,7 +229,7 @@ if (isMainThread) {
       const [id, , , wr] = l.split('\t');
       tbSum[id] = (tbSum[id] || 0) + Number(wr); tbCnt[id] = (tbCnt[id] || 0) + 1;
     }
-    const dispLines = readFileSync(join(ROOT, 'champion-map/data/display.tsv'), 'utf8').trim().split('\n');
+    const dispLines = readFileSync(join(ROOT, 'champion-map/data/unified.tsv'), 'utf8').trim().split('\n');
     const dh = dispLines[0].split('\t'), dix = Object.fromEntries(dh.map((c, i) => [c, i]));
     const bpMMap = new Map(), aLongMap = new Map();
     for (const l of dispLines.slice(1)) {

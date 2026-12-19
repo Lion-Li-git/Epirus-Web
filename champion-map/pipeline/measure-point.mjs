@@ -338,13 +338,13 @@ if (EXT_READINGS) {
   }
   writeFileSync(rdFile, rd.map((r) => r.join('\t')).join('\n') + '\n', 'utf8');
 }
-const dispHead = readTable(join(HERE, 'data/display.tsv')).header;
+const dispHead = readTable(join(HERE, 'data/unified.tsv')).header;
 let D;
 const setD = (c, v) => { const i = dispHead.indexOf(c); if (i >= 0 && v !== undefined && v !== null) D[i] = String(v); };
 let g2Meas = '';
 if (EXT_DISPLAY) {
   const DT = readTable(EXT_DISPLAY);
-  if (DT.header.join('\t') !== dispHead.join('\t')) { console.error('⛔ --display 表头与 data/display.tsv 不一致'); process.exit(2); }
+  if (DT.header.join('\t') !== dispHead.join('\t')) { console.error('⛔ --display 表头与 data/unified.tsv 不一致'); process.exit(2); }
   if (DT.rows.length !== 1) { console.error('⛔ --display 必须恰好 1 行'); process.exit(2); }
   D = DT.rows[0].slice();
 } else {
@@ -418,7 +418,7 @@ if (!SKIP_PROJ) {
     console.error('⚠ behavior-signatures.tsv 仍无 ' + ID + '（若继续投影将退回未测质心假坐标）');
   }
   const pIn = join(ST, ID + '-proj-input.tsv');
-  const pj = readTable(join(HERE, 'data/display.tsv'));
+  const pj = readTable(join(HERE, 'data/unified.tsv'));
   writeTable(pIn, { header: pj.header, rows: pj.rows.concat([D]) }, { backup: false });
   execFileSync('node', [join(HERE, 'proj-tsne.mjs'), '--in=' + pIn], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
   const PT = readTable(pIn); const pr = PT.rows.find((x) => x[PT.ix.id] === ID);

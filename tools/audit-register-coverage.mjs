@@ -47,7 +47,7 @@ const say = (...a) => { if (!QUIET) console.log(...a); };
 /* 在册读数表 → 包名列的索引（表头首行；口径写死在这里，别在第二处复抄） */
 const TABLES = [
   ['champion-map/data/readings/current.tsv', 0],
-  ['champion-map/data/display.tsv', 0],
+  ['champion-map/data/unified.tsv', 0],
   ['champion-map/data/projections.tsv', 0],
   ['champion-map/data/features.tsv', 0],
   ['champion-map/data/feasibility.tsv', 0],

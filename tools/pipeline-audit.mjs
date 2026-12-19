@@ -79,7 +79,7 @@ const D = (p) => join(ROOT, 'champion-map/data', p);
 
 const reg = readTsv(D('registry.tsv'));
 const lin = readTsv(D('page/lineage.tsv'));
-const coo = readTsv(D('page/coords.tsv'));
+const coo = readTsv(D('unified.tsv'));
 const rd = readTsv(D('readings/current.tsv'));
 const pool = readTsv(D('page/pool-members.tsv'));
 const promo = readTsv(D('page/promote.tsv'));
@@ -99,6 +99,14 @@ const rdCount = {};
 for (const r of rd.rows) rdCount[r[rd.ix.pack_id]] = (rdCount[r[rd.ix.pack_id]] || 0) + 1;
 const skEof = {};
 for (const r of exM.rows) skEof[r[exM.ix.id]] = r[exM.ix.skE];
+/* unified.tsv 归口后，优先补读表内自带的 MxSkE / skeS */
+if (coo.ix.id !== undefined && (coo.ix.MxSkE !== undefined || coo.ix.skeS !== undefined)) {
+  for (const r of coo.rows) {
+    const id = r[coo.ix.id];
+    const v = (coo.ix.MxSkE !== undefined ? r[coo.ix.MxSkE] : '') || (coo.ix.skeS !== undefined ? r[coo.ix.skeS] : '');
+    if (id && !skEof[id] && v) skEof[id] = v;
+  }
+}
 /* mixed 家族其它表（如矩阵批 exam4n-mixed-matrix-1117）同一把尺 ⇒ skE 同样算数 */
 for (const extra of ['exam4n-mixed-matrix-1117-multi.tsv']) {
   const p2 = D(extra);
