@@ -31,14 +31,26 @@
    - `T1u-AB1-GS` 只作对照，不优先顶 TAR9：行为距离够，但族系来自 TFW64-COMBO，容易给最紧对祖链再添成员。
    - 保护名单含 `DIV-LEW-P1`、`V2-DG-MIR4-PPO`、`A6W64-MINE-PPO` 和 `fx-pool1215b` 顶窗成员。旧读数均不能直接当新尺结论。
 
-4. **在册关闭项**
+4. **P1-B 跨血统现跑判决（完成）**
+   - `LDM-T8LONG3G5-s11` 的新 2P 与 `promote --dry`：2P `98.41% / 86.25%` PASS，但仍卡 G4/G5 纯防，exit 6。
+   - `LDM-G5JOINT-s13`：2P `98.13% / 82.50%` PASS；G4/G5 四项未动（long `98%/97%`，multi `96.3%/94%`），珠经济降至 20%，便宜筛失败。
+   - `LDM-G5PAIR-s14`：`laser=0`、`miniT=0`、`cannon=738`，证明短期解锁只扩菜单，不制造稀缺键行为。
+   - `LDMS-G5B-s11`：G4/G5 三项阻断（long `70.7%/78%`，multi `28%`），不可作为替换候选。
+   - 结论：本夜 PPO 直接联合清场通道不成立；只剩一次桌形专科教师蒸馏的便宜筛，不再把 seed 追加当救药。
+
+5. **在册关闭项**
    - COMBO5K holo 线关闭；PFSP-C2 holo 线不重开；Z0-P38 的 holoPen 单变量复现已判负。
    - ring 高断链已验掉：两枚代表 `netEp +421 / +542`，不是目标缺口，不建轻量止损臂。
    - obs6 输入面不立项 obs7；教师/Critic 可吃特权信息，实战 Actor 不许。
 
 ## 三、DOING
 
-- 下一步对 `LDM-T8LONG3G5-s11` 用新 2P 相对分母、新规则现跑原始 80 局考卷与 `promote --dry`；未过便宜筛不启动联合 PPO。
+- `1aed2210` 的 CI：除 `probe-rulers`、`browser` 外已 success；无 Pages 路径变更。
+- `LDM-G5PAIR-s14` 完成（任务 `b97e9o3ue`，4800 局 / 117.9s）：`laser=0`、`miniT=0`、`cannon=738`；解锁只留下探索菜单，没有形成行为先验 ⇒ 停止，不再加 seed。
+- `LDMS-G5B-s11` 的 `promote --dry` 完成（任务 `b1v2vk6h3`）：3 项行为门阻断；`G4 long 70.7%`、`G5 long 78%`、`G5 multi 28%` ⇒ 不能顶 TAR9。
+- `T1u-AB1-GS` 的 `promote --dry` 完成（任务 `b8m8wh1n3`，exit 0）：仅作对照，不进入换包链。
+- 7 枚代表包的真池 holo/proto 复筛完成（任务 `bdtd0obj6`，28 格）：全部 holo 净值仍为负，出血最重的是 `HP-ARM-SOUP-G`（320 局 `-84.0`，184 手、有效率 14.1%），其次 `HL-P18HP-s7`（`-55.5`）；没有一枚同时具备足够出手与可承受名次余量 ⇒ **线 A 不开 holoPen 训练臂**。
+- `LDM-G5TEACH-s15`：正在用桌形专科教师做一条短蒸馏（任务 `b1lvdwoaz`），验证跨血统清防行为能否由现成教师注入；未过便宜筛不进入入池链。
 
 ## 四、NEXT（按序，预算 7.5h；每项完成后更新本文件并提交推送）
 
