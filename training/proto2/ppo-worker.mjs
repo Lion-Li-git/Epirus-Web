@@ -18,6 +18,7 @@ import { OPP_SPECS } from '../server/opp-pool.mjs';
 import { P2_FNAME, P2_NAMES } from '../../tools/p2-baselines.mjs';
 import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
 import { minePayoffOf } from '../../tools/damage-attribution.mjs';
+import { applyMinePenalty } from './mine-shape-lib.mjs';
 
 /* 池对手预设（2026-12-07）：默认从 h24 旧代迁到现役 h64 代表。
  * 为什么加 preset：`--poolOppPaths` 只能整表覆盖，历史臂引用"默认池"时读到的是哪一批不可复核；
@@ -782,32 +783,7 @@ export function createRolloutEnv(opts) {
         }
       }
       if (minePen > 0 && allowPosShape) {
-        let aiM = -1, armedM = false, curMineAi = -1, curMineTrig = false;
-        for (const e2 of (row.evs || [])) {
-          if (e2.type === 'action' && e2.pid === seat) { aiM++; continue; }
-          if (e2.type === 'mineArm' && e2.pid === seat) {
-            const validAi = aiM >= 0 && aiM < ds.length && !ds[aiM].push;
-            if (armedM && validAi) {
-              shape[aiM] -= minePen;
-              batchStat.mineOverwrites = (batchStat.mineOverwrites || 0) + 1;
-            }
-            armedM = true;
-            curMineAi = validAi ? aiM : -1;
-            curMineTrig = false;
-          } else if (e2.type === 'mine' && ((e2.kind === 'direct' && e2.from === seat) || (Array.isArray(e2.from) && e2.from.includes(seat)))) {
-            armedM = false; curMineTrig = true;
-          } else if (e2.type === 'purify' && e2.pid === seat) {
-            armedM = false; curMineTrig = false;
-          } else if (e2.type === 'mineExpire' && e2.pid === seat) {
-            if (armedM) {
-              armedM = false;
-              if (curMineAi >= 0 && !curMineTrig && ((ds[curMineAi].alive || 0) <= 3 || (ds[curMineAi].protoIncoming || 0) === 0)) {
-                shape[curMineAi] -= minePen * 0.75;
-                batchStat.mineExpires = (batchStat.mineExpires || 0) + 1;
-              }
-            }
-          }
-        }
+        applyMinePenalty({ R, ds, evs: row.evs || [], seat, minePen, allowPosShape, shape, batchStat });
       }
       if (lamExp > 0 || (allowPosShape && (effPayoffW > 0 || wastePen > 0 || dmgW > 0 || clearW > 0 || beadSpendW > 0 || pierceW > 0 || defCreditW > 0 || zeroThreatDefPen > 0))) {
         let ai = -1;

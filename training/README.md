@@ -175,4 +175,5 @@ node tools/card-usage.mjs --packs=<包> --games=30 --mode=multi             # �
 - `--placeW=<0..1>`（2026-12-13，缺省 0）：N 人局终局回报与名次分 `2*placeScore - 1` 线性混合（2P 净分逐位不变），缓解多人局 1st-only 稀疏信号。
 - `--shapeNorm=0|1|bucket`（2026-12-13，缺省 `0`）：`bucket` 按 `(n, mode)` 分桶标准化优势（样本 `<8` 回落 `2P/N>2`），消除不同人数/模式间回报方差混叠。
 - `--privCritic=0|1`（2026-12-13，缺省 0）：仅在训练期给 `MlpCritic` 拼接 12 维对手隐藏珠数/存活血量分布等特权特征（不进 Actor 与 `.bak`）。
-- `--defCreditW=<w>` / `--zeroThreatDefPen=<w>`（2026-12-13，缺省 0）：对称奖励常规防牌成功挡/反/消诅咒（`defCreditW`），并惩罚 `oppMaxEp=0` 全无威胁时的空防（`zeroThreatDefPen`）。 1）。
+- `--defCreditW=<w>` / `--zeroThreatDefPen=<w>`（2026-12-13，缺省 0）：对称奖励常规防牌成功挡/反/消诅咒（`defCreditW`），并惩罚 `oppMaxEp=0` 全无威胁时的空防（`zeroThreatDefPen`）。
+- `--minePen=<w>`（2026-12-15 落地，2026-12-19 改窗口账，缺省 0）：己方已武装地雷自覆盖扣 `w`；过期只从埋设当回合起看 3 回合窗口，若窗口内没有可引爆的 incoming 攻击且当时 `alive>=4` 才扣 `0.75w`。小桌过期只记 `mineExpireNoArrival` / `mineExpireWithArrival`，不叠加惩罚（旧口径用上一回合 `protoIncoming` 快照，会把“威胁后来才到”和回报面本就为零的小桌误判成浪费）。实现收在 `proto2/mine-shape-lib.mjs`，`selftest2` T21 以已知事件夹具钉五种分支。

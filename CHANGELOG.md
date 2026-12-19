@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## 12-19 23:5x（训练侧 mine 过期改窗口账 ‖ LDM 联合清场臂启动 · 产品/池未动）
+
+- [`training/proto2/ppo-worker.mjs`](training/proto2/ppo-worker.mjs) 的内联地雷过期判据抽到 [`training/proto2/mine-shape-lib.mjs`](training/proto2/mine-shape-lib.mjs)。`--minePen` 语义收窄：自覆盖仍全罚；过期不再看上一回合的 `protoIncoming`，而是看埋设当回合起 3 个回合窗口内是否出现可引爆 incoming；窗口无 incoming 且当时 `alive>=4` 才扣 `0.75 * minePen`，小桌只记录。这样避开旧口径对 2P/3P 的三重负偏置，也修正 1 回合快照对 3 回合债务的时间错配。
+- 新统计进 sidecar 与日志：`mineExpireNoArrival`、`mineExpireWithArrival`、`minePurified`；[`training/README.md`](training/README.md) 同步旗标注解。
+- [`training/proto2/selftest2.mjs`](training/proto2/selftest2.mjs) 加 T21，用 5 组已知答案夹具分别钉：小桌不罚、大桌无 incoming 罚、同回合 incoming 不罚、真触发不罚、自覆盖罚前一格。`node training/train.mjs --selftest` 现跑 **39/39**，selftest3 与 browser parity 全绿。
+- P1-B 现尺复筛：`LDM-T8LONG3G5-s11` 在新 `fd390b23` 分母下 `2P 98.41% / 最差 86.25%`，`gate2P PASS`（仅 combocounter 一格落后）；`promote --dry` 仍只因 G4/G5 对“只防御不还手”的 4 项阻断（94.7%/97% long ‖ 98.7%/97% multi）。开 `LDM-G5JOINT-s13` 一枚联合臂（同起点、同 anchor/payoff/珠经济，新增纯防桌 + `pierceW=0.10 / condW=0.08 / pfspTeamFrac=0.55`），不使用串行教师→PPO→教师补丁。臂 id `bcwqdcdk6`。
+
 ## v2.3.31 — 12-19 23:3x（2P 相对分母随规则指纹换代 · `epirus276`）
 
 - **修掉一个入池假比较面**：现役池 `pool-2p-dist.tsv` 此前仍是 `c25e7c6f`，而 v2.3.29 起 `gate2P` 已用 `fd390b23` 的新 2P 读数判候选；旧分布会把新成绩放到旧池子上比。现在 [`tools/p2-baselines.mjs`](tools/p2-baselines.mjs) 的 `loadPool2P` 对缺 `rulesFingerprint` 列、混入多个指纹、指纹与当前值不同三种情况都响亮 exit 2，**不许静默退化成绝对 50% 口径**。

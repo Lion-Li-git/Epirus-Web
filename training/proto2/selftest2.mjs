@@ -20,6 +20,7 @@ import { install, layout, paramCount, make, verifyWired, V_FOR_GEN, packInstallC
 import { encode as obs3Encode, setAblate, seqLayout } from './obs3.mjs';
 import { createArena2 } from './arena2.mjs';
 import { shapesFromArg } from './roster-lib.mjs';
+import { applyMinePenalty } from './mine-shape-lib.mjs';
 
 const W = sandbox();
 const P = W.EpirusPolicy, S = W.EpirusState, Play = W.EpirusPlay, T = W.EpirusTrainer;
@@ -646,6 +647,33 @@ const O3 = await import('./obs3.mjs');
     ' ‖ SNAP_KEYS 覆盖归因字段 ' + snapKeys.length + ' 根（缺 ' + (missing.length ? missing.join(',') : '无') + '）' +
     ' ‖ 两处落盘共用 TRAIN_CONFIG ' + (psrc.match(/TRAIN_CONFIG/g) || []).length + ' 处 ‖ 解析后桌形入册 ' +
     (psrc.indexOf('arenaShapesResolved') >= 0 ? '✔' : '✘') + ' ‖ 记录层 `|| undefined` 吞值 ' + swallow + ' 处（必须 0）');
+}
+
+{
+  /* T21（12-19 夜）：mine 过期扣罚必须看 3 回合窗口，而不是埋设瞬间快照。
+   *   已知答案：①小桌无 incoming 不罚；②大桌窗口无 incoming 才罚；③大桌同回合有 incoming 不罚；
+   *   ④真触发不罚；⑤重复埋设罚前一格。少一格都说明判据退回了旧口径。 */
+  const mkDs21 = (alive) => [{ push: false, key: R.SK.MINE, alive: alive }, { push: false, key: R.SK.JI, alive: alive }];
+  const aMine21 = { type: 'action', pid: 0, key: R.SK.MINE, outcome: 'ok', target: null };
+  const aJi21 = { type: 'action', pid: 0, key: R.SK.JI, outcome: 'ok', target: null };
+  const aGun21 = { type: 'action', pid: 1, key: R.SK.GUN, outcome: 'ok', target: 0 };
+  const arm21 = { type: 'mineArm', pid: 0 };
+  const trigger21 = { type: 'mine', pid: null, from: 0, kind: 'direct' };
+  const expire21 = { type: 'mineExpire', pid: 0 };
+
+  const s21a = [0, 0], r21a = applyMinePenalty({ R, ds: mkDs21(3), evs: [aMine21, arm21, expire21], seat: 0, minePen: 0.4, allowPosShape: true, shape: s21a });
+  const s21b = [0, 0], r21b = applyMinePenalty({ R, ds: mkDs21(5), evs: [aMine21, arm21, expire21], seat: 0, minePen: 0.4, allowPosShape: true, shape: s21b });
+  const s21c = [0, 0], r21c = applyMinePenalty({ R, ds: mkDs21(5), evs: [aGun21, aMine21, arm21, expire21], seat: 0, minePen: 0.4, allowPosShape: true, shape: s21c });
+  const s21d = [0, 0], r21d = applyMinePenalty({ R, ds: mkDs21(5), evs: [aMine21, arm21, trigger21, expire21], seat: 0, minePen: 0.4, allowPosShape: true, shape: s21d });
+  const s21e = [0, 0, 0], r21e = applyMinePenalty({ R, ds: mkDs21(5).concat({ push: false, key: R.SK.JI, alive: 5 }), evs: [aMine21, arm21, aJi21, aMine21, arm21, expire21], seat: 0, minePen: 0.4, allowPosShape: true, shape: s21e });
+
+  ok(Math.abs(s21a[0]) < 1e-12 && r21a.expires === 0 &&
+     Math.abs(s21b[0] + 0.3) < 1e-12 && r21b.expires === 1 &&
+     Math.abs(s21c[0]) < 1e-12 && r21c.expires === 0 && r21c.armedWithArrival === 1 &&
+     Math.abs(s21d[0]) < 1e-12 && r21d.expires === 0 &&
+     Math.abs(s21e[0] + 0.4) < 1e-12 && r21e.overwrites === 1,
+     'T21 mine 窗口账 ‖ 小桌无 incoming 不罚 ‖ 大桌无 incoming 罚 0.30 ‖ 同回合 incoming 不罚 ‖ 真触发不罚 ‖ 自覆盖罚前一格 ' +
+     [s21a[0], s21b[0], s21c[0], s21d[0], s21e[0]].map((x) => x.toFixed(3)).join(' '));
 }
 
 console.log(fails.length ? '\n⛔ 自证未过 ' + fails.length + ' 条 ⇒ 结构不进下一环' : '\n⇒ ' + done + ' 条自证全过：2.0 原型可以进训练环');

@@ -150,7 +150,7 @@ if (!Number.isFinite(ZERO_THREAT_DEF_PEN)) { console.error('⛔ --zeroThreatDefP
 /* 2026-12-15 技能提效（PLAN-2026-12-15-percast-followup）：全息屏障条件惩罚 + 地雷自覆盖/过期惩罚，缺省 0 关 */
 const HOLO_PEN = Math.max(0, Number(arg('holoPen', 0)));   // 全息屏障"白送普通目标"那一下扣多少；0=关，在用剂量 0.28–0.40
 if (!Number.isFinite(HOLO_PEN)) { console.error('⛔ --holoPen 非有限'); process.exit(2); }
-const MINE_PEN = Math.max(0, Number(arg('minePen', 0)));   // 己方已武装地雷自覆盖 + 过期（alive≤3 或无incoming）扣多少；0=关，过期那一支按 0.75 倍计
+const MINE_PEN = Math.max(0, Number(arg('minePen', 0)));   // 己方已武装地雷自覆盖全罚；过期只在埋设后 3 回合窗口内无可引爆 incoming、且 alive>=4 时按 0.75 扣（小桌只记账，避免与 alive>=4 回报地板双重压制）；0=关
 if (!Number.isFinite(MINE_PEN)) { console.error('⛔ --minePen 非有限'); process.exit(2); }
 if (UNLOCK_PROB > 0 && !IS_FIX) {
   console.warn('  ⚠ unlockProb=' + UNLOCK_PROB + ' 但未传 --isFix=1（unlock 下仍按原策略重要性采样缺省；建议加 --isFix=1 纠偏 off-policy 偏差）');
@@ -622,6 +622,9 @@ while (games < GAMES) {
     totStat.holoDefWaste = (totStat.holoDefWaste || 0) + (bs.holoDefWaste || 0);
     totStat.mineOverwrites = (totStat.mineOverwrites || 0) + (bs.mineOverwrites || 0);
     totStat.mineExpires = (totStat.mineExpires || 0) + (bs.mineExpires || 0);
+    totStat.mineExpireNoArrival = (totStat.mineExpireNoArrival || 0) + (bs.mineExpireNoArrival || 0);
+    totStat.mineExpireWithArrival = (totStat.mineExpireWithArrival || 0) + (bs.mineExpireWithArrival || 0);
+    totStat.minePurified = (totStat.minePurified || 0) + (bs.minePurified || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -859,7 +862,7 @@ while (games < GAMES) {
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
       (HOLO_PEN > 0 ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
-      (MINE_PEN > 0 ? ' ‖ mine覆/过=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) : '') +
+      (MINE_PEN > 0 ? ' ‖ mine覆/罚/无incoming/有incoming但没炸=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) + '/' + (totStat.mineExpireNoArrival || 0) + '/' + (totStat.mineExpireWithArrival || 0) : '') +
       /* 12-17：`--penDeadElec` 此前只在 worker 里累加、**从不外露**（与 `batchStat.shapeHits` 老账同族）
        *   ⇒ "开了旋钮却没命中"和"开了也命中了"在日志上长得一样。命中数一条话说清，缺省关时不印。 */
       (PEN_DEAD_ELEC > 0 ? ' ‖ 死电珠罚命中 ' + totStat.deadElec + ' 次' : '') +
