@@ -856,7 +856,7 @@ var st = { mode: 'map', T: 0.10, color: 'F', size: 1, labels: 'champ', q: '', ft
                          *   默认开 = 用户描述的"选中一个点之后可以显示"这件事必须第一次就成立；关掉是给嫌挤的人的退路。 */
   iso: 0, isoT: 0.40,   /* 0=关 1=半透壳 2=只描边；阈值按场分别保存。 */
   isoField: 'ok',       /* ok = 局部过线概率 ‖ pot = 势（F）归一化 */
-  isoTok: 0.40, isoTpot: 0.50,
+  isoTok: 0.60, isoTpot: 0.60,
   ox: 0, oy: 0, k: 1, yaw: -Math.PI / 2, pit: Math.PI / 2, elev: 0, goodTop: true,
   dragAct: 'pan', dragPin: 0,
   ox3: 0, oy3: 0, zoom3: 1, hi: {}, bg: '#0f1522', ink: '#dce6f5', dim: '#9fb0cc',
@@ -6371,8 +6371,8 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     var S = { mode: st.mode, iso: st.iso, ftab: st.ftab, field: st.isoField, isoT: st.isoT, tok: st.isoTok, tpot: st.isoTpot };
     var bad = [], det = [];
     try {
-      if (!HT_SEEN && (Math.abs(st.isoTok - 0.40) > 1e-9 || Math.abs(st.isoTpot - 0.50) > 1e-9 || Math.abs(st.isoT - (st.isoField === 'pot' ? 0.50 : 0.40)) > 1e-9)) bad.push('默认阈值不是过线 40% / 势场 50%');
-      if (!HT_SEEN && String(document.getElementById('isot').value) !== '0.4') bad.push('阈值滑杆出厂值不是 0.4');
+      if (!HT_SEEN && (Math.abs(st.isoTok - 0.60) > 1e-9 || Math.abs(st.isoTpot - 0.60) > 1e-9 || Math.abs(st.isoT - 0.60) > 1e-9)) bad.push('默认阈值不是过线 60% / 势场 60%');
+      if (!HT_SEEN && String(document.getElementById('isot').value) !== '0.6') bad.push('阈值滑杆出厂值不是 0.6');
       st.mode = '3db'; st.iso = 1; recomputeVIS(); draw();
       /* ① 换场换格 */
       st.isoTok = 0.31; st.isoTpot = 0.68;
@@ -7646,7 +7646,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<button id="bdrag" title="切换左键/单指默认拖动动作（解决在线浏览器右键拖动手势冲突）；旋转态下 Alt+左键 / Shift+左键 / 中键 / 双指可平移，平移态下 Alt+左键 / 中键亦可旋转">左键/单指：平移 ✥</button>' +
 '<button id="bisos" title="在三维行为轴里用闭合曲面圈出过线那一坨。三态：关 → 半透壳 → 只描边（壳永远画在点后面，点不会被挡）">过线曲面：关</button>' +
 '<button id="bisodet" style="display:none" title="展开/收起三维过线曲面的阈值、带宽、网格精度与场参数">壳参数 ▸</button>' +
-'<label id="isorow" style="display:none" title="壳的判据（两种场各有各的刻度，说明见右边那个下拉框）">壳阈值 <input type="range" id="isot" min="0.15" max="0.9" step="0.01" value="0.4"><span id="isotv">40%</span></label>' +
+'<label id="isorow" style="display:none" title="壳的判据（两种场各有各的刻度，说明见右边那个下拉框）">壳阈值 <input type="range" id="isot" min="0.15" max="0.9" step="0.01" value="0.6"><span id="isotv">60%</span></label>' +
 '<label id="isobwrow" style="display:none" title="§E608 壳的**比较带宽** c = 核宽 / σ（σ = 显示度量第 6 近邻中位，现在印在下面那行读数里）。&#10;· c=1 = 今天这只壳：平滑的局部过线占比（M0 收缩 + 密度门都在）。&#10;· 往左收到 c→0 = 签名端：核里只剩自己那一枚 ⇒ 比值场退成 1-NN ⇒ 等值面就是 Voronoi 边界，每个过线点冒一个小泡、未过线一枚也不包（代价：壳碎成一片）。&#10;M0 与密度门跟着 c 线性退场 —— 它们是给「稀疏区一两个点就把比值抬到 1」打的补丁，小带宽天生不需要。&#10;⚠ 阈值这根滑杆不动（那是另一个所指）。⚠ 小 c 的泡比格子还小 ⇒ 要配 96~128 格，否则被退化片闸吃掉，看着像什么都没画。">带宽 <input type="range" id="isobw" min="0.05" max="1" step="0.01" value="0.6"><span id="isobwv">1.00</span><button id="bwToday" title="c=0.60 ‖ 回到装载时那一档（§E677 用户裁的默认带宽）。要恒等点 c=1 就把滑杆拉到右端。">默认 c=0.6</button><button id="bwSign" title="c=0.20 ‖ 实测这一档漏画归零（67→0）、误包 91→30，壳碎成一坨一坨各自抱住过线簇。再往左（c≤0.05）数值上才是签名端（误包 3→0），但那些小泡比格子还小 ⇒ 画出来像什么都没画（GN=72 只剩 310 片）">贴簇 c=0.2</button></label>' +
 '<label id="isognrow" style="display:none" title="壳的网格分辨率：格数越多壳越圆，但重建时间按立方涨（72 格实测约 0.2~0.3 秒，96 约 0.6 秒，128 约 1.5 秒；建一次就缓存，转视角/缩放每帧只重投影 ⇒ 嫌慢可以停在中档）">网格 <select id="isogn"><option value="52">52（旧默认）</option><option value="72">72</option><option value="96">96</option><option value="128">128（最圆）</option></select> 场 <select id="isof" title="同一个壳引擎、两种场，默认阈值不同（都是从 iso-sweep.mjs 那张表定的，不是看着顺眼挑的）：&#10;· 过线概率（默认 30%）⇒ 壳 = 局部过线富集区。收缩后场峰值只有 42%，所以 50% 以上正确地什么都不画。&#10;· 势 F（默认 67%）⇒ 壳 = 预测势最高的一片。这条线只能落在均值 63% 与峰值 70% 之间，用 30% 会把整片云圈进去。&#10;两列读数（含自己 / 留一）就是判这层壳能不能当证据的地方：留一塌到 16% 上下 = 每枚点把自己照亮。"><option value="ok">过线概率</option><option value="pot">势（F）</option></select></label>' +
 '<span id="g2h" class="tbgrp" title="第二段：所有图通用的口径与筛选">通用</span>' +
@@ -7680,7 +7680,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '</div>\n' +
 '<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
-'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
+'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。全腿 = 同一条 feasibility 的所有阻断腿（G、长程 G、反弹墙伤害、场A 还手、座位等）同时判；不是平均值。<br>势场均势：当前可见活跃点的 F 做 min–max 归一化后的平均；不是胜率，也不保证 50%（分布偏斜或筛选变化都会变）。过线场标签旁的百分比是全库过线率。<br>失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +
 '<div id="fam"></div>\n' +
