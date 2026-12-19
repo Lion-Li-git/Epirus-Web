@@ -112,7 +112,7 @@
 |---|---|---|
 | P0-A 2P 分母代次 | **完成** | `pool-2p-dist` 落 `poolSig` ‖ `p2-baselines` 缺列/失配 exit 2 ‖ D234⑮c 带正对照 ‖ 现读 `poolN=25 games=80 poolSig=499d5d0a1664` |
 | P0-B 读数刷新账 | **完成** | 两张 canonical 人席表带 `rulesFingerprint/poolSig/games` ‖ `check-canonical-seat` 25×1 ‖ `docs/RULES-NP.md` 刷新账补上"换成员"这一类触发 |
-| P1-A `mine` 只读分诊 | **目标已达成，分诊未做** | 十项目标靠库件 `V2-MINE-ARM-PPO` 补回（05:1x），但"威胁判断把以后会来误判成现在无威胁"这条**仍未验**——留给下一班，别当已结 |
+| P1-A `mine` 只读分诊 | **前提过期，不立项** | 十项目标靠库件 `V2-MINE-ARM-PPO` 补回（05:1x）。要验的旧条件 `alive<=3 ‖ protoIncoming===0` 早在 12-19 就被 `training/proto2/mine-shape-lib.mjs` 改成窗口账，且 `--minePen` 缺省 0 ⇒ 默认装配不罚；`js/` 侧零命中 `protoIncoming`。要重开必须先点名 `--minePen>0` 并验**新**窗口账（FINDING 第九节） |
 | P1-B 替换候选短名单 | **未做** | 顶 `TAR9W64-FIX` 的异血统 hard 候选没找；最紧跨带对 `COMBO5K ↔ V2-E3B` 只做了贴线复量 |
 | P2 线 A 条件化 holo | **判负关闭** | 7 枚真池复筛全负且无合格母本（`METHODOLOGY`/FINDING 二节） |
 | P2 线 B 跨血统 hard | **按停止线止** | 便宜筛 4 枚全不过 ⇒ 不叠 seed、不转训练；产物见 `docs/artifacts` |
