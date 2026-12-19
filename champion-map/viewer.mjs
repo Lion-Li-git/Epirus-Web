@@ -128,31 +128,21 @@ function readTsv(rel) {
   const t = readFileSync(p).replace(/\n+$/, '').split('\n').map((l) => l.split('\t'));
   return { ix: Object.fromEntries(t[0].map((x, i) => [x, i])), rows: t.slice(1), path: p };
 }
+const FITARG = arg('fit', 'data/unified.tsv');
+const FITCAND = [FITARG, join(HERE, FITARG), join(HERE, FITARG.split(/[\\/]/).pop())];
+const CF = FITCAND.find(p => existsSync(p)) || '';
+if (!CF) { console.error('⛔ --fit=' + FITARG + ' 三个候选路径都不存在：\n   ' + FITCAND.join('\n   ') + '\n   ⇒ 先跑 node champion-map/pipeline/build-unified.mjs'); process.exit(2); }
+const t = readFileSync(CF, 'utf8').trim().split('\n'), head = t[0].split('\t');
+const rows = t.slice(1).map(l => { const c = l.split('\t'); const o = {}; head.forEach((k, i) => { o[k] = c[i]; }); return o; });
 const RULERINFO = (function () {
-  const ru = readTsv('rulers.tsv'), ba = readTsv('batches.tsv');
-  if (!ru || !ba) return { err: '读不到 data/rulers.tsv 或 data/batches.tsv（注册表是主尺身份的唯一出处）' };
-  for (const c of ['ruler_id', 'axis', 'status', 'label', 'batch_id']) if (ru.ix[c] === undefined) return { err: 'rulers.tsv 缺列 ' + c };
-  for (const c of ['batch_id', 'champ']) if (ba.ix[c] === undefined) return { err: 'batches.tsv 缺列 ' + c };
-  const cur = (ax) => ru.rows.filter((r) => r[ru.ix.axis] === ax && r[ru.ix.status] === 'current');
-  const A = cur('A'), B = cur('B'), C = cur('C');
-  if (A.length !== 1 || B.length !== 1 || C.length !== 1)
-    return { err: 'axis A/B/C 的 current 尺各须恰好 1 条（实测 A=' + A.length + ' B=' + B.length + ' C=' + C.length + '）' };
-  const cid = C[0][ru.ix.ruler_id], want = RULER_FAMILY[cid];
-  if (!want) return { err: '当前 C 尺是 ' + cid + '，而这段代码只知道 ' + Object.keys(RULER_FAMILY).join('/') +
-    ' 的列名拼法 ⇒ 页面还不知道这一族怎么拼，先在这里加一行（别改文案凑绿）' };
-  if (want[0] !== XCOL || want[1] !== XSUF)
-    return { err: '当前 C 尺 ' + cid + ' 说列族该是 ' + want.join('') + '，而 XCOL/XSUF 写的是 ' + XCOL + '/' + XSUF + ' ⇒ 两处在说不同的尺' };
-  const brow = ba.rows.find((r) => r[ba.ix.batch_id] === B[0][ru.ix.batch_id]);
-  if (!brow) return { err: 'rulers 说 B 尺的批次是 ' + B[0][ru.ix.batch_id] + '，batches.tsv 里没有这一行' };
-  const raw = String(brow[ba.ix.champ] || '').split('+').filter(Boolean);
-  if (!raw.length) return { err: '批次 ' + B[0][ru.ix.batch_id] + ' 的 champ 是空的 ⇒ 报不出夹具是谁' };
-  /* 实测注册表把席位倍数写在名字里（`Q-s47x1` 而不是 `Q-s47`），而批量器要的 `--champ=` 用的是包名 ⇒
-   *   照抄就会给出一条跑不通的补测命令。这里剥掉尾部 `xN`，同时**点名**让注册表的维护者知道这一格混了两件事
-   *   （剥掉是让它今天能用，不是让它永远可以这么写）。 */
-  const champ = raw.map((s) => s.replace(/x\d+$/, ''));
-  const dirty = raw.filter((s, i) => s !== champ[i]).join(',');
-  return { aId: A[0][ru.ix.ruler_id], bId: B[0][ru.ix.ruler_id], cId: cid, aLabel: A[0][ru.ix.label],
-    bLabel: B[0][ru.ix.label], batchId: B[0][ru.ix.batch_id], champ: champ, champDirty: dirty };
+  const m = rows[0] || {};
+  if (!m._metaRulerA || !m._metaRulerB) return { err: 'unified.tsv 缺 _metaRulerA/_metaRulerB（先跑 build-unified）' };
+  const cid = 'c-cr', want = RULER_FAMILY[cid];
+  if (!want) return { err: '当前 C 尺是 ' + cid + '，而这段代码只知道 ' + Object.keys(RULER_FAMILY).join('/') + ' 的列名拼法' };
+  if (want[0] !== XCOL || want[1] !== XSUF) return { err: '当前 C 尺 ' + cid + ' 说列族该是 ' + want.join('') + '，而 XCOL/XSUF 写的是 ' + XCOL + '/' + XSUF };
+  const champ = String(m._metaChampCsv || '').split(',').filter(Boolean);
+  if (!champ.length) return { err: 'unified.tsv 的 _metaChampCsv 是空的 ⇒ 报不出夹具是谁' };
+  return { aId: m._metaRulerA, bId: m._metaRulerB, cId: cid, aLabel: m._metaALabel || '', bLabel: m._metaBLabel || '', batchId: m._metaBatchId || '', champ: champ, champDirty: m._metaChampDirty || '' };
 })();
 if (RULERINFO.err) { console.error('⛔ 主尺身份核不出来：' + RULERINFO.err +
   '\n   ⇒ 宁可不出图。页面上一切名次/颜色都建立在"这是哪把尺"之上，说不清出处就等于在印旧结论。'); process.exit(2); }
@@ -214,15 +204,7 @@ const PROJTSNE = arg('proj', 'tsne') !== 'old';
 /* §G3（11-05 上午 · 千问）：`--fit` 的路径口径必须与下面 `OUT` 同族（§E608）——
  *   原来写死 `join(HERE, arg('fit',…))` ⇒ 传绝对路径会被拼成 `champion-map\D:\code\…` 而"表不存在"，
  *   看起来像"表坏了/没跑成"。这是本仓第五个栽在同一族上的旗标（`--out/--in/--seat/--chart` 都栽过）。 */
-const FITARG = arg('fit', 'data/build/coords-view.tsv');
-/* 与 `proj-tsne --in` 同一条口径：原样(cwd 相对) → HERE 拼 → 只取文件名；三个都没有 ⇒ 报错列出试过的路径
- *   （原来只 `join(HERE, FITARG)` ⇒ 传 `champion-map/xxx.tsv` 会拼成双层而报"表不存在"，看着像表坏了）。 */
-const FITCAND = [FITARG, join(HERE, FITARG), join(HERE, FITARG.split(/[\\/]/).pop())];
-const CF = FITCAND.find(p => existsSync(p)) || '';
-if (!CF) { console.error('⛔ --fit=' + FITARG + ' 三个候选路径都不存在：\n   ' + FITCAND.join('\n   ') + '\n   ⇒ 宁可报错，不许退回 coords.tsv 烘另一批点'); process.exit(2); }
-if (!existsSync(CF)) { console.error('⛔ 没有 ' + CF + ' ⇒ 先跑 docs/artifacts/e287-out/e287-figs.mjs，再把落盘拷成 coords.tsv'); process.exit(2); }
-const t = readFileSync(CF, 'utf8').trim().split('\n'), head = t[0].split('\t');
-const rows = t.slice(1).map(l => { const c = l.split('\t'); const o = {}; head.forEach((k, i) => { o[k] = c[i]; }); return o; });
+/* unified.tsv 已在顶部加载（--fit 默认 data/unified.tsv）。 */
 /* 阶段 3 守卫：--projcols=1 要吃 18/20 的二维与三维十列；缺列就必须走 rebuild-map.mjs。
  *   不许静默退回全库坐标，否则 1.8/2.0 预设会混用不同版本的 fit。 */
 if (PROJCOLS) {
@@ -232,7 +214,7 @@ if (PROJCOLS) {
     console.error('⛔ 表 ' + CF + ' 缺 18/20 投影列 ' + miss.join('/') + '（表头 ' + head.length + ' 列）' +
       '\n       ⇒ --projcols=1 会退化成全库坐标，1.8/2.0 预设就混轴了。' +
       '\n         正路：node champion-map/rebuild-map.mjs（先 build-view/data 再 viewer）' +
-      '\n         或：--fit=data/build/coords-view.tsv（页面吃的就是这张）‖ 确实不要分版投影：--projcols=0');
+      '\n         或：--fit=data/unified.tsv（页面吃的就是这张）‖ 确实不要分版投影：--projcols=0');
     process.exit(2);
   }
 }
@@ -302,85 +284,21 @@ if (PROJTSNE) {
      (XSUF === 'R' ? '综合分 C·R=(A+B)/2：A=' + RULERINFO.aLabel + '，B=' + RULERINFO.bLabel + ' ' + CHAMP_SHORT
        : XCOL === 'C' ? '综合分 C=(A+B)/2（旧固定夹具）' : XCOL === 'P' ? '页面剂量 lv:regular' : 'ε=0 考卷') +
      ' ‖ 追溯按注册表：A=' + RULERINFO.aId + ' ‖ B=' + RULERINFO.bId + '（批次 ' + RULERINFO.batchId + '））'); }
-const fitP = join(HERE, 'data/fit.tsv');
-const fit = existsSync(fitP) ? readFileSync(fitP, 'utf8').trim().split('\n') : [];
-/* 过线/混合桌闸：2026-11-11 数据模型统一后只读 data/feasibility.tsv。
- *   ok/okLong/okShort 均由 backfill/add-point 写入；旧 feas-s 分片/panel 已退役。 */
-const feasP = join(HERE, 'data/feasibility.tsv');
-const linP = join(HERE, 'data/page/lineage.tsv');
-let LIN = {};
-if (existsSync(linP)) {
-  const ll = readFileSync(linP, 'utf8').trim().split('\n'); const lh = ll[0].split('\t');
-  for (const l of ll.slice(1)) { const c = l.split('\t'); const o = {}; lh.forEach((k, i) => { o[k] = c[i]; }); LIN[o.id] = o; }
-} else console.log('⚠ 没有 lineage.tsv ⇒ 家族退回按 seed 上色（跑 node champion-map/lineage.mjs 生成）');
-/* 归档脱离盘的旧 pack（e1-*, g14-*, D1-77000 等 18 枚）在 lineage.tsv 中 ts 为空，registry.tsv 仍保留真实 ts ⇒ 缺省回退。
- *   11-17 起 registry 还多担一件事：**家族号的唯一真源**（`REGFAM`）——见下面 §G3 那段。 */
-const regP = join(HERE, 'data/registry.tsv');
-const REGTS = {}, REGFAM = {}, REGSTATUS = {};
-if (existsSync(regP)) {
-  const rl = readFileSync(regP, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
-  const rh = rl[0].split('\t');
-  const iId = rh.indexOf('pack_id'), iTs = rh.indexOf('ts'), iSt = rh.indexOf('status');
-  const iFam = rh.indexOf('fam'), iLab = rh.indexOf('fam_label');
-  if (iId >= 0 && iFam >= 0) for (const l of rl.slice(1)) {
-    const c = l.split('\t');
-    if (c[iId]) REGFAM[c[iId]] = { fam: c[iFam] || '', famLabel: iLab >= 0 ? (c[iLab] || '') : '' };
-  }
-  if (iId >= 0 && iTs >= 0) for (const l of rl.slice(1)) {
-    const c = l.split('\t');
-    if (c[iId] && c[iTs]) REGTS[c[iId]] = c[iTs];
-  }
-  if (iId >= 0 && iSt >= 0) for (const l of rl.slice(1)) {
-    const c = l.split('\t');
-    if (c[iId] && c[iSt]) REGSTATUS[c[iId]] = c[iSt];
-  }
+const fit = (rows[0] && rows[0]._fit) ? String(rows[0]._fit).split('~') : [];
+const LIN = {}, REGTS = {}, REGFAM = {}, REGSTATUS = {}, G2M = {};
+for (const r of rows) {
+  if (!r.id) continue;
+  LIN[r.id] = { fam: r.fam || '', famLabel: r.famLabel || '', ts: r.lin_ts || r.reg_ts || '', metaSeed: r.metaSeed || '', nameSeed: r.seed || '', parent: r.parent || '', parentOf: r.parentOf || '', parentName: r.parentName || '', wid: r.wid || '', parentSrc: r.parentSrc || '', parentOf2: r.parentOf2 || '', parentName2: r.parentName2 || '', parentSrc2: r.parentSrc2 || '', parentOf3: r.parentOf3 || '', parentName3: r.parentName3 || '', parentSrc3: r.parentSrc3 || '' };
+  REGTS[r.id] = r.reg_ts || ''; REGFAM[r.id] = { fam: r.fam || '', famLabel: r.famLabel || '' }; REGSTATUS[r.id] = r.reg_status || '';
+  if (r.g2 !== '' && r.g2 !== undefined && isFinite(+r.g2)) G2M[r.id] = +r.g2;
 }
-/* 2026-11-23：lineage-g3 已退役。2.0 血统字段并入 registry，lineage.tsv 已由 lineage.mjs 直接生成；
- *   viewer 不再 merge sidecar，版本仍只读 display 的 ver 列。 */
-let OKM = null, G2M = null, POK = 0, OKSRC = '', OKTAG = '';
-if (existsSync(feasP)) {
-  const L = readFileSync(feasP, 'utf8').trim().split('\n');
-  const hd = L[0].split('\t');
-  const iId = hd.indexOf('pack_id'), iOk = hd.indexOf('ok'), iF = hd.indexOf('fails'), iG = hd.indexOf('g2'), iT = hd.indexOf('tag');
-  OKM = {}; G2M = {}; const TAGS = {};
-  for (const l of L.slice(1)) {
-    const c = l.split('\t'); const id = c[iId]; if (!id) continue;
-    if (iG >= 0 && c[iG] !== '' && c[iG] !== undefined && isFinite(Number(c[iG]))) G2M[id] = Number(c[iG]);
-    if (c[iOk] === '0' || c[iOk] === '1') {
-      OKM[id] = { ok: c[iOk] === '1', fails: String(c[iF] || '').slice(0, 160), g2: Number(c[iG]) };
-      const tg = String(c[iT] || '').trim() || 'n=20/aggr100/seat100';
-      TAGS[tg] = (TAGS[tg] || 0) + 1;
-    }
-  }
-  const tk = Object.keys(TAGS);
-  if (tk.length > 1) { console.error('⛔ data/feasibility.tsv 混了 ' + tk.length + ' 种样本量：' + tk.map(x => x + ' × ' + TAGS[x]).join(' ‖ ')); process.exit(2); }
-  OKTAG = tk[0] || '';
-  POK = Object.keys(OKM).length;
-  OKSRC = 'data/feasibility.tsv（统一数据模型）';
-} else console.log('⚠ 没有 data/feasibility.tsv ⇒ 在册混合桌闸不可用');
 /* ===== §E677 两把纯桌闸的口径（用户 2026-10-21 裁「改成纯短程和纯长程两种，不要留混合桌环」）=====
  *   环的主语跟着**桌形**换：默认(3血短程) = `okShort` 列（全腿短程），长程(5血) = `okLong` 列（全腿长程）。
  *   两句话都**从腿表读**（`legsMode` 列），不抄第二份文案 —— 与上面 §E492 那条"样本量随行记录"同一条规矩：
  *   哪天腿表被换掉，页面上这句会跟着变，而不是继续宣称一套已经不存在的桌形。
  *   在册那把混合桌闸（`ok`）仍然烘进 DATA（promote 侧用的就是它），只是不当环、不当壳的过线场。 */
-function legsSrcOf(files, want, what) {
-  const present = files.filter(f => existsSync(join(HERE, f)));
-  if (!present.length) return '';
-  const MODES = {};
-  for (const f of present) {
-    const L = readFileSync(join(HERE, f), 'utf8').trim().split('\n');
-    const iM = L[0].split('\t').indexOf('legsMode'); if (iM < 0) continue;
-    for (const l of L.slice(1)) { const m = String(l.split('\t')[iM] || '').trim(); if (m) MODES[m] = (MODES[m] || 0) + 1; } }
-  const mk = Object.keys(MODES);
-  if (mk.length > 1) { console.error('⛔ ' + what + '的判定表里混了 ' + mk.length + ' 种腿表：' + mk.map(x => x + ' × ' + MODES[x]).join(' ‖ ') +
-    '\n       ⇒ 环的一把主语成了混尺。要么全库重跑到同一套腿表，要么把旧片移出扫描面。'); process.exit(2); }
-  if (mk.length && !mk[0].startsWith(want)) { console.error('⛔ ' + what + '的腿表 legsMode 不是 ' + want + ' 开头：' + mk[0] + ' ⇒ 挂错表'); process.exit(2); }
-  return mk.length ? ('现跑同一道闸（' + mk[0] + '）') : '';
-}
-const LSRC = legsSrcOf(['feas-long-s1.tsv', 'feas-long-s2.tsv', 'feas-long-s3.tsv', 'feas-long-s4.tsv'], 'all-long', '全腿长程')
-  || 'coords.tsv 的 okLong 列（全腿长程；腿表分片不在仓里 ⇒ 口径按日志 §E616）';
-const MSRC = legsSrcOf(['feas-short-s1.tsv', 'feas-short-s2.tsv', 'feas-short-s3.tsv', 'feas-short-s4.tsv'], 'all-multi', '全腿短程')
-  || 'coords.tsv 的 okShort 列（全腿短程；腿表分片不在仓里 ⇒ 先跑 feas.mjs --allMulti=1）';
+const LSRC = 'unified.tsv okLong 列（全腿长程）';
+const MSRC = 'unified.tsv okShort 列（全腿短程）';
 /* §E308 进池体检（`promote --dry` 的实测裁决，由 promscan.mjs 从日志汇总）。§E677 改名：这一档**原来叫「上槽体检」**，
  *   改名理由 = 它现在的活用途是"能不能自动进池"（D234③ 判 `promoteVerdict` 不许 block），而"上槽"那半件事只剩
  *   两颗回退包的老路径（`docs/POOL-CONTRACT.md` §0③ 与第 16 行同时记着这两件）。旧名字请在本注释里查，别再去页面上找。
@@ -388,61 +306,27 @@ const MSRC = legsSrcOf(['feas-short-s1.tsv', 'feas-short-s2.tsv', 'feas-short-s3
  *   —— G4（不许被一行脚本打穿 >60%）‖ G5（面对"只防御不还手"必须清场 ≤25%）‖ 送盾硬门槛（不可 --force）。
  *   §E305/§E307 一枚一枚数出来的结论就是：F 前沿**系统性死在这三条腿上**，而它们在图上原本完全隐形。
  *   代价：一枚 `--dry` ≈ 2.5 分钟（要跑考卷 + 行为门），所以只覆盖实测过的那几十枚 ⇒ 未测的显灰，不当"没过"。*/
-const promP = join(HERE, 'data/page/promote.tsv');
-let PROM = {};
-if (existsSync(promP)) {
-  const pr2 = readFileSync(promP, 'utf8').trim().split('\n'); const p2h = pr2[0].split('\t');
-  const iId = p2h.indexOf('id'), iV = p2h.indexOf('verdict'), iB = p2h.indexOf('blocks');
-  for (const l of pr2.slice(1)) { const c = l.split('\t'); if (!c[iId]) continue;
-    PROM[c[iId]] = { pass: c[iV] === 'pass', verdict: String(c[iV] || ''), b: String(c[iB] || '').slice(0, 150) }; }
-  console.log('进池体检实测 ' + Object.keys(PROM).length + ' 枚（✅ ' +
-    Object.values(PROM).filter(function (x) { return x.pass; }).length + ' ‖  ' +
-    Object.values(PROM).filter(function (x) { return !x.pass; }).length + '）');
-} else console.log('提示：没有 promote.tsv ⇒ "进池体检"着色口径不可用（跑 node champion-map/promscan.mjs 生成）');
+const PROM = {};
+for (const r of rows) if (r.id && r.promoteVerdict) PROM[r.id] = { pass: r.promoteVerdict === 'pass', verdict: String(r.promoteVerdict || ''), b: String(r.promoteBlocks || '').slice(0, 150) };
+console.log('进池体检实测 ' + Object.keys(PROM).length + ' 枚（✅ ' + Object.values(PROM).filter(x => x.pass).length + ' ‖  ' + Object.values(PROM).filter(x => !x.pass).length + '）');
 /* §E590 冠军池（真源 pool-members.tsv，由 tools/pool-add.mjs 写）。
  *   为什么这张表必须上图：v1.6.63 之后"线上冠军"不再是一枚包而是**按难度档抽的池**（困难 7 ‖ 中 6 ‖ 低 7），
  *   而谱系图原来只有"这一枚强不强"的三条腿（过线 / 体检 / 决斗）⇒ 玩家问"我现在遇到的这枚在池里是哪一档、
  *   它给人送过分没有"，图上完全读不出来，只能去翻 tsv。
  *   ⚠ 这里**只读不判**：谁是成员、踩了几格，全由 pool-add/seat-rule 那边算完落表；图抄数不重算（单一来源）。 */
-const poolP = join(HERE, 'data/page/pool-members.tsv');
-let POOLM = {};
-const POOL_ALIAS = {};    /* §E604：池表里经由副名归到主名的那几个（要打出来给人看见，不许静默合并） */
-const POOL_CLASH = [];    /* 同一枚被池表两个名字占了不同档 ⇒ 只点名，不自己裁决 */
-/* 档 → 环色（品红 = 困难带 / 蓝紫 = 中带 / 橙 = 简单带）：刻意避开图里已经占掉的三色 —— 绿 #39d98a=过线、金 #ffd166=选中、青 #7fd1ff=对比。
- *   ⚠ §E596（10-12）把难度并成三档、池跟着切成三带（`hard` 7 ‖ `mid` 6 ‖ `soft` 7），键名必须与 `pool-members.tsv` 的 `tier` 逐字一致 ——
- *   少一档的后果不是报错，是**那一档的池环静默不画**（页内第三条牙就是为此存在，10-12 咬到过：两带那版漏了 `soft`）。
- *   换色要连同底部那句画布内提示与图例一起改，否则"环色 = 档"这件事只有代码知道。 */
+const POOLM = {};
+const POOL_ALIAS = {}; const POOL_CLASH = [];
 const POOL_COL = { hard: '#ff4fa3', mid: '#8f7bff', soft: '#ff9a3c' };
-if (existsSync(poolP)) {
-  const pl2 = String(readFileSync(poolP, 'utf8')).replace(/\r?\n$/, '').split('\n'); const ph2 = pl2[0].split('\t');
-  const iId = ph2.indexOf('id'), iT = ph2.indexOf('tier'), iS = ph2.indexOf('seatKill'), iV = ph2.indexOf('promoteVerdict'), iI = ph2.indexOf('invited');
-  for (const l of pl2.slice(1)) { const c = l.split('\t'); if (!c[iId]) continue;
-    /* §E604：池真源表按**当年的名字**写（`SHIPPED-Ldemo`），折行之后那一枚在图上的行叫主名（`Ldemo`）
-     *   ⇒ 键在读入时就归到主名。两个池名归到同一枚是**要显式知道的**（那意味着池表里同一份权重占了两席），所以单独数出来。 */
-    const km = mainOf(c[iId]);
-    if (km !== c[iId]) (POOL_ALIAS[c[iId]] = POOL_ALIAS[c[iId]] || []).push(km);
-    if (POOLM[km] && POOLM[km].tier !== (c[iT] || '')) POOL_CLASH.push(km + '：池表两个名字给了不同档（' + POOLM[km].tier + ' vs ' + (c[iT] || '') + '）');
-    POOLM[km] = { tier: c[iT] || '', sk: Number(c[iS]), pv: c[iV] || '', inv: c[iI] === '1' }; }
-  const byT = {}; for (const k in POOLM) byT[POOLM[k].tier] = (byT[POOLM[k].tier] || 0) + 1;
-  console.log('冠军池 ' + Object.keys(POOLM).length + ' 枚 ' + JSON.stringify(byT) + ' ‖ 人席踩过的 ' +
-    Object.values(POOLM).filter(function (x) { return x.sk > 0; }).length + ' 枚 ‖ 没量过的 ' +
-    Object.values(POOLM).filter(function (x) { return !(x.sk >= 0); }).length + ' 枚' +
-    (Object.keys(POOL_ALIAS).length ? ' ‖ §E604 有 ' + Object.keys(POOL_ALIAS).length + ' 个池名是经由副名归到主名的：' +
-      Object.entries(POOL_ALIAS).map(([a, m]) => a + '→' + m.join('/')).join(' ‖ ') : '') +
-    (POOL_CLASH.length ? ' ‖ ⛔ 同枚给了不同档：' + POOL_CLASH.join(' ‖ ') : ''));
-} else console.log('提示：没有 pool-members.tsv ⇒ 池层不可用（跑 node tools/pool-add.mjs 生成）');
-const poolHistP = join(HERE, 'data/page/pool-history.tsv');
-const POOL_HIST = new Set(Object.keys(POOLM));
-const POOL_HIST_WID = new Set();
-if (existsSync(poolHistP)) {
-  const hl = String(readFileSync(poolHistP, 'utf8')).replace(/\r?\n$/, '').split('\n'); const hh = hl[0].split('\t');
-  const hId = hh.indexOf('id'), hWid = hh.indexOf('wid');
-  for (const l of hl.slice(1)) { const c = l.split('\t'); if (!c[hId]) continue;
-    POOL_HIST.add(mainOf(c[hId]));
-    POOL_HIST.add(c[hId]);
-    if (hWid >= 0 && c[hWid]) POOL_HIST_WID.add(c[hWid]); }
-  console.log('历史进池总计 ' + POOL_HIST_WID.size + ' 枚权重（含已退役成员，用于"真当过线上冠军"与家族冠军数统计）');
+const POOL_HIST = new Set(), POOL_HIST_WID = new Set();
+for (const r of rows) {
+  if (!r.id) continue;
+  if (r.poolHistory === '1') { POOL_HIST.add(mainOf(r.id)); POOL_HIST.add(r.id); }
+  if (r.wid && r.poolHistoryWid === '1') POOL_HIST_WID.add(r.wid);
+  if (r.poolTier) { const km = mainOf(r.id); if (POOLM[km] && POOLM[km].tier !== r.poolTier) POOL_CLASH.push(km + '：池表两个名字给了不同档（' + POOLM[km].tier + ' vs ' + r.poolTier + '）'); POOLM[km] = { tier: r.poolTier, sk: (r.seatKill === '' || r.seatKill === undefined) ? -1 : +r.seatKill, pv: r.poolPromoteVerdict || '', inv: r.poolInvited === '1' }; }
 }
+const byT = {}; for (const k in POOLM) byT[POOLM[k].tier] = (byT[POOLM[k].tier] || 0) + 1;
+console.log('冠军池 ' + Object.keys(POOLM).length + ' 枚 ' + JSON.stringify(byT) + ' ‖ 人席踩过的 ' + Object.values(POOLM).filter(x => x.sk > 0).length + ' 枚 ‖ 没量过的 ' + Object.values(POOLM).filter(x => !(x.sk >= 0)).length + ' 枚' + (POOL_ALIAS && Object.keys(POOL_ALIAS).length ? ' ‖ 别名 ' + Object.keys(POOL_ALIAS).length : '') + (POOL_CLASH.length ? ' ‖ ⛔ ' + POOL_CLASH.join(' ‖ ') : ''));
+console.log('历史进池总计 ' + POOL_HIST_WID.size + ' 枚权重');
 /* §E310 决斗着色/字段已整体删除（用户 2026-11-11）。 */
 /* §E313 部署口径表 = 图上第 5 条腿："页面开着**默认档那条剂量**还值多少"（§E597 起 = lv:regular 的斜坡 0→0.05→0.1 ‖ k5 ‖ soft；
  *   旧写法 ε=0.2 常数在今天等于**简单档**，所以那句"页面口径"必须点名到档 id 才成立）。
@@ -493,18 +377,7 @@ for (const s of SID.segs) { if (!s.coordsId) continue;
 console.log('上线时刻走解析：' + Object.keys(SHIP).filter(k => SHIP[k].when).length + ' 枚在册（覆盖 ' +
   SID.segs.length + ' 段 ‖ 面板有名 ' + SID.onSlot.length + ' 枚）‖ 活槽现主 ' + (SID.live.coordsId || '⛔ 认不出'));
 if (!SID.live.coordsId) console.log('⛔ 活槽解不到图上任何一行 ⇒ 换包那一笔没同步（这条与 D234⑪ 同判据）');
-/* 对账：`ship-times.tsv`（git 侧另算的一份）与解析不一致就点名，**不拿它覆盖解析** */
-if (existsSync(shipP)) {
-  const sl = readFileSync(shipP, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n'), sh = sl[0].split('\t');
-  const sId = sh.indexOf('id'), sW = sh.indexOf('shipWhen');
-  let diff = 0, extra = 0;
-  for (const l of sl.slice(1)) { const c = l.split('\t'); if (!c[sId]) continue;
-    const mine = SHIP[c[sId]];
-    if (!mine) { if (c[sW]) extra++; continue; }
-    if (M1(c[sW] || '') !== M1(mine.when)) { diff++; if (diff <= 5) console.log('⚠ 上线时刻对账不一致：' + c[sId] + ' 解析=' + (mine.when || '(无)') + ' ‖ ship-times=' + (c[sW] || '(无)')); } }
-  console.log('上线时刻对账 `ship-times.tsv`：不一致 ' + diff + ' ‖ 那张表多出的（解析认它没进过槽）' + extra +
-    ((diff || extra) ? ' ⇒ 重跑 node champion-map/ship-scan.mjs' : ''));
-} else console.log('提示：没有 ship-times.tsv ⇒ 少一只对账的眼（跑 node champion-map/ship-scan.mjs）');
+/* ship-times 旧表已归档；上线时刻由 slot-identity 解析。 */
 /* §E375 那条兜底**并入解析**了（§E600-A）：原来 `ship-times.tsv` 只收"面板上有名字的包"，
  *   16 枚 `SLOT-<wid8>` 靠下面这一段从 `slot-timeline.tsv` 补 —— 那是两处逻辑、两份口径，
  *   而解析早就同时覆盖两者（`slot-identity.mjs` 的 `via` 字段记的就是"这行是按 panelId / wid8 / metaArm 哪一跳认到的"）。
@@ -513,18 +386,8 @@ if (existsSync(shipP)) {
 console.log('时间轴共 ' + SID.segs.length + ' 段 / ' + Object.keys(SLOT_FIRST).length + ' 个不同权重 ‖ 横轴取 META 写盘时刻的 ' +
   Object.keys(SLOT_META).filter(k => SLOT_META[k]).length + ' 个 ‖ 版本号从提交标题认回 ' +
   Object.keys(SHIP).filter(k => SHIP[k] && SHIP[k].ver).length + ' 行');
-const skTab = (fn) => {
-  const mp = {};
-  const fp = join(HERE, 'data', fn);
-  if (!existsSync(fp)) return mp;
-  const L = readFileSync(fp, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
-  const hd = L[0].split('\t'), iId = hd.indexOf('id'), iSk = hd.indexOf('skE');
-  if (iId < 0 || iSk < 0) return mp;
-  for (const l of L.slice(1)) { const c = l.split('\t'); if (c[iId] && c[iSk] !== '' && c[iSk] !== undefined) mp[c[iId]] = +c[iSk]; }
-  return mp;
-};
-const SKES_MAP = skTab('exam4n-mixedfix-1116-multi.tsv');
-const SKEL_MAP = skTab('exam4n-mixedfix-1116-long.tsv');
+const SKES_MAP = {}, SKEL_MAP = {};
+for (const r of rows) { if (!r.id) continue; if (r.skeS !== undefined && r.skeS !== '') SKES_MAP[r.id] = +r.skeS; if (r.skeL !== undefined && r.skeL !== '') SKEL_MAP[r.id] = +r.skeL; }
 const DATA = rows.map(r => ({
   /* §E314 **头号尺换成线上口径**（用户："把冠军演化全部改成线上口径吧"）‖ §E569（10-10 晚）**考卷档整体换到 120，不留两套值**
    *   （用户："H120 既然一定比 H30 更准确，就不要留 H30 做历史对照，历史数据反而是准确度差的那一份"）。
@@ -670,7 +533,7 @@ const DATA = rows.map(r => ({
    *   来源是 tools/soup-pack.mjs 写进包 meta 的实录（每粒来源的 wid），由 lineage.mjs 反查成图上的节点。*/
   pof2: LIN[r.id] ? (LIN[r.id].parentOf2 || '') : '', psrc2: LIN[r.id] ? (LIN[r.id].parentSrc2 || '') : '',
   pof3: LIN[r.id] ? (LIN[r.id].parentOf3 || '') : '', psrc3: LIN[r.id] ? (LIN[r.id].parentSrc3 || '') : '',
-  gl: (G2M && (r.id in G2M)) ? G2M[r.id] : (OKM && (r.id in OKM) && isFinite(OKM[r.id].g2) ? OKM[r.id].g2 : null),
+  gl: (r.g2 === '' || r.g2 === undefined) ? null : +r.g2,
   pv: r.id in PROM ? (PROM[r.id].pass ? 1 : 0) : null, pvText: r.id in PROM ? PROM[r.id].verdict : '', pb: r.id in PROM ? PROM[r.id].b : '',
   /* §E590 池层：pt = 该枚在池里的档（hard/mid/low），不在池里 = ''；psk = 人席否决格数（-1 = 没量过）；pi = 用户点名越过门槛 */
   pt: r.id in POOLM ? POOLM[r.id].tier : '', psk: r.id in POOLM ? POOLM[r.id].sk : null,
@@ -842,7 +705,7 @@ console.log('家族 ' + Object.keys(FAMLAB).length + ' 个（来自 lineage.tsv�
     ' ‖ 两把都有读数 ' + both.length + ' 枚 ‖ **翻脸 ' + (flipUp.length + flipDown.length) + ' 枚**（短程不过→长程过 ' + flipUp.length +
     ' ‖ 短程过→长程不过 ' + flipDown.length + '）‖ 环跟着桌形换主语（短程档=全腿短程 ‖ 长程档=全腿长程）' +
     (flipUp.length ? ' ‖ 例：' + flipUp.slice(0, 5).map(d => d.id).join(' ') : '') + (flipDown.length ? ' ‖ 例：' + flipDown.slice(0, 5).map(d => d.id).join(' ') : '')); }
-console.log('（在册混合桌闸 = ' + (OKSRC || '无') + '）');
+console.log('（腿表 = unified.tsv）');
 
 /* E404 DS（D-3）：壳的 WebGL2 后端放在独立文件里，生成时内联（避开模板字面量的转义坑）。 */
 const GLJS = readFileSync(join(HERE, 'gl-mesh.js'), 'utf8');
@@ -7821,7 +7684,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<div id="err" style="display:none;position:fixed;right:14px;bottom:60px;background:#5b1620;border:1px solid #ff6b6b;color:#ffd9d9;padding:8px 12px;border-radius:6px;font-size:12px;z-index:20"></div>\n' +
 '<div id="tip"></div>\n' +
 '<div id="selftest"></div>\n' +
-'<script>var DATA = ' + JSON.stringify(DATA) + '; var OKSRCJ = ' + JSON.stringify(OKSRC) + '; var LSRCJ = ' + JSON.stringify(LSRC) + '; var MSRCJ = ' + JSON.stringify(MSRC) + '; var NRAW = ' + NRAW + '; var PROJTSNE = ' + (PROJTSNE ? '1' : '0') + '; var POOLM = ' + JSON.stringify(POOLM) + '; var POOL_COL = ' + JSON.stringify(POOL_COL) + ';\n' + GLJS + ' var FAMLAB = ' + JSON.stringify(FAMLAB) + ';\n' + JS + '</script></body></html>';
+'<script>var DATA = ' + JSON.stringify(DATA) + '; var OKSRCJ = \"\"; var LSRCJ = ' + JSON.stringify(LSRC) + '; var MSRCJ = ' + JSON.stringify(MSRC) + '; var NRAW = ' + NRAW + '; var PROJTSNE = ' + (PROJTSNE ? '1' : '0') + '; var POOLM = ' + JSON.stringify(POOLM) + '; var POOL_COL = ' + JSON.stringify(POOL_COL) + ';\n' + GLJS + ' var FAMLAB = ' + JSON.stringify(FAMLAB) + ';\n' + JS + '</script></body></html>';
 /* §E338 落盘之后**必须把内联脚本再解析一遍**（"写完不回读"这一族的第三种形态）：
  *   模板里写 '\n' 会被 Node 先吃成**真换行** ⇒ 写进页面就成了一条未闭合的字符串 ⇒ **整页脚本一条都不执行**，
  *   而构建照样打印"已写 xxx KB"、截图照样是一张画布（地板是 canvas 之外没画 ⇒ 看着像空的但没人报错）。

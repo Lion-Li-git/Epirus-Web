@@ -55,6 +55,8 @@ export function verOf(sub) { const t = String(sub || '');
 export function load(root) {
   const R = root || ROOT;
   const CM = f => join(R, 'champion-map', 'data/page', f);
+  const SRC = f => join(R, 'champion-map', 'data', 'page', f);
+  const UNI = join(R, 'champion-map', 'data', 'unified.tsv');
 
   /* ---- 图上的行 + 同权重组 ----
    * §E604（10-14 折行之后）：`coords.tsv` 一行 = 一份权重，组内其它名字搬到 **`aliasIds`** 这一列（用户裁：
@@ -63,7 +65,7 @@ export function load(root) {
    *      只给主名 ⇒ 构建日志报"解析认它没进过槽 0 → 15"、版本号认回从 46 行掉到 31 行（本班实测）；
    *   ② `ALIAS_OF` 让旧名字指回图上那一行 —— `slot-timeline.tsv` 的 `panelId`/`metaArm` 与 `slot-history.tsv`
    *      的声明行都按**当年那个名字**写，主名换了就必须能翻译，否则 `活槽现主 …在图上=⛔没了`。 */
-  const CO = rows(CM('coords.tsv'));
+  const CO = rows(UNI);
   const ROW = {}, GROUP = {}, ALIAS_OF = {};
   for (const r of CO) {
     if (!r.id) continue; ROW[r.id] = r;
@@ -78,12 +80,12 @@ export function load(root) {
 
   /* ---- wid 只住在 `lineage.tsv`（第 10 列）⇒ 用它做"同一份权重"那一跳 ---- */
   const WIDOF = {}, ID_OF_WID = {};
-  for (const l of rows(CM('lineage.tsv'))) { if (!l.id || !l.wid) continue;
+  for (const l of CO) { if (!l.id || !l.wid) continue;
     WIDOF[l.id] = l.wid; const c = canon(l.id); if (c && !ID_OF_WID[l.wid]) ID_OF_WID[l.wid] = c; }
 
   /* ---- 时间轴：每一段 = 槽文件里某份权重住过的那段时间 ---- */
   const segs = [];
-  for (const t of rows(CM('slot-timeline.tsv'))) { if (!t.wid) continue;
+  for (const t of rows(SRC('slot-timeline.tsv'))) { if (!t.wid) continue;
     let cid = null, via = 'unresolved';
     if (t.panelId && resolve(t.panelId)) { cid = canon(t.panelId); via = 'panelId'; }
     if (!cid) { const guess = 'SLOT-' + String(t.wid).slice(0, 8);          /* 面板上没名字的段 ⇒ 图上的合成行名 */
@@ -106,7 +108,7 @@ export function load(root) {
     b.segs++; }
 
   /* ---- 声明表（换包必须加一行）---- */
-  const decl = rows(CM('slot-history.tsv')).filter(h => h.coordsId)
+  const decl = rows(SRC('slot-history.tsv')).filter(h => h.coordsId)
     .sort((a, b) => String(a.sinceLocal) < String(b.sinceLocal) ? -1 : 1);
   const lastDecl = decl.length ? decl[decl.length - 1] : null;
   const declId = lastDecl ? (resolve(lastDecl.coordsId) ? canon(lastDecl.coordsId) : null) : null;

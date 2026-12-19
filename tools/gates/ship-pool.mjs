@@ -316,8 +316,8 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
   const BF_FLAGS = existsSync(BF) ? readFileSync(BF, 'utf8').trim().split(/\s+/).filter(Boolean) : [];
   if (!existsSync(BF)) { console.error('⛔ ⑩c 的规范烘焙旗标不在册：' + BF + ' ⇒ 不许退回"裸默认"烘（那与 §G3 之后的产物必然不等，是假红）'); }
   /* 2026-11-11：页面源改为 data/build/coords-view.tsv（干净克隆里 build/ 是 gitignore）⇒ 先编译，再烘。 */
-  const bv = spawnSync(process.execPath, ['champion-map/pipeline/build-view.mjs'], { cwd: process.cwd(), encoding: 'utf8' });
-  eq(bv.status, 0, '⑩c build-view 编译必须成功：' + String(bv.stdout || bv.stderr || '').trim().split('\n').slice(-2).join(' ‖ ').slice(0, 220));
+  const bv = spawnSync(process.execPath, ['champion-map/pipeline/build-unified.mjs'], { cwd: process.cwd(), encoding: 'utf8' });
+  eq(bv.status, 0, '⑩c build-unified 编译必须成功：' + String(bv.stdout || bv.stderr || '').trim().split('\n').slice(-2).join(' ‖ ').slice(0, 220));
   const bk = spawnSync(process.execPath, ['champion-map/viewer.mjs'].concat(BF_FLAGS, ['--out=' + bakeFix]),
     { cwd: process.cwd(), encoding: 'utf8' });
   eq(bk.status, 0, '⑩c 烘焙必须成功（失败 ⇒ 页面产物是旧的，判据与截图都跑在上一版上）：' +
@@ -558,7 +558,7 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
    *        ⇒ 解析必须认不出（`live.ok` 为假），否则这条腿只是"跑了个命令"。 */
   {
     const SIDI = loadSlotId();
-    const LV = String(readFileSync('champion-map/data/page/coords.tsv', 'utf8')).replace(/\r\n/g, '\n').split('\n');
+    const LV = String(readFileSync('champion-map/data/unified.tsv', 'utf8')).replace(/\r\n/g, '\n').split('\n');
     const lset = new Set(); const lIdx = LV[0].split('\t').indexOf('lineage');
     for (let k = 1; k < LV.length; k++) { const c = LV[k].split('\t'); if (c[lIdx]) lset.add(c[lIdx]); }
     ok(!lset.has('当前线上'), '⑪a 名册里不许再有「当前线上」这一类身份（现值：' + Array.from(lset).join(' ‖ ') + '）');
@@ -578,8 +578,10 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
     { /* ⑪c 正对照：造一棵"换了包但什么都没同步"的临时树 */
       const fx = mkdtempSync(join(tmpdir(), 'np-d234-slot-'));
       mkdirSync(join(fx, 'champion-map/data/page'), { recursive: true }); mkdirSync(join(fx, 'js'), { recursive: true });
-      copyFileSync('champion-map/data/page/coords.tsv', join(fx, 'champion-map/data/page/coords.tsv'));
+      copyFileSync('champion-map/data/unified.tsv', join(fx, 'champion-map/data/unified.tsv'));
       copyFileSync('champion-map/data/page/lineage.tsv', join(fx, 'champion-map/data/page/lineage.tsv'));
+      mkdirSync(join(fx, 'champion-map/data/page'), { recursive: true });
+      copyFileSync('champion-map/data/page/slot-history.tsv', join(fx, 'champion-map/data/page/slot-history.tsv'));
       copyFileSync('js/bundled-champion-3p.js', join(fx, 'js/bundled-champion-3p.js'));
       const tlF = String(readFileSync('champion-map/data/page/slot-timeline.tsv', 'utf8')).replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
       const th = tlF[0].split('\t'), iw = th.indexOf('wid'), ip = th.indexOf('panelId'), ia = th.indexOf('metaArm');
@@ -590,13 +592,13 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
       /* 第一版正对照只挖了 panelId/metaArm，结果**没咬下来**：解析还有第三跳 `ID_OF_WID[wid]`（按 `lineage.tsv` 的
        *   wid 列认行）照样把它认成了 T8-s114。这不是解析器的错，是我这只眼做得太浅 ——
        *   正对照要挖的是**整条兜底链**：面板名、合成行名（SLOT-<wid8> 在 coords 里没有对应行）、声明行、wid 跳。 */
-      const lgF = String(readFileSync('champion-map/data/page/lineage.tsv', 'utf8')).replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+      const lgF = String(readFileSync('champion-map/data/unified.tsv', 'utf8')).replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
       const lh = lgF[0].split('\t'), lw = lh.indexOf('wid');
       let lgcut = 0;
       if (lw >= 0) for (let k = 1; k < lgF.length; k++) { const c = lgF[k].split('\t');
         if (c[lw] === SIDI.live.wid) { c[lw] = ''; lgF[k] = c.join('\t'); lgcut++; } }
-      writeFileSync(join(fx, 'champion-map/data/page/lineage.tsv'), lgF.join('\n') + '\n', 'utf8');
-      ok(lgcut > 0, '⑪c 前提：lineage.tsv 里找不到活槽 wid 那一行（' + String(SIDI.live.wid).slice(0, 8) + '）⇒ 正对照没改到东西，这只眼是瞎的');
+      writeFileSync(join(fx, 'champion-map/data/unified.tsv'), lgF.join('\n') + '\n', 'utf8');
+      ok(lgcut > 0, '⑪c 前提：unified.tsv 里找不到活槽 wid 那一行（' + String(SIDI.live.wid).slice(0, 8) + '）⇒ 正对照没改到东西，这只眼是瞎的');
       const hist = String(readFileSync('champion-map/data/page/slot-history.tsv', 'utf8')).replace(/\r\n/g, '\n').split('\n');
       for (let k = hist.length - 1; k >= 0; k--) if (hist[k] && hist[k].charAt(0) !== '#' && hist[k].split('\t')[1]) {
         const c = hist[k].split('\t'); c[1] = '不存在的名字-declared'; hist[k] = c.join('\t'); }
@@ -614,7 +616,7 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
    *   所以这里钉**覆盖**，漏一枚就红，并点名缺的是谁。 */
   {
     const rd = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
-    const DH = rd('champion-map/data/display.tsv'), did = DH[0].split('\t').indexOf('id');
+    const DH = rd('champion-map/data/unified.tsv'), did = DH[0].split('\t').indexOf('id');
     const disp = DH.slice(1).map((l) => l.split('\t')[did]).filter(Boolean);
     /* 11-17 家族号单源化：`registry.fam/fam_label` 是唯一真源；2026-11-23 起血统列也并入 registry，lineage-g3 退役。
      *   下面查家族号时：表自己带 fam 就用表的（lineage.tsv 是生成物，它空了=过期，要能被抓住），
