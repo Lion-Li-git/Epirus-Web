@@ -53,7 +53,44 @@
 - 7 枚代表包的真池 holo/proto 复筛完成（任务 `bdtd0obj6`，28 格）：全部 holo 净值仍为负，出血最重的是 `HP-ARM-SOUP-G`（320 局 `-84.0`，184 手、有效率 14.1%），其次 `HL-P18HP-s7`（`-55.5`）；没有一枚同时具备足够出手与可承受名次余量 ⇒ **线 A 不开 holoPen 训练臂**。
 - `LDM-G5TEACH-s15`（任务 `b1lvdwoaz`）：启动后核对 12-18 研究账，发现这是已关闭的“PPO 修 2P 后形状教师回补 G”串行补丁路线；于第 100 步停止，**未产最终包**。此臂不作为候选，也不再叠 seed。
 - 线 B 的在册短名单全部便宜筛失败；本夜不再沿 Ldemo/T8 串行补丁线重跑。
+- P0-B 清点补上一宗：四张 canonical/ML2 人席表缺规则指纹列。旧 `pool-seat-9021*` 已归档；新增 `tools/pool-seat-canonical.mjs` 以基准 + 现役 27 枚重跑 `90210/90211`（任务 `b1c0xfkmc`，6 路分片 × 两 seed），并把 `rulesFingerprint / measuredAt / poolSig / games=200` 写进表尾。首版整批 28 枚单进程实测约 36 分钟/seed，30 分钟守候窗超时且未落表；已改成连续包序分片，小样本逐格对照证明拆跑与整跑只差重复表头。`pool-add`、`check-canonical-seat` 和 ship-pool D234⑮d 使用同一代次校验。
+- 新尺复算发现两枚现役成员在 `long` 人类反弹格退化成带内异常：`V2-COMBO2P-ARM-PPO`、`Z0-P38-ZPEN` 均为 `seatKill 0 → 2`；旧表用同一算法可逐枚复算旧 `0`，排除读表偏移。先不回填旧值，开两枚只改训练桌的短续训：`V2C2P-RSH-s1`（任务 `b0uslal8m`，44.1s）、`Z0P38-RSH-s1`（任务 `b26na097i`，29.1s），血统均为 `v92 / S1o / 19681`。两枚 `2P 80g` 均 PASS：V2 `96.38% / 最差 67.50%`、成片落后 0；Z0 `94.38% / 最差 53.75%`、成片落后 2（线 3）。替换虚拟池复算两枚均为 `seatKill=0`。Z0 候选 `Z0P38-RSH-s1` 完整体检 `exit 6`，场A还手 `9.5% < 20%`，不能替换；第二枚 `Z0P38-RSH2-s2`（任务 `bd0rv5shr`）改回攻击/穿透奖励与混合桌。V2 候选 `V2C2P-RSH-s1` 已走 `promote --dry exit 0`，覆盖 what-if 倒退 0、闭环计数不变；正在做 `measure-point --bake`（任务 `b0889zdrw`）和同 seed Arena 配对（任务 `baegr0obt`）。
+- 现役池牌面距离现跑复核：最小 `0.0265`，`JSD<0.02` 为 0 对、`<0.05` 为 5 对，仍与 v2.3.31 基线一致。
 - 给 2P 页面分母补门禁：[`tools/p2-baselines.mjs`](../../tools/p2-baselines.mjs) 支持直接校验；[`tools/gates/ship-pool.mjs`](../../tools/gates/ship-pool.mjs) D234⑮c 核指纹、池规模、剂量并加旧指纹正对照。定向复跑（不是整轮）：ship-pool 1/1、ship-promote 19/19、meta-repo 13/13、meta-lint 3/3。
+- 12-20 01:5x：V2 候选补齐 `promote.tsv` 裁决后，`pool-add --replace=V2-COMBO2P-ARM-PPO --dry` 两道闸全绿（2P PASS ‖ 上槽体检 pass ‖ 人席否决 0 格），真写池表在跑（任务 `b11kya9zg`）。后续链条：退役旧成员 → 按新池重算 2P 相对分母 → 按新池重生成 canonical 人席表（当前候选行是手工补的，`poolSig` 仍是换槽前的代次）→ `--refresh --dry` 全池复核 → 重建 bundle/进化图 → 版本升 v2.3.32/epirus277 并同步 `pages.yml --ver=` → 定向门禁 → 提交推送。
+- Z0 本夜不换：两枚修复臂把 seatKill 修到 0，但场A 还手 9.5%、11.4% 都低于 20% 线，第三枚同族臂属于重证已关闭路线；`seatKill=2` 原样记账，不代填 `invited`。依据见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四节。
+- **02:1x 更正上面那条的适用面**：新人席表按新池重生成后 `pool-add --audit` 报 `seatKilledAuto=1`，而 `ship-pool ③` 断言这条必须为 0 ⇒ Z0 留着就是门红，"留着记账"这条走不通。三条出路里排除第二条：给 Z0 补 `invited=1` 等于代用户点名越线（`--audit` 的 `INVITE` 语义是"点名进"），不做；剩下的选择是**修**或**退**。
+- 退的代价已量：`coverage-whatif --slot` 里 `Z0-P38-ZPEN` 是 **掉线目标键=无 ‖ 独占=—**，只丢 1 票珠闭环，Arena B 还是 `−7.1`（本带偏弱）；N 26 时 §155 目标线 `round(26/5)=5` 不变。所以退池不破坏硬线，只让池少一枚。
+- 修就发第四枚产物（预算内：本轮上限 4 枚）：`Z0P38-RSH3-s3`（任务 `b0cf5lm7u` 体检 ‖ `b6ls7h6c3` 人席两 seed）。配方不再沿前两枚的 `placeW=0.35 + privCritic + wastePen=0.12`，而是照搬本夜**既修好人席又保住场A** 的那枚 V2 修复臂：
+  `node training/proto2/ppo-train.mjs --up=docs/artifacts/Z0-P38-ZPEN.bak --tag=Z0P38-RSH3-s3 --seed=26124 --games=1800 --workers=6 --lr=0.00006 --temp=0.5 --entW=0.005 --anchorKlW=0.1 --placeW=0 --privCritic=0 --isFix=1 --pfsp=1 --pfspTeamFrac=0.45 --wastePen=0.3 --beadSpendW=0.3 --lamExp=0.35 --payoffW=0.42 --poolOppFrac=0.25 --arenaPool="names:human:rule,human:legacy,reflectmix,beadburst,guardgun" --arenaShapes="2:multi@3,5:multi@3,5:long@6"`
+  31.0s / 58.0 g/s 落 `scratch/arms/Z0P38-RSH3-s3.bak` ‖ `params=19681 (hid2=64)` ‖ selftest3 六腿全绿。2P `--games=80`：**平均 97.59% ‖ 最差 61.25%（mix）‖ 相对闸 PASS，成片落后 0 格**。
+- **顺序纪律**：难度阶梯必须在 Z0 的归属定下来之后再跑，否则 `sigOf` 的 `roster=27#…` 又是一次过期。已把 01:57 那批（任务 `bc250sjw5`，只跑到 2P/3P 部分格）停掉，`scratch/logs/ladder-batch-1220.jsonl` 里已有的格子在名单变了之后一律作废重跑。
+- 02:4x：**人席杀刀是成串的，一共揭出三枚**。代次合格的两批表（200 局/格 × `90210,90211` ‖ 基准 `bundled-champion-3p` ‖ 带内留一 + 减基准口径）把 v2.3.31 的 27 枚判成：`V2-COMBO2P-ARM-PPO=2`、`Z0-P38-ZPEN=2`、`V2-EC3A-MINE-PPO=2`，其余 24 枚为 0。三枚越线的都是 **`long` 的反弹类格**（同一把尺的三个列）。
+  - `V2-COMBO2P-ARM-PPO` → **修好了**：`V2C2P-RSH-s1` 全链过（2P `96.38%/67.50%`、人席 0 格、体检 exit 0、覆盖不倒退、Arena +5.21pt），已一进一退。
+  - `Z0-P38-ZPEN` → **修不动，退池**：三枚臂的场A 分别 9.5 / 11.4 / 7.9%，全部低于 20% 线；在位原件自己的场A 只有 **20.9% ±8.0pt**，其中主动伤害卡 16.0%、其余靠反弹出手 70/101 凑 ⇒ 它的"会还手"和"被人席反弹格杀"是同一个行为来源。
+  - `V2-EC3A-MINE-PPO` → **两个方向都试过，都更差，退池**：照 V2 成功配方（`pfsp0.45` + reflectmix/guardgun 桌）出来是 `long·反弹 45.5/42.0`（在位 32.0）；镜像对照（`defTax=0.06 + dmgW=0.10` + aggro/heavyfire 桌、关 reflect 桌）出来是 `44.0/41.5`。⇒ 这条线的反弹让分不是桌形能推的。另外验过换档不救：hard 带同格均值 9.0，32 挪过去照样 +23，所以不是"带挑错了"。
+- **退役第三枚的代价已现算**：池 **25 枚（hard 13 / soft 12）**，`coverage-whatif` 十项里 **只剩 `mine 4/25` 差 1**（目标 `round(25/5)=5`），其余九项达标（`armor/tank 13/13` 正好半池）。§155 是方向线不是门（门里只有 D155 的设防持续性，跟载体计数无关），所以这是**可以带着上线的已知缺口**，但必须写进 README/CHANGELOG，不能留成隐藏项。
+  - 下一班 P0：从干净底座补一枚 **mine 载体**（现役 25 枚里 `mine` 只剩 4 枚），并把 `V2EC3A-RSH-s1` / `V2EC3A-RSH2-s2` 两枚反例留在 `scratch/arms/` 供血统核对，别重跑同族。
+  - 全库也没有现成替代：`champion-map/data/skill-report` 110 份里带 `mine` 的 12 枚，5 枚已在池、其余 7 枚是旧指纹代次且多为 `FAIL1` 反例臂（`FREE-CMN-FAIL1`、`STYL-CMN-FAIL1`、`Z0-P27-A6PPO`、`Z0-S9-LONGTABLE` 等）⇒ 换血只能靠新臂，不能靠库存。
+- **03:1x 终局裁定（覆盖 01:5x 的"V2 一进一退"）**：`V2C2P-RSH-s1` 也 `--retire`，池收到 **24 枚（hard 12 / soft 12）**，本夜**零新增成员**。理由与取证见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第五节：页内自检 `壳：带宽真的改场` 要求现役池一枚都不许落在过线概率壳外，该枚场值 **0.432 < 0.60**；两组对照（还原 27 枚、以及只退役 Z0/EC3A 留母本的 25 枚）都是 `105/0` 绿 ⇒ 红点跟着换入的这枚走。
+  - 已排除"仪器坏了"：页面壳读的是重烘后的 `xt3/yt3/zt3`（现役 24 枚的 `x3/y3/z3` 全空），母子在这组轴上只差 0.0017，不是坐标陈旧；也不是退役把带挤歪（库内点数没变）。
+  - 真因是**过线标签的不对称**：母本 `feasibility` 记 `ok=0 ‖ okLong=0`（反弹墙两格都不达标）⇒ 从来不受这条检查；子代 `okLong=1 ‖ okShort=0`（短格反弹墙 0.20/局 ≤0.5 不成立）⇒ 第一次被真检查，就站在"这形状通常打不穿反弹墙"的区域正中。
+  - ⇒ **人席反弹杀刀与反弹墙不达标是同一缺陷的两面**：续训把"少输给人席"修好了，靠的是继续躲着打。这条线要补的是打穿反弹的能力，不是回避反弹的意愿。
+- 24 枚账（现算）：`JSD<0.02` 0 对 ‖ `<0.05` **3 对**（27 枚时是 5 对）‖ 最小 `0.0265`（`COMBO5K-MULTI-PPO ↔ V2-E3B-F60-PPO`）‖ `coverage-whatif` 十项只有 **`mine 4/24` 差 1**，`armor/tank 12/12` 正好半池 ‖ `build-pool-bundle --split` 已按 24 枚重烘，四枚退役件（含子代）的分片都进了 `cleanup-2026-12-20-retire/js/pool-packs/`。
+- 下一步（按序）：① 24 枚 canonical 两批表（任务 `b2bil7bxe`）→ ② `--refresh --dry` + `--audit` 确认没有第四枚级联 → ③ 按 24 枚名单跑阶梯 8 seed（`scratch/ladder-batch-1220.mjs`，作废 `pre27/pre26/pre25` 三份 jsonl）→ ④ `probe-place` → ⑤ 版本 v2.3.32/epirus277 四方同步 → ⑥ 定向门禁 → ⑦ 提交推送。
+- 02:5x 收口已走：`check-canonical-seat ✅ 25 枚 × 1 对` ‖ `pool-add --refresh --dry` 要改 0 行 ‖ `--audit` **`seatKilledAuto=0 ‖ bad=[]`**（**没有第四枚级联**）‖ `pool-2p-dist` 按 25 枚重算并直校通过（`poolN=25 / games=80 / fd390b23`）‖ canonical 两批表 `poolSig=57f82834f2af` ‖ `build-pool-bundle --split`（25 分片）+ 三枚退役件分片按 §24 挪进 `cleanup-2026-12-20-retire/js/pool-packs/` ‖ `probe-pool` 机器行 `members 13 / allSameGames 0/840` ‖ 阶梯批已按 25 枚名单重发（任务 `b1oz93wck`）。
+- **图的壳断言目前红一格**（`champion-map/rebuild-map.mjs` 自检 `104 PASS ‖ 1 FAIL`）：`壳：带宽真的改场` 要求"现役池一枚都不许落在壳外"，而换进来的 `V2C2P-RSH-s1` 自己在过线概率场上的值是 **0.432 < 阈值 0.60**。归因跑了两组对照，不是"门自己坏了"也不是"退役把带挤歪"：
+  - 对照①：把池表还原成 HEAD 的 27 枚 ⇒ `105 PASS / 0 FAIL`。
+  - 对照②：只把那两枚退役件拿掉、留下被替的 `V2-COMBO2P-ARM-PPO`（同为 25 枚）⇒ 同样 `105 / 0`。
+  - ⇒ 红点**跟着换入的这枚走**。它与孪生母本在 `unified.tsv` 的 `xt3/yt3/zt3` 只差 0.0017，但特征面并不重合：`Geff 5.06 vs 6.37 ‖ S 1.62 vs 1.85 ‖ distinctKeys 18 vs 19 ‖ rounds 19.3 vs 20.8 ‖ rwDmg 0.45 vs 0.8` ⇒ 图的三维轴不是 `xt3`，行为 JSD 0.0015 说的是出牌分布，不含广度与局长这些维度。牌面近重复 ≠ 图上同一点。
+  - 正在跑处置：按入池链本来就该走的那一步，在当前 25 枚名单上**重烘这枚的点**（`measure-point --bake`，任务 `bd748ldzu`）。若重烘后仍 <0.60，就按"这枚不能带着上线"处理：把候选也摘出来（池 24 ‖ hard 12 / soft 12 ‖ 门 ③ 与壳断言双绿），并把"V2-COMBO2P 这条线的续训在图上落进低票区"写成 FINDING，交下一班从别的血统补一枚 combo 载体。
+
+- 换槽已落：`pool-add` 写成 28 枚 → `--retire=V2-COMBO2P-ARM-PPO` 摘行并把 raw 挪到 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-20-retire\`，池回到 27 枚（hard 13 / soft 14，候选排在 hard 带第 13 位 ⇒ `hard[:4]+soft[:1]` 的 Stage-1 夹具 `fx-pool1215b` 不变，免全池重扫）。候选对在位最近邻 JSD `0.0015`，属近重复档，替换正当。
+- **换槽后的收口链（在跑的与待跑的，逐条对应后台任务）**：
+  1. `pool-2p-dist --jobs=8 --games=80` **已完成**（20 格 × 新 27 枚，`poolN=27 / games=80 / fd390b23` 直校通过；表内容与 HEAD 逐字节相同——换的是近重复成员，`med/p10` 是稳健序统计量，不是没跑）。
+  2. `pool-seat-canonical --force --jobs=6` **在跑**（任务 `b9hxivmiv`，按新池 28 包 × 两 seed，写完才允许碰 `tools/`）。
+  3. `scratch/ladder-batch-1220.mjs 8 5 2,3,5,6,7,8 1000` **在跑**（任务 `bc250sjw5`）：换 hard 带成员会让 `sigOf` 的 `roster=27#…` 与 `roster=13#…` 两截都过期 ⇒ D227④ 要红，必须重测后同步 `tools/diff-ladder-claims.mjs` 的 `sig/d/se/sep/source`；`roster=14#…`（sparring=soft 带）不该变。
+  4. 待跑：`build-pool-bundle --split` → 把孤儿分片 `js/pool-packs/V2-COMBO2P-ARM-PPO.js` 按 §24 挪仓外 → `rebuild-map` + 页内自检 → `pool-add --refresh --dry` 全池 → `check-canonical-seat` → `pool-add --audit` → 全池牌面距离（最小 JSD、`<0.02`/`<0.05` 对数） → §155 载体与闭环票现算 → `probe-place` 四格 → 版本 v2.3.32/epirus277（README、CHANGELOG、index.html、`pages.yml --ver=` 四方同步）→ 定向门禁 → 提交推送。
 - 发现 P0-B 清单仍漏一宗：四张 canonical/ML2 人席表没有规则指纹列，旧读数无法自动识别 vintage；下一块先做只读清点，再决定按表头补列与刷新，不能边改读者边漏读者。
 
 ## 四、NEXT（按序，预算 7.5h；每项完成后更新本文件并提交推送）

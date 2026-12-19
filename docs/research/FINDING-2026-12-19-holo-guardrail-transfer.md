@@ -44,7 +44,7 @@ Arena 必须**同条件现跑配对**：账上 `exam4n-arena-1118.tsv` 里母本
 
 - **`admit-sheet.mjs` 的空 `--pack` 会写线上包**：它写 `resolve(ROOT, flag('pack',''))`，没传时得到**仓库根目录** ⇒ `existsSync` 为真，于是拿 `--pack=`（空值）去叫 `promote-champion2p.mjs`；而那个工具里"空 pack"就是**给 2P 兜底包写 meta + 改 `index.html` 缓存戳**的模式。实测确实把 `js/bundled-champion.js` 与根 `index.html` 改了戳（已还原，差异存 `scratch/accidental-2p-stamp.patch`）。
   ⇒ 两处一起修：`admit-sheet` 空值判"没给包"；`promote-champion2p` 见 `--pack=` 为空**响亮 exit 2**（AGENTS §3 禁静默兜底），并给 D61 加一条行为牙。
-- `tools/probe-human-seat.mjs` 只印人读文本，**没有落盘接口**；在册人席账 `champion-map/pool-seat-9021{0,1}.tsv` 是**一键一行**（D234⑧b 有牙），所以候选要么走 `pool-add --run-promote`，要么自己按表头投影追加——本仓没有一个产线写入者（遗留缺口）。
+- `tools/probe-human-seat.mjs` 只印人读文本，**没有落盘接口**；在册人席账 `champion-map/pool-seat-9021{0,1}.tsv` 是**一键一行**（D234⑧b 有牙），所以候选要么走 `pool-add --run-promote`，要么自己按表头投影追加。**12-20 已补**：`tools/pool-seat-canonical.mjs` 成为 canonical 两批表的生产入口，写表同时带 `rulesFingerprint / measuredAt / poolSig`；旧缺口留此段作历史。
 
 ## 五、第二枚的复现臂判负（3a5 `HP-ZP38-s7`，`wid 8719334d2c17048e`，50s）
 

@@ -4,6 +4,20 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.3.32 — 12-20（人席尺代次合格化揭出三枚在册杀刀 ‖ 池 27 → 24 枚 · hard 12 / soft 12 ‖ canonical 人席表进产线 ‖ 缓存戳 `epirus277`）
+
+- **canonical 人席表从"手工补行"升成产线**：新增 [`tools/pool-seat-canonical.mjs`](tools/pool-seat-canonical.mjs)（基准 `js/bundled-champion-3p.js` + 现役池逐枚 × `200 局/格` × `90210,90211` × `multi,long`，按包序连续分片流式落盘、可 `--reuse-chunks` 续跑），表尾统一带 `rulesFingerprint / measuredAt / poolSig / games`；[`champion-map/seat-rule.mjs`](champion-map/seat-rule.mjs) 出 `poolSeatSignature()` 与 `seatPairVintageErrors()` 做**唯一一份**代次校验，`pool-add`、`check-canonical-seat`、ship-pool D234⑮d 都读它。旧表原件在 [`docs/research/archive/2026-12-20-seat-vintage/`](docs/research/archive/2026-12-20-seat-vintage/)。
+- **代次合格后重算，池里跳出三枚杀刀**：`V2-COMBO2P-ARM-PPO`、`Z0-P38-ZPEN`、`V2-EC3A-MINE-PPO` 全部 `seatKill 0 → 2`。用同一算法跑旧表能逐枚复现旧 `0`，排除读表偏移；三枚越线的都是 `long` 的反弹类格（`全程刷反弹 / 攒钱+反弹 / 重火力+反弹` 三列同源，只算一把尺）。
+- **处置（三枚一律退役，池 27 → 24）**：`pool-add --retire` 摘行并把 skill-report raw 按 `AGENTS §24` 挪进 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-20-retire\`，`.bak` 与图列纯数字留仓；四枚孤儿分片同批挪走。修复尝试的账写进 [`FINDING-2026-12-19-overnight-candidate-screen.md`](docs/research/FINDING-2026-12-19-overnight-candidate-screen.md) 第四/五节：
+  - `V2C2P-RSH-s1`（子代，wid `97de7dfbb81e08d7`）过完 2P ‖ 双 seed 人席 ‖ `promote --dry exit 0` ‖ 覆盖不倒退 ‖ Arena 同 seed +5.21pt ‖ `measure-point --bake`，**停在页内自检"现役池一枚不许落在壳外"**（过线概率场 `0.432 < 0.60`）；两组对照（还原 27 枚、留母本的 25 枚）都是 `105/0` 绿 ⇒ 红点跟着它走。根因是标签不对称：母本 `ok=0`（反弹墙两格都不达标）从来不受这条检查，子代 `okLong=1 ‖ okShort=0` 是这条线上第一个被真检查的。
+  - `Z0P38-RSH-s1 / -RSH2-s2 / -RSH3-s3` 三枚场A 分别 `9.5% / 11.4% / 7.9%`（线 20%）；在位原件自己只有 `20.9% ±8.0pt`，且其中主动伤害卡 16.0%、其余靠反弹出手 70/101 凑 ⇒ 它的"会还手"与"被人席反弹格杀"同源。
+  - `V2EC3A-RSH-s1 / -RSH2-s2` 一正一反两个方向（`pfsp0.45`+反弹桌 vs `defTax0.06+dmgW0.10`+攻击桌）把 `long·全程刷反弹` 从 32.0 推到 **45.5/42.0** 与 **44.0/41.5**，都更差 ⇒ 判定这条线的反弹让分不是桌形剂量能推的，停手。
+- **换代后的在册账（全部现算）**：`pool-add --audit` `members 24 ‖ hard 12/soft 12 ‖ untracked 0 ‖ dupWid 0 ‖ seatKilledAuto 0 ‖ bad=[]` ‖ `check-canonical-seat ✅ 24 枚 × 1 对`（`fp=fd390b23 ‖ poolSig=f0bd563d4702 ‖ games=200`）‖ `pool-2p-dist` 重算 20 格 × 24 枚（`games=80`）并过 `p2-baselines` 直校 ‖ 进化图 `rebuild-map` 页内自检 **`105 PASS / 0 FAIL`** ‖ `probe-pool` 机器行 `members 12/12 ‖ allSameGames 0/840`。
+- **代价写成明账，不留隐藏项**：`coverage-whatif` 十项目标里只剩 **`mine 4/24` 差 1**（`round(24/5)=5`），`armor/tank 12/12` 正好半池，`laserEye 5/5` 回到"恰在线、无异源余量"；蓄能闭环票 `12 → 11`。多样性反而变好：`JSD<0.05` 由 5 对降到 **3 对**，最小仍 `0.0265`（`COMBO5K-MULTI-PPO ↔ V2-E3B-F60-PPO`），分母 276 对。
+- 同池 `probe-place`（`seed=20261209 × 200g`，hard/soft/mixed 顺序）：`5P multi 29.4 / 48.4 / 43.5` ‖ `5P long 30.0 / 51.4 / 44.1` ‖ `8P multi 34.3 / 47.1 / 43.1` ‖ `8P long 36.3 / 45.1 / 41.8`。
+- **难度阶梯按 24 枚名单重测并同步在册账**：`scratch/ladder-batch-1220.mjs`（并行 + 逐格流式落 `scratch/logs/ladder-batch-1220.jsonl`，中断可续跑）跑 `8 seed × 1000 局/档 × {2,3,5,6,7,8}P × {multi,long}` = 96 格，`scratch/sync-ladder-claims-1220.cjs` 把读数与 `sigOf(现表)` 一起回填 [`tools/diff-ladder-claims.mjs`](tools/diff-ladder-claims.mjs)（数字不手打，任一格不满足 `|d| ≥ 2·se` 或翻序即拒绝写入）。9 条在册列族 18 个相邻对全部正序分得开，最窄的一档是 `pool8:multi` 困难→普通 `4.46±0.64 = 7.02σ`（上一批最窄 7.21σ）；旁证列族 2P long、3P multi/long 同批量到。
+- **交给下一班裁的两件**：① `mine` 载体缺 1，要新臂补；② 图壳不变量对 `ok=0` 成员豁免、对 `okLong=1` 子代检查这种不对称是否合理（属于改在册判据，夜班不动）。
+
 ## 12-20 00:1x（通宵班 · 2P 分母门禁补牙 ‖ 候选筛选收口 · 产品/池未动）
 
 - [`tools/p2-baselines.mjs`](tools/p2-baselines.mjs) 增加直接校验入口：除 `loadPool2P` 的指纹/缺列/缺格外，还核对 `games` 唯一且不低于 80、`n` 唯一为正。当前 `pool-2p-dist.tsv` 实测 `20 cells / poolN=27 / games=80 / fd390b23`。

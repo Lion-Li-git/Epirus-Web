@@ -12,7 +12,7 @@
  *        [--evictable]   # 池固定枚数下"顶掉谁不丢目标键"的账（每枚列出它独占的 §155 键）
  * 退出码：0 = 跑完 ‖ 2 = 输入不齐/目标表解析失败（宁可红不许假绿）
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -185,7 +185,12 @@ if (process.argv.includes('--evictable')) {
  * 强度/考卷来自在册原件（arena-noise-floor-1118.tsv ‖ evidence-2026-12-04-2p-exam/matrix.tsv），本脚本只 join 不重算。 */
 if (process.argv.includes('--slot')) {
   const floor = {}, exam = {};
-  const ft = readFileSync(join(ROOT, 'champion-map/data/arena-noise-floor-1118.tsv'), 'utf8').replace(/\r/g, '').trim().split('\n');
+  /* 地板表随换代滚动改名（1118 → 1214，9cb1b3cc 归档旧展示表）⇒ 现取盘上最新那一枚，取不到就响亮退，
+   *   不许静默把 Arena 列当 0 算进落点账。 */
+  const floorDir = join(ROOT, 'champion-map', 'data');
+  const floorPath = readdirSync(floorDir).filter(f => /^arena-noise-floor-.*\.tsv$/.test(f)).sort().pop();
+  if (!floorPath) { console.error('⛔ 落点账要读 Arena 地板表，但 champion-map/data 里没有 arena-noise-floor-*.tsv'); process.exit(2); }
+  const ft = readFileSync(join(floorDir, floorPath), 'utf8').replace(/\r/g, '').trim().split('\n');
   const fh = ft[0].split('\t');
   for (const l of ft.slice(1)) { const c = l.split('\t'); floor[c[fh.indexOf('pack_id')]] = Number(c[fh.indexOf('arenaB')]); }
   const mp = join(ROOT, 'docs/research/evidence-2026-12-04-2p-exam/matrix.tsv');

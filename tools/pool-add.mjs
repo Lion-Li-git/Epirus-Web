@@ -44,8 +44,9 @@ import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { widOf } from '../champion-map/pack-id.mjs';
-import { resolve as resolvePath, rdTable, seatKillIndex, seatKillIndexBand, pairHasBase, MODES } from '../champion-map/seat-rule.mjs';
+import { resolve as resolvePath, rdTable, seatKillIndex, seatKillIndexBand, pairHasBase, poolSeatSignature, seatPairVintageErrors, MODES } from '../champion-map/seat-rule.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 /* 第三道留痕的量具：`arenaFloorOf` 与地板复算尺**同一份实现**（本仓为"量具抄两遍"栽过至少四次）。 */
 import { arenaFloorOf, readFloor, appendFloor, FLOOR_PATH, ARENA_EPOCH } from './arena-noise-floor.mjs';
 import { gate2P, loadPool2P } from './p2-baselines.mjs';
@@ -191,6 +192,12 @@ function seatKillOf(wid, seatFiles, pendingTier) {
       if (!existsSync(p)) { console.error('⛔ 批表不在：' + f); process.exit(2); }
       return rdTable(f, readFileSync(p, 'utf8'));
     });
+    const vintageErrors = seatPairVintageErrors(pair, rulesFingerprint(), poolSeatSignature(mapNow));
+    if (vintageErrors.length) {
+      console.error('⛔ canonical 人席表与当前代次不一致：' + vintageErrors.join(' ‖ ') +
+        ' ⇒ 先跑 node tools/pool-seat-canonical.mjs --force（旧表见 docs/research/archive/2026-12-20-seat-vintage/）');
+      process.exit(2);
+    }
     /* **没有基准行的那一对整对作废**（不许读成"零格否决"）—— 10-11 夜 `pool-seat-ml-*` 就是这种表：
      *   跑探针时 `--packs=` 顶掉了默认的 `js/bundled-champion-3p.js` ⇒ 判不出差，六枚成员全被刷成"干净"。 */
     if (!pairHasBase(pair)) {

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /* 人席"杀刀"的**单一实现**（§E590 从 `champion-map/seatgap.mjs` 抽出来，供 `tools/pool-add.mjs` 等复用）
  *
  * 为什么只许有一份：判据是 `§E531` 那条注册否决线（某格**两批同号**都比基准差 ≥20pt）。
@@ -217,4 +219,42 @@ export function seatKillIndex(batches, readWid) {
     if (kills >= 0) out.set(wid, { kills: kills, ids: common });
   }
   return out;
+}
+
+/** canonical 池名册签名（id|wid|path|tier；排序后哈希，成员换带/改名/换权重都会变）。 */
+export function poolSeatSignature(poolTable) {
+  for (const key of ['id', 'wid', 'path', 'tier']) {
+    if (poolTable.h[key] === undefined) throw new Error('池表缺列 ' + key);
+  }
+  const items = poolTable.rows.map(r => [r[poolTable.h.id], r[poolTable.h.wid], r[poolTable.h.path], r[poolTable.h.tier]].join('|')).sort();
+  return createHash('sha256').update(items.join('\n')).digest('hex').slice(0, 12);
+}
+
+/** 检查一对 canonical 人席表的代次。返回空数组 = 可用；非空 = 调用方必须响亮拒绝。
+ *  旧归档表没有 poolSig；只有带该列的现役 canonical 表才要求与当前池名册同代。 */
+export function seatPairVintageErrors(tables, currentFp, currentPoolSig) {
+  const errs = [];
+  for (const [index, t] of tables.entries()) {
+    if (!t.rows.length) {
+      errs.push('第 ' + (index + 1) + ' 批人席表没有数据行');
+      continue;
+    }
+    const fps = new Set(t.rows.map(r => t.h.rulesFingerprint === undefined ? '' : r[t.h.rulesFingerprint]));
+    if (fps.size !== 1) {
+      errs.push('第 ' + (index + 1) + ' 批人席表混入多个规则指纹（' + Array.from(fps).join(' ') + '）');
+    } else {
+      const fp = Array.from(fps)[0];
+      if (!fp) errs.push('第 ' + (index + 1) + ' 批人席表缺 rulesFingerprint 列');
+      else if (fp !== currentFp) errs.push('第 ' + (index + 1) + ' 批人席表指纹 ' + fp + ' ≠ 当前规则 ' + currentFp);
+    }
+    if (t.h.poolSig !== undefined && currentPoolSig) {
+      const sigs = new Set(t.rows.map(r => r[t.h.poolSig]));
+      if (sigs.size !== 1) errs.push('第 ' + (index + 1) + ' 批人席表混入多个 poolSig（' + Array.from(sigs).join(' ') + '）');
+      else if (Array.from(sigs)[0] !== currentPoolSig) errs.push('第 ' + (index + 1) + ' 批人席表 poolSig ' + Array.from(sigs)[0] + ' ≠ 当前池 ' + currentPoolSig);
+    }
+    if (Number.isFinite(Number(t.rows[0] && t.rows[0][t.h.games])) && Number(t.rows[0][t.h.games]) < 200) {
+      errs.push('第 ' + (index + 1) + ' 批 canonical 人席表剂量 ' + t.rows[0][t.h.games] + ' 局/格低于在册线 200');
+    }
+  }
+  return errs;
 }

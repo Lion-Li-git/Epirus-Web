@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-20 00:1x（v2.3.31 产品未变：2P 分母门禁补牙 ‖ 12-19 夜跨血统候选与全息复筛收口 · 池仍 27 枚（hard 13 ‖ soft 14）· 规则指纹 `fd390b23` ‖ `epirus276`）** · 当前版本 `v2.3.31` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
+> **快照：2026-12-20 03:2x（v2.3.32：人席尺代次合格化揭出三枚在册杀刀，池 27 → **24 枚**（hard 12 ‖ soft 12）· 本夜零新增成员 ‖ canonical 人席表进产线 ‖ 规则指纹 `fd390b23` ‖ `epirus277`）** · 当前版本 `v2.3.32` · `main` 的 HEAD 一律用 `git log -1 --oneline` 现读，本表不写死 SHA。
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
@@ -23,6 +23,8 @@
 | 训练侧 Phase 3.1（`curse#blocked`） | — | **已收口/未入池** | 机制代码已回滚，实验补丁在仓外 quarantine；不重开同一剂量，除非有新机制 |
 
 ## 二、当前交接
+
+- **12-20 03:2x（通宵班 · `v2.3.32`：人席尺代次合格化揭出三枚在册杀刀 · 池 27 → 24 ‖ `epirus277`）**：canonical 人席两批表由新增的 [`tools/pool-seat-canonical.mjs`](../../tools/pool-seat-canonical.mjs) 产线重生成（`200 局/格 × 90210,90211` ‖ 表尾 `rulesFingerprint/measuredAt/poolSig/games`），代次校验抽成 `seat-rule.mjs` 的 `poolSeatSignature()/seatPairVintageErrors()` 单一来源，`pool-add`、`check-canonical-seat`、ship-pool D234⑮d 共用。合格表一重算就跳出三枚 `seatKill 0 → 2`（`V2-COMBO2P-ARM-PPO`、`Z0-P38-ZPEN`、`V2-EC3A-MINE-PPO`），越线的都是 `long` 反弹类格且三列同源。修复尝试全记在 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md)：子代 `V2C2P-RSH-s1` 过完 2P/人席/体检/覆盖/Arena 五关，停在页内壳不变量（场值 `0.432 < 0.60`，两组对照证明红点跟着它走，根因是母本 `ok=0` 一直被豁免）；Z0 三枚臂场A `9.5/11.4/7.9%` 全低于 20% 线，在位件自己 `20.9% ±8.0` 且还手大半来自反弹；EC3A 正反两向都把 `long·反弹` 从 32.0 推到 44–45。⇒ 三枚一律退役（raw 与分片按 §24 挪 `cleanup-2026-12-20-retire/`），池 **24 枚（hard 12 ‖ soft 12）**，`--audit bad=[]`、`rebuild-map 105/0`、`pool-2p-dist` 与两批表同代次。**已知缺口写成明账**：`mine 4/24` 差 1（下一班 P0 补一枚 mine 载体）、`laserEye 5/5` 回到无异源余量、蓄能闭环票 `12 → 11`；`JSD<0.05` 反而从 5 对降到 3 对。两件交裁：图壳不变量对 `ok=0` 成员的豁免是否合理；`mine` 补体走新臂还是换血统。
 
 - **12-20 00:1x（通宵班 · v2.3.31 产品未变 · 2P 分母门禁补牙 ‖ 候选筛选收口）**：`champion-map/data/page/pool-2p-dist.tsv` 已确认 20 格全为 `fd390b23 / n=27 / games=80`；12-19 现役 27 枚 skill-report 也逐枚回读同指纹。[`tools/p2-baselines.mjs`](../../tools/p2-baselines.mjs) 增加直接校验入口，[`tools/gates/ship-pool.mjs`](../../tools/gates/ship-pool.mjs) 的 D234⑮c 同时核对页面分母的指纹、池规模、剂量，并用旧指纹变异证明闸有牙。训练侧本夜不产生入池候选：`LDM-T8LONG3G5-s11`、`LDM-G5JOINT-s13`、`LDMS-G5B-s11`、`T1u-AB1-GS` 均被 G4/G5 拦住；`LDM-G5PAIR-s14` 证明短期 `unlock` 不形成稀缺键行为；7 枚真池全息复筛虽仍负净值，但没有合格母本支持再开 `holoPen`。已启动的形状教师回补臂在确认属 12-18 已关闭串行路线后停止，未产最终包。详见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md)。
 

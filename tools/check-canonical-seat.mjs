@@ -7,9 +7,10 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { rdTable, seatKillIndexBand, CELLS, CELL_OFFSET } from '../champion-map/seat-rule.mjs';
+import { rdTable, seatKillIndexBand, poolSeatSignature, seatPairVintageErrors, CELLS, CELL_OFFSET } from '../champion-map/seat-rule.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 rejectUnknownFlags(process.argv.slice(2), ['seat'], 'check-canonical-seat');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -23,6 +24,12 @@ const batches = SEAT.map((p) => {
   return rdTable(p, readFileSync(abs, 'utf8'));
 });
 if (batches.length < 2 || batches.length % 2) { console.error('⛔ 需要成对的两批 seat 表'); process.exit(2); }
+const vintageErrors = seatPairVintageErrors(batches, rulesFingerprint(), poolSeatSignature(pool));
+if (vintageErrors.length) {
+  console.error('⛔ canonical 人席表与当前代次不一致：' + vintageErrors.join(' ‖ ') +
+    ' ⇒ 先跑 node tools/pool-seat-canonical.mjs --force（旧表见 docs/research/archive/2026-12-20-seat-vintage/）');
+  process.exit(2);
+}
 for (const [i, table] of batches.entries()) {
   for (let j = 0; j < CELLS.length; j++) {
     if (table.h[CELLS[j]] !== CELL_OFFSET + j) {

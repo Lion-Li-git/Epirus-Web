@@ -8,7 +8,8 @@ import vm from 'node:vm';
 import { sandbox, mulberry32, ROOT, rejectUnknownFlags } from './audit-lib.mjs';
 rejectUnknownFlags(process.argv.slice(2), ['subj', 'n', 'mode', 'games', 'seed'], 'probe-cannon-eff');
 const arg = (k, d) => { const f = process.argv.find(a => a.startsWith('--' + k + '=')); return f ? f.slice(k.length + 3) : d; };
-const SUBJ = arg('subj', 'Z0-P38-ZPEN');
+// 默认被测量改指现役成员：`Z0-P38-ZPEN` 于 12-20 因 `long` 人席反弹杀刀退池（`.bak` 仍在仓，要复算历史账就 `--subj=` 点名）。
+const SUBJ = arg('subj', 'PFSP-C1-CANMINE');
 const NS = arg('n', '5,8').split(',').map(Number);
 const MODES = arg('mode', 'multi,long').split(',').filter(Boolean);
 const GAMES = Number(arg('games', '80'));

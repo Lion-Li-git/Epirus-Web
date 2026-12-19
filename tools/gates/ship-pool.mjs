@@ -2,6 +2,7 @@
 {"file":"tools/gates/ship-pool.mjs","part":"ship-pool","group":"ship","ranges":[[12021,12291]],"gates":[12021],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
+import { poolSeatSignature, seatPairVintageErrors } from '../../champion-map/seat-rule.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
 const {
   existsSync, readFileSync, readdirSync, statSync, mkdtempSync,
@@ -774,6 +775,25 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
       }
     } finally {
       rmSync(staleDir, { recursive: true, force: true });
+    }
+    /* ⑮d canonical 人席表必须与当前规则、当前池名册同代，且逐枚覆盖。旧表没有 `rulesFingerprint` 列，
+       规则换代后仍能给人席杀刀喂一套陈旧基准；本条把这条账从"入池时才发现"提到 ship 门。 */
+    const SEAT_FILES = ['champion-map/pool-seat-90210.tsv', 'champion-map/pool-seat-90211.tsv'];
+    const seatTables = SEAT_FILES.map(f => {
+      ok(existsSync(f), '⑮d canonical 人席表不在：' + f + ' ⇒ 跑 node tools/pool-seat-canonical.mjs --force');
+      return existsSync(f) ? seatRd(f, readFileSync(f, 'utf8')) : null;
+    }).filter(Boolean);
+    if (seatTables.length === SEAT_FILES.length) {
+      const vintage = seatPairVintageErrors(seatTables, rulesFingerprint(), poolSeatSignature({ h: th, rows: trows }));
+      eq(vintage.length, 0, '⑮d canonical 人席表与当前代次不一致：' + vintage.slice(0, 5).join(' ‖ '));
+      const wantIds = new Set(['bundled-champion-3p'].concat(trows.map(r => r[th.id])));
+      for (const f of SEAT_FILES) {
+        if (!existsSync(f)) continue;
+        const table = seatRd(f, readFileSync(f, 'utf8'));
+        const have = new Set(table.rows.map(r => r[table.h.id]));
+        const miss = Array.from(wantIds).filter(x => !have.has(x));
+        eq(miss.length, 0, '⑮d ' + f + ' 缺基准/池成员 ' + miss.slice(0, 8).join(' ‖ ') + ' ⇒ 跑 node tools/pool-seat-canonical.mjs --force');
+      }
     }
   }
 });

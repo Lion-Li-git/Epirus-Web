@@ -14,7 +14,16 @@ import { dirname, join } from 'node:path';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const a = process.argv.find(x => x.indexOf('--' + k + '=') === 0); return a ? a.slice(k.length + 3) : d; };
 const IN = arg('in', ''), OUT = arg('out', '');
-if (!IN || !OUT) { console.error('用法: --in=<probe-human-seat 的 stdout> --out=<tsv>'); process.exit(2); }
+const EXTRA = process.argv.filter(x => x.indexOf('--extra=') === 0)
+  .flatMap(x => x.slice(8).split(';'))
+  .filter(Boolean)
+  .map((pair) => {
+    const eq = pair.indexOf('=');
+    const name = eq >= 0 ? pair.slice(0, eq) : '';
+    const value = eq >= 0 ? pair.slice(eq + 1) : '';
+    return name ? [name, value] : null;
+  }).filter(Boolean);
+if (!IN || !OUT) { console.error('用法: --in=<probe-human-seat 的 stdout> --out=<tsv> [--extra=rulesFingerprint=abcdef12]'); process.exit(2); }
 const src = readFileSync(IN.indexOf(':') >= 0 || IN[0] === '/' ? IN : join(HERE, IN), 'utf8');
 const seedLine = (/seed0=(\d+)/.exec(src) || ['', ''])[1];
 const gamesLine = (/(\d+) 局\/格/.exec(src) || ['', ''])[1];
@@ -45,7 +54,7 @@ for (const r of rows) for (const mode of ['multi', 'long']) {
   for (const name of CELLS) if (!r.byMode[mode][name]) bad.push(r.path + '/' + mode + '/' + name + ' 缺一格');
 }
 const id = p => p.split(/[\\/]/).pop().replace(/\.(bak|js)$/, '');
-const hdr = ['id', 'path', 'mode', 'games', 'seed0'].concat(CELLS).concat(['六格均值', '最大格', '最大格是谁', '和棋均值']);
+const hdr = ['id', 'path', 'mode', 'games', 'seed0'].concat(CELLS).concat(['六格均值', '最大格', '最大格是谁', '和棋均值'], EXTRA.map(([name]) => name));
 const out = [hdr.join('\t')];
 for (const r of rows) for (const mode of ['multi', 'long']) {
   const c = r.byMode[mode] || {};
@@ -57,7 +66,7 @@ for (const r of rows) for (const mode of ['multi', 'long']) {
     .concat([fin.length ? (fin.reduce((a, b) => a + b, 0) / fin.length).toFixed(2) : 'NA',
       fin.length ? Math.max.apply(null, fin).toFixed(1) : 'NA',
       mi >= 0 ? CELLS[mi] : 'NA',
-      CELLS.map(k => (c[k] ? c[k].draw : NaN)).filter(isFinite).reduce((a, b) => a + b, 0) / Math.max(1, fin.length)]).join('\t'));
+      CELLS.map(k => (c[k] ? c[k].draw : NaN)).filter(isFinite).reduce((a, b) => a + b, 0) / Math.max(1, fin.length)]).concat(EXTRA.map(([, value]) => value)).join('\t'));
 }
 writeFileSync(OUT.indexOf(':') >= 0 || OUT[0] === '/' ? OUT : join(HERE, OUT), out.join('\n') + '\n', 'utf8');
 console.log('# 解析：包 ' + rows.length + ' 枚 × 2 口径 ‖ 格 ' + CELLS.length + ' 个 [' + CELLS.join(' ‖ ') + '] ‖ 落盘 ' + (out.length - 1) + ' 行');
