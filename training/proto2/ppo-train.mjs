@@ -625,6 +625,8 @@ while (games < GAMES) {
     totStat.mineExpireNoArrival = (totStat.mineExpireNoArrival || 0) + (bs.mineExpireNoArrival || 0);
     totStat.mineExpireWithArrival = (totStat.mineExpireWithArrival || 0) + (bs.mineExpireWithArrival || 0);
     totStat.minePurified = (totStat.minePurified || 0) + (bs.minePurified || 0);
+    totStat.clearKills = (totStat.clearKills || 0) + (bs.clearKills || 0);
+    totStat.pierceDmg = (totStat.pierceDmg || 0) + (bs.pierceDmg || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -863,6 +865,7 @@ while (games < GAMES) {
       (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
       (HOLO_PEN > 0 ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
       (MINE_PEN > 0 ? ' ‖ mine覆/罚/无incoming/有incoming但没炸=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) + '/' + (totStat.mineExpireNoArrival || 0) + '/' + (totStat.mineExpireWithArrival || 0) : '') +
+      ((PIERCE_W > 0 || CLEAR_W > 0) ? ' ‖ 防穿伤害/清防=' + (totStat.pierceDmg || 0) + '/' + (totStat.clearKills || 0) : '') +
       /* 12-17：`--penDeadElec` 此前只在 worker 里累加、**从不外露**（与 `batchStat.shapeHits` 老账同族）
        *   ⇒ "开了旋钮却没命中"和"开了也命中了"在日志上长得一样。命中数一条话说清，缺省关时不印。 */
       (PEN_DEAD_ELEC > 0 ? ' ‖ 死电珠罚命中 ' + totStat.deadElec + ' 次' : '') +
