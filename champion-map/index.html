@@ -4305,7 +4305,7 @@ document.getElementById('labels').addEventListener('change', function () { st.la
   var b0 = document.getElementById('ftabl'); if (b0) b0.textContent = st.ftab === 'long' ? '桌形·长程' : '桌形';
   f.addEventListener('change', function () { st.ftab = (this.value === 'long' ? 'long' : 'multi');
     recalcRank(); FSRT.key = ''; _FR.k = ''; _SCR.k = '';
-    st.hi = {}; buildGroups(); buildFamBar(); req();
+    st.hi = {}; buildGroups(); buildFamBar(); syncIso(); req();
     var b = document.getElementById('ftabl'); if (b) b.textContent = st.ftab === 'long' ? '桌形·长程' : '桌形'; }); })();
 document.getElementById('size').addEventListener('input', function () { st.size = +this.value; req(); });
 document.getElementById('q').addEventListener('input', function () { st.q = this.value.trim().toLowerCase(); req(); });   /* §E453 归一下大小写，匹配两处都按小写比 */
