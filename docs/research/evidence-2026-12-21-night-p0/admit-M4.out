@@ -1,0 +1,38 @@
+==== 1) 分母刷新（此刻池）02:06:38
+✔ 写了 champion-map/data/page/pool-2p-dist.tsv：20 格 × 20 枚现役池（80 局/格 ‖ poolSig=46e78c863de3）
+==== 2) M4 入池 dry 先看门账 02:06:59
+   2P 入池闸：PASS —— 无结构性零 ‖ 成片落后 1 格（线 3）（80 局/格 ‖ 相对现役池分布）
+== 加入冠军池 ==
+   id=V3-Q1221-M4 · wid=5c30e4302a1abbca · tier=hard
+   上槽体检：pass（—） ‖ 人席否决：0 格
+   前线读数（24 锚联盟 · page 剂量 · 6 粒 seed）已落 data/arena-noise-floor-1214.tsv：B=84.9589pt ‖ 极差 31.6429pt ‖ 当选判决窗口 5.8pt
+（--dry：没写表）将落这一行：
+   id | wid | path | tier | invited | promoteVerdict | seatKill | addedAt | note
+   V3-Q1221-M4 | 5c30e4302a1abbca | docs/artifacts/V3-Q1221-M4.bak | hard | 0 | pass | 0 | Mon Dec 21 2026 02:08:34 GMT+0800 (中国标准时间) | 
+==== 3) M4 入池（真写）02:08:34
+✔ 已写 champion-map/pool-members.tsv（现 21 枚）
+   下一步：node tools/build-pool-bundle.mjs --split（整表 + 页面懒加载清单/分片）‖ node tools/pool-2p-dist.mjs（成员集变了 ⇒ 2P 闸的分母要重算，见 p2-baselines 的"分布是条款"）
+   [skill-report] 入池普查（Stage 1 观察 + Stage 2 强度）…
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M4] stage1 并集 22/30（自对局 18） 换招JS 0.0565 ‖ 34.2s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M4.json
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M4] stage2 并集 22/30（自对局 18） 换招JS 0.0565 ‖ 强度 25 技（消融 14） ‖ 11.3s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M4.json
+   [牌面距离] 候选 V3-Q1221-M4（出手 5081）对现役最近的三枚：V3-HL-P18HP-s7 JSD 0.1328 ‖ V3-T8-HLSOUP JSD 0.1784 ‖ V3-CMB-9101 JSD 0.1814
+   [牌面距离] 对照基线（现役各自的"最近邻"分布，分母 21 枚）：P10 0.0393 ‖ 中位 0.0792 ‖ P90 0.1255 ‖ 池内最像的一对 0.0393
+   [牌面距离] ⇒ 不落进近重复档（≥0.02）；但"比现役中位最近邻还近"仍算收窄多样性：中位 0.0792
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+==== 4) 退役被顶替那枚 02:11:03
+✔ 退役 V3-V2-E3B-F60-W2（tier=hard，wid=39ca4a068a5260af）已摘出池表；skill-report raw （raw 已挪仓外 D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-21-retire\champion-map\data\skill-report\V3-V2-E3B-F60-W2.json ‖ 曾测于 2026-12-20 · 并集 19/30；纯数字留在图列）
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+   下一步：node tools/build-pool-bundle.mjs --split ‖ node champion-map/rebuild-map.mjs
+==== 5) 人席表换代进产线（旧表已存档）02:11:04
+drwxr-xr-x 1 14765 197609    0 Dec 21 02:11 ..
+-rw-r--r-- 1 14765 197609 7117 Dec 21 02:06 pool-seat-90210.tsv
+-rw-r--r-- 1 14765 197609 7091 Dec 21 02:06 pool-seat-90211.tsv
+==== 6) 终表分母刷新 + 对账 02:11:04
+✔ 写了 champion-map/data/page/pool-2p-dist.tsv：20 格 × 20 枚现役池（80 局/格 ‖ poolSig=3c96f8e87a9f）
+✅ canonical seatKill 对账通过：20 枚 × 1 对 ‖ 末格独立性：11/80 行与「攒钱+反弹」同值（最大差 86.5pt） ‖ ⚠ 同值率 14% ⇒ **末格已是独立一维，但 `seat-rule` 的 `CELLS` 不数它**（计票=改在册判据，要点头；影响账见 PROPOSAL-2026-12-20-seat-7th-cell.md）
+{"members":20,"tiers":{"hard":10,"soft":10},"untracked":0,"dupWid":0,"blockedAuto":0,"untestedAuto":0,"seatKilledAuto":0,"seatUnknown":0,"arenaFloor":1,"arenaUnknown":0,"arenaOverBand":19,"decideBandPt":5.8,"modes":["multi","long"],"bad":[]}
+ALL DONE 02:11:26

@@ -1,0 +1,42 @@
+池 4N 签名在册 20/20
+池内两两 190 对：P10 0.0633 / 中位 0.1346 / P90 0.2046
+最远对 0.2841（V3-TAR9-FIX ↔ V3-HL-P18HP-s7）
+  最近邻 V3-DIV-H6-P2(hard) → V3-HOLO-P12-P2(hard) JSD=0.0235
+  最近邻 V3-DIV-LES-P2(hard) → V3-LEW64-KIT(soft) JSD=0.0288
+  最近邻 V3-HOLO-P12-P2(hard) → V3-DIV-H6-P2(hard) JSD=0.0235
+  最近邻 V3-HP-ARM-SOUP(hard) → V3-DIV-H6-P2(hard) JSD=0.0249
+  最近邻 V3-Q1221-M2C(hard) → V3-MINE-H5-P1(soft) JSD=0.0633
+  最近邻 V3-Q1221-M4(hard) → V3-HL-P18HP-s7(soft) JSD=0.0597
+  最近邻 V3-T8-HLSOUP(hard) → V3-MINE-H5-P1(soft) JSD=0.0556
+  最近邻 V3-TAR9-FIX(hard) → V3-V2-DG-MIR4(hard) JSD=0.0756
+  最近邻 V3-V2-DG-MIR4(hard) → V3-Q1221-M1B(soft) JSD=0.0534
+  最近邻 V3-V2-ECO3-MIR-P3(hard) → V3-DIV-H6-P2(hard) JSD=0.0356
+  最近邻 V3-CMB-9101(soft) → V3-MINE-H5-P1(soft) JSD=0.0288
+  最近邻 V3-COMBO5K-M(soft) → V3-V2-COMBO5K-P2(soft) JSD=0.0500
+  最近邻 V3-DIV-LEW-P1(soft) → V3-V2-FS-CLEAN(soft) JSD=0.0569
+  最近邻 V3-HL-P18HP-s7(soft) → V3-Q1221-M4(hard) JSD=0.0597
+  最近邻 V3-LEW64-KIT(soft) → V3-DIV-LES-P2(hard) JSD=0.0288
+  最近邻 V3-MINE-H5-P1(soft) → V3-CMB-9101(soft) JSD=0.0288
+  最近邻 V3-Q1221-M1B(soft) → V3-V2-DG-MIR4(hard) JSD=0.0534
+  最近邻 V3-STYL-MX8CN(soft) → V3-CMB-9101(soft) JSD=0.0790
+  最近邻 V3-V2-COMBO5K-P2(soft) → V3-COMBO5K-M(soft) JSD=0.0500
+  最近邻 V3-V2-FS-CLEAN(soft) → V3-MINE-H5-P1(soft) JSD=0.0401
+
+最像的 12 对：
+  0.0235  V3-DIV-H6-P2 ↔ V3-HOLO-P12-P2  [hard+hard]
+  0.0249  V3-DIV-H6-P2 ↔ V3-HP-ARM-SOUP  [hard+hard]
+  0.0288  V3-DIV-LES-P2 ↔ V3-LEW64-KIT  [hard+soft]
+  0.0288  V3-CMB-9101 ↔ V3-MINE-H5-P1  [soft+soft]
+  0.0356  V3-DIV-H6-P2 ↔ V3-V2-ECO3-MIR-P3  [hard+hard]
+  0.0365  V3-HOLO-P12-P2 ↔ V3-HP-ARM-SOUP  [hard+hard]
+  0.0386  V3-HOLO-P12-P2 ↔ V3-V2-ECO3-MIR-P3  [hard+hard]
+  0.0401  V3-MINE-H5-P1 ↔ V3-V2-FS-CLEAN  [soft+soft]
+  0.0490  V3-HP-ARM-SOUP ↔ V3-V2-ECO3-MIR-P3  [hard+hard]
+  0.0500  V3-COMBO5K-M ↔ V3-V2-COMBO5K-P2  [soft+soft]
+  0.0534  V3-V2-DG-MIR4 ↔ V3-Q1221-M1B  [hard+soft]
+  0.0545  V3-CMB-9101 ↔ V3-Q1221-M1B  [soft+soft]
+
+对照集（全册 acts>=50000）1094 枚的最近邻距离分布：
+  P10 0.0013 / 中位 0.0080 / P90 0.0329
+  现役 20 枚在该对照集里的最近邻：0.002 0.005 0.011 0.015 0.015 0.015 0.018 0.020 0.027 0.029 0.029 0.030 0.032 0.035 0.036 0.039 0.042 0.043 0.046 0.053
+  全册最不孤独的 8 枚（外岛候选）：KDFULL2=0.129 day1119-cannon-pg=0.117 v7stock1-91=0.108 Z2=0.098 clone-79101=0.091 P231=0.086 OBS6D3=0.074 def-35=0.074
