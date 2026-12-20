@@ -12,7 +12,7 @@ V3-V2-ECO3-MIR-P3	323373c3748e7d83	docs/artifacts/V3-V2-ECO3-MIR-P3.bak	hard	0	p
 V3-CMB-9101	7944add7262991d9	docs/artifacts/V3-CMB-9101.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=CMB-9101
 V3-COMBO5K-M	6f671cc43b2a1615	docs/artifacts/V3-COMBO5K-M.bak	soft	1	pass	1	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=COMBO5K-MULTI-PPO · v2.4.0 换带(hard→soft) · v2.4.0 暂标 invited=1（人席微压线待后续精修，保 30/30 覆盖）
 V3-DIV-LEW-P1	45132540dfe1248e	docs/artifacts/V3-DIV-LEW-P1.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=DIV-LEW-P1
-V3-HL-P18HP-s7	a622e666bdd114e1	docs/artifacts/V3-HL-P18HP-s7.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=HL-P18HP-s7
+V3-HL-P18HP-s7	a622e666bdd114e1	docs/artifacts/V3-HL-P18HP-s7.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=HL-P18HP-s7 ‖ 12-21 03:4x 复测真值＝block（G(long) 2.58<3 ‖ 反退化 long 非ジ单卡 ring 69.3%）：本列 pass 是 12-20 批量登记的过期值，改 block 会让门 ③ 红、点名留池要走 --invite 需用户点头（账见 docs/research/FINDING-2026-12-21-night-v3e-and-candidates.md §二十三）
 V3-LEW64-KIT	6457db1094ca7229	docs/artifacts/V3-LEW64-KIT.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=LEW64-SOFT-KIT
 V3-MINE-H5-P1	fa6e710629047077	docs/artifacts/V3-MINE-H5-P1.bak	soft	0	pass	0	2026-12-20T06:37:09.028Z	v3 迁移(a44c0862, bagFix=1, seqOutV2=1) 源=MINE-H5-P1
 V3-Q1221-M1B	06e05e04d75c2372	docs/artifacts/V3-Q1221-M1B.bak	soft	0	pass	0	Mon Dec 21 2026 01:11:08 GMT+0800 (中国标准时间)	12-21 夜班：拿 v2 原件在 bagFix=1+seqOutV2=1 下重迁移；同带顶替 V3-PFSP-C1-CANM

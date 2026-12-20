@@ -502,3 +502,21 @@ node training/proto2/ppo-train.mjs \
   - `--dry --id=TEST-BAD --pack=docs/artifacts/V3-S2-T2E-MULTI.bak --tier=soft` ⇒ `可训性 selftest3 ✘ 腿C 红（5893ms ‖ 参数 19681）`——**与 §十一 单跑 selftest3 得到的那一枚红腿是同一结论**（7081 参数错位），所以这不是新造的说法，是把已有量具接进链路。
   - 顺序也算一条判据：这段必须排在 `seatKillOf` **之前**。本班第一版放在其后，两枚测试件都被"canonical 人席表 poolSig ≠ 当前池"那道 `exit(2)` 先拦掉，可训性那一行**根本印不出来**——这就是"门有没有牙"和"牙会不会被前面的短路吃掉"（memory「判腿冗余要摘腿后变异」的同一族）。
 - **顺带查过**：两次 `--dry` 都在人席代次闸就退出，没写地板行也没追加 `arenaB-conditions-page`（`git status` 只剩本文件）⇒ §十六之一 记的"`pool-add --dry` 并不干"只在走完闸门的运行里发生，不是无条件写。
+
+## 二十三、`V3-HL-P18HP-s7` 的"表里 pass / 账上 block"复算对齐（03:4x 现跑，`promote-P18HP-recheck.txt`）
+
+§十二 顺带记过它是"体检实际 block 却写 pass"的三枚之一，但当时没有现跑证据。本班把它单独跑了一遍 `promote-champion --dry`（12-20 那批的 `promote.tsv` 行只有 `block` 一个词，**blocks 列是空的**）：
+
+- **真值 = block，1 条阻断**：`G(long) 2.58 < 3（长程有效技能数）`（取严 = min(selfPlay 2.58 ‖ breadthProfile 2.76)）——**multi 侧是 7.00，只有 long 塌**。其余各项都好：场A 还手 **27.2%**（线 20）、穿墙命中 93、珠经济**闭环**（花珠率 77.8%）、座位极差 10.2pt、G4 最克「滚环流」12.3%（余 47.7pt）、G5 防席夺冠 0%。
+- **还有一条"只记录"的反退化**：`long 非ジ最大单卡占比 69.3%（ring）> 60%` ⇒ 现判 `degenerate` 但**不阻断**；量具自己那行写着「若升阻断这一枚会被拒（等用户裁）」。
+- ⇒ 所以 `pool-members.tsv` 里那格 `pass` 与 `promote.tsv` 里那行 `block` **不是矛盾，是两个时刻**：前者是 12-20 换代时**批量登记**的（没现跑），后者是 12-20 之后重扫时写回的、但没把 blocks 原话带上。本班把两条都补齐到 `note` 里（改表只动 `note`，不动 `promoteVerdict`）。
+
+**为什么本班不把它改成 `block`、也不给它 `--invite`**（两条都是可做的，但都不该我此刻做）：
+
+| 选项 | 后果 | 为什么留给用户 |
+|---|---|---|
+| `promoteVerdict=block`（不动 `invited`） | `--audit` 立刻 `blockedAuto=1` ‖ `bad` 非空 ⇒ **门 `D234 ③` 红**（`tools/gates/ship-pool.mjs:47`），CI 与 Pages 一起红 | 门 ③ 的红是**正确的红**，但在交班点留一个红门会让白班分不清"是这批改坏了还是账终于对齐了" |
+| `--invite`（`invited=1` + note） | `blockedAuto` 不计 ⇒ 门绿，且 `invited` 从 **2 → 3**（本班报告过的改善项倒退一格） | AGENTS §25：**点名通道要用户看过具体门账后点头**。这枚留池的真实理由是 LOO——它是 soft 侧 `dualGun` 的**唯一**有效票载体、`ring` 五票之一，而它的重迁移替代件 `M4` 已另行顶掉一条 hard block |
+
+- **要用户裁就一句话**：留池加 `node tools/pool-add.mjs --id=V3-HL-P18HP-s7 --tier=soft --invite --note="…"`（只写 `invited`，不改档）；对齐走 `node tools/pool-add.mjs --refresh`——`--refresh --dry` 本班现跑就印 **`要改 1 行：V3-HL-P18HP-s7 pass/0 → block/0`**（`pool-add.mjs:396-411` 的 `--refresh` 才是回写 `promoteVerdict` 的正解，`promscan.mjs` 只写 `promote.tsv` 那张账本），接受门 ③ 红、或同日补 `--invite`。
+- **它自己修不动**：`selftest3` 腿C 红（§十二），所以"再训一剂把 G(long) 抬过 3"这条路对它是关的 ⇒ 只能换件或留痕。
