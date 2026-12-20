@@ -1,58 +1,58 @@
 池 20 枚（hard 10 / soft 10） ‖ fixture=fx-pool1220v3e fp=a44c0862
-有效票 = 会用(coverage>0) 且 totalUses>=20 且 主尺>=门槛；kind=rel 的键不出票（尺子自证只配相对排序）
+有效票 = coverage>0 且 totalUses>=20 且该键主尺>=门槛（gap-lib.mjs）；kind=rel 不出票，kind=none 无尺
 
-级	键	尺度	门槛	hard会用	hard有效	soft会用	soft有效	hard读数P10/中位/P90	soft读数P10/中位/P90	判定
-T1	ji	none	无	10/10	0/10	10/10	0/10	—	—	OK（无按次尺，只判覆盖）
-T1	gun	none	无	10/10	0/10	10/10	0/10	—	—	OK（无按次尺，只判覆盖）
-T1	sword	abs	effectRate≥50	9/10	7/10	8/10	4/10	43.3/61.2/92.5	45.3/65.3/77.9	只覆盖不有效
-T1	snipe	abs	effectRate≥50	10/10	10/10	10/10	10/10	85.7/93.3/107	85.3/90.8/98.2	OK
-T1	guard	rel	rel	10/10	0/10	10/10	0/10	4.2/8.8/24.8	7.8/16.6/44.3	覆盖OK·效率仅记录
-T1	reflect	rel	rel	10/10	0/10	10/10	0/10	16.1/25.8/29	22.8/26.7/32.7	覆盖OK·效率仅记录
-T1	bagua	rel	rel	8/10	0/10	9/10	0/10	0/11.3/25	5.1/12.5/22.3	覆盖OK·效率仅记录
-T2	ring	abs	断≤50且长≥1.5	3/10	2/10	4/10	4/10	0/3.3/15.5	3.9/5.6/31.1	SHORT
-T2	bigT	abs	effectRate≥50	5/10	0/10	7/10	3/10	12.6/19.3/42.7	0/20/78	只覆盖不有效
-T2	railgun	abs	effectRate≥50	5/10	4/10	7/10	7/10	46.5/77.4/93.2	57/79.7/100	只覆盖不有效
-T2	tank	abs	effectRate≥50	7/10	7/10	4/10	4/10	74.3/77.3/89.6	74.2/85.5/100	SHORT
-T3	armor	rel	rel	5/10	0/10	3/10	0/10	6.1/18.4/64	0/2.5/6.8	覆盖OK·效率仅记录
-T3	cannon	abs	scaledEff≥62.5	1/10	0/10	3/10	1/10	57.8/57.8/57.8	54.8/56.7/67	SHORT
-T3	charge	none	无	9/10	0/10	9/10	0/10	—	—	OK（无按次尺，只判覆盖）
-T3	curse	none	无	4/10	0/10	6/10	0/10	—	—	OK（无按次尺，只判覆盖）
-T3	drain	abs	successRate≥50	3/10	2/10	4/10	2/10	16.9/58.7/60	0/50.5/63.6	只覆盖不有效
-T3	firestorm	none	无	2/10	0/10	6/10	0/10	—	—	SHORT（无按次尺）
-T3	holo	abs	netEffectRate≥0	1/10	0/10	4/10	1/10	-9.1/-9.1/-9.1	-68.8/-48.6/305.6	SHORT
-T3	jinshield	rel	rel	7/10	0/10	6/10	0/10	0.8/17.4/57.6	12.2/18.2/42.6	覆盖OK·效率仅记录
-T3	laserEye	abs	effectRate≥50	1/10	1/10	2/10	2/10	50.5/50.5/50.5	50.3/59.4/59.4	SHORT
-T3	mine	abs	effectRate≥50	0/10	0/10	1/10	0/10	—	0/0/0	SHORT
-T3	miniT	abs	avgPoints≥0.3	0/10	0/10	2/10	1/10	—	0.222/1.353/1.353	SHORT
-T3	proto	abs	effectRate≥30	6/10	3/10	6/10	4/10	4.8/85.7/125	8.3/80/124.2	OK
-T3	shift	rel	rel	6/10	0/10	4/10	0/10	0/11.8/20.3	0/10/11.8	覆盖OK·效率仅记录
-T3	taunt	abs	effectRate≥50	1/10	1/10	2/10	2/10	99.6/99.6/99.6	97.7/99.4/99.4	SHORT
-T3	transfer	abs	effectRatePercent≥40	2/10	0/10	4/10	2/10	4.1/16.4/16.4	0/55/129.7	SHORT
-T4	rod	abs	effectRate≥50	0/10	0/10	2/10	0/10	—	0/0/0	SHORT
-T4	purify	abs	effectRate≥50	0/10	0/10	1/10	1/10	—	69.6/69.6/69.6	SHORT
-T4	dualGun	abs	effectRate≥50	1/10	1/10	1/10	1/10	127.8/127.8/127.8	116.7/116.7/116.7	OK
-T4	mirror	abs	effectRate≥50	1/10	1/10	0/10	0/10	83.3/83.3/83.3	—	SHORT
+级	键	尺度	门槛	hard会用	hard有效	soft会用	soft有效	hard读数P10/中位/P90	soft读数P10/中位/P90	每带需	判定
+T1	ji	none	无	10/10	0/10	10/10	0/10	—	—	7	OK（无按次尺，只判覆盖）
+T1	gun	none	无	10/10	0/10	10/10	0/10	—	—	7	OK（无按次尺，只判覆盖）
+T1	sword	abs	effectRate≥50	9/10	7/10	8/10	4/10	43.3/61.2/92.5	45.3/65.3/77.9	7	只覆盖不有效
+T1	snipe	abs	effectRate≥50	10/10	10/10	10/10	10/10	85.7/93.3/107	85.3/90.8/98.2	7	OK
+T1	guard	rel	rel	10/10	0/10	10/10	0/10	4.2/8.8/24.8	7.8/16.6/44.3	7	覆盖OK·效率仅记录
+T1	reflect	rel	rel	10/10	0/10	10/10	0/10	16.1/25.8/29	22.8/26.7/32.7	7	覆盖OK·效率仅记录
+T1	bagua	rel	rel	8/10	0/10	9/10	0/10	0/11.3/25	5.1/12.5/22.3	7	覆盖OK·效率仅记录
+T2	ring	abs	断≤50且长≥1.5且链≥5	3/10	2/10	4/10	4/10	0/3.3/15.5	3.9/5.6/31.1	5	SHORT
+T2	bigT	abs	effectRate≥50	5/10	0/10	7/10	2/10	12.6/19.3/42.7	0/20/78	5	只覆盖不有效
+T2	railgun	abs	effectRate≥50	5/10	4/10	7/10	6/10	46.5/77.4/93.2	57/79.7/100	5	只覆盖不有效
+T2	tank	abs	effectRate≥50	7/10	7/10	4/10	3/10	74.3/77.3/89.6	74.2/85.5/100	5	SHORT
+T3	armor	rel	rel	5/10	0/10	3/10	0/10	6.1/18.4/64	0/2.5/6.8	3	覆盖OK·效率仅记录
+T3	cannon	abs	scaledEff≥62.5	1/10	0/10	3/10	1/10	57.8/57.8/57.8	54.8/56.7/67	3	SHORT
+T3	charge	none	无	9/10	0/10	9/10	0/10	—	—	3	OK（无按次尺，只判覆盖）
+T3	curse	none	无	4/10	0/10	6/10	0/10	—	—	3	OK（无按次尺，只判覆盖）
+T3	drain	abs	successRate≥50	3/10	2/10	4/10	2/10	16.9/58.7/60	0/50.5/63.6	3	只覆盖不有效
+T3	firestorm	none	无	2/10	0/10	6/10	0/10	—	—	3	SHORT（无按次尺）
+T3	holo	abs	netEffectRate≥0	1/10	0/10	4/10	0/10	-9.1/-9.1/-9.1	-68.8/-48.6/305.6	3	SHORT
+T3	jinshield	rel	rel	7/10	0/10	6/10	0/10	0.8/17.4/57.6	12.2/18.2/42.6	3	覆盖OK·效率仅记录
+T3	laserEye	abs	effectRate≥50	1/10	1/10	2/10	1/10	50.5/50.5/50.5	50.3/59.4/59.4	3	SHORT
+T3	mine	abs	effectRate≥50	0/10	0/10	1/10	0/10	—	0/0/0	3	SHORT
+T3	miniT	abs	avgPoints≥0.3	0/10	0/10	2/10	1/10	—	0.222/1.353/1.353	3	SHORT
+T3	proto	abs	effectRate≥30	6/10	1/10	6/10	4/10	4.8/85.7/125	8.3/80/124.2	3	只覆盖不有效
+T3	shift	rel	rel	6/10	0/10	4/10	0/10	0/11.8/20.3	0/10/11.8	3	覆盖OK·效率仅记录
+T3	taunt	abs	effectRate≥50	1/10	1/10	2/10	2/10	99.6/99.6/99.6	97.7/99.4/99.4	3	SHORT
+T3	transfer	abs	effectRatePercent≥40	2/10	0/10	4/10	2/10	4.1/16.4/16.4	0/55/129.7	3	SHORT
+T4	rod	abs	effectRate≥50	0/10	0/10	2/10	0/10	—	0/0/0	1	SHORT
+T4	purify	abs	effectRate≥50	0/10	0/10	1/10	1/10	—	69.6/69.6/69.6	1	SHORT
+T4	dualGun	abs	effectRate≥50	1/10	0/10	1/10	1/10	127.8/127.8/127.8	116.7/116.7/116.7	1	只覆盖不有效
+T4	mirror	abs	effectRate≥50	1/10	0/10	0/10	0/10	83.3/83.3/83.3	—	1	SHORT
 
-=== 逐枚明细 ===
+=== 逐枚明细（— = 该夹具里一次都没开出足够剂量）===
 
 -- hard --
 V3-DIV-H6-P2	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=42.7×/165手 railgun=67.2✓/399手 tank=77.3✓/1186手 transfer=— drain=— proto=— snipe=105.2✓/877手 sword=61.2✓/1565手
 V3-DIV-LES-P2	ring=— mine=— miniT=— laserEye=50.5✓/3730手 taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=— transfer=— drain=— proto=5.3×/38手 snipe=93.3✓/761手 sword=71.3✓/314手
-V3-HOLO-P12-P2	ring=断15.5%/长8.36/链414✓/3462手 mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=127.8✓/12手 mirror=— bigT=18.7×/261手 railgun=93.2✓/44手 tank=74.3✓/2229手 transfer=4.1×/49手 drain=58.7✓/109手 proto=85.7✓/14手 snipe=92.2✓/606手 sword=79✓/537手
+V3-HOLO-P12-P2	ring=断15.5%/长8.36/链414✓/3462手 mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=127.8×/12手 mirror=— bigT=18.7×/261手 railgun=93.2✓/44手 tank=74.3✓/2229手 transfer=4.1×/49手 drain=58.7✓/109手 proto=85.7×/14手 snipe=92.2✓/606手 sword=79✓/537手
 V3-HP-ARM-SOUP	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=-9.1×/11手 rod=— purify=— dualGun=— mirror=— bigT=42.7×/193手 railgun=46.5×/43手 tank=79.3✓/1056手 transfer=— drain=60✓/35手 proto=23.1×/39手 snipe=88✓/2584手 sword=59.8✓/666手
 V3-T8-HLSOUP	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=19.3×/87手 railgun=77.4✓/868手 tank=— transfer=— drain=— proto=— snipe=95.2✓/1227手 sword=43.3×/1542手
 V3-TAR9-FIX	ring=断0%/长83/链1×/83手 mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=87✓/1037手 transfer=— drain=— proto=4.8×/21手 snipe=83.4✓/1970手 sword=47.9×/455手
 V3-V2-DG-MIR4	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=— transfer=— drain=— proto=— snipe=89.9✓/3373手 sword=55.6✓/360手
 V3-V2-E3B-F60-W2	ring=断3.3%/长4.75/链91✓/432手 mine=— miniT=— laserEye=— taunt=99.6✓/2072手 cannon=57.8×/40手 holo=— rod=— purify=— dualGun=— mirror=— bigT=12.6×/114手 railgun=83.9✓/87手 tank=76.5✓/349手 transfer=16.4×/116手 drain=16.9×/77手 proto=85.7✓/3001手 snipe=85.7✓/916手 sword=—
-V3-V2-ECO3-MIR-P3	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=83.3✓/12手 bigT=— railgun=— tank=77.2✓/3227手 transfer=— drain=— proto=125✓/8手 snipe=107✓/343手 sword=80.6✓/258手
+V3-V2-ECO3-MIR-P3	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=83.3×/12手 bigT=— railgun=— tank=77.2✓/3227手 transfer=— drain=— proto=125×/8手 snipe=107✓/343手 sword=80.6✓/258手
 V3-V2-MINE-ARM	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=89.6✓/431手 transfer=— drain=— proto=— snipe=104.6✓/1255手 sword=92.5✓/680手
 
 -- soft --
-V3-CMB-9101	ring=断3.9%/长2.86/链102✓/292手 mine=0×/136手 miniT=— laserEye=— taunt=— cannon=67✓/755手 holo=— rod=— purify=— dualGun=— mirror=— bigT=0×/18手 railgun=79.7✓/79手 tank=100✓/17手 transfer=— drain=0×/8手 proto=— snipe=84.7✓/2532手 sword=77.9✓/865手
-V3-COMBO5K-M	ring=断4.2%/长7.92/链24✓/200手 mine=— miniT=— laserEye=— taunt=99.4✓/2898手 cannon=— holo=— rod=0×/6手 purify=— dualGun=— mirror=— bigT=66.7✓/6手 railgun=100✓/15手 tank=81.3✓/48手 transfer=7.1×/85手 drain=28×/25手 proto=11.5×/291手 snipe=94.2✓/399手 sword=—
+V3-CMB-9101	ring=断3.9%/长2.86/链102✓/292手 mine=0×/136手 miniT=— laserEye=— taunt=— cannon=67✓/755手 holo=— rod=— purify=— dualGun=— mirror=— bigT=0×/18手 railgun=79.7✓/79手 tank=100×/17手 transfer=— drain=0×/8手 proto=— snipe=84.7✓/2532手 sword=77.9✓/865手
+V3-COMBO5K-M	ring=断4.2%/长7.92/链24✓/200手 mine=— miniT=— laserEye=— taunt=99.4✓/2898手 cannon=— holo=— rod=0×/6手 purify=— dualGun=— mirror=— bigT=66.7×/6手 railgun=100×/15手 tank=81.3✓/48手 transfer=7.1×/85手 drain=28×/25手 proto=11.5×/291手 snipe=94.2✓/399手 sword=—
 V3-DIV-LEW-P1	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=69.6✓/46手 dualGun=— mirror=— bigT=78✓/592手 railgun=82.4✓/1177手 tank=— transfer=0×/39手 drain=— proto=— snipe=85.3✓/771手 sword=65.3✓/792手
-V3-HL-P18HP-s7	ring=断31.1%/长13.25/链572✓/7581手 mine=— miniT=1.353✓/34手 laserEye=59.4✓/16手 taunt=— cannon=— holo=-56.7×/15手 rod=— purify=— dualGun=116.7✓/20手 mirror=— bigT=66.5✓/284手 railgun=63.4✓/71手 tank=— transfer=129.7✓/64手 drain=63.6✓/349手 proto=30.3✓/498手 snipe=93.4✓/1933手 sword=45.3×/1367手
-V3-LEW64-KIT	ring=— mine=— miniT=— laserEye=50.3✓/3949手 taunt=— cannon=— holo=305.6✓/18手 rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=— transfer=— drain=— proto=8.3×/12手 snipe=87.3✓/378手 sword=46.1×/1078手
+V3-HL-P18HP-s7	ring=断31.1%/长13.25/链572✓/7581手 mine=— miniT=1.353✓/34手 laserEye=59.4×/16手 taunt=— cannon=— holo=-56.7×/15手 rod=— purify=— dualGun=116.7✓/20手 mirror=— bigT=66.5✓/284手 railgun=63.4✓/71手 tank=— transfer=129.7✓/64手 drain=63.6✓/349手 proto=30.3✓/498手 snipe=93.4✓/1933手 sword=45.3×/1367手
+V3-LEW64-KIT	ring=— mine=— miniT=— laserEye=50.3✓/3949手 taunt=— cannon=— holo=305.6×/18手 rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=— transfer=— drain=— proto=8.3×/12手 snipe=87.3✓/378手 sword=46.1×/1078手
 V3-MINE-H5-P1	ring=— mine=— miniT=— laserEye=— taunt=— cannon=— holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=85.5✓/76手 transfer=— drain=— proto=80✓/50手 snipe=90.8✓/2522手 sword=68.7✓/1310手
 V3-PFSP-C1-CANM	ring=— mine=— miniT=0.222×/9手 laserEye=— taunt=— cannon=56.7×/672手 holo=— rod=— purify=— dualGun=— mirror=— bigT=— railgun=— tank=— transfer=— drain=— proto=— snipe=85.8✓/2839手 sword=48.7×/76手
 V3-STYL-MX8CN	ring=— mine=— miniT=— laserEye=— taunt=— cannon=54.8×/384手 holo=-48.6×/74手 rod=— purify=— dualGun=— mirror=— bigT=20×/64手 railgun=58.3✓/60手 tank=— transfer=— drain=— proto=— snipe=95.2✓/2505手 sword=48.2×/1993手

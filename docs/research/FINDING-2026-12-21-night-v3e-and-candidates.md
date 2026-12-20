@@ -1,0 +1,134 @@
+# FINDING · 12-21 夜班 · 夹具换代后的分带缺口账 + 换代损失的第一手证据
+
+> 承接 [`FINDING-2026-12-20-v240-gap-audit.md`](FINDING-2026-12-20-v240-gap-audit.md)（白班 v2.4.0 换代与 DS 回退的账）与 [`PLAN-2026-12-20-night-qoder.md`](PLAN-2026-12-20-night-qoder.md)（本班计划）。
+> 现场：`fx-pool1220v3e` ‖ 规则 `a44c0862` ‖ 池 20 枚（hard 10 / soft 10）‖ 起于 `ad38e247`。
+> 用户 23:3x 追加四条口径（池 20–30 枚 · 两带数量接近 · 覆盖按带各算 · 不许纯覆盖）与"学 DS 六枚的失败经验""可以开新血统"。本文件记本班**已实测**的部分。
+
+## 一、尺与名册终于同代（P0，`bf9dda0a`）
+
+`champion-map/data/skill-report/fixtures.tsv` 的真包夹具定义是"现役池 `hard[:4] + soft[:1]`（表序）"，而 v2.4.0 的两次换带没有滚本表 ⇒ `pool-skill-report --stage=1` 从 21:0x 起一直 `exit 2` 拒跑（`tools/pool-skill-report.mjs:509-516` 的自证闸）。本班把它滚成 **`fx-pool1220v3e`**（`d` 位留给白班 R1220 那批一次性候选票 `fx-pool1220v3d`，它从未登记进本表 ⇒ 不与在册票混表）：
+
+- 夹具五枚从 `V3-CMB-9101,V3-COMBO5K-M,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2` 变为
+  **`V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2,V3-HP-ARM-SOUP` + `V3-CMB-9101`**。
+- 20 枚 Stage-1 全量重扫：`==== 20/20 包完成（fail=0）fixture=fx-pool1220v3e fp=a44c0862 ====`（19–30s/枚，jobs=4）。
+- `skill-report.html` 重烘（20 枚，missing=0）；`champion-map/data/unified.tsv` 随 promote 册子重算（20 枚 V3 的体检结论列不再空），`build-unified.mjs` 连跑两次逐位相同。
+- 定向门 `np-test --part=ship-pool` **1/1 绿**（含 ⑩f 夹具代次闸）——注意这是**定向腿，不是整轮**。
+
+## 二、"会用"与"有效"是两件事：分带双门槛缺口表
+
+新量具 `evidence-2026-12-21-night-p0/gap-effect-table.mjs` + 口径唯一实现 `gap-lib.mjs`：
+
+- **一票 = `coverage>0` 且 `totalUses≥20` 且 该键主尺 ≥ 门槛**。`totalUses≥20` 这条直接沿用 `tools/pool-skill-report.mjs:118` `closureRow` 自己在用的可信线，不另开口径。
+- **六键不出有效票**：`guard`/`bagua`/`shift`/`reflect`/`jinshield`/`armor` 走 `qualityRate`，而这把尺**自己在源码里写明**"四席同包 ⇒ 决策相关，本读数只配当**相对排序键**，不配当绝对合格线"（`tools/defense-quality.mjs:72-74`）。⇒ 我最初的 `qualityRate≥50` 门槛是无效判据（会全员红），已降级为仅记录。**这是"用尺前先读这把尺的条款"的第五次踩坑**（见 memory 同名条目）。
+- `ring` 不用 `effectRate`（那是 `epGained/epPaid` 的**比值**，候选能读出 3963%），改用"断链率 ≤50 且均链长 ≥1.5 **且链样本 ≥5**"——最后一条是本班加的：`V3-TAR9-FIX` 83 手全在 **1** 条链里，`abortRate=0/1` 没有分辨力。
+
+结果（`gap-effect-table.txt`）：
+
+| 现象 | 读数 | 含义 |
+|---|---|---|
+| T1 七键 | `ji`/`gun` 各 10/10 覆盖、`snipe` 有效 10/10、`guard`/`reflect` 覆盖 10/10 | 基础层**没有缺口**，与用户"过线自动会"的判断一致 |
+| **`bigT` hard 带** | 会用 **5/10**，有效 **0/10**（中位 19.3 = 每手 0.48 点 / 上限 2.5） | hard 带"会按大雷但基本白打"，是**有效率缺口**而非覆盖缺口 |
+| **`mine` 全池** | hard 0/10 ‖ soft 1/10 且该枚 `效 0%`（136 手埋雷，触发 **0**，过期 117） | 唯一使用者完全不兑现 |
+| **`rod` 全池** | 会用 hard 0 / soft 2，有效 **0/20** | 换代后仍然 0% 真挡雷 |
+| T4 三处侧带缺口 | `purify` 缺 hard（soft 那枚 69.6% ✓）‖ `mirror` 缺 soft（hard 那枚 83.3% ✓）‖ `dualGun` 两带都 ✔ | "强弱各一枚"里真正缺的是**带方向**，不是全池总量 |
+| T3 剂量缺口 | `taunt`（用它的枚 99.6/99.4 都过线）‖ `laserEye` 1/2 ‖ `cannon` 1/3 ‖ `miniT` 0/2 | `taunt` 是**纯剂量**缺口（会且有效，只是人少），治法与"用了不灵"完全不同 |
+
+⚠ 与上一版的差异必须写清：按带各算 + 要有效之后，缺口从"§155 短 9 票"变成 **hard 侧 13 键 / soft 侧 11 键不达标**；其中新增的判据贡献主要是 dose 线（`totalUses≥20`）——它把 `proto` hard 从 3 票压到 1 票、`railgun` soft 从 7 压到 6，说明**有几枚包在那 120 格里只摸了一两下**。
+
+## 三、换代损失的第一手证据：`mine` 的触发行为是被迁移洗掉的，不是池里从来没有
+
+扫全库 129 份 Stage-1 报告里 `perCast.mine.arm>0` 的 13 枚（`mine-regression.txt`）：
+
+| 枚 | 代次 | 埋雷手数 | 触发率 | 按次有效率 | 过期 |
+|---|---|---|---|---|---|
+| `PFSP-C1-CANMINE` | v2（`fx-pool1215b`/`fd390b23`） | 122 | **32.0%** | 32.8% | 77 |
+| `CMB-9101` | v2 | 88 | **27.3%** | **55.3%** | 57 |
+| `STYL-CMN-FAIL1` | v2 | 61 | 29.5% | 43.7% | 42 |
+| `FREE-CMN-FAIL1` | v2 | 52 | 21.2% | 52.6% | 38 |
+| `A6W64-MINE-PPO` | v2 | 262 | 6.5% | 7.0% | 232 |
+| `V2-MINE-ARM-PPO` | v2 | 608 | 5.8% | 11.2% | 559 |
+| **`V3-CMB-9101`** | **v3 现役（`fx-pool1220v3e`/`a44c0862`）** | 136 | **0%** | **0%** | 117 |
+| `V3-PFSP-C1-CANM` | v3 现役 | 1 | 0% | 0% | 1 |
+
+**同一枚权重的母代与子代**（`CMB-9101` → `V3-CMB-9101`，`parentSrc=distill-v3`）从 27.3%/55.3% 掉到 0%/0%。两条诚实的限制：
+1. 两把读数**不同夹具**（对手集不同）⇒ 差异是"规则换代 + 对手换代"的**联合效应**，不能单独归因权重；
+2. 因此本班把 7 枚 v2 母本放进**现夹具 + 现规则**重测（`evidence-2026-12-21-night-p0/v2-under-v3/`），用同尺 A/B 分离两者——见 §五。
+
+**为什么这件事值钱**：`distill-v3` 的实现不在仓内（全库只在 `champion-map/viewer.mjs` 与三份文档里出现这个词），所以迁移**不可重跑**；如果确认是迁移洗掉的，那今晚 `mine` 的性质就不是"探索新能力"，而是**补一笔已证明可学的债**——靶子、剂量、期望成功率完全不同，而且它顺带解释了为什么白班的 CHANGELOG 能写"30/30 全覆盖"而 §155 尺下少 9 票（两张账的口径与代次都不同，见 12-20 账 §三之二）。
+
+## 四、聚集度：用户说的"比以前的冠军高地还集中"在尺子上成立
+
+`evidence-2026-12-21-night-p0/pool-concentration-4n.mjs`（4N 行为签名 `sk_*` 30 维，每枚 ~8.6 万次出手；距离 = `tools/switch-lib.mjs` 的 `jsDiv`，单一实现）：
+
+- 池内两两 190 对：P10 **0.0612** / 中位 **0.1361** / P90 **0.2121**，最远只有 **0.2841**。
+- **11/20 枚在池内有 JSD<0.05 的近邻**；最紧的一对 `V3-V2-MINE-ARM ↔ V3-MINE-H5-P1` = **0.0181**，而且**跨带**（hard↔soft）——它的 JSD 低于入池近重复闸的 `0.02` 下限，是换代前后遗留的既有状态。
+- 对照全册 1090 枚（`acts≥5 万`）：现役每枚在盘上的最近邻只有 0.011–0.060 ⇒ 盘上**不存在**能直接补位的"外岛"件（最孤独的几枚 `KDFULL2`/`day1119-cannon-pg`/`v7stock1-91`/`Z2`/`OBS6D3` 全是 v7 线世代，架构不兼容）。
+
+## 五、同尺 A/B 判完：换代把 7 枚在册成员的**技能面**洗掉了（52 条受损，18 条变好）
+
+`evidence-2026-12-21-night-p0/v2-under-v3/` 把 7 枚在册成员的 **v2 母本**放进现夹具（`fx-pool1220v3e`）+ 现规则（`a44c0862`）重测，与各自 v3 子代逐键对比（`migration-loss.mjs` → `migration-loss.txt`）。**两侧同尺同规则 ⇒ 差异只能来自权重**，v2 权重能被 `readPack2` 读（都是 `EPIRUS_CHAMPION_3P = {…}` 2.0 容器，不是 v7 的数组形状），本实验成立。
+
+| 在册子代 | 换代后**清零**的键（母本手数→0） | 备注 |
+|---|---|---|
+| `V3-V2-MINE-ARM`(hard) | `ring 3885` ‖ `armor 1099` ‖ `bigT 929` ‖ `mine 593` ‖ `proto 33` ‖ `holo 30` ‖ `curse 28` ‖ `rod 18` ‖ `railgun 9` ‖ `firestorm 9` | **11 个键**没了，包括名字里那两张牌 |
+| `V3-MINE-H5-P1`(soft) | `ring 2584` ‖ `bigT 345` ‖ `railgun 218` ‖ `mine 85` ‖ `cannon 33` ‖ `rod 9` ‖ `holo 8` | 7 个键 |
+| `V3-V2-DG-MIR4`(hard) | `dualGun 106` ‖ `ring 85` ‖ `mirror 22` ‖ `holo 21` ‖ `drain 25` ‖ `rod 5` ‖ `curse 12` ‖ `shift 14` | ⚠ 镜面包的 `mirror` 也没了——今天 hard 带那一票来自子代别处 |
+| `V3-PFSP-C1-CANM`(soft) | `ring 1015` ‖ `mine 120` ‖ `curse 92` ‖ `shift 82` ‖ `firestorm 55` ‖ `charge 59` ‖ `bigT 38` | `bagua` 剂量 2749→223 手 |
+| `V3-DIV-LEW-P1`(soft) | **`laserEye 3771→0`** | 叫 LEW 的包换代后一次激光眼都不出；`purify` 从 100 掉到 69.6（仍过线，是它现在唯一的有效稀键） |
+| `V3-TAR9-FIX`(hard) | `holo 30`；`ring` 链样本 17→**1**（断链率读数失去分辨力） | `bagua` 10322→792、`armor` 2004→49 手 |
+| `V3-CMB-9101`(soft) | `miniT 28`；`mine` 触发 23.9%→**0%**（`armor` 529→20 手） | `ring` 反而**变好**：断链 59.1%→3.9% |
+
+**合计 52 条受损 / 18 条变好**（变好主要是 `firestorm`/`jinshield`/`shift`/`proto` 这几张新出现的牌，以及 `CMB-9101` 的环链质量）。
+
+**为什么这是本班最值钱的一条**：
+1. 今晚的覆盖缺口有相当一部分**不是"池里从来没有这种能力"，而是"上一代有、迁移把它洗掉了"** ⇒ 训练性质从"探索"变成"恢复"，可行性判断完全不同（母本在现夹具下就做到了 `mine 触发 23.9%`／`ring 1015 手`，说明这张桌允许该行为存在）。
+2. 在册旋钮对"名单外 + <0.1% 用量"键的后验发奖已被 §161 判死，但**教师注入是在册认可的那条路**（`METHODOLOGY.md:747`：PPO 硬开 `--unlock` 塌回 0，须走教师注入）⇒ 手上有 v2 原件当教师，等于这条路的弹药是现成的、且**每个键都有可复现的成功率下限**（母本的实测读数就是可达证明）。
+3. 迁移不可重跑（仓内无 `distill-v3` 实现），所以这笔债只能靠训练一笔笔还 ⇒ 本班新增**线 R（恢复式蒸馏）**，并把它排在原计划线 A/D 之前。
+
+⚠ 三条限制写在这里，不许被引用时丢掉：
+- 只测了 7 对（母本在盘且白班已量），**另外 13 枚在册成员的母本还没测** ⇒ "52 条"是下界不是全貌。
+- 对比用的是 Stage-1 那 120 格的**出手计数**；`清零` 也可能是"该夹具里开不出那手牌"，但母本在同一夹具里开得出 ⇒ 对同一张桌的差异仍归因权重。要彻底排除随机性，需要第二把尺（`tools/card-usage.mjs --games=60` 镜像自对局）复现，本班只对 `mine`/`laserEye` 两例做了跨尺核对（`mine-regression.txt`）。
+- v2 母本本身**不能直接入池**：宽度闸 `net-banner.mjs:66-79` 规定 `hid2<64` 的旧宽度产物"只作研究，禁止入池"，要当起点得先 `widen-pack`。
+
+## 六、本班训练线因此重排（线 R 优先）
+
+| 线 | 母本（band） | 教师（v2 原件，同尺已证可达） | 注入键 | 目标票 |
+|---|---|---|---|---|
+| **R1** | `V3-CMB-9101`（soft，在册） | `CMB-9101` | `mine,miniT`（多键、**不带 `rareOnly`**） | soft 带 `mine` 有效票 + `miniT` 票 |
+| **R2** | `V3-V2-MINE-ARM`（hard，在册） | `V2-MINE-ARM-PPO` | `ring,bigT,armor,mine` | hard 带 `ring`（现 2/5）＋`bigT`（现 0/5 有效） |
+| **R3** | hard 带母本（`V3-TAR9-FIX` 或线 E 的远件） | `DIV-LEW-P1` 的 v2 原件 | `laserEye,purify` | hard 带 `laserEye`（现 1/3）与 T4 `purify`（现 0/1） |
+| **R1c** | 同 R1 同 seed | 同教师但 `rareOnly=mine` | 单键 | 复现 DS 教训 #1 的结构零 ⇒ 机制对照（§18） |
+
+回血一律接在注入之后（教训 #1：蒸馏只当注入），且**回血前先跑 2P 结构零**；`payoffW` 用 .42（在册池成员起点的入口闸要求，`net-banner.mjs:92-108`）。
+
+
+## 七、意外的性价比：盘上已有 16 枚"非池 V3 血统件"，其中三枚又远又带对的键
+
+把 16 枚非池 `V3-*.bak` 用 `--candidate` 放进现夹具量了一遍（`cand-screen/`，16/16 fail=0，与在册同尺）。按"离现池最近邻 JSD"排序的头部：
+
+| 件 | JSD 离池 | arR（白班 06:5x 实测，同 `a44c0862`） | 按新尺已**有效**掌握的缺键 |
+|---|---|---|---|
+| `V3-STYL-HOLO` | **0.2217** | `.5287` | ring✓(7966手) ‖ taunt✓(2880手) ‖ railgun✓ ‖ drain✓ |
+| `V3-S2-T2E-MULTI` | 0.1581 | `.1891` | railgun✓ ‖ tank✓ ‖ holo✓(39手) ‖ drain✓ |
+| `V3-T1b-AB1-CF` | 0.1573 | `.4741` | ring✓(10543手) ‖ taunt✓ ‖ railgun✓ ‖ tank✓ ‖ drain✓ ‖ **rod✓(50手)** |
+
+- 这三枚**比现池绝大多数成员彼此之间都更外**（池内中位 .136），且不消耗训练算力。
+- `V3-T1b-AB1-CF` 是**全库目前唯一 `rod` 按次过门槛**的枚（其余 24 份有 rod 读数的报告最高只有 2.3%，`HL-P18HP-s7` 44 手 modeA=0/modeB=1）。
+- ⚠ 三枚都**没有 `.bak.meta.json`**，不在 `registry.tsv`/`lineage.tsv`，且 `docs/artifacts/*` 被 gitignore（`.gitignore:7`）⇒ 要入池必须 `git add -f` 权重，并补一份**明确标 `metaReconstructed=1`、`params:null`** 的身份记录（`make-reconstructed-meta.mjs`）——不编造训练参数，只登记仓内可查证项（AGENTS §3 反静默兜底 / §16 验血统 / §31 两半都要有）。
+- ⚠ `rod` 在 12-03 的用户裁定里是"不追"（`METHODOLOGY.md:705,761`）；今晚用户把它列进 T4"强弱各有一枚会用"。本班据此**只把它当现成件自带的一票**，不为它单开训练臂。
+
+## 八、开臂前的方法论账（AGENTS §15）——原计划五条动法撞已判负同族
+
+grep 结果完整记在计划 §三之〇（每条带 路径:行号）。摘要：`pierceW` 判负（刷廉价激光眼）、`clearW` 判负（塌成被动，G5 是 `clearW=0` 才过）、`pfsp`+反弹桌 是今早点名的不许重跑反例、`defTax`+`dmgW` 已关闭同族、`shapeKey`/`payoffW`/`dmgW` 对 <0.1% 用量出口的后验 credit **§161 判死**（这否掉了原计划"`shapeKey=ring` 钉住"和"线 C 用 `shapeKey=purify`"）、`minePen` 判负且前提过期（P1-A 不立项，这直接否掉原计划的线 B）、`beadSpendW`/`penDeadElec`/`defCreditW`/低锚拆近重复/`holoPen` 加档 全部在册为负或已关闭。
+
+**还活着的面**：`placeW=0.35 + privCritic=1` 与 `zeroThreatDefPen=0.12` 的组合（在册只测过前两者，且"缺白防惩罚时 2P mix 卡线不过"，而 `zeroThreatDefPen=0.12` 是已入池 `Z0-P38-ZPEN` 的正向件）；`crossFireW` 对"重火力+反弹人类"这一维；以及**多键教师注入**（DS 用的是单键 + `rareOnly`，正是它造成 4/6 枚的 2P 结构零）。
+
+## 九、本班门账（逐枚，随实测填）
+
+| 候选 | promote 体检 | 2P 入池闸 | seatKill | arR/带 | 近重复 JSD | 结论 |
+|---|---|---|---|---|---|---|
+| `V3-STYL-HOLO` | 待填 | 待填 | 待填 | .5287 / hard | 0.2217 | 待填 |
+| `V3-T1b-AB1-CF` | 待填 | 待填 | 待填 | .4741 / soft? | 0.1573 | 待填 |
+| `V3-S2-T2E-MULTI` | 待填 | 待填 | 待填 | .1891 / soft | 0.1581 | 待填 |
+| `V3-R1220-TAUNT` | block（反弹墙穿透零命中，在册） | PASS | 1 | .7203 / hard | 0.1481 | 待今晚复测 |
+| `V3-R1220-CANNON` | block（G4/G5，在册） | BLOCK 3 格结构零 | 0 | .0790 / soft | 0.1516 | 待今晚复测 |
