@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Epirus 拍手游戏 — 2~8 人对战（3/4/5 血）</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141a2e'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%237fb2ff'%3E%E3%82%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=epirus279">
+<link rel="stylesheet" href="css/style.css?v=epirus280">
 </head>
 <body>
 <div id="app">
@@ -209,33 +209,33 @@
 <div id="guide-root" class="modal hidden" role="dialog" aria-modal="true" aria-label="新手教学"><div class="card guide-card" id="guide-card"></div></div>
 
 <!-- 引擎（加载顺序即依赖顺序） -->
-<script src="js/core/rules.js?v=epirus279"></script>
-<script src="js/core/state.js?v=epirus279"></script>
-<script src="js/core/resolve.js?v=epirus279"></script>
-<script src="js/core/play.js?v=epirus279"></script>
-<script src="js/train/bots.js?v=epirus279"></script>
-<script src="js/train/policy.js?v=epirus279"></script>
-<script src="js/train/policy2.js?v=epirus279"></script>
-<script src="js/train/evo.js?v=epirus279"></script>
-<script src="js/train/trainer.js?v=epirus279"></script>
-<script src="js/bundled-champion.js?v=epirus279"></script>
-    <script src="js/bundled-champion-3p.js?v=epirus279"></script>
-<script src="js/champion-pack.js?v=epirus279"></script>
-<script src="js/pool-draw.js?v=epirus279"></script>
-<script src="js/ui/skill-tip.js?v=epirus279"></script>
-<script src="js/ui/bead-choice.js?v=epirus279"></script>
-<script src="js/ui/rules-panel.js?v=epirus279"></script>
-<script src="js/ui/sfx.js?v=epirus279"></script>
-<script src="js/ui/guide.js?v=epirus279"></script>
-<script src="js/ui/replay.js?v=epirus279"></script>
+<script src="js/core/rules.js?v=epirus280"></script>
+<script src="js/core/state.js?v=epirus280"></script>
+<script src="js/core/resolve.js?v=epirus280"></script>
+<script src="js/core/play.js?v=epirus280"></script>
+<script src="js/train/bots.js?v=epirus280"></script>
+<script src="js/train/policy.js?v=epirus280"></script>
+<script src="js/train/policy2.js?v=epirus280"></script>
+<script src="js/train/evo.js?v=epirus280"></script>
+<script src="js/train/trainer.js?v=epirus280"></script>
+<script src="js/bundled-champion.js?v=epirus280"></script>
+    <script src="js/bundled-champion-3p.js?v=epirus280"></script>
+<script src="js/champion-pack.js?v=epirus280"></script>
+<script src="js/pool-draw.js?v=epirus280"></script>
+<script src="js/ui/skill-tip.js?v=epirus280"></script>
+<script src="js/ui/bead-choice.js?v=epirus280"></script>
+<script src="js/ui/rules-panel.js?v=epirus280"></script>
+<script src="js/ui/sfx.js?v=epirus280"></script>
+<script src="js/ui/guide.js?v=epirus280"></script>
+<script src="js/ui/replay.js?v=epirus280"></script>
 <!-- 冠军池：懒加载清单只有 id/wid/tier/file；真源 champion-map/data/page/pool-members.tsv，由 build-pool-bundle --split 生成。
      分片权重在 js/pool-packs/<id>.js，按本局抽到的 N−1 席注入；本地 file:// 使用整表 js/bundled-champion-pool.js。 -->
-<script defer src="js/pool-manifest.js?v=epirus279"></script>
-<script defer src="js/pool-loader.js?v=epirus279"></script>
+<script defer src="js/pool-manifest.js?v=epirus280"></script>
+<script defer src="js/pool-loader.js?v=epirus280"></script>
 <!-- 2P 与多人桌共用统一冠军池；pool-members-2p.tsv 作为 2P 训练对手名册。 -->
 <!-- ui.js 在清单/loader 之后 defer 执行；newGame 按本局席位调用 EpirusPoolLoader.ensure()。
      加载期间技能按钮置灰并显示"冠军包加载中"；整表与单包入口提供本地回退。 -->
-<script defer src="js/ui/ui.js?v=epirus279"></script>
+<script defer src="js/ui/ui.js?v=epirus280"></script>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -1,0 +1,52 @@
+==================== add V3-Q1221-M1B (soft, 顶替 V3-PFSP-C1-CANM)  01:09:31
+✔ 写了 champion-map/data/page/pool-2p-dist.tsv：20 格 × 20 枚现役池（80 局/格 ‖ poolSig=12a810466fc7）
+   2P 入池闸：PASS —— 无结构性零 ‖ 成片落后 1 格（线 3）（80 局/格 ‖ 相对现役池分布）
+== 加入冠军池 ==
+   id=V3-Q1221-M1B · wid=06e05e04d75c2372 · tier=soft
+   上槽体检：pass（—） ‖ 人席否决：0 格
+   前线读数（24 锚联盟 · page 剂量 · 6 粒 seed）已落 data/arena-noise-floor-1214.tsv：B=36.1038pt ‖ 极差 18.8389pt ‖ 当选判决窗口 5.8pt
+✔ 已写 champion-map/pool-members.tsv（现 21 枚）
+   下一步：node tools/build-pool-bundle.mjs --split（整表 + 页面懒加载清单/分片）‖ node tools/pool-2p-dist.mjs（成员集变了 ⇒ 2P 闸的分母要重算，见 p2-baselines 的"分布是条款"）
+   [skill-report] 入池普查（Stage 1 观察 + Stage 2 强度）…
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M1B] stage1 并集 18/30（自对局 11） 换招JS 0.0418 ‖ 20.3s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M1B.json
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M1B] stage2 并集 18/30（自对局 11） 换招JS 0.0418 ‖ 强度 25 技（消融 9） ‖ 8.7s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M1B.json
+   [牌面距离] 候选 V3-Q1221-M1B（出手 4426）对现役最近的三枚：V3-PFSP-C1-CANM JSD 0.0722 ‖ V3-V2-DG-MIR4 JSD 0.0844 ‖ V3-CMB-9101 JSD 0.0940
+   [牌面距离] 对照基线（现役各自的"最近邻"分布，分母 21 枚）：P10 0.0263 ‖ 中位 0.0781 ‖ P90 0.1255 ‖ 池内最像的一对 0.0263
+   [牌面距离] ⇒ 不落进近重复档（≥0.02）；但"比现役中位最近邻还近"仍算收窄多样性：中位 0.0781
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+==================== add V3-Q1221-M2C (hard, 顶替 V3-V2-MINE-ARM)  01:11:39
+✔ 写了 champion-map/data/page/pool-2p-dist.tsv：20 格 × 21 枚现役池（80 局/格 ‖ poolSig=c93e08670dd7）
+   2P 入池闸：PASS —— 无结构性零 ‖ 成片落后 0 格（线 3）（80 局/格 ‖ 相对现役池分布）
+== 加入冠军池 ==
+   id=V3-Q1221-M2C · wid=1e9e38f3fa738cc7 · tier=hard
+   上槽体检：pass（—） ‖ 人席否决：0 格
+   前线读数（24 锚联盟 · page 剂量 · 6 粒 seed）已落 data/arena-noise-floor-1214.tsv：B=35.1701pt ‖ 极差 14.924pt ‖ 当选判决窗口 5.8pt
+✔ 已写 champion-map/pool-members.tsv（现 22 枚）
+   下一步：node tools/build-pool-bundle.mjs --split（整表 + 页面懒加载清单/分片）‖ node tools/pool-2p-dist.mjs（成员集变了 ⇒ 2P 闸的分母要重算，见 p2-baselines 的"分布是条款"）
+   [skill-report] 入池普查（Stage 1 观察 + Stage 2 强度）…
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M2C] stage1 并集 21/30（自对局 18） 换招JS 0.1309 ‖ 24s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M2C.json
+   # 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+   [V3-Q1221-M2C] stage2 并集 21/30（自对局 18） 换招JS 0.1309 ‖ 强度 26 技（消融 10） ‖ 14.7s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M2C.json
+   [牌面距离] 候选 V3-Q1221-M2C（出手 4574）对现役最近的三枚：V3-MINE-H5-P1 JSD 0.0792 ‖ V3-V2-MINE-ARM JSD 0.0948 ‖ V3-V2-DG-MIR4 JSD 0.1217
+   [牌面距离] 对照基线（现役各自的"最近邻"分布，分母 22 枚）：P10 0.0393 ‖ 中位 0.0781 ‖ P90 0.1255 ‖ 池内最像的一对 0.0263
+   [牌面距离] ⇒ 不落进近重复档（≥0.02）；但"比现役中位最近邻还近"仍算收窄多样性：中位 0.0781
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+==================== 退役  01:13:56
+-- retire V3-PFSP-C1-CANM
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+   下一步：node tools/build-pool-bundle.mjs --split ‖ node champion-map/rebuild-map.mjs
+-- retire V3-V2-MINE-ARM
+   ↻ 演化图已自动同步：（一致）
+   ↻ skill-report.html 已自动重烘
+   下一步：node tools/build-pool-bundle.mjs --split ‖ node champion-map/rebuild-map.mjs
+==================== 终表分母刷新  01:13:59
+✔ 写了 champion-map/data/page/pool-2p-dist.tsv：20 格 × 20 枚现役池（80 局/格 ‖ poolSig=46e78c863de3）
+✅ canonical seatKill 对账通过：20 枚 × 1 对 ‖ 末格独立性：11/80 行与「攒钱+反弹」同值（最大差 86.5pt） ‖ ⚠ 同值率 14% ⇒ **末格已是独立一维，但 `seat-rule` 的 `CELLS` 不数它**（计票=改在册判据，要点头；影响账见 PROPOSAL-2026-12-20-seat-7th-cell.md）
+{"members":20,"tiers":{"hard":10,"soft":10},"untracked":0,"dupWid":0,"blockedAuto":0,"untestedAuto":0,"seatKilledAuto":0,"seatUnknown":0,"arenaFloor":1,"arenaUnknown":0,"arenaOverBand":19,"decideBandPt":5.8,"modes":["multi","long"],"bad":[]}
+ALL ADMITTED 01:14:22
