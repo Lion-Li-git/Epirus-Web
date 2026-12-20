@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const TARGET = join(ROOT, 'tools/diff-ladder-claims.mjs');
-const SIG = readFileSync(join(import.meta.dirname, 'ladder-sig.txt'), 'utf8').trim();
+const SIG = readFileSync(join(import.meta.dirname, process.env.LADDER_SIG || 'ladder-sig.txt'), 'utf8').trim();
 if (!SIG.startsWith('lv:sparring:') || SIG.length < 120) {
   console.error('⛔ ladder-sig.txt 不像是 sig（先跑 np-test --part=ship-pool 抓"现算="那行）：' + SIG.slice(0, 40));
   process.exit(2);
@@ -47,18 +47,18 @@ const body = '  modes: {\n' + EXPECT.map(k =>
   '    ' + JSON.stringify(k) + ': [\n' + modes[k].map(r =>
   '      { from: ' + JSON.stringify(r.from) + ', to: ' + JSON.stringify(r.to) + ', d: ' + r.d + ', se: ' + r.se + ', sep: ' + r.sep + ' }').join(',\n')
   + '\n    ]').join(',\n') + '\n  }';
-let next = replaceBlock(src, /\n {2}modes:\s*\{/, body, 'modes 对象');
+let next = replaceBlock(src, /\bmodes:\s*\{/, body.replace(/^ {2}/, ''), 'modes 对象');
 next = next.replace(/(\n {2}sig:\s*)'[^']*'/, "$1'" + SIG + "'");
 if (!next.includes(SIG)) { console.error('⛔ sig 替换失败'); process.exit(2); }
 next = next.replace(/(\n {2}measuredAt:\s*)'[^']*'/, "$1'2026-12-21'");
-const SOURCE = "  source: '12-21 夜班 v2.4.1 三次同带顶替后的整批重测（`rulesFingerprint=a44c0862`，池 **20 枚 hard 10 ‖ soft 10**，名册 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2 → V3-Q1221-M1B/M2C/M4`）。"
+const SOURCE = "  source: '12-21 夜班 v2.4.2 四次同带顶替后的整批重测（`rulesFingerprint=a44c0862`，池 **20 枚 hard 10 ‖ soft 10**，名册 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2/V3-STYL-MX8CN → V3-Q1221-M1B/M2C/M4/W2`）。"
   + "命令：`node tools/probe-diff-ladder.mjs --pool=1 --pairs=1 --games=1000 --n=<5|6|7|8|2> --mode=<multi|long> --seed=<77000…77007 逐粒分次跑>`，"
-  + "聚合脚本 `docs/research/evidence-2026-12-21-night-p0/ladder-agg.mjs`（`d = 人类席夺冠率(to) − 夺冠率(from)`，**表内 = 逐 seed 配对差的均值 ± SE**，SE = 标准差(ddof=1)/√8）。"
+  + "聚合脚本 `docs/research/evidence-2026-12-21-night-p0/ladder-agg.mjs`（`LADDER_DIR=ladder-w3`，`d = 人类席夺冠率(to) − 夺冠率(from)`，**表内 = 逐 seed 配对差的均值 ± SE**，SE = 标准差(ddof=1)/√8）。"
   + "⚠ 本批换代的真因之一：`--seed` 只吃**单个整数**，写成 `--seed=77000..77007` 会被 `Number()` 变成 NaN，`mulberry32(NaN)` 静默退化成恒定序列桌（同命令单 seed 是 9.0/13.5/18.6，写成范围成 0.0/0.0/60.0）；"
-  + "`tools/probe-diff-ladder.mjs` 已补 fail-fast。**上一批凡用范围语法跑出的读数属另一张桌，不与本批混表**（AGENTS §8）。"
+  + "`tools/probe-diff-ladder.mjs` 已补 fail-fast。**凡用范围语法跑出的读数属另一张桌，不与本批混表**（AGENTS §8）。"
   + "`humanAnchor` 同批复算仍逐位 26.5% ⇒ 尺没换。'";
 next = next.replace(/\n {2}source:\s*'[^']*'/, '\n' + SOURCE);
-if (!next.includes('12-21 夜班 v2.4.1')) { console.error('⛔ source 替换失败'); process.exit(2); }
+if (!next.includes('12-21 夜班 v2.4.2')) { console.error('⛔ source 替换失败'); process.exit(2); }
 
 console.log('将要写：sig 长度 ' + SIG.length + ' ‖ modes 组数 ' + Object.keys(modes).length + ' ‖ 行数 ' + Object.values(modes).reduce((a, b) => a + b.length, 0));
 for (const k of EXPECT) console.log('  ' + k + ' :: ' + modes[k].map(r => r.from + '→' + r.to + ' d=' + r.d + ' ±' + r.se + (r.sep ? ' 分得开' : ' 判并列/翻序')).join('  ‖  '));
