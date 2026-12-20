@@ -55,3 +55,7 @@ console.log('\n== M 组（拿 v2 原件在新规则下重做迁移）==');
 row('M1  PFSP→v3 规则', S('Q1221-M1-CANMINE-v3', 'arm-M1-screen'), '[2P BLOCK 三格结构零=我桌形没覆盖]');
 if (existsSync(join(EV, 'arm-M2-screen', 'Q1221-M2-MINEARM-v3.json'))) row('M2  MINE-ARM→v3 规则', S('Q1221-M2-MINEARM-v3', 'arm-M2-screen'));
 if (existsSync(join(EV, 'arm-M1b-screen', 'Q1221-M1b-CANMINE-cover.json'))) row('M1b 补 2P 桌形重做', S('Q1221-M1b-CANMINE-cover', 'arm-M1b-screen'));
+/* 本班真正进池的两枚（同权重，只是落盘改名）——读在册 skill-report，别读臂目录，免得两条账分叉 */
+console.log('\n== 进池的两枚（在册 Stage-1，fx-pool1220v3e）==');
+row('入池 M1B (soft 顶 PFSP-C1-CANM)', M('V3-Q1221-M1B'), '[体检 0 阻断 ‖ 2P PASS 94.7]');
+row('入池 M2C (hard 顶 V2-MINE-ARM)', M('V3-Q1221-M2C'), '[体检 0 阻断 ‖ 2P PASS 96.7]');
