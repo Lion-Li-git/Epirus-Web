@@ -109,34 +109,63 @@
 | — | `ji` `gun` `firestorm` `curse` `charge` | **无尺** | 不在 `perCast` 的 25 键里 ⇒ 今晚只能按覆盖判，缺口写"该键没有按次有效率尺"而不是拿别键的率冒充 |
 
 
-## 三、训练线（主战场，23:30 → 03:30，≤6 枚产物 / 最多 3 条线）
+## 三、训练线（23:45 → 03:30）
 
-统一规矩（每条线都写进臂计划）：
-- **开臂前先 grep** `docs/METHODOLOGY.md` 相关节 + `docs/research/` 的 PROPOSAL/FINDING，写明"这是不是已有结论"（§15）。已关闭路线清单：`holo` 线、`LDM/holo` 候选线、冷启动激光眼线、条件蒸馏同族加档（C/E 系列）、开局反弹两条臂、`packBeadSpend` 降废、`--mixseats=0` 拆因、3P 台阶。
-- **第一枚产物落盘就验血统**（`v/arch/params`，§16）；`.bak` 与 `.bak.meta.json` **两半都要有**（§31，v2.4.0 那 20 枚缺 meta 就是教训）。
-- **方向性主张配镜像对照**（§18）：正反两向各一臂再下机制结论。
-- 母本一律从**现役池**取（换代后可复用的就是 `V3-*`），起点 `training/proto2/ppo-train.mjs --up=docs/artifacts/<母本>.bak`；缺省落点要有（§"跑臂必须默认落盘产物"）。
-- 每臂实测成本参考：PPO 6000 局 ≈ 30–45s（1800 局口径），supfit-gd 一臂 ≈ 2–4 分钟；**便宜筛先跑，贵的尺只上 3–5 枚**（小样本按行为挑代表）。
+### 三之〇、开臂前的方法论账（AGENTS §15 · 23:41 grep 回来的结论）
 
-### 线 A（最高优先）：修三枚"带着缺键但被门挡在门外"的现成件
-`V3-R1220-RING`（hard，带 `ring 57 + rod 5`）、`V3-R1220-TAUNT`（hard，带 `mirror 14 + taunt 108`）、`V3-R1220-MINIT`（soft，带 `miniT 45`）——**一枚修好 ≈ 同时补 2–3 个缺口**，这是今晚性价比最高的一条线。它们各自的阻断项明确：
+上一版 §三 里我列的动法，**五条撞在已判负或已关闭的同族上**——这就是先 grep 的价值（省下的是一整个夜班）：
 
-| 件 | 阻断项 | 今晚的动法 |
+| 我原来想动 | 在册结论 | 出处 |
 |---|---|---|
-| `V3-R1220-RING` | `G4/multi 被一行脚本打穿 72%` ‖ `G5 夺冠 85%/76% 清不了防席` | 以它为母本续训，动**防席清场**与**被打穿**两面（在册可用旋钮：`pfsp` / `arenaShapes` / `crossFireW` / `privCritic`），`ring` 保持（`payoffW` 不给 ring 发奖 ⇒ 靠 `shapeKey=ring` 钉住，别指望奖励面） |
-| `V3-R1220-TAUNT` | `promote block：反弹墙穿透零命中` ‖ seatKill 1 | 它已经会 `taunt/mirror`；缺的是**打穿反弹墙**——与今早 §三第 3 件同源，反例已记（`pfsp+反弹桌`、`defTax+dmgW` 镜像都推反了）⇒ **不许重跑同族**，只试在册未试过的面（`placeW`/`privCritic`/`anchorKlW`） |
-| `V3-R1220-MINIT` | `G4 63% / G5 66%` ‖ 2P 三格结构零 | 结构零是"某格完全不做"，优先补行为而非补强度；候选动法 `payoffW(miniT 已在名单)` + `beadSpendW`（⚠ `packBeadSpend` 降废全败已判负，别再叠） |
+| `pierceW`（打穿反弹墙） | **判负**：触发成廉价激光眼刷伤害，防席与过载炮双输，"不要直接调大" | `docs/research/ANALYSIS-2026-12-10-coldstart-pareto.md:88,103` |
+| `clearW`（清防席 credit） | **判负**：塌成被动、把"少打"当最优；G5 反而是 `clearW=0` 才过 | 同文件 `:11,60,86` ‖ `FINDING-2026-12-17-ldemo-transfer-and-overnight-map.md:71` |
+| `pfsp` + 反弹桌 | **已点名不许重跑**的反例（今早的账） | `HANDOFF-2026-12-20-seat-vintage-closeout.md:26` |
+| `defTax`+`dmgW` 镜像 | **已关闭同族**："反弹让分不是桌形/奖励能推的" | `PLAN-2026-12-19-overnight-qoder.md:84` ‖ `METHODOLOGY.md:899` |
+| `shapeKey=ring/purify` 钉住名单外键 | **已关闭**：后验 credit 对 <0.1% 用量出口三族（`shapeKey`/`payoffW`/`dmgW`）"别再试同族臂"；`shapeModes` 不是条件化开关 | `METHODOLOGY.md:897,899`（§161）‖ `FINDING-2026-12-05-game-breadth-and-coverage.md:399` |
+| `minePen`（治埋雷过期） | **判负 + 前提过期**：只砍用量不抬 triggerRate，旧判据已被 3 回合窗口账替换，P1-A 不立项 | `METHODOLOGY.md:777` ‖ `FINDING-2026-12-19-overnight-candidate-screen.md:221-223` |
+| `beadSpendW` / `penDeadElec` / `defCreditW` | 判死 / 几乎不动 / hard 档加它必诱人席反伤漏洞 | `FINDING-2026-12-05-bead-loop-b1.md:34,46` ‖ `METHODOLOGY.md:789` ‖ `FINDING-2026-12-13-training-p38-zpen-arm8.md:26` |
+| 低锚拆近重复（`anchorKlW≤0.02`‖`klCand≈0.006`） | **已关闭**：紧锚只回升 JSD、治不住人席 | `METHODOLOGY.md:806` |
+| `holoPen` 加档 | 单变量在 P18 有效但**否证普适**；COMBO5K 线按止损线关闭 | `FINDING-2026-12-19-holo-guardrail-transfer.md:33,51,31` |
 
-预算：每枚 2 臂（正 + 镜像对照）⇒ **最多 4 枚产物**，超了就停。
+**还活着的面**（今晚只投这些）：`placeW=0.35 + privCritic=1`（在册只测过"稳定抬 5P/8P，缺白防惩罚时 2P mix 卡线不过" ⇒ 与 `zeroThreatDefPen=0.12` 的组合是**新对象上的未试面**，且 `zeroThreatDefPen=0.12` 本身是已入池 `Z0-P38-ZPEN` 的正向配方件 `FINDING-2026-12-13-...arm8.md:29`）、`crossFireW` 对"重火力+反弹人类"这一维（`PLAN-2026-12-20-night-qoder.md:158` 记为未试）、**多键教师注入**（DS 用的是单键 + `rareOnly` ⇒ 结构零；多键不带 rareOnly 在仓内无读数）。
 
-### 线 B：`mine`（短 4，全库无高频载体）
-- 事实：`V3-V2-MINE-ARM`（名字带雷）在 Stage-1 里 `totalUses.mine` 键都不存在；`V3-PFSP-C1-CANM` 只出 1 次；真正常埋的是 `V3-CMB-9101`（136 次）。
-- 动法：以 **`V3-CMB-9101` 为母本**，`payoffW` 名单含 `mine` ⇒ 抬 `mine` 回报 + 一臂镜像（把 `mine` 回报压回去）证明因果；备选是从 v2 真埋雷件 `A6W64-MINE-PPO`（16 次，`fd390b23` 代）做 v3 迁移，但**迁移不可复现**（仓内无 `distill-v3` 实现）⇒ 只做参考，不当弹药。
-- 判据：`coverage.mine ≥ 5/20` 且 `perCast.mine.effectRate` 不低于母本现值（"尽量有效"）。
+### 线 M（新增 · 最高优先 · 不烧训练算力）：换代损失定界
+- **触发它的新读**：`V3-CMB-9101` 在 `fx-pool1220v3e` 下 `mine 136 手 / 触发 **0%** / 过期 117`，而**同一枚权重的 v2 母本 `CMB-9101`** 在 `fx-pool1215b` 下是 `88 手 / 触发 27.3% / 按次 55.3%`。盘上会埋雷的 13 份报告里，触发率 >20% 的**全是 v2 代次**（`PFSP-C1-CANMINE 32% / STYL-CMN-FAIL1 29.5% / FREE-CMN-FAIL1 21.2%`），v3 侧全 0。
+- 但两把读数**不同夹具**，差异 = 规则换代 + 对手换代的联合效应 ⇒ 不能直接归因权重。
+- **做法**：把 7 枚 v2 母本用 `--candidate` 放进**现夹具 + 现规则**重测（`evidence-2026-12-21-night-p0/v2-under-v3/`，≈2 分钟），与各自 v3 子代逐键对比 ⇒ 分离出"换代洗掉的行为"vs"对手变了"。
+- **为什么值得先做**：若 mine 的 0% 确属迁移损失，那"训练修 mine"的性质是**补一笔已经证明可学的债**（靶子=恢复触发时机），而不是探索新能力——剂量、判据、期望成功率全不一样。
+- 附带硬事实：`distill-v3` 只在 `champion-map/viewer.mjs` 与三份文档里出现，**仓内无实现** ⇒ 迁移不可重跑，损失只能靠训练补（与 DS 账一致）。
 
-### 线 C（备用，只在 A/B 提前收敛时才开）：`miniT` 或 `purify`-hard
-- `purify` 的 hard 侧全库没有 ⇒ 只能新臂；但 `purify` 不在 `payoffW` 名单 ⇒ 走 `shapeKey=purify`（已知能"把名单外键练成家但不条件化"）⇒ **先只开一臂探量，别预设成功**。
-- `miniT` 若线 A 的 MINIT 修好了就**不开**（避免同族重证）。
+### 线 A′：修 `V3-R1220-RING` 的 G4/G5（唯一在册未试组合，2 臂）
+母本 `docs/artifacts/V3-R1220-RING.bak`（hard，`ring cov57 / 17338 手`、`rod cov5`，`unionN` 只有 8 ⇒ 本身就窄）。
+- **A1**：`ppo-train --payoffW=0.42 --placeW=0.35 --privCritic=1 --zeroThreatDefPen=0.12 --games=6000 --seed=20261221`
+- **A1c（对照）**：同 seed 同 games，**只去掉那三根新旋钮** ⇒ 等于复现 DS 的 rec 臂。两用途：① 归因（§18 正反各一臂）；② 若 A1c 的 wid 与在册 `V3-R1220-RING` 逐位相同，顺带自证我的管线没改默认路径。
+- 判据：`G4/multi 72%`、`G5/long 85%`、`G5/multi 76%` 三项里至少一项进线，且 **`ring` 的断链率/链长不因回血变差**（覆盖票与有效率一起看）。若两面都推不动 ⇒ 写"该阻断项在在册旋钮下修不了"，不再叠第三臂。
+
+### 线 D：跨带注入（学 DS 教训 #1 的**新做法**：多键教师、不带 `rareOnly`，2+2 臂）
+今天最大的结构缺口都在**某一侧带**（`mirror` 缺 soft、`purify` 缺 hard、`taunt`/`ring` 缺 hard），所以注入方向定为**把另一带已有的有效行为搬进缺的那一带**，而不是再堆现役强项。
+- **D1**：母本 `V3-S2-T2E-MULTI`（soft，arR `.1891`，离池 JSD `.1581`，已有效掌握 railgun/tank/holo/drain）← 教师 `V3-R1220-TAUNT`，`teacher2keys=mirror,taunt`（两键一起，不设 `rareOnly`）⇒ 目标：soft 带出现 **mirror 有效票**（T4 soft 现 0/10）+ 补 taunt。
+- **D1c（机制对照）**：同母本同 seed，教师参数退回 DS 的原配方（`teacher2keys=mirror` + `rareOnly=mirror`）⇒ 若 D1c 出 2P 结构零而 D1 不出，"单键注入 ⇒ 结构零"这条就从推测变成有对照的机制结论。
+- **D2**：母本取 hard 侧（`V3-T1b-AB1-CF` 或 `V3-STYL-HOLO`，见线 E）← 教师 `V3-DIV-LEW-P1`（唯一 purify 有效载体，`purify 效 69.6%`）⇒ 目标：hard 带出现 purify 票。
+- 注入完一律接 PPO 回血（教训 #1：**蒸馏只当注入，不当成品**），回血前先跑 2P 结构零。
+
+### 线 E（新风格 / 多样性）：**盘上已有三枚远的，不用训练**
+23:40 的候选体检（`cand-screen-report.txt`，16 枚非池 V3 件全在 `fx-pool1220v3e` 同尺下量过）：
+
+| 件 | 离现池最近邻 JSD | arR（白班实测） | 有效掌握的缺键 |
+|---|---|---|---|
+| `V3-STYL-HOLO` | **0.2217** | `.5287` | ring✓(7966手) taunt✓(2880手) railgun✓ drain✓ |
+| `V3-S2-T2E-MULTI` | 0.1581 | `.1891` | railgun✓ tank✓ holo✓(39手) drain✓ |
+| `V3-T1b-AB1-CF` | 0.1573 | `.4741` | ring✓(10543手) taunt✓ railgun✓ tank✓ drain✓ **rod✓(50手)** |
+
+对照：现池两两中位 `.136`、11/20 枚在池内有 `<0.05` 的近邻 ⇒ 这三枚**比池内大多数成员都更外**，且 `V3-T1b-AB1-CF` 是全库目前唯一 `rod` 按次过线的枚（其余 24 份有 rod 读数的报告最高只有 2.3%）。
+⚠ 这两条都改变判断：① 它们**没有 `.bak.meta.json`**，也不在 `registry.tsv`/`lineage.tsv`，且 `docs/artifacts/*` 默认被 gitignore（`git ls-files` 查不到）⇒ 入池必须 `git add -f` 权重 + 补一份写明"原件缺失、本夜重建"的 meta（§16/§31）；② `rod` 按 12-03 的用户裁定是"不追"（`METHODOLOGY.md:705,761`），今晚用户把它列进 T4"强弱各一枚会用"⇒ **按新口径它要有一票，但不为它开训练臂**，`T1b-AB1-CF` 的 rod✓ 属于现成件自带，正好合规地补上这票。
+
+### 预算与停止线
+- 训练产物上限：A 组 2 枚 + D 组 4 枚 = **6 枚**；线 M/线 E 是测量与入池，不占额度。
+- 母本一律 `docs/artifacts/V3-*.bak`；**第一枚产物落盘立即验血统**（`v/arch/params` + `.bak` 与 `.bak.meta.json` 两半齐，§16/§31）。
+- 空转早停：主尺失败或结构零立即停，不把剩余快照测完。
+- 每臂实测成本以 A1 为准回填（supfit ≈2–4 分钟；PPO 6000 局待这次量准）。
 
 ## 四、池操作节奏（03:30 → 05:30）
 
