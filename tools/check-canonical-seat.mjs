@@ -7,7 +7,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { rdTable, seatKillIndexBand, poolSeatSignature, seatPairVintageErrors, CELLS, CELL_OFFSET } from '../champion-map/seat-rule.mjs';
+import { rdTable, seatKillIndexBand, poolSeatSignature, seatPairVintageErrors, CELLS, CELL_OFFSET, BASE_ID } from '../champion-map/seat-rule.mjs';
 import { widOf } from '../champion-map/pack-id.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
@@ -38,10 +38,29 @@ for (const [i, table] of batches.entries()) {
     }
   }
   if (table.h['重火力+反弹'] !== table.h['攒钱+反弹(会玩)'] + 1) {
-    console.error('⛔ 第 ' + (i + 1) + ' 批人席表末列不再是重复反射格，seat-rule 的六格口径需重新审定');
+    console.error('⛔ 第 ' + (i + 1) + ' 批人席表末列不在「攒钱+反弹(会玩)」右边 ⇒ `CELLS` 是按**下标**读列的，列序一变整张表就错位');
     process.exit(2);
   }
 }
+/* 12-20 06:1x 立的账：`seat-rule` 只数六格，因为当年末格「重火力+反弹」与「攒钱+反弹」逐字相同（不计重复票）。
+ *   v2.4.0 的新根（`bagFix=1`）把这两席分开了 ⇒ "不数末格"从"不重复计票"变成"一整维独立信息不进判据"。
+ *   这条**不在这里替用户改判据**（改 `CELLS` = 改在册锚，AGENTS §10），只把事实量出来并塞进成功行，
+ *   让 `✅ 对账通过` 不能被读成"六格口径已审定"。方案与影响见
+ *   `docs/research/PROPOSAL-2026-12-20-seat-7th-cell.md`。 */
+let divTot = 0, divDiff = 0, divMax = 0;
+for (const table of batches) {
+  const iA = table.h['攒钱+反弹(会玩)'], iB = table.h['重火力+反弹'];
+  for (const r of table.rows) {
+    if (!r[table.h.id] || r[table.h.id] === BASE_ID) continue;
+    const a = Number(r[iA]), b = Number(r[iB]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    divTot++;
+    if (a !== b) divDiff++;
+    if (Math.abs(a - b) > divMax) divMax = Math.abs(a - b);
+  }
+}
+const sameRate = divTot ? (divTot - divDiff) / divTot : 0;
+const cell7 = '末格独立性：' + (divTot - divDiff) + '/' + divTot + ' 行与「攒钱+反弹」同值（最大差 ' + divMax.toFixed(1) + 'pt）';
 const widBands = {};
 for (const r of pool.rows) widBands[r[pool.h.wid]] = r[pool.h.tier];
 const readWid = (rel) => {
@@ -63,4 +82,7 @@ for (let i = 0; i + 1 < batches.length; i += 2) {
   }
 }
 if (bad) { console.error('⛔ ' + bad + ' 处 seatKill 与 canonical 两批复算不一致'); process.exit(2); }
-console.log('✅ canonical seatKill 对账通过：' + pool.rows.length + ' 枚 × ' + (batches.length / 2) + ' 对');
+console.log('✅ canonical seatKill 对账通过：' + pool.rows.length + ' 枚 × ' + (batches.length / 2) + ' 对 ‖ ' + cell7 +
+  (sameRate >= 0.9
+    ? ' ‖ 同值率 ≥90% ⇒ 末格仍近似重复，`CELLS` 六格口径成立'
+    : ' ‖ ⚠ 同值率 ' + (100 * sameRate).toFixed(0) + '% ⇒ **末格已是独立一维，但 `seat-rule` 的 `CELLS` 不数它**（计票=改在册判据，要点头；影响账见 PROPOSAL-2026-12-20-seat-7th-cell.md）'));
