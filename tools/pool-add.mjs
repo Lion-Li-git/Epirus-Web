@@ -58,7 +58,7 @@ import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("pool-add.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'replace', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier'], "pool-add");
+  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'replace', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier', 'pool'], "pool-add");
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -154,6 +154,11 @@ const REF = arg('ref', 'band');
  * 不然退役一个弱成员会先把带均值抬高，新成员同一份读数从 0 变 4（2026-12-11 P31/P6 实测）。
  * 本旗标只影响参照，不执行 retire/add；两步仍由调用者显式做。 */
 const REPLACE_ID = String(arg('replace', '')).trim();
+/* `--pool=<tsv>`：**人席表代次的参照名册**。多枚一起换代时 canonical 只能按最终名册跑一遍，
+ *   而逐枚入池的中间态各不相同 ⇒ 只按"此刻池表"算签名会把一次换代做成 N 次 8 分钟重跑。
+ *   给了本旗标就以那份名册当代次参照，并且**要求待入池这枚真的在里面**（不在 = 拿别人的表糊弄，直接拒）。
+ *   最终状态仍由门 D234 ⑮d 拿"现役池 × 现役表"钉死，这里放宽的只是中间态。 */
+const POOL_REF = String(arg('pool', '')).trim();
 if (REF !== 'band' && REF !== 'incumbent') { console.error('⛔ --ref= 只能是 band|incumbent'); process.exit(2); }
 /* wid → 带（参照物要用"池成员"算；被判的新成员按它要进的档挂上，不能自己给自己定参照） */
 function widBandsMap(t, pendingWid, pendingTier) {
@@ -169,7 +174,39 @@ function widBandsMap(t, pendingWid, pendingTier) {
  *   而 `seatKillIndex` 的公共 id 集合却是**全部**表的交集 ⇒ 一次传 4 张表 = 用第 1、2 张算格、
  *   却要求这枚同时出现在第 3、4 张里 ⇒ 老成员会被读成"没量过"（10-11 夜就是这么把 hard 档的 0 冲成 -1 的）。
  *   所以这里按对切片，**每对独立出结论，取最坏的那一对**（同一枚在 A 对干净、B 对踩线 ⇒ 判踩线）。 */
-function seatKillOf(wid, seatFiles, pendingTier) {
+/* 人席表的代次要对应**改完之后**的名册，不是改之前的（12-21 夜班补，账见 docs/research/FINDING-2026-12-21-night-v3e-and-candidates.md §十六之二）：
+ *   12-20 的 poolSig 硬闸（175629b7）把"表必须与现役池同代"写成了"与**此刻**的池表同代"，
+ *   而 canonical 表要出一枚新件的行，只能把新件放进 `--pool=` 的名册里跑 ⇒ 出来的 poolSig 必然是"改完之后"的那份。
+ *   两头一夹就是**死锁**：新件永远进不了池（`⛔ canonical 人席表 poolSig ≠ 当前池`），老件的 retire/refresh 却一切正常，
+ *   所以 v2.3.32 之后这条腿从没被一枚新权重试过（那批只做了退役）。
+ *   这里不放宽判据，只是把"当前池"换成它本来要表达的东西：**这次动作落地之后的名册**。
+ *   `mode='add'` ⇒ 现役 − `--replace` 那枚 + 待入池这枚；`mode='tier'` ⇒ 只改这一行的档位；缺省 ⇒ 现役原样。 */
+function expectedSeatPoolRows(mapNow, opt) {
+  const H = mapNow.h;
+  if (POOL_REF) {
+    const abs = resolvePath(POOL_REF, ROOT);
+    if (!existsSync(abs)) { console.error('⛔ --pool= 指向的文件不在盘上：' + POOL_REF); process.exit(2); }
+    const ref = rd(abs);
+    for (const c of ['id', 'wid', 'path', 'tier']) {
+      if (ref.h[c] === undefined) { console.error('⛔ --pool= 那份表缺列 ' + c + '：' + POOL_REF); process.exit(2); }
+    }
+    if (opt && opt.mode === 'add' && !ref.rows.some(r => r[ref.h.wid] === opt.wid)) {
+      console.error('⛔ --pool= 的名册里没有待入池这枚（wid=' + opt.wid + '）⇒ 人席表代次对不上，拒绝拿它当参照');
+      process.exit(2);
+    }
+    return ref.rows;
+  }
+  if (!opt || !opt.mode) return mapNow.rows;
+  if (opt.mode === 'tier') {
+    return mapNow.rows.map(r => r[H.id] === opt.rowId ? r.map((v, i) => (i === H.tier ? opt.tier : v)) : r);
+  }
+  const kept = mapNow.rows.filter(r => !REPLACE_ID || r[H.id] !== REPLACE_ID);
+  const prow = new Array(Math.max(H.id, H.wid, H.path, H.tier) + 1).fill('');
+  prow[H.id] = ID; prow[H.wid] = opt.wid; prow[H.path] = PACK; prow[H.tier] = opt.tier;
+  return kept.concat([prow]);
+}
+
+function seatKillOf(wid, seatFiles, pendingTier, pendingOpt) {
   seatFiles = seatFiles.filter((f) => f && String(f).trim());
   if (!seatFiles.length) {
     console.error('⛔ --seat= 是空的：缺人席表 = 缺信息，不许入池/改档（默认用 pool-seat-90210.tsv,pool-seat-90211.tsv）');
@@ -198,10 +235,11 @@ function seatKillOf(wid, seatFiles, pendingTier) {
       if (!existsSync(p)) { console.error('⛔ 批表不在：' + f); process.exit(2); }
       return rdTable(f, readFileSync(p, 'utf8'));
     });
-    const vintageErrors = seatPairVintageErrors(pair, rulesFingerprint(), poolSeatSignature(mapNow));
+    const expSig = poolSeatSignature({ h: mapNow.h, rows: expectedSeatPoolRows(mapNow, pendingOpt) });
+    const vintageErrors = seatPairVintageErrors(pair, rulesFingerprint(), expSig);
     if (vintageErrors.length) {
-      console.error('⛔ canonical 人席表与当前代次不一致：' + vintageErrors.join(' ‖ ') +
-        ' ⇒ 先跑 node tools/pool-seat-canonical.mjs --force（旧表见 docs/research/archive/2026-12-20-seat-vintage/）');
+      console.error('⛔ canonical 人席表与本次动作落地后的名册不一致（期待 poolSig=' + expSig + '）：' + vintageErrors.join(' ‖ ') +
+        ' ⇒ 先跑 node tools/pool-seat-canonical.mjs --force --pool=<改动后的名册>（旧表见 docs/research/archive/2026-12-20-seat-vintage/）');
       process.exit(2);
     }
     /* **没有基准行的那一对整对作废**（不许读成"零格否决"）—— 10-11 夜 `pool-seat-ml-*` 就是这种表：
@@ -441,7 +479,7 @@ if (arg('id', '') && arg('tier', '') && !arg('pack', '')) {
   }
   const wid = row[t.h.wid], pack = row[t.h.path];
   const INVITE = has('invite') || row[t.h.invited] === '1';
-  const SK = seatKillOf(wid, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER);
+  const SK = seatKillOf(wid, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'tier', rowId: ID, tier: TIER });
   const PV = row[t.h.promoteVerdict] || 'untested';
   const soft = [], hard = [];
   if (PV === 'block') {
@@ -511,7 +549,7 @@ const INVITE = has('invite');
  *   （10-11 夜自测抓到：一枚查不到裁决的包就这么静默进了表）。null 与 'untested' 在这里是同一件事，必须合并。 */
 const PI = poolVerdictOf(ID, PACK, has('run-promote')) || { verdict: 'untested', blocks: '' };
 const PV = PI.verdict;
-const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER);
+const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'add', wid: WID, tier: TIER });
 /* 每条 blocker 自带"点名能不能越过"的标记 ⇒ 能不能越过是**判据的属性**，不是调用时的口味 */
 const hard = [], soft = [];
 if (!TR.has(PACK)) hard.push('包文件不在 git 里 ⇒ CI 与干净克隆看不见这枚 ⇒ 先跑：git add -f ' + PACK);

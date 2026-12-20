@@ -272,9 +272,29 @@ grep 结果完整记在计划 §三之〇（每条带 路径:行号）。摘要�
 | `V3-Q1221-M2C`（hard） | `V3-V2-MINE-ARM` | 0 条阻断 | PASS 96.71 ‖ 最差格 67.86 | 13 → **21** | 4 张：`ring ✓/3746`、`tank ✓/204 95.6`、`snipe ✓/1247`、`sword ✓/1515` |
 
 - 两枚都是**拿 v2 原件在 v3 规则下重迁移**（`ppo-train --up=<v2原件> --bagFix=1 --seqOutV2=1`），不是在池成员上续训（§一/§六 的结论）。
+- ✅ 两枚 `selftest3` **全绿**（腿A–F 全过 ‖ M2C 腿F 跳过 22 个不可导并列最大值）⇒ 与 §十二 那 5 枚"现役但训不动"不同，**进池后还能接着练**。
+- 训练成本实测：M1B `69.2s / 65 局每秒` ‖ M2C `75.5s / 59.6` ⇒ 一臂 ~75s，远比在册"2–4 分钟"估计便宜（`--games=4500 --workers=3`）。
+
+### 十五之二、过门配方逐字（白班/夜班可直接复跑，别靠回忆）
+
+```sh
+node training/proto2/ppo-train.mjs \
+  --up=docs/artifacts/<v2原件>.bak --out=docs/artifacts/<新 id>.bak \
+  --seed=<每臂换一个> --games=4500 --batch=96 --epochs=3 --minibatch=256 \
+  --lr=0.00015 --temp=0.5 --clipEps=0.15 --targetKl=0.03 --entW=0.005 \
+  --gamma=0.96 --gaeLambda=0.95 --criticHid=64 --anchorKlW=0.04 \
+  --selfPlayFrac=0.25 --poolOppFrac=0.25 --payoffW=0.42 --pfsp=1 --pfspTeamFrac=0.25 \
+  --arenaPool="names:tankline,heavyfire,beadburst,reflectspam,guardgun,mix,random,defend,wall,farmer,deepsaver,gunfocus,human:rule,human:rule" \
+  --arenaShapes="2:multi@2,3:multi@3,5:multi@3,5:long@2" \
+  --bagFix=1 --seqOutV2=1
+```
+
+- 逐字来源是产物的 `.bak.meta.json`（`ppo-train` 自己写的），不是事后回忆；⚠ 它**只记 `arenaShapes` 与 `arenaPool`，不记 `--out` 的路径改名**，所以血统核验（AGENTS §16）要靠 `widOf(产物) == meta 里 parent 的产物` 现算。
+- `--arenaPool` 那 12 个脚本名 + `human:rule`×2 是**为了覆盖 `tools/p2-baselines.mjs` 的 20 格考卷**（M1 三格结构零的根因见 §六，另见 memory「训练桌必须覆盖考卷那几格」）。
+- hard 带那枚（M2C）把 `2:multi@2` 改成 `2:multi@3`：它需要**至少三张 2 人桌**才能在 2P 判据的 80 局/格分母上出数（M2b 没有 2 人桌 ⇒ `guardgun` 格 0% 是桌形没铺，不是包坏）。
 - ⚠ 8P 配对差都是**负的**（M1B `multi −0.7±10.8 / long −5.0±14.0` ‖ M2C `multi −5.0±18.0 / long −5.7±16.7`，对照各自父代同对手同种子）⇒ 重迁移买回的是**技能面**，不是强度；用户 12-20 已裁"强度不是必要条件"，这两枚的账要按覆盖/有效读，不按 A 考卷读。
 
-### 十五之二、顶替的理由要说准：`mine` 这张票是 M1B 带来的，不是 M2C（`mine-axis.txt`）
+### 十五之三、顶替的理由要说准：`mine` 这张票是 M1B 带来的，不是 M2C（`mine-axis.txt`）
 
 写 §十四 时我以为"hard 那枚顶 `V3-V2-MINE-ARM` 是为了把埋雷练回来"。同尺逐键读数把这个说法**削掉一半**：
 
@@ -297,7 +317,23 @@ grep 结果完整记在计划 §三之〇（每条带 路径:行号）。摘要�
 
 ⇒ 桥写在 `docs/research/evidence-2026-12-21-night-p0/fill-floor.mjs`：**直接 import 量具自己的 `arenaFloorOf` + `appendFloor`**（与 `pool-add` 第三道留痕同一条代码路径，就地替换、随行带 `rulesFingerprint`），而不是手抄一行进表。手抄会让"极差随粒数变"这条口径失去约束（`arena-noise-floor.mjs:130-138` 的表头守卫也过不了）。
 
-### 两个本班真踩到的量具陷阱
+### 十六之一、两个本班真踩到的量具陷阱
 
 1. **`pool-skill-report --stage=1 --candidate=<件> --bake` 只烘页、不测量**：`main()` 在 `has('bake')` 分支里 `import(...).then(bake)` 后**直接 return**（`tools/pool-skill-report.mjs:494-496`），`--stage` / `--candidate` 全被吞。stdout 照样印"候选枚 …"和"skill-report 页已烘焙（20 枚，missing=0）"——看着像测过了，其实 JSON 一个没写。⇒ 测量与烘页是**两次调用**。
 2. **`measure-point --reuse` 会跳过 arena 腿**：本班 M1B 第一次入册用了 `--reuse`，结果 `arenaB-conditions-1214{,-page}.tsv` 两档都没有它的行（`measure-point.mjs:171` 的 arena-eval 在 reuse 分支里不跑）。补法是直接跑 `tools/arena-eval.mjs --pack=… --id=… --dose=exam|page` 各一次。
+
+### 十六之二、第二道自锁：人席表的代次参照写成了"此刻的池"，新件永远进不来
+
+`tools/pool-add.mjs:201` 用 `seatPairVintageErrors(pair, rulesFingerprint(), poolSeatSignature(mapNow))` 要求**canonical 人席表的 `poolSig` 等于此刻池表**（`champion-map/seat-rule.mjs:250-254`）。但一枚新件的杀刀行只能由 `pool-seat-canonical --pool=<含这枚的名册>` 跑出来，那份名册的签名**必然不等于此刻池** ⇒ 两个条件互斥，**任何新权重都进不了池**。
+
+- 为什么 12-20 没暴露：这道闸是 `175629b7`（v2.3.32）加的，而那次改动**只做了退役**（27→24），退役腿不查人席表代次 ⇒ 锁从没被一枚新件试过。
+- 修法（`tools/pool-add.mjs` 的 `expectedSeatPoolRows`）：**不放宽判据，只是把"当前池"换成它本来要表达的东西——这次动作落地之后的名册**。
+  - 缺省：`add` ⇒ 现役 − `--replace` 那枚 + 待入池这枚 ‖ `tier` ⇒ 只改这一行的档位 ‖ 无 pending ⇒ 现役原样。
+  - 多枚一起换代时给 `--pool=<最终名册>`，代次就按那份表算；同时**要求待入池这枚真的在里面**，不在就拒（"拿别人的表糊弄"）。最终状态仍由门 `D234 ⑮d` 用"现役池 × 现役表"钉死。
+- 牙是跑过变异验的（同一枚 M1B、同一对表）：
+  | 变异 | 结果 |
+  |---|---|
+  | `--pool` 把另一枚待入池的 tier 改掉（名单等价于另一名册） | `⛔ canonical 人席表与本次动作落地后的名册不一致（期待 poolSig=91f841520a6f）` ✔ 拒绝 |
+  | `--pool` 指向现役池（不含待入池这枚） | `⛔ --pool= 的名册里没有待入池这枚（wid=06e05e04d75c2372）` ✔ 拒绝 |
+  | 正确名册 | 放行，且体检 pass ‖ 人席否决 0 格 ‖ 2P PASS ‖ 前线 36.10pt 全部现量 |
+- 同类锁还有一处**没改**：2P 相对分母 `tools/p2-baselines.mjs:91` 的 `poolSig` 也只认此刻池 ⇒ 逐枚入池之间必须重跑 `node tools/pool-2p-dist.mjs`（本班按这条走，不拿 `--seat=`/`--arena=0` 绕，AGENTS §25）。
