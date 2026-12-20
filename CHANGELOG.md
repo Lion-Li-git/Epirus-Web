@@ -15,7 +15,8 @@
 - **档位按测得页剂量定，不按"顶谁的档"继承**：`M4` 的母本在 soft，但 `shortR 0.853` 高于现役 soft 上界 0.538 ⇒ 进 hard 并顶掉一条真值 block。账见 [`FINDING §十七之四`](docs/research/FINDING-2026-12-21-night-v3e-and-candidates.md)。
 - **技能覆盖按带各算后的现状（不粉饰）**：`30/30` 键仍全覆盖，但按 T1 ≥2/3 ‖ T2 ≥1/2 ‖ T3 ≥1/4 ‖ T4 ≥1/10 的**分带双门槛（会用 + 有效）**只有 `snipe` 与 T1 的 4 条无按次尺项达标；`ring` 差 hard 侧（效 3 / 需 5），`drain` 的 hard 侧补到 3/3、soft 只 2，`mine`/`miniT`/`taunt`/`transfer`/`laserEye`/`purify`/`mirror`/`rod` 均 SHORT。逐键分带账见 `docs/research/evidence-2026-12-21-night-p0/gap-effect-table-final.txt`。
 - **不可训与点名件减少**：`selftest3` 现役过不了的从 **5/20 → 3/20**（`V3-HOLO-P12-P2`、`V3-DIV-LEW-P1`、`V3-HL-P18HP-s7`）；`invited=1` 从 **3 → 2**（`V3-HOLO-P12-P2`、`V3-COMBO5K-M`）。
-- **量具/门禁的三处修复**：
+- **量具/门禁的四处修复**：
+  - `tools/pool-add.mjs` **新增第⑥道留痕：可训性**。入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，实测 11.9s）：红腿 ⇒ **软闸**（`--invite` 可越过并写进 note），跑不成/量具不在 ⇒ **硬闸**。补的是 §十一 抓到的结构性缺口——一枚**解析梯度与数值梯度对不上**的权重此前能一路通过体检/2P/人席/地板一切门，而进池后 `ppo-train` 会拒绝在它上面开臂 ⇒ 永远修不动。**不追溯现役 3 枚红腿成员**（要不要让门为它们判红留给用户点名，账见 FINDING §二十二）。双向牙都验过：`V3-Q1221-M9` 印 `✔ 全绿` ‖ `V3-S2-T2E-MULTI` 印 `✘ 腿C 红`（与 §十一 单跑同一结论）；这段必须排在 `seatKillOf` 之前，否则被人席代次闸的 `exit(2)` 短路，一行都印不出来。
   - `tools/pool-add.mjs`：人席表代次参照此前写死为"此刻池表"，而新件的杀刀行只能由含它的名册跑出 ⇒ **任何新权重都进不了池**的死锁（12-20 `175629b7` 之后只做过退役，从没被新件试过）。改成"落地后的名册"并加 `--pool=<最终名册>` 参照；**只对入新件生效**（改档仍按此刻池，否则门 ⑮ 的跨档探针必红）。三条变异都验过会拒绝。
   - `docs/research/evidence-2026-12-21-night-p0/fill-floor.mjs`：入池前的地板行/体检 JSON 只能走量具自己的 `arenaFloorOf + appendFloor`（`--packs=` 只认池成员表 ⇒ 自锁）。
   - 记下两个静默陷阱：`pool-skill-report --stage=1 --candidate=… --bake` **只烘页不测量**（`main()` 在 bake 分支早 return）‖ `measure-point --reuse` **跳过 arena 腿**（要单跑 `arena-eval` 两档剂量）。另：`pool-add --dry` 并不干，会就地刷地板行并追加 6 行 `arenaB-conditions-page`。

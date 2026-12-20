@@ -6,7 +6,7 @@
  *   池的语义是"**这枚成为某档里可被抽到的成员之一**"⇒ 需要的新事实是：身份按权重、成员必须在册、两道闸（体检 + 人席）都要留痕。
  *   所以这台工具不写 `js/**`（那是 `tools/build-pool-bundle.mjs` 的活），它只维护**真源表** `champion-map/pool-members.tsv`。
  *
- * 五条硬规矩（每条都对得上一次真实的坑）：
+ * 硬规矩（①–⑥，每条都对得上一次真实的坑）：
  *   ① **身份只按权重**（`pack-id.mjs` 的 `widOf`）：同 wid 已有成员就拒绝 ⇒ 表里出现两枚同权重 = 抽签会连着抽到同一颗，
  *      而"池里有 N 枚"这句话又会虚高（§E589 的普查就是这么翻车的：1443 个文件其实 1130 粒）。
  *   ② **成员必须 tracked**：不在 git 里的包 ⇒ CI/干净克隆根本看不见它（今晚 `D191` 的④ 已经为这件事红过一次）。
@@ -30,6 +30,13 @@
  *      （3 批 E[极差]≈1.69σ ‖ 6 批≈2.33σ），拿 6 批的极差当 σ 会把尺子**看粗一倍**——
  *      本班第一版就是这么写的，改回来了；表里仍存极差只作留痕，判读由逐粒值现算。
  *      成本账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s，只在 `--add` 现场跑；`--audit` 只 join 不重算（门不许十几分钟）。
+ *   ⑥ **可训性留痕（12-21 夜班）**：入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，6–12s）。
+ *      红腿 ⇒ **软闸**（`--invite` 可越过并写进 note）；跑不成/量具不在 ⇒ **硬闸**。
+ *      为什么现在才加：`promote --dry`、2P、人席、地板全都只跑**前向**，所以一枚解析梯度与数值梯度对不上的权重
+ *      能一路通过在册一切门（`FINDING-2026-12-21` §十一：`V3-S2-T2E-MULTI` 体检 `exit=0 PASS`，腿C 却报 7081 个参数
+ *      错位 rel 1.5e-1）；而 `ppo-train` 的上游预检会拒绝在它上面开臂（§十二 现役 5 枚就是这么抓出来的）
+ *      ⇒ **进了池就永远修不动**。在册那 3 枚红腿成员不动（AGENTS §10 追认不在本笔里做），本闸**不追溯**。
+ *      实测成本 11.9s（M9，六腿全绿）⇒ 只占入池链 ~2 分钟体检的十分之一，`--audit` 仍不跑它。
  *
  * 用法：
  *   node tools/pool-add.mjs --id=E3 --pack=docs/artifacts/e234-out/E3.js --tier=hard [--note="困难档自动成员"]
@@ -527,6 +534,28 @@ if (arg('id', '') && arg('tier', '') && !arg('pack', '')) {
   process.exit(0);
 }
 
+/* 可训性读数（第六道留痕用的判据）：跑引擎自己那份 `training/proto2/selftest3.mjs`，逐腿读红绿。
+ *   同一份实现，不另写孪生账（AGENTS §4）。返回 `{ redLegs, params, ms }`，拿不到读数返回 `{ error }`。 */
+function trainCheck(absPack) {
+  const t0 = Date.now();
+  const r = spawnSync(process.execPath, [join(ROOT, 'training', 'proto2', 'selftest3.mjs'), absPack],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 240000 });
+  if (r.error) return { error: r.error.message };
+  const out = String(r.stdout || '');
+  if (!out.includes('# selftest3')) {
+    const last = String(r.stderr || '').split('\n').filter(Boolean).slice(-1)[0] || '(无 stderr)';
+    return { error: '输出里没有 selftest3 的判定行（exit ' + r.status + '）⇒ ' + last };
+  }
+  const redLegs = [];
+  for (const leg of ['A', 'B', 'C', 'D', 'E', 'F']) {
+    const line = out.split('\n').find(l => l.trim().startsWith('腿' + leg + ' '));
+    if (!line) return { error: '读不出腿' + leg + ' 的判定行（不许把"读不出"当"过"）' };
+    if (line.includes('✘')) redLegs.push('腿' + leg);
+  }
+  if (!redLegs.length && r.status !== 0) return { error: '六腿都绿但 selftest3 退出码 ' + r.status + ' ⇒ 判定与退出码不一致，不猜' };
+  return { redLegs, params: (out.match(/参数 (\d+)/) || [0, '?'])[1], ms: Date.now() - t0 };
+}
+
 /* ---------- 加入 ---------- */
 const ID = arg('id', ''), PACK = arg('pack', ''), TIER = arg('tier', '');
 if (!ID || !PACK || !TIERS.includes(TIER)) {
@@ -548,9 +577,28 @@ const INVITE = has('invite');
  *   （10-11 夜自测抓到：一枚查不到裁决的包就这么静默进了表）。null 与 'untested' 在这里是同一件事，必须合并。 */
 const PI = poolVerdictOf(ID, PACK, has('run-promote')) || { verdict: 'untested', blocks: '' };
 const PV = PI.verdict;
-const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'add', wid: WID, tier: TIER });
 /* 每条 blocker 自带"点名能不能越过"的标记 ⇒ 能不能越过是**判据的属性**，不是调用时的口味 */
 const hard = [], soft = [];
+/* 12-21 夜班新增第六道留痕（**可训性**）：`promote --dry` 与 2P/人席全都只跑前向，一枚**解析梯度与数值梯度
+ *   对不上**的权重可以一路通过在册一切门（`FINDING-2026-12-21` §十一实测：`V3-S2-T2E-MULTI` 的体检是 `exit=0 PASS`，
+ *   而 `selftest3` 腿C 报 7081 个参数错位、rel 1.5e-1）。它进池以后 `ppo-train` 会直接
+ *   `⛔ 上游梯度预检未过 ⇒ 不启动`（§十二 实测拦下 5 枚现役件）⇒ **这枚永远修不动**，只能退役。
+ *   判据用引擎自己那份 `training/proto2/selftest3.mjs`（不另写一份实现，AGENTS §4）：
+ *   跑不成 = 缺信息 = **硬闸**（`--invite` 也不能越过，§3 反静默兜底）；跑通但有红腿 = **软闸**，
+ *   点名可越过（"我知道它修不动、就是要它这一票"是合法取舍，但要留痕）。
+ *   ⚠ 排在 `seatKillOf` 之前：人席表代次那道闸是 `process.exit(2)`，放在它后面就永远看不到这一行。 */
+{
+  const ST = join(ROOT, 'training', 'proto2', 'selftest3.mjs');
+  if (!existsSync(ST)) {
+    hard.push('可训性量具不在盘上（' + relative(ROOT, ST) + '）⇒ 判不了，缺信息不许入池，--invite 也不能越过');
+  } else {
+    const st = trainCheck(ABS);
+    if (st.error) hard.push('可训性读数拿不到（selftest3 跑不成：' + st.error.slice(0, 120) + '）⇒ 缺信息不许入池，--invite 也不能越过');
+    else if (st.redLegs.length) { console.log('可训性 selftest3 ✘ ' + st.redLegs.join('/') + ' 红（' + st.ms + 'ms ‖ 参数 ' + st.params + '）'); soft.push('不可训（selftest3 ' + st.redLegs.join('/') + ' 红 ⇒ `ppo-train` 会拒绝在这枚上继续训练，入池后任何修复臂都开不了）'); }
+    else console.log('可训性 selftest3 ✔ 全绿（六腿 ' + st.ms + 'ms ‖ 参数 ' + st.params + '）');
+  }
+}
+const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'add', wid: WID, tier: TIER });
 if (!TR.has(PACK)) hard.push('包文件不在 git 里 ⇒ CI 与干净克隆看不见这枚 ⇒ 先跑：git add -f ' + PACK);
 if (PV === 'block') { const c = classifyBlock(PI.blocks); (c.kind === 'hard' ? hard : soft).push(c.why); }
 if (PV === 'untested') hard.push('没过上槽体检（untested：缺体检读数 = 缺信息，缺信息不许入池，--invite 也不能越过；要现在跑加 --run-promote）');
