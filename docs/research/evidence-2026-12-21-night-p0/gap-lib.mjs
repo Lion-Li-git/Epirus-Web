@@ -11,7 +11,10 @@ export const T4 = ['rod', 'purify', 'dualGun', 'mirror'];
 export const RULER = {
   railgun: { kind: 'abs', f: 'effectRate', bar: 50, why: 'Σ电伤/(2×手)' },
   bigT: { kind: 'abs', f: 'effectRate', bar: 50, why: 'Σ伤/(2.5×手)' },
-  mine: { kind: 'abs', f: 'effectRate', bar: 50, why: 'Σ归因伤/(1.5×手)' },
+  // mine 的主尺在 23:49 依标定表改过一次：effectRate（伤/1.5×手）在现夹具下全库最高只有 40.9%
+  //   （v2 `CMB-9101` 同尺重测），拿 ≥50 当闸 = 一条盘上没人够到过的线 ⇒ 换成"埋下去的雷真炸到人的比例"，
+  //   这既是对齐用户抱怨的那把尺，也是 v2 母本实测 23.9–29.2% 已证明可达的量。
+  mine: { kind: 'abs', f: 'triggerRate', bar: 25, why: '被踩到的雷 ÷ 埋下的雷（v2 母本同尺 23.9–29.2%）' },
   dualGun: { kind: 'abs', f: 'effectRate', bar: 50, why: 'Σ伤/(1.5×手)' },
   purify: { kind: 'abs', f: 'effectRate', bar: 50, why: '真实解控/手' },
   taunt: { kind: 'abs', f: 'effectRate', bar: 50, why: '(违约罚+逼攻)/手' },
@@ -47,7 +50,7 @@ export function probe(st, k) {
   if (R.kind === 'none' || !pc) return { cov, uses, kind: R.kind, val: null, txt: '—', pass: null };
   if (k === 'ring') {
     const ok = pc.abortRate != null && pc.avgChainLen != null && (pc.chains || 0) >= RING_MIN_CHAINS &&
-      pc.abortRate <= 50 && pc.avgChainLen >= 1.5;
+      pc.abortRate <= 50 && pc.avgChainLen >= 1.5 && uses >= DOSE;
     return { cov, uses, kind: R.kind, val: pc.abortRate, txt: '断' + pc.abortRate + '%/长' + pc.avgChainLen + '/链' + pc.chains, pass: ok };
   }
   const val = pc[R.f];

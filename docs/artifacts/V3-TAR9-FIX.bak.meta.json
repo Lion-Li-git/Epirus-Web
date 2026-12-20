@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.247Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-TAR9-FIX",
+    "wid": "63ab6e75ebd5094d",
+    "packSha256_16": "248bea3d30b6447d",
+    "bytes": 410854,
+    "ver": "2.0",
+    "metaSeed": "20262331",
+    "parent": "TAR9W64-FIX",
+    "parentSrc": "distill-v3",
+    "parentName": "TAR9W64-FIX"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:32:18.075Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T07:13:08.437Z fp a44c0862 shortR 0.913605）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 1.0951 arS 0.2743 arL 0.3928）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 104.4796 极差 20.2931）",
+    "champion-map/data/skill-report/V3-TAR9-FIX.json"
+  ]
+}

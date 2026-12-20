@@ -101,16 +101,35 @@
 
 回血一律接在注入之后（教训 #1：蒸馏只当注入），且**回血前先跑 2P 结构零**；`payoffW` 用 .42（在册池成员起点的入口闸要求，`net-banner.mjs:92-108`）。
 
+### 六之二、R1 空转 61 秒买回来的在册机制（我发臂前只 grep 了旋钮名，没 grep 机制条款）
+
+第一枚 `Q1221-R1-mineMiniT`（不带 `rareOnly`，以为能避掉 DS 的结构零）实测**几乎没注入**：
+
+```
+⚑ 组级教师轮替：t1=640（pack:V3-CMB-9101）‖ t2=960（pack:PFSP-C1-CANMINE，frac 0.6
+   ‖ t2 命中键道 10 ‖ 越道回落 t1 3028 ‖ t2 键道 = mine/miniT）
+⚑ 教师标签的种类：共 15 键（非ジ 14 类）… ‖ 最稀有的非ジ标签 = 蓄能 1/1600（0.06%）
+```
+
+而这条**早就写在册子里**：`HANDOFF-2026-12-01-night.md:37` ——「`teacher2keys` 把第二教师限在键道内 ⇒ **没有 `rareOnly` 靶向采集时，被限的键道可能一条标签都采不到**（F3 就是这么空的）」；机制在 `training/proto2/supfit-gd.mjs:1456-1460,1534-1537`：`rareOnly` 是**采集期筛选**（过了 `NGRP×(1−rareFrac)` 就只收教师选中稀有键的组），`teacher2keys` 只是"允许教师在这些手上发言"，**不会凭空造出这些状态**。
+
+产物实测（`arm-R1-screen/Q1221-R1-mineMiniT.json`，同尺）：`mine 33 手 / 触发 0%`、`miniT 18 手 / avgPoints 0.222`（教师是 `mine 120 手 / 触发 29.2%`、`miniT 39 手 / 0.513`），且**广度被削**：`unionN 21→15`，母本原有的 `railgun✓`、`tank`、`drain`、`bigT` 票全丢。⇒ 单靠"多键、不带 rareFrac"这条我原本当作 DS 教训 #1 解法的假设**被自己的产物否证**。
+
+**在册里已有成功配方**（不用重新发明）：`FINDING-2026-12-08-mine-teaching-and-legD-false-red.md:107` 的 `AB4-EC3A-MINE` = `--teacher2=pack:<地雷载体> --teacher2keys=mine --rareOnly=mine --rareFrac=0.85` + 5 人桌形 + **一剂回血** ⇒ `mine:8 ‖ miniT:1`、2P 98.25（最差 82.5）过门，最终入池为 `V2-EC3A-MINE-PPO`。所以本班 R1b 改成 `rareOnly=mine,miniT --rareFrac=0.85`（多键版），回血那一步照抄配方。
+
+⚠ 同一条在册账也警告过剂量侧的坑：`rareFrac` 高 = 稀有期占掉大半采集配额，**别的键道被稀释**（12-05 三枚全负那批用的就是 `rareFrac=0.5`，`FINDING-2026-12-05-game-breadth-and-coverage.md:285`）⇒ 判 R1b 必须同时看"目标键有没有进标签"和"`unionN`/其它键票掉没掉"，只看前者会把窄化读成成功。
+
+
 
 ## 七、意外的性价比：盘上已有 16 枚"非池 V3 血统件"，其中三枚又远又带对的键
 
 把 16 枚非池 `V3-*.bak` 用 `--candidate` 放进现夹具量了一遍（`cand-screen/`，16/16 fail=0，与在册同尺）。按"离现池最近邻 JSD"排序的头部：
 
-| 件 | JSD 离池 | arR（白班 06:5x 实测，同 `a44c0862`） | 按新尺已**有效**掌握的缺键 |
-|---|---|---|---|
-| `V3-STYL-HOLO` | **0.2217** | `.5287` | ring✓(7966手) ‖ taunt✓(2880手) ‖ railgun✓ ‖ drain✓ |
-| `V3-S2-T2E-MULTI` | 0.1581 | `.1891` | railgun✓ ‖ tank✓ ‖ holo✓(39手) ‖ drain✓ |
-| `V3-T1b-AB1-CF` | 0.1573 | `.4741` | ring✓(10543手) ‖ taunt✓ ‖ railgun✓ ‖ tank✓ ‖ drain✓ ‖ **rod✓(50手)** |
+| 件 | JSD 离池 | **arR**（exam4n 第 11 列；⚠ 我第一版把相邻的 `rShort` 抄成了 arR，已按脚本原值改正） | 白班 arenaB 登记 | 按新尺已**有效**掌握的缺键 |
+|---|---|---|---|---|
+| `V3-STYL-HOLO` | **0.2217** | **0.5083 → hard** | 06:54 | ring✓(7966手) taunt✓(2880手) railgun✓ drain✓ |
+| `V3-S2-T2E-MULTI` | 0.1581 | **0.1086 → soft** | 07:05 | railgun✓ tank✓ holo✓(39手) drain✓ |
+| `V3-T1b-AB1-CF` | 0.1573 | **0.1989 → soft** | 07:07 | ring✓(10543手) taunt✓ railgun✓ tank✓ drain✓ **rod✓(50手)** |
 
 - 这三枚**比现池绝大多数成员彼此之间都更外**（池内中位 .136），且不消耗训练算力。
 - `V3-T1b-AB1-CF` 是**全库目前唯一 `rod` 按次过门槛**的枚（其余 24 份有 rod 读数的报告最高只有 2.3%，`HL-P18HP-s7` 44 手 modeA=0/modeB=1）。

@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.495Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-MINE-H5-P1",
+    "wid": "fa6e710629047077",
+    "packSha256_16": "fcd0eaf4f461adbd",
+    "bytes": 410851,
+    "ver": "2.0",
+    "metaSeed": "20262831",
+    "parent": "MINE-H5-P1",
+    "parentSrc": "distill-v3",
+    "parentName": "MINE-H5-P1"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:33:06.824Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T07:04:18.369Z fp a44c0862 shortR 0.455736）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 0.3145 arS 0.1289 arL 0.0660）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 31.8358 极差 37.0892）",
+    "champion-map/data/skill-report/V3-MINE-H5-P1.json"
+  ]
+}

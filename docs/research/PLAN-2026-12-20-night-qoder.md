@@ -144,7 +144,7 @@
 
 ### 线 D：跨带注入（学 DS 教训 #1 的**新做法**：多键教师、不带 `rareOnly`，2+2 臂）
 今天最大的结构缺口都在**某一侧带**（`mirror` 缺 soft、`purify` 缺 hard、`taunt`/`ring` 缺 hard），所以注入方向定为**把另一带已有的有效行为搬进缺的那一带**，而不是再堆现役强项。
-- **D1**：母本 `V3-S2-T2E-MULTI`（soft，arR `.1891`，离池 JSD `.1581`，已有效掌握 railgun/tank/holo/drain）← 教师 `V3-R1220-TAUNT`，`teacher2keys=mirror,taunt`（两键一起，不设 `rareOnly`）⇒ 目标：soft 带出现 **mirror 有效票**（T4 soft 现 0/10）+ 补 taunt。
+- **D1**：母本 `V3-S2-T2E-MULTI`（soft，arR `0.1086`，离池 JSD `.1581`，已有效掌握 railgun/tank/holo/drain）← 教师 `V3-R1220-TAUNT`，`teacher2keys=mirror,taunt` ⇒ 目标：soft 带出现 **mirror 有效票**（T4 soft 现 0/10）+ 补 taunt。⚠ **必须配 `--rareOnly=<目标键> --rareFrac`**：23:51 的 R1 实测 `t2 命中键道 10/4000`，不带 `rareOnly` 的注入等于空转（在册早记过：`HANDOFF-2026-12-01-night.md:37`），但 `rareFrac` 高会稀释别的键道（`FINDING-2026-12-05-game-breadth-and-coverage.md:285`）⇒ 验收要同时看"目标键进没进标签"和"`unionN`/别的键票掉没掉"。
 - **D1c（机制对照）**：同母本同 seed，教师参数退回 DS 的原配方（`teacher2keys=mirror` + `rareOnly=mirror`）⇒ 若 D1c 出 2P 结构零而 D1 不出，"单键注入 ⇒ 结构零"这条就从推测变成有对照的机制结论。
 - **D2**：母本取 hard 侧（`V3-T1b-AB1-CF` 或 `V3-STYL-HOLO`，见线 E）← 教师 `V3-DIV-LEW-P1`（唯一 purify 有效载体，`purify 效 69.6%`）⇒ 目标：hard 带出现 purify 票。
 - 注入完一律接 PPO 回血（教训 #1：**蒸馏只当注入，不当成品**），回血前先跑 2P 结构零。
@@ -152,11 +152,11 @@
 ### 线 E（新风格 / 多样性）：**盘上已有三枚远的，不用训练**
 23:40 的候选体检（`cand-screen-report.txt`，16 枚非池 V3 件全在 `fx-pool1220v3e` 同尺下量过）：
 
-| 件 | 离现池最近邻 JSD | arR（白班实测） | 有效掌握的缺键 |
+| 件 | 离现池最近邻 JSD | **arR**（`exam4n-arena-1214.tsv` 第 11 列 ⇒ 定带；⚠ 第一版误抄相邻的 `rShort` 列，23:54 已按脚本原值改正） | 有效掌握的缺键 |
 |---|---|---|---|
-| `V3-STYL-HOLO` | **0.2217** | `.5287` | ring✓(7966手) taunt✓(2880手) railgun✓ drain✓ |
-| `V3-S2-T2E-MULTI` | 0.1581 | `.1891` | railgun✓ tank✓ holo✓(39手) drain✓ |
-| `V3-T1b-AB1-CF` | 0.1573 | `.4741` | ring✓(10543手) taunt✓ railgun✓ tank✓ drain✓ **rod✓(50手)** |
+| `V3-STYL-HOLO` | **0.2217** | **0.5083 ⇒ hard** | ring✓(7966手) taunt✓(2880手) railgun✓ drain✓ |
+| `V3-S2-T2E-MULTI` | 0.1581 | **0.1086 ⇒ soft** | railgun✓ tank✓ holo✓(39手) drain✓ |
+| `V3-T1b-AB1-CF` | 0.1573 | **0.1989 ⇒ soft** | ring✓(10543手) taunt✓ railgun✓ tank✓ drain✓ **rod✓(50手)** |
 
 对照：现池两两中位 `.136`、11/20 枚在池内有 `<0.05` 的近邻 ⇒ 这三枚**比池内大多数成员都更外**，且 `V3-T1b-AB1-CF` 是全库目前唯一 `rod` 按次过线的枚（其余 24 份有 rod 读数的报告最高只有 2.3%）。
 ⚠ 这两条都改变判断：① 它们**没有 `.bak.meta.json`**，也不在 `registry.tsv`/`lineage.tsv`，且 `docs/artifacts/*` 默认被 gitignore（`git ls-files` 查不到）⇒ 入池必须 `git add -f` 权重 + 补一份写明"原件缺失、本夜重建"的 meta（§16/§31）；② `rod` 按 12-03 的用户裁定是"不追"（`METHODOLOGY.md:705,761`），今晚用户把它列进 T4"强弱各一枚会用"⇒ **按新口径它要有一票，但不为它开训练臂**，`T1b-AB1-CF` 的 rod✓ 属于现成件自带，正好合规地补上这票。

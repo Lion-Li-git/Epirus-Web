@@ -1,0 +1,24 @@
+门槛标定（ring 的 val 是断链率，越低越好；只统计 totalUses>=20 的剂量可信读数）
+键	门槛	现役20枚最优	盘外档案件最优	v2母本/候选件最优	谁够到过门槛
+railgun	≥50	V3-V2-FS-CLEAN 100	V2-COMBO5K-P2 100	V3-R1220-TAUNT 100	现役 10 枚（最好 V3-V2-FS-CLEAN=100） ‖ 盘外 64 枚（最好 V2-COMBO5K-P2=100） ‖ v2/候选 10 枚（最好 V3-R1220-TAUNT=100）
+bigT	≥50	V3-DIV-LEW-P1 78	TFW64-SIX2-SOFT-PPO 84.7	V3-T1b-AB1-CF 44.3	现役 2 枚（最好 V3-DIV-LEW-P1=78） ‖ 盘外 22 枚（最好 TFW64-SIX2-SOFT-PPO=84.7）
+mine	≥25	V3-CMB-9101 0	PFSP-C1-CANMINE 32	PFSP-C1-CANMINE 29.2	盘外 3 枚（最好 PFSP-C1-CANMINE=32） ‖ v2/候选 1 枚（最好 PFSP-C1-CANMINE=29.2）
+dualGun	≥50	V3-HL-P18HP-s7 116.7	V2-DG-MIR4-PPO 63.6	V2-DG-MIR4-PPO 61	现役 1 枚（最好 V3-HL-P18HP-s7=116.7） ‖ 盘外 1 枚（最好 V2-DG-MIR4-PPO=63.6） ‖ v2/候选 1 枚（最好 V2-DG-MIR4-PPO=61）
+purify	≥50	V3-DIV-LEW-P1 69.6	—	—	现役 1 枚（最好 V3-DIV-LEW-P1=69.6）
+taunt	≥50	V3-V2-E3B-F60-W2 99.6	HP-ARM-SOUP-G 100	V3-R1220-TAUNT2 100	现役 3 枚（最好 V3-V2-E3B-F60-W2=99.6） ‖ 盘外 29 枚（最好 HP-ARM-SOUP-G=100） ‖ v2/候选 7 枚（最好 V3-R1220-TAUNT2=100）
+mirror	≥50	—	V2-DG-MIR4-PPO 100	V2-DG-MIR4-PPO 90.9	盘外 2 枚（最好 V2-DG-MIR4-PPO=100） ‖ v2/候选 3 枚（最好 V2-DG-MIR4-PPO=90.9）
+rod	≥50	—	HL-P18HP-s7 2.3	V3-T1b-AB1-CF 50	v2/候选 1 枚（最好 V3-T1b-AB1-CF=50）
+proto	≥30	V3-V2-COMBO5K-P2 124.2	EFF-E3B-s8 76.8	V3-V2-E3B-F60 87.3	现役 5 枚（最好 V3-V2-COMBO5K-P2=124.2） ‖ 盘外 45 枚（最好 EFF-E3B-s8=76.8） ‖ v2/候选 5 枚（最好 V3-V2-E3B-F60=87.3）
+holo	≥0	V3-STYL-MX8CN -48.6	DIV-MX8M-s7 48.1	V3-S2-T2E-MULTI 1.3	盘外 6 枚（最好 DIV-MX8M-s7=48.1） ‖ v2/候选 2 枚（最好 V3-S2-T2E-MULTI=1.3）
+tank	≥50	V3-V2-MINE-ARM 89.6	DIV-PGW-s7 98.6	MINE-H5-P1 99.3	现役 10 枚（最好 V3-V2-MINE-ARM=89.6） ‖ 盘外 39 枚（最好 DIV-PGW-s7=98.6） ‖ v2/候选 19 枚（最好 MINE-H5-P1=99.3）
+sword	≥50	V3-V2-MINE-ARM 92.5	DIV-TFW-s8 92.2	V3-R1220-CANNON2 93.2	现役 11 枚（最好 V3-V2-MINE-ARM=92.5） ‖ 盘外 64 枚（最好 DIV-TFW-s8=92.2） ‖ v2/候选 24 枚（最好 V3-R1220-CANNON2=93.2）
+snipe	≥50	V3-V2-ECO3-MIR-P3 107	Z0P38-RSH-s1 109.4	V3-R1220-TAUNT 111.7	现役 20 枚（最好 V3-V2-ECO3-MIR-P3=107） ‖ 盘外 105 枚（最好 Z0P38-RSH-s1=109.4） ‖ v2/候选 29 枚（最好 V3-R1220-TAUNT=111.7）
+laserEye	≥50	V3-DIV-LES-P2 50.5	MX5-GD-LE40 52.9	DIV-LEW-P1 51.9	现役 2 枚（最好 V3-DIV-LES-P2=50.5） ‖ 盘外 16 枚（最好 MX5-GD-LE40=52.9） ‖ v2/候选 1 枚（最好 DIV-LEW-P1=51.9）
+cannon	≥62.5	V3-CMB-9101 67	ISL-E3B-s9 77.5	CMB-9101 66.4	现役 1 枚（最好 V3-CMB-9101=67） ‖ 盘外 21 枚（最好 ISL-E3B-s9=77.5） ‖ v2/候选 3 枚（最好 CMB-9101=66.4）
+drain	≥50	V3-HL-P18HP-s7 63.6	DIV-EBRK-s9 84.9	V3-STYL-HOLO 71.7	现役 4 枚（最好 V3-HL-P18HP-s7=63.6） ‖ 盘外 30 枚（最好 DIV-EBRK-s9=84.9） ‖ v2/候选 3 枚（最好 V3-STYL-HOLO=71.7）
+transfer	≥40	V3-HL-P18HP-s7 129.7	TFW64-SIX2-SOFT-PPO 72.5	V3-V2-E3B-F60 73.6	现役 2 枚（最好 V3-HL-P18HP-s7=129.7） ‖ 盘外 7 枚（最好 TFW64-SIX2-SOFT-PPO=72.5） ‖ v2/候选 1 枚（最好 V3-V2-E3B-F60=73.6）
+miniT	≥0.3	V3-HL-P18HP-s7 1.353	T8-HLSOUP-s7 1.667	CMB-9101 0.607	现役 1 枚（最好 V3-HL-P18HP-s7=1.353） ‖ 盘外 7 枚（最好 T8-HLSOUP-s7=1.667） ‖ v2/候选 2 枚（最好 CMB-9101=0.607）
+ring	断≤50且长≥1.5且链≥5	V3-TAR9-FIX 0	PFSP-C2-CHAIN-P4 0	V3-V2-E3B-F60 2.2	现役 6 枚（最好 V3-V2-E3B-F60-W2=3.3） ‖ 盘外 54 枚（最好 PFSP-C2-CHAIN-P4=0） ‖ v2/候选 11 枚（最好 V3-V2-E3B-F60=2.2）
+
+🔴 行 = 该门槛在盘上任何一枚的剂量可信读数里都没被达到过 ⇒ 只能当记录尺，不当入池闸，也不为它开训练臂。
+注意"现役 0 枚够到 但 v2/盘外件够到"的键 ⇒ 缺口是换代/换代后名册造成的，可恢复（见 migration-loss.txt）。

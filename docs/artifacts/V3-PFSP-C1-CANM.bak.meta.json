@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.520Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-PFSP-C1-CANM",
+    "wid": "5f189be0708003f4",
+    "packSha256_16": "e036bf01065ea7cb",
+    "bytes": 410806,
+    "ver": "2.0",
+    "metaSeed": "20262031",
+    "parent": "PFSP-C1-CANMINE",
+    "parentSrc": "distill-v3",
+    "parentName": "PFSP-C1-CANMINE"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:33:26.238Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T06:54:00.653Z fp a44c0862 shortR 0.418795）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 0.6942 arS 0.1208 arL 0.2789）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 71.6655 极差 25.9902）",
+    "champion-map/data/skill-report/V3-PFSP-C1-CANM.json"
+  ]
+}

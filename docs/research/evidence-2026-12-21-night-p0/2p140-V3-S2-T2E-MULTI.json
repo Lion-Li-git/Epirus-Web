@@ -1,0 +1,26 @@
+外部包：docs/artifacts/V3-S2-T2E-MULTI.bak 参数量 19681，特征维度 shapeOf = {"v":92,"featS":0,"featA":0,"featN":0,"legacy":false,"p2":true}
+
+== 2P 考卷（20 基准 × 140 局，temp 0.15) ==
+   random          94.6%
+   aggro           98.6%
+   defend         100.0%
+   balanced        90.7%
+   breakdef        77.9%
+   wall            89.3%
+   reflectspam     87.5%
+   guardspam       90.4%
+   baguaspam       85.7%
+   combocounter   100.0%
+   mix             57.9%
+   tankline       100.0%
+   heavyfire      100.0%
+   guardgun        81.4%
+   protowall       99.3%
+   whiff           99.6%
+   reflectmix      82.9%
+   reflecttank     81.4%
+   defreflectgun   65.0%
+   beadburst       92.1%
+   平均 = 88.71%   最差基准 = 57.86%   过门 = 是
+   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥50% ‖ 成片落后 = ≥3 格低于池 P10 一个 1.96SE ‖ 剂量 <80 局/格 或缺分布判"未量"）：BLOCK —— 成片落后 5 格（breakdef 78% < 池 P10 89% ‖ wall 89% < 池 P10 100% ‖ guardspam 90% < 池 P10 100% ‖ baguaspam 86% < 池 P10 100% ‖ mix 58% < 池 P10 68%）
+@@JSON@@{"pack":"docs/artifacts/V3-S2-T2E-MULTI.bak","games":140,"baselines":20,"per":{"random":0.9464285714285714,"aggro":0.9857142857142858,"defend":1,"balanced":0.9071428571428571,"breakdef":0.7785714285714286,"wall":0.8928571428571429,"reflectspam":0.875,"guardspam":0.9035714285714286,"baguaspam":0.8571428571428571,"combocounter":1,"mix":0.5785714285714286,"tankline":1,"heavyfire":1,"guardgun":0.8142857142857143,"protowall":0.9928571428571429,"whiff":0.9964285714285714,"reflectmix":0.8285714285714286,"reflecttank":0.8142857142857143,"defreflectgun":0.65,"beadburst":0.9214285714285714},"avg":0.887143,"min":0.578571,"gateOk":true,"gate2P":{"verdict":"block","structural":[],"behind":["breakdef","wall","guardspam","baguaspam","mix"],"missing":[],"games":140,"why":"成片落后 5 格（breakdef 78% < 池 P10 89% ‖ wall 89% < 池 P10 100% ‖ guardspam 90% < 池 P10 100% ‖ baguaspam 86% < 池 P10 100% ‖ mix 58% < 池 P10 68%）"}}

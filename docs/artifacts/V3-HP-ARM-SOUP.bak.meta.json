@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.200Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-HP-ARM-SOUP",
+    "wid": "68cc1e1b6c17dea7",
+    "packSha256_16": "64e7583c8468cecf",
+    "bytes": 411005,
+    "ver": "2.0",
+    "metaSeed": "20262731",
+    "parent": "HP-ARM-SOUP-G",
+    "parentSrc": "distill-v3",
+    "parentName": "HP-ARM-SOUP-G"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:31:58.052Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T07:14:37.559Z fp a44c0862 shortR 0.582623）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 0.8665 arS 0.1758 arL 0.3386）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 83.0304 极差 20.953）",
+    "champion-map/data/skill-report/V3-HP-ARM-SOUP.json"
+  ]
+}

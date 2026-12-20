@@ -25,15 +25,17 @@ for (const id of ids) {
   const metaPath = bak + '.meta.json';
   if (existsSync(metaPath)) { console.log('跳过 ' + id + '：原件已在（' + metaPath + '），不覆盖'); continue; }
   const buf = readFileSync(bak);
-  const wid = widOf(buf);
+  const wid = widOf(buf.toString('utf8'));
   const m = tsvRow('champion-map/data/unified.tsv', id, 'id') || {};
   const ab = tsvRow('champion-map/data/arenaB-conditions-1214.tsv', id, 'id');
   const ex = tsvRow('champion-map/data/exam4n-arena-1214.tsv', id, 'pack_id');
   const nf = tsvRow('champion-map/data/arena-noise-floor-1214.tsv', id, 'pack_id');
-  const rep = existsSync(join(ROOT, 'champion-map/data/skill-report', id + '.json'))
-    ? 'champion-map/data/skill-report/' + id + '.json'
-    : (existsSync(join(import.meta.dirname, 'cand-screen', id + '.json')) ? 'evidence-2026-12-21-night-p0/cand-screen/' + id + '.json' : null);
-  const stage1 = rep ? JSON.parse(readFileSync(join(ROOT, rep.startsWith('champion-map') ? join(ROOT, rep) : join(import.meta.dirname, rep)), 'utf8')) : null;
+  const poolRep = join(ROOT, 'champion-map', 'data', 'skill-report', id + '.json');
+  const candRep = join(import.meta.dirname, 'cand-screen', id + '.json');
+  const repPath = existsSync(poolRep) ? poolRep : (existsSync(candRep) ? candRep : null);
+  const repLabel = repPath === poolRep ? 'champion-map/data/skill-report/' + id + '.json'
+    : (repPath ? 'evidence-2026-12-21-night-p0/cand-screen/' + id + '.json' : null);
+  const stage1 = repPath ? JSON.parse(readFileSync(repPath, 'utf8')) : null;
   const meta = {
     tool: 'distill-v3（12-20 白班 v3 迁移线）',
     metaReconstructed: 1,
@@ -52,12 +54,21 @@ for (const id of ids) {
       ab ? 'champion-map/data/arenaB-conditions-1214.tsv（at ' + ab.at + ' fp ' + ab.fp + ' shortR ' + ab.shortR + '）' : null,
       ex ? 'champion-map/data/exam4n-arena-1214.tsv（arR ' + ex.arR + ' arS ' + ex.arS + ' arL ' + ex.arL + '）' : null,
       nf ? 'champion-map/data/arena-noise-floor-1214.tsv（arenaB ' + nf.arenaB + ' 极差 ' + nf.arenaSpread + '）' : null,
-      stage1 ? rep : null,
+      stage1 ? repLabel : null,
     ].filter(Boolean),
   };
   if (!meta.identity.wid) { console.error('⛔ ' + id + ' 解不出 wid ⇒ 不是可读权重件，拒绝落 meta'); process.exit(2); }
+  // 自证：在册枚的 wid 必须与池表一致，否则我登记的是另一份权重
+  const poolRow = readFileSync(join(ROOT, 'champion-map/data/page/pool-members.tsv'), 'utf8').replace(/\r/g, '')
+    .split('\n').filter(x => x.trim() && !x.startsWith('#')).slice(1).find(l => l.split('\t')[0] === id);
+  if (poolRow && poolRow.split('\t')[1] !== meta.identity.wid) {
+    console.error('⛔ ' + id + ' 盘上权重 wid ' + meta.identity.wid + ' ≠ 池表 ' + poolRow.split('\t')[1] + ' ⇒ 停，不落 meta');
+    process.exit(2);
+  }
   writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n');
+  const abSha = ab ? ab.packSha256_16 : null;
   console.log('✅ ' + id + ' → ' + metaPath + '（wid ' + meta.identity.wid + ' ‖ sha ' + meta.identity.packSha256_16 +
+    (abSha && abSha !== meta.identity.packSha256_16 ? ' ⚠ 与 arenaB 登记的 sha ' + abSha + ' 不同 ⇒ 白班量的是另一份文件状态' : (abSha ? ' ‖ 与 arenaB sha 一致' : '')) +
     ' ‖ parent ' + (meta.identity.parent || '∅') + '/' + (meta.identity.parentSrc || '∅') +
     ' ‖ arR ' + (ex ? ex.arR : '无量') + ' ‖ 已知来源 ' + meta.knownFrom.length + ' 处）');
 }

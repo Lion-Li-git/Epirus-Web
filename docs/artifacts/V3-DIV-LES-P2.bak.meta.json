@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.145Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-DIV-LES-P2",
+    "wid": "bac272e32d2eb894",
+    "packSha256_16": "ac9b7b1880fecf16",
+    "bytes": 410991,
+    "ver": "2.0",
+    "metaSeed": "20261631",
+    "parent": "DIV-LES-P2",
+    "parentSrc": "distill-v3",
+    "parentName": "DIV-LES-P2"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:32:02.343Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T06:51:45.213Z fp a44c0862 shortR 0.653689）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 0.6329 arS 0.1960 arL 0.1902）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 55.9018 极差 40.7313）",
+    "champion-map/data/skill-report/V3-DIV-LES-P2.json"
+  ]
+}

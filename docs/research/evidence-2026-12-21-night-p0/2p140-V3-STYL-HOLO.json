@@ -1,0 +1,26 @@
+外部包：docs/artifacts/V3-STYL-HOLO.bak 参数量 19681，特征维度 shapeOf = {"v":92,"featS":0,"featA":0,"featN":0,"legacy":false,"p2":true}
+
+== 2P 考卷（20 基准 × 140 局，temp 0.15) ==
+   random          98.6%
+   aggro           78.6%
+   defend          75.4%
+   balanced        74.3%
+   breakdef        80.7%
+   wall           100.0%
+   reflectspam    100.0%
+   guardspam      100.0%
+   baguaspam      100.0%
+   combocounter    76.4%
+   mix             71.4%
+   tankline        83.9%
+   heavyfire       83.2%
+   guardgun        85.7%
+   protowall      100.0%
+   whiff          100.0%
+   reflectmix     100.0%
+   reflecttank     98.6%
+   defreflectgun   72.1%
+   beadburst       70.0%
+   平均 = 87.45%   最差基准 = 70.00%   过门 = 是
+   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥50% ‖ 成片落后 = ≥3 格低于池 P10 一个 1.96SE ‖ 剂量 <80 局/格 或缺分布判"未量"）：BLOCK —— 成片落后 5 格（aggro 79% < 池 P10 98% ‖ defend 75% < 池 P10 100% ‖ balanced 74% < 池 P10 89% ‖ breakdef 81% < 池 P10 89% ‖ combocounter 76% < 池 P10 98%）
+@@JSON@@{"pack":"docs/artifacts/V3-STYL-HOLO.bak","games":140,"baselines":20,"per":{"random":0.9857142857142858,"aggro":0.7857142857142857,"defend":0.7535714285714286,"balanced":0.7428571428571429,"breakdef":0.8071428571428572,"wall":1,"reflectspam":1,"guardspam":1,"baguaspam":1,"combocounter":0.7642857142857142,"mix":0.7142857142857143,"tankline":0.8392857142857143,"heavyfire":0.8321428571428572,"guardgun":0.8571428571428571,"protowall":1,"whiff":1,"reflectmix":1,"reflecttank":0.9857142857142858,"defreflectgun":0.7214285714285714,"beadburst":0.7},"avg":0.874464,"min":0.7,"gateOk":true,"gate2P":{"verdict":"block","structural":[],"behind":["aggro","defend","balanced","breakdef","combocounter"],"missing":[],"games":140,"why":"成片落后 5 格（aggro 79% < 池 P10 98% ‖ defend 75% < 池 P10 100% ‖ balanced 74% < 池 P10 89% ‖ breakdef 81% < 池 P10 89% ‖ combocounter 76% < 池 P10 98%）"}}

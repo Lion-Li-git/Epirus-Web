@@ -1,0 +1,31 @@
+{
+  "tool": "distill-v3（12-20 白班 v3 迁移线）",
+  "metaReconstructed": 1,
+  "reconstructedAt": "2026-12-20T15:54:40.378Z",
+  "reconstructedBy": "Qoder 12-20 夜班",
+  "reason": "白班迁移产物没有落 .bak.meta.json，且 distill-v3 的实现不在仓内（全库只有 champion-map/viewer.mjs 与文档提到该词）⇒ 训练参数原件不可恢复。本文件只登记仓内**可查证**的身份与测量，params 明确留 null，不编造。",
+  "params": null,
+  "identity": {
+    "id": "V3-CMB-9101",
+    "wid": "7944add7262991d9",
+    "packSha256_16": "70b470ea282b9ae4",
+    "bytes": 411066,
+    "ver": "2.0",
+    "metaSeed": "20262531",
+    "parent": "CMB-9101",
+    "parentSrc": "distill-v3",
+    "parentName": "CMB-9101"
+  },
+  "measuredUnder": {
+    "rulesFingerprint": "a44c0862",
+    "fixtureKey": "fx-pool1220v3e",
+    "measuredAt": "2026-12-20T15:32:44.015Z"
+  },
+  "knownFrom": [
+    "champion-map/data/unified.tsv",
+    "champion-map/data/arenaB-conditions-1214.tsv（at 2026-12-20T07:00:00.620Z fp a44c0862 shortR 0.343847）",
+    "champion-map/data/exam4n-arena-1214.tsv（arR 0.1891 arS 0.1040 arL 0.0270）",
+    "champion-map/data/arena-noise-floor-1214.tsv（arenaB 25.998 极差 15.701）",
+    "champion-map/data/skill-report/V3-CMB-9101.json"
+  ]
+}
