@@ -1,0 +1,30 @@
+顶替：V3-PFSP-C1-CANM → Q1221-M1b-CANMINE-cover (soft)
+新增：Q1221-B5-CANM-mix (soft)
+
+假设名册 21 枚（hard 10 / soft 11）
+
+T2 半池（每带需 5 票 @ hard n=10 / soft n=11）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+ring	3→2	4→4	3→2	5→5	✘
+bigT	5→0	7→2	5→0	8→2	✘
+railgun	5→4	7→6	5→4	8→6	✘
+tank	7→7	4→3	7→7	4→3	✘
+
+T3 其余（每带需 3 票 @ hard n=10 / soft n=11）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+mine	0→0	1→0	0→0	2→1	✘
+miniT	0→0	2→1	0→0	3→2	✘
+laserEye	1→1	2→1	1→1	2→1	✘
+taunt	1→1	2→2	1→1	2→2	✘
+cannon	1→0	3→1	1→0	4→1	✘
+holo	1→0	4→0	1→0	4→0	✘
+transfer	2→0	4→2	2→0	4→2	✘
+drain	3→2	4→2	3→2	4→2	✘
+firestorm	2→rec	6→rec	2→rec	6→rec	（仅覆盖）✘
+
+T4 强弱各一枚（每带需 1 票 @ hard n=10 / soft n=11）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+rod	0→0	2→0	0→0	2→0	✘
+purify	0→0	1→1	0→0	1→1	✘
+dualGun	1→0	1→1	1→0	1→1	✘
+mirror	1→0	0→0	1→0	0→0	✘
