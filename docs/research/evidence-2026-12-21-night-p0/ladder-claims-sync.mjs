@@ -56,7 +56,7 @@ const SOURCE = "  source: '12-21 夜班 v2.4.1 三次同带顶替后的整批重
   + "聚合脚本 `docs/research/evidence-2026-12-21-night-p0/ladder-agg.mjs`（`d = 人类席夺冠率(to) − 夺冠率(from)`，**表内 = 逐 seed 配对差的均值 ± SE**，SE = 标准差(ddof=1)/√8）。"
   + "⚠ 本批换代的真因之一：`--seed` 只吃**单个整数**，写成 `--seed=77000..77007` 会被 `Number()` 变成 NaN，`mulberry32(NaN)` 静默退化成恒定序列桌（同命令单 seed 是 9.0/13.5/18.6，写成范围成 0.0/0.0/60.0）；"
   + "`tools/probe-diff-ladder.mjs` 已补 fail-fast。**上一批凡用范围语法跑出的读数属另一张桌，不与本批混表**（AGENTS §8）。"
-  + "`humanAnchor` 同批复算仍逐位 26.5% ⇒ 尺没换。";
+  + "`humanAnchor` 同批复算仍逐位 26.5% ⇒ 尺没换。'";
 next = next.replace(/\n {2}source:\s*'[^']*'/, '\n' + SOURCE);
 if (!next.includes('12-21 夜班 v2.4.1')) { console.error('⛔ source 替换失败'); process.exit(2); }
 
@@ -64,4 +64,13 @@ console.log('将要写：sig 长度 ' + SIG.length + ' ‖ modes 组数 ' + Obje
 for (const k of EXPECT) console.log('  ' + k + ' :: ' + modes[k].map(r => r.from + '→' + r.to + ' d=' + r.d + ' ±' + r.se + (r.sep ? ' 分得开' : ' 判并列/翻序')).join('  ‖  '));
 if (!process.argv.includes('--write')) { console.log('（dry：没写文件）'); process.exit(0); }
 writeFileSync(TARGET, next);
-console.log('✔ 已写 ' + TARGET);
+/* AGENTS §22：手术类编辑后立刻 `node --check`，别等门跑在坏文件上（本班第一版就是因为替换掉的 `source`
+ *   少了收尾单引号，文件语法直接坏掉，而 `node --check` 是唯一能当场抓住它的尺）。 */
+try {
+  execFileSync(process.execPath, ['--check', TARGET], { cwd: ROOT, stdio: 'pipe' });
+} catch (e) {
+  console.error('⛔ 写完的 ' + TARGET + ' 语法不过 ⇒ 已当场报错，别让门跑在坏文件上：\n'
+    + String(e.stderr || e.message).split('\n').slice(0, 6).join('\n'));
+  process.exit(2);
+}
+console.log('✔ 已写 ' + TARGET + '（node --check 过）');

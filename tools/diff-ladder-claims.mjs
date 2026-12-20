@@ -97,10 +97,10 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=10#9f73ebb3ad5e;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=20#987f615f8689;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=10#ac4ab612cf07',
-  source: '2026-12-20 v2.4.0 全池迁移（`bagFix=1 + seqOutV2=1`，`rulesFingerprint=a44c0862`，**20 枚** `hard 10 ‖ soft 10`，2 对 2 换带 `V3-COMBO5K-M, V3-PFSP-C1-CANM ↔ V3-HP-ARM-SOUP, V3-V2-E3B-F60-W2`），同一把 `makeRuleHuman`，**8 粒 seed 77000..77007 × 1000 局/档 · 三档逐局配对 · 表内 = 差 ±SE(跨 seed)**（`scratch/ladder-batch-v24.mjs` ‖ `scratch/logs/ladder-batch-v24-summary.json`）。9 条在册列族 18 个相邻对全部正序且 ≥2σ：2P multi 7.53±0.81（9.34σ）‖ 7±0.7（10.06σ）；5P multi 4.7±0.61（7.76σ）‖ 6.84±0.89（7.7σ）；5P long 4.61±0.36（12.66σ）‖ 11.06±0.51（21.56σ）；6P multi 3.4±0.39（8.7σ）‖ 4.38±0.56（7.84σ）；6P long 2.11±0.45（4.68σ）‖ 7.15±0.35（20.46σ）；7P multi 1.98±0.25（7.86σ）‖ 4.81±0.46（10.52σ）；7P long 1.41±0.2（7.14σ）‖ 5.33±0.35（15.29σ）；8P multi 1.34±0.39（3.41σ）‖ 2.94±0.44（6.7σ）；8P long 0.64±0.28（2.25σ）‖ 3.5±0.22（16σ）。最窄的一档 = **2.25σ（8P long 困难→普通）**。未在册旁证同批量到：2P long 5.58±0.56（9.97σ）‖ 7.24±0.54（13.37σ）；3P multi 10.48±0.87（12.01σ）‖ 9.27±0.84（11.02σ）；3P long 9.49±0.56（16.82σ）‖ 14.25±0.48（29.62σ）。`humanAnchor` 实测 26.5% 逐位一致。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=10#5acd286c0b64;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=20#f7839651417b;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=10#e8701b112f74',
+  source: '12-21 夜班 v2.4.1 三次同带顶替后的整批重测（`rulesFingerprint=a44c0862`，池 **20 枚 hard 10 ‖ soft 10**，名册 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2 → V3-Q1221-M1B/M2C/M4`）。命令：`node tools/probe-diff-ladder.mjs --pool=1 --pairs=1 --games=1000 --n=<5|6|7|8|2> --mode=<multi|long> --seed=<77000…77007 逐粒分次跑>`，聚合脚本 `docs/research/evidence-2026-12-21-night-p0/ladder-agg.mjs`（`d = 人类席夺冠率(to) − 夺冠率(from)`，**表内 = 逐 seed 配对差的均值 ± SE**，SE = 标准差(ddof=1)/√8）。⚠ 本批换代的真因之一：`--seed` 只吃**单个整数**，写成 `--seed=77000..77007` 会被 `Number()` 变成 NaN，`mulberry32(NaN)` 静默退化成恒定序列桌（同命令单 seed 是 9.0/13.5/18.6，写成范围成 0.0/0.0/60.0）；`tools/probe-diff-ladder.mjs` 已补 fail-fast。**上一批凡用范围语法跑出的读数属另一张桌，不与本批混表**（AGENTS §8）。`humanAnchor` 同批复算仍逐位 26.5% ⇒ 尺没换。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
-  measuredAt: '2026-12-20',
+  measuredAt: '2026-12-21',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
    * 为什么要有：12-07 白天强化了一次 `makeRuleHuman`（修 `rodGuard`/`mineArmed` 字段名、HP 与吸取随模式缩放、
    *   1v1 单挑与攒环破局节奏），阶梯的**绝对电平**跟着掉了 6.2 / 17.3 / 23.3pt，而这件事当时只在下面 `source`
@@ -234,183 +234,50 @@ export const LADDER_CLAIM = {
    * 本批先补上 v2.3.29 脚本公平化后欠跑的 2P/3P/5P 全阶梯，再按本次 `scriptMix.byN` 的实际暴露面补跑 6/7/8P。
    * 批设计保持 **8 粒 seed × 1000 局/档 · 同 seed 跨档逐局配对 · 跨 seed 求 ±SE**；2/3/5P 串行批见
    *   `scratch/logs/ladder-batch-1219.json`，6/7/8P 并行批见 `scratch/logs/ladder-batch-1230-extra.json`。
-   * 结果：12 个在册相邻对全部正序且分得开；`humanAnchor` 复算仍 26.5；`single:*` 未重测（`--pool=0`）。 */
-  modes: {
+   * 结果：12 个在册相邻对全部正序且分得开；`humanAnchor` 复算仍 26.5；`single:*` 未重测（`--pool=0`）。 */  modes: {
     "pool:2p": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 7,
-        "se": 0.7,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 7.53,
-        "se": 0.81,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 5.69, se: 0.63, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 5.43, se: 0.47, sep: true }
     ],
     "pool:multi": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 6.84,
-        "se": 0.89,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 4.7,
-        "se": 0.61,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 6.57, se: 0.69, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 4, se: 0.41, sep: true }
     ],
     "pool:long": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 11.06,
-        "se": 0.51,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 4.61,
-        "se": 0.36,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 11.16, se: 0.87, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 4.26, se: 0.54, sep: true }
     ],
     "pool6:multi": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 4.38,
-        "se": 0.56,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 3.4,
-        "se": 0.39,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 4.13, se: 0.62, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.01, se: 0.4, sep: true }
     ],
     "pool6:long": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 7.15,
-        "se": 0.35,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 2.11,
-        "se": 0.45,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 8.31, se: 0.35, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 2.03, se: 0.3, sep: true }
     ],
     "pool7:multi": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 4.81,
-        "se": 0.46,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 1.98,
-        "se": 0.25,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 4.69, se: 0.48, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 1.64, se: 0.39, sep: true }
     ],
     "pool7:long": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 5.33,
-        "se": 0.35,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 1.41,
-        "se": 0.2,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 5.45, se: 0.43, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 1.68, se: 0.2, sep: true }
     ],
     "pool8:multi": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 2.94,
-        "se": 0.44,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 1.34,
-        "se": 0.39,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 3.17, se: 0.3, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 1.64, se: 0.2, sep: true }
     ],
     "pool8:long": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 3.5,
-        "se": 0.22,
-        "sep": true
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 0.64,
-        "se": 0.28,
-        "sep": true
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 3.69, se: 0.28, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 0.74, se: 0.39, sep: false }
     ],
     "single:multi": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 0.06,
-        "se": 0.36,
-        "sep": false
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 0,
-        "se": 0,
-        "sep": false
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 2.1, se: 0.78, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 0, se: 0, sep: false }
     ],
     "single:long": [
-      {
-        "from": "lv:regular",
-        "to": "lv:sparring",
-        "d": 0.51,
-        "se": 0.44,
-        "sep": false
-      },
-      {
-        "from": "lv:hard",
-        "to": "lv:regular",
-        "d": 0,
-        "se": 0,
-        "sep": false
-      }
+      { from: "lv:regular", to: "lv:sparring", d: 2.08, se: 0.45, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 0, se: 0, sep: false }
     ]
   }
 };
