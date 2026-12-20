@@ -1,0 +1,14 @@
+START 01:26:52
+—— a-long —— [冠军4N] h2=90.00 h3=65.76 h5=48.65 h8=38.86 x2=0.8000 x3=0.4865 x5=0.3581 x8=0.3013 n2=2600 n3=1440 n5=740 n8=440 sec=55.8 mode=long dose=page:lv:regular pool=v2#fbf5
+—— ruler ——
+  1/1 ‖ 63.43s/枚 ‖ 已用 63s ‖ 预计还需 0.0 分 ‖ 最新 V3-Q1221-M4 H=48.7 S=2.03
+完成 1 枚，用时 63s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-Q1221-M4-ruler.tsv
+—— behavior-sig —— V3-Q1221-M4 acts=214481 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-Q1221-M4-display.tsv
+add-point: V3-Q1221-M4 ‖ pack V3-Q1221-M4.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-Q1221-M4
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-Q1221-M4
+EXIT=0 END 01:28:56
