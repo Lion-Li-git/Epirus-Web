@@ -224,3 +224,18 @@
 | 5 全程不出现批量 invite / 未登记 fixtureKey / 缺 meta 的新产物 / 新旧读数混表 | 达成 | 九个新臂产物都带 `.bak.meta.json` 且 wid 逐枚核过父边（§16 血统核验）‖ `roster-whatif` 与 `gap-effect-table` 的对照只用同尺，前后差改用 `loo-votes` + `roster-whatif` 读（`gap-effect-table.txt` 与 `-after.txt` 是脚本两个版本，明写不许相减） |
 
 **没做完的**：难度阶梯在册账换代（门 ⑮ 那条红）——批已按逐 seed 重跑中（`ladder-batch/` + `ladder-agg.mjs`）；`V3-HOLO-P12-P2` 的替代件 `M9` 因 `seatKill=2` 留候选。
+
+## 七、本班终局对账（12-21 05:4x，交班点 `v2.4.2 / epirus282`）
+
+上表 §六 写到 02:2x 为止；后半段又完成一次顶替、撤回两条判读、并修掉一次"本地绿而 HEAD 旧"的提交事故。逐条对上目标四段：
+
+| 阶段 | 结果 | 现读证据（都已在 HEAD 里） |
+|---|---|---|
+| P0 尺与名册同代 | **达成，且随第四次换人仍然成立** | 夹具 `fx-pool1220v3e` 未换代（`hard[:4]+soft[:1]` 表序与 `fixtures.tsv` 的 `real-opponents` 逐字相等，soft 头仍是 `V3-CMB-9101`）‖ `ship-pool` ⑩f 判"20 枚 skill-report 与现算指纹 `a44c0862` + 夹具同代"绿 ⇒ **不需要全池重扫** ‖ 分带缺口表 `gap-effect-table-final.txt` → 换代后 `gap-effect-table-w2.txt` |
+| 训练（修阻断 + 开新血统） | **达成（四枚重迁移件 + 两臂判负留档）** | R1220 三枚阻断件全部被过闸新件替换（`M1B/M2C/M4`）‖ 第四枚 `W2` 清掉一枚不可训 + 跨带倒挂件（`STYL`）‖ `W1` 判负留档（反弹墙穿透零命中 + 摆架势 75%）‖ 血统核验逐枚做（wid 与母本、同原件不带破口的 M6/M8 全不同） |
+| 逐枚替换/添加（20–30 枚、两带接近、两带各自覆盖） | **池形达成 20 枚 `hard 10 / soft 10`；覆盖按带达成"部分"，且已给出不达成的每一格** | `--audit` `bad=[]` ‖ soft 带本班新达标 4 格、新回吐 1 格（`cannon` 会用 3→2）；hard 侧 `cannon/firestorm/laserEye/mine/miniT/taunt/transfer` 仍 SHORT，且 §二十七 证明"低频键补不回、`mine` 训练面四条路都试过" ⇒ **剩下的缺口在输入面与注入面，不在剂量** |
+| 全链收口与定向门 | **达成** | 定向腿 7/7 绿（`gates-final-w2.txt`：ship-pool 1/1 ‖ ship-promote 19/19 ‖ ui-contract 9/9 ‖ ship-artifact 1/1 ‖ ship-feas 10/10 ‖ probe-instruments 28/28 ‖ meta-repo 13/13）‖ 真浏览器 `SMOKE OK / JS errors none` ‖ 阶梯在册账第二次换代完成 ‖ 逐笔 `git show --stat` + `git show HEAD:` 复核 HEAD 自洽 |
+
+**§六 第 4 条里"重迁移倾向产墙"这句已撤回**（04:1x，FINDING §二十四）：G4 判的是"被一行脚本 >60% 稳赢 = 太脆"，不是"打不穿"。同批撤回的还有 §六 引用的 `shortR` 单行分段边界（§二十五：单粒 sd≈0.19 ⇒ 定档只准用 6 粒聚合 ±SE）。
+
+**交班时留给用户的五项**（都不该由夜班按开关，账在 `HANDOFF §五/§六/§七`）：人席第 7 格计不计票 ‖ 两枚 `invited=1` 是否继续留池 ‖ 是否为"成员可训性"补门（现只有入池闸，不追判在册）‖ `V3-HL-P18HP-s7` 的 `--refresh` 对齐会让门 ③ 判正确的红 ‖ `M2C` 的 hard 档是继承来的、落在两带重叠区（0.418 ± 0.060）。
