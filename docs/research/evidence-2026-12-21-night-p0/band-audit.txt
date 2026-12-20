@@ -1,0 +1,31 @@
+canonical seedBase=82200 ‖ 表里该 seed 有读数的枚数 126 ‖ 总行数 988
+id                    tier  shortR
+V3-Q1221-M4           hard  1.141379
+V3-TAR9-FIX           hard  1.006094
+V3-V2-ECO3-MIR-P3     hard  0.904155
+V3-V2-DG-MIR4         hard  0.887094
+V3-HOLO-P12-P2        hard  0.852895
+V3-DIV-LES-P2         hard  0.784138
+V3-T8-HLSOUP          hard  0.766862
+V3-HP-ARM-SOUP        hard  0.609407
+V3-MINE-H5-P1         soft  0.609407
+V3-LEW64-KIT          soft  0.555966
+V3-V2-FS-CLEAN        soft  0.520020
+V3-Q1221-M1B          soft  0.447274
+V3-DIV-H6-P2          hard  0.410432
+V3-Q1221-M2C          hard  0.354518
+V3-CMB-9101           soft  0.297753
+V3-V2-COMBO5K-P2      soft  0.220585
+V3-STYL-MX8CN         soft  0.201005
+V3-HL-P18HP-s7        soft  0.060270
+V3-DIV-LEW-P1         soft  -0.002265
+V3-COMBO5K-M          soft  -0.023442
+hard 段实测 min/max = 0.354518 / 1.141379（n=10）
+soft 段实测 min/max = -0.023442 / 0.609407（n=10）
+交叠：softMax 0.609407 > hardMin 0.354518 ⇒ **两带有交叠**，逐枚倒挂 V3-MINE-H5-P1=0.609 ‖ V3-LEW64-KIT=0.556 ‖ V3-V2-FS-CLEAN=0.520 ‖ V3-Q1221-M1B=0.447
+   倒挂：V3-MINE-H5-P1 soft 但 shortR 0.609407 > hard 下界 0.354518
+   倒挂：V3-LEW64-KIT soft 但 shortR 0.555966 > hard 下界 0.354518
+   倒挂：V3-V2-FS-CLEAN soft 但 shortR 0.520020 > hard 下界 0.354518
+   倒挂：V3-Q1221-M1B soft 但 shortR 0.447274 > hard 下界 0.354518
+   倒挂：V3-DIV-H6-P2 hard 但 shortR 0.410432 < soft 上界 0.609407
+   倒挂：V3-Q1221-M2C hard 但 shortR 0.354518 < soft 上界 0.609407
