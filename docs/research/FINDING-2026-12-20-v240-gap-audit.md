@@ -90,7 +90,7 @@
 
 - `champion-map/data/page/promote.tsv` 有 453 行，但**按 id 和按 wid 扫，20 枚在册成员命中 0/20**。池表那一列 `promoteVerdict=pass` 是从 v2 父包继承来的字符串，`a44c0862` 下从没重跑过 `promote-champion`。
 - 有 v3 promote 原文的只有那六枚已退候选（`docs/artifacts/promote-V3-R1220-*.txt`）。
-- 更要紧的是：`ship-pool` 印的"体检没量过的自动成员 0 枚"读的就是那个继承值 ⇒ **这条门看不见空白**。本班正按 `promote-champion --dry` 逐枚补测（一枚实测 **138s**，`--dry` 自证"未写任何文件"；批量 `tools/promote-dry-batch.mjs --jobs=4`，日志落 `scratch/dry-batch/`）⇒ **逐枚裁决见本文第八节**（批跑完回填），是否给这条空白加一腿在第八节末给方案。
+- 更要紧的是：`ship-pool` 印的"体检没量过的自动成员 0 枚"读的就是那个继承值 ⇒ **这条门看不见空白**。本班正按 `promote-champion --dry` 逐枚补测（一枚实测 **138s**，`--dry` 自证"未写任何文件"；批量 `tools/promote-dry-batch.mjs --jobs=4`，日志落 `scratch/dry-batch/`）⇒ **逐枚裁决见本文第八节**（已跑完并入册：`19 pass ‖ 7 block`，其中在册三枚 block）。
 
 ## 六、迁移不是等价换壳：权重数值与尺度都变了，八个键的出手归零
 
@@ -128,13 +128,31 @@
 
 ## 七、本班做完 / 没做的
 
-**做完**：把三笔只在本地的提交推上 `origin`（`4e549a7e` AGENTS §25–31 + 六枚权重、`74e39b9f` R1220 证据归档、`7c6fe403` pool-add 缺信息硬失败）；给 `check-canonical-seat` 的"末格"读数补了**有牙**的检测（正对照：把末格抄成同值 ⇒ 读到"≥90% 同值，六格口径成立"）；末格计票的影响账写成 PROPOSAL；覆盖与弹药清点（本文三、四节）；把"30/30 全覆盖"与 §155 行为口径的差别钉清（第六节末）；在册 20 枚 `promote --dry` 补测**在跑**（第八节回填）。
+**做完**：把三笔只在本地的提交推上 `origin`（`4e549a7e` AGENTS §25–31 + 六枚权重、`74e39b9f` R1220 证据归档、`7c6fe403` pool-add 缺信息硬失败）；给 `check-canonical-seat` 的"末格"读数补了**有牙**的检测（正对照：把末格抄成同值 ⇒ 读到"≥90% 同值，六格口径成立"）；末格计票的影响账写成 PROPOSAL；覆盖与弹药清点（本文三、四节）；把"30/30 全覆盖"与 §155 行为口径的差别钉清（第六节末）；在册 20 枚 `promote --dry` 补测并**入册**（V3 行 0 → 26 行，`19 pass ‖ 7 block`；在册三枚 block，见第八之二节）。
 
-**没做（都要用户点头或要开新臂）**：改 `CELLS`；三枚 `invited=1` 的精修或退役；`mine`/`miniT` 的新训练臂；给"promote 空白"加门禁腿（要动 `promote.tsv` 表结构才能判代次，属改在册表）。
+**没做（都要用户点头或要开新臂）**：翻那三行 `promoteVerdict`（证据已在册，一条命令可执行，见第八节第 2–3 点）；改 `CELLS`；三枚 `invited=1` 的精修或退役；`mine`/`miniT` 的新训练臂（**先做第八节之外的剂量敏感性**）；给"promote 空白"加门禁腿——**这一条现在只是被本次补测临时堵上**，册子对 v3 代仍没有代次列，下次换根还会重演（要加就得给 `promote.tsv` 补 `rulesFingerprint`，属改在册表结构）。
 
-## 八、在册 20 枚 `promote --dry` 逐枚裁决（**待回填**）
+## 八、在册 20 枚体检：**三枚实际 block**（明细见八之二）
 
-本批 `tools/promote-dry-batch.mjs --jobs=4`（19 枚 + 手跑的那枚 `V3-TAR9-FIX`）跑完后由同一班回填裁决表与是否给"promote 空白"加一腿的方案。**在此之前别把本文当成"promote 空白已结"**——日志在 `scratch/dry-batch/`（未跟踪）。
+## 八之二、在册 20 枚 `promote --dry` 裁决表（19 枚批 + 1 枚单跑）
+
+`promote-champion --dry` 逐枚跑完（138s/枚，19 枚走 `tools/promote-dry-batch.mjs --jobs=4`），日志已进被 promscan 扫描的目录 `docs/artifacts/e1220-out/dry-V3-*.txt`，裁决已入册 `champion-map/data/page/promote.tsv`（V3 行 0 → **26 行**：`19 pass ‖ 7 block`）。
+
+| 在册 20 枚 | 体检裁决 | 阻断项 |
+|---|---|---|
+| 17 枚 | **pass** | — |
+| `V3-V2-E3B-F60-W2`（hard） | **block** | `场A 还手 11.0% < 20%`（被四席围殴时的还手率 = 主动 + 反弹[含藤甲/反伤原型] + 生效转移） |
+| `V3-HL-P18HP-s7`（soft） | **block** | `G(long) 有效技能数 2.58 < 3`（selfPlay 2.58 ‖ breadthProfile 2.76 ⇒ 长程打法坍缩到两三张卡） |
+| `V3-PFSP-C1-CANM`（soft） | **block** | `G(long) 有效技能数 2.41 < 3`（selfPlay 2.41 ‖ breadthProfile 2.47） |
+
+**三点对上了**：
+
+1. 这三枚**正是** `feasibility` 里 `okLong=0` 的那三枚（第九节）⇒ 两把独立尺（promote 体检 / 可行性标签）互相印证，不是某把尺抖动。
+2. `pool-add --refresh` 会提出把这三枚 `promoteVerdict` 从 `pass` 改成 `block`；改完 `pool-add --audit` 就是 **`blockedAuto=3 ‖ bad=[三枚]`**，`ship-pool D234 ③`（"自动成员不许带伤"）**判红**。补丁与 audit 原文留在 `evidence-2026-12-20-v240-gap-audit/refresh-flip-3-members.patch` ‖ `audit-after-refresh.json` ‖ `block-reasons.txt`。
+3. **本班没有替用户翻这三行**（翻完 CI 会红，而红是要求一个处置决定：`invited=1` 逐枚点名接受 / 修行为 / 退役换件 —— 按 AGENTS §25 点名权在用户）。已回退到原表并重烘图页保持门绿（`build-unified → viewer` 全链，`ship-pool` 复跑 **1/1 绿**）。要翻就一条命令：`node tools/pool-add.mjs --refresh && node champion-map/pipeline/build-unified.mjs && (cd champion-map && node viewer.mjs $(cat bake-flags.txt))`。
+
+**顺带一个流程事实（下次别再踩）**：`champion-map/promote.tsv` 变了就必须**先跑 `build-unified.mjs` 再烘** `viewer.mjs`，否则 D234 ⑩c 判"在册 index.html ≠ 现烘"——门自己会跑 `build-unified`（`tools/gates/ship-pool.mjs:322-323`），只烘不编译必然假红。
+
 
 ## 九、可行性标签的换代账（今早那份"五枚栽墙"的账在 v3 代不可比）
 
