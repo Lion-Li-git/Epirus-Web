@@ -40,3 +40,13 @@
 22. **手术类多笔编辑后立即 `node --check` + 落点 grep**：Edit 的 old_string 转录走样也可能报成功——本夜 shapeTeacherHits 一笔就是这样，靠语法检查与落点核对抓回。
 23. **夜班不设「待裁」**：夜班授权即裁量权——裁量完**直接执行**、文书留痕（裁定内容+依据+时间）。「留给用户裁」「等点名」是白班词汇；夜班把决定做掉，用户醒来看到的是已完成的账，不是选择题（本夜 X2b promote 全过却停在"待裁"，被用户点名）。
 24. **可以大胆清理，但所有删除一律挪到仓外而不是直接删**：清理旧权重、临时输出目录（含 `.gitignore` 里的未跟踪文件）或冗余代码时可以放手删，但**不得直接 `rmSync` / `Remove-Item` 物理抹除**——必须保留原相对路径**整体挪到仓外隔离目录**（例如 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-<日期>\`）或进回收站；清理 `docs/artifacts/` 与 `scratch/` 前必须先和 `champion-map/data/registry.tsv` 对账，在册有主的路径不许当作废品挪走（2026-11-19 白班直接 `rmSync` 未先对账 `registry.tsv`，遇 NVMe SSD TRIM 导致 800 枚在册历史权重无法从盘恢复）。
+
+## 入池授权与回退（2026-12-20 R1220 事故新增 · 用户令「把错误的经验记录下来，特别要注意的部分写到 AGENTS.md」）
+
+25. **「可以直接加新包」≠ 可以绕过池门**：`pool-add --invite`、`--seat=`、`--arena=0` 都是逐项留痕的例外通道，没有用户看过具体门账后点头，不许用，更不许整批 `--invite` 把一堆候选送进池；`blockedAuto=0` / `bad=[]` 不等于过线（`invited=1` 只是让自动否决不计）。入池前逐枚列清 promote / 2P / seatKill；任何一项 block 就停（2026-12-20 R1220：6 枚全部靠 invite 入池，用户抓到后全退）。
+26. **「强度不是否决条件」只废掉强度排序，不废掉成文闸**：用户说强度不是必要条件，指不拿 stage2/arena 强度 Δ 否决覆盖候选；promote 体检、2P 结构零、seatKill 仍须逐项过或逐项拿用户授权。
+27. **入池按顺序走完整链，不许先入池再补测**：`promote --dry` → `measure-point --bake`（先 add-point，写齐 registry/lineage/readings/features/feasibility/exam4n/arenaB）→ `pool-add` → bundle/rebuild-map → 定向门。先 pool-add 后补 measure-point 会撞「registry 已有 ID」/「projections 行数 ≠ registry+1」；不要用删 registry/lineage 行再跑的无证手术（R1220 补测链踩过）。
+28. **动池之前先留回退点**：至少 `git stash create` / 临时分支或备份表。不要靠重跑 6 分钟全套门禁来证明回退正确——回退靠快照。
+29. **池名册签名包含 tier，改档是连锁操作**：`poolSeatSignature` 读 id|wid|path|tier；改一枚 tier 就使 poolSig、pool-2p-dist、canonical 人席表、sigOf 阶梯签名全部过期。改档后要重跑 pool-2p-dist → pool-seat-canonical → pool-add --refresh → rebuild-map → 阶梯与 claims → 定向门；改档途中不要用 `--seat=` 绕过（先补齐代次）。
+30. **门禁按改动面跑定向腿，不拿 gate-all 当确认仪式**：`gate-all --auto` 这次约 6 分钟，主因 `np/probe` 345–379s；回退/小改先跑 `node tools/np-test.mjs --part=…` 的相关腿（ship-pool、ship-promote、ui-contract、probe-instruments 等），不要一改就开全组，更不要用 sleep 轮询等它。
+31. **回退用 stash 存档，抽回时别忘权重**：`git stash push -u -m …` 后 worktree=HEAD；用户要「拿回权重和相关参数」时，从 stash 只 restore `docs/artifacts/<id>.bak` 并复制同名 `.bak.meta.json`（参数在 meta 里），不要把坏的 pool/registry/claims 状态一起 pop 回来。事故记录见 `docs/research/FINDING-2026-12-20-r1220-pool-add-rollback.md`。
