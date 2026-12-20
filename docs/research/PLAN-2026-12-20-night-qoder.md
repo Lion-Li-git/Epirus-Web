@@ -212,3 +212,15 @@
 3. 若 #2 达成 ⇒ 完成 **1–2 次一换一**，`audit bad=[]` 且 `blockedAuto=0`（靠真修好，不靠 invite）。
 4. 若没达成 ⇒ 交班写明"哪一面被证伪、下一夜只试哪一面"（负结果要回原尺复测），并保持 `origin` 绿。
 5. 全程不出现：批量 `--invite`、未登记 fixtureKey、缺 `.bak.meta.json` 的新产物、把旧代次读数与新读数混一张表。
+
+## 六、本班对账（12-21 02:2x，逐条对上上面的验收项）
+
+| 验收项 | 结果 | 证据 |
+|---|---|---|
+| 1 夹具与名册同代 + 新分级缺口表 | **达成** | `fx-pool1220v3e` 20/20 `fail=0`（`bf9dda0a`）‖ 交班时按表序核 `hard[:4]+soft[:1]` 与 `fixtures.tsv` 的 `real-opponents` 排序集合相等 ⇒ 三次换人后**仍是同一批尺**，不需重扫（`gap-effect-table-final.txt`） |
+| 2 至少 2 枚缺键候选的阻断被清掉或给出"清不掉"的判决 + 数据 | **达成（换了一条路）** | 计划里的线 A（R1220 同族续训）在开臂前就被 §三之〇 的已判负账否掉，本班改走"拿 v2 原件重迁移"：`M1B` 清掉 `G(long)`（2.41→6.16）、`M4` 顶掉 `场A 还手 11.0%` 那枚；"清不掉"的判决也落了数据——`M6/M7/M8` 三枚全挂 `G4 打不穿的墙`、`M3` 把 `purify` 洗成 0 手 |
+| 3 达成 #2 就完成 1–2 次一换一，`bad=[]` 且 `blockedAuto=0`（靠真修好，不靠 invite） | **超额：三次同带顶替** | `pool-add --audit`：`blockedAuto 0 ‖ untestedAuto 0 ‖ seatKilledAuto 0 ‖ seatUnknown 0 ‖ arenaUnknown 0 ‖ dupWid 0 ‖ untracked 0 ‖ bad=[]`，全程没用 `--invite`/`--seat=`/`--arena=0`（AGENTS §25） |
+| 4 没达成就写清哪一面被证伪 | 达成 | `FINDING §十七之二/之三`（低频键补不回、重迁移倾向产墙）‖ `HANDOFF §三`（`mine` 的 hard 侧仍是输入面问题） |
+| 5 全程不出现批量 invite / 未登记 fixtureKey / 缺 meta 的新产物 / 新旧读数混表 | 达成 | 九个新臂产物都带 `.bak.meta.json` 且 wid 逐枚核过父边（§16 血统核验）‖ `roster-whatif` 与 `gap-effect-table` 的对照只用同尺，前后差改用 `loo-votes` + `roster-whatif` 读（`gap-effect-table.txt` 与 `-after.txt` 是脚本两个版本，明写不许相减） |
+
+**没做完的**：难度阶梯在册账换代（门 ⑮ 那条红）——批已按逐 seed 重跑中（`ladder-batch/` + `ladder-agg.mjs`）；`V3-HOLO-P12-P2` 的替代件 `M9` 因 `seatKill=2` 留候选。
