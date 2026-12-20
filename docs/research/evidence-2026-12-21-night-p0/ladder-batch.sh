@@ -1,35 +1,34 @@
 #!/bin/sh
-# 难度阶梯在册账的整批重测（diff-ladder-claims.mjs 的 modes 那张表要换代时用）
-# 名单一定稿再跑——探针每格现读池表，中途换池会让已量好的档变成旧 vintage（memory「阶梯批必须等名单定稿」）。
+# 难度阶梯整批重测：**逐 seed 分次跑**（`--seed` 只吃单个整数；写范围会被 Number() 变成 NaN ⇒ 静默退化）
+# 之后用 ladder-agg.mjs 把逐 seed 的配对差聚合成 mean ± SE。
 # 用法：sh docs/research/evidence-2026-12-21-night-p0/ladder-batch.sh
-#   并发数写死在脚本里（每批 3 路，18 逻辑核下 70s/档 × 8 seed ≈ 每批 5~8 分钟），不接受参数。
 set -u
 EV=docs/research/evidence-2026-12-21-night-p0/ladder-batch
-mkdir -p "$EV"
-PAR=${1:-3}
-SEEDS='77000..77007'
 GAMES=1000
-run() {
+SEEDS="77000 77001 77002 77003 77004 77005 77006 77007"
+mkdir -p "$EV"
+group() {
   tag=$1; shift
-  node tools/probe-diff-ladder.mjs "$@" > "$EV/$tag.txt" 2>&1
-  echo "[$tag] rc=$? $(grep -m1 '相邻档两两配对差' "$EV/$tag.txt" >/dev/null && echo 有配对表 || echo 无配对表)"
+  mkdir -p "$EV/$tag"
+  for s in $SEEDS; do
+    node tools/probe-diff-ladder.mjs --pairs=1 --games=$GAMES --seed=$s "$@" > "$EV/$tag/s$s.txt" 2>&1 || echo "  ⛔ $tag seed=$s rc=$?"
+  done
+  echo "[$tag] 8 seed 跑完 $(date +%H:%M:%S)"
 }
-# 池形态：n=2（只有 2P 桌）、n=5/6/7/8 × multi|long
-run pool-2p-multi --pool=1 --n=2 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-5-multi --pool=1 --n=5 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-5-long --pool=1 --n=5 --mode=long --pairs=1 --games=$GAMES --seed=$SEEDS &
+echo "START $(date +%H:%M:%S)"
+group pool-2p --pool=1 --n=2 --mode=multi &
+group pool-5-multi --pool=1 --n=5 --mode=multi &
+group pool-5-long --pool=1 --n=5 --mode=long &
 wait
-run pool-6-multi --pool=1 --n=6 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-6-long --pool=1 --n=6 --mode=long --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-7-multi --pool=1 --n=7 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
+group pool-6-multi --pool=1 --n=6 --mode=multi &
+group pool-6-long --pool=1 --n=6 --mode=long &
+group pool-7-multi --pool=1 --n=7 --mode=multi &
 wait
-run pool-7-long --pool=1 --n=7 --mode=long --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-8-multi --pool=1 --n=8 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
-run pool-8-long --pool=1 --n=8 --mode=long --pairs=1 --games=$GAMES --seed=$SEEDS &
+group pool-7-long --pool=1 --n=7 --mode=long &
+group pool-8-multi --pool=1 --n=8 --mode=multi &
+group pool-8-long --pool=1 --n=8 --mode=long &
 wait
-# 单包形态（--pool=0，不吃池成员 ⇒ 只作复核，理论应与旧账逐位同）
-run single-multi --pool=0 --n=5 --mode=multi --pairs=1 --games=$GAMES --seed=$SEEDS &
-run single-long --pool=0 --n=5 --mode=long --pairs=1 --games=$GAMES --seed=$SEEDS &
+group single-multi --pool=0 --n=5 --mode=multi &
+group single-long --pool=0 --n=5 --mode=long &
 wait
 echo "BATCH DONE $(date +%H:%M:%S)"
-grep -H "配对差" -A 3 "$EV"/pool-5-multi.txt | head -8

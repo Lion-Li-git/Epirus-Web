@@ -54,7 +54,18 @@ if (!/^[1-9]\d*$/.test(N_RAW)) {
 }
 const N = Math.max(2, Number(N_RAW));
 const MODE = flag('mode', 'multi');
-const SEED = Number(flag('seed', 77000));
+/* ⛔ `--seed` 同样只接受单个整数：`Number('77000..77007')` 是 **NaN**，而 `mulberry32(NaN)` 不会报错——
+ *   它退化成一个恒定序列，桌照跑、数照印，只是不再是"这批种子"的结果。
+ *   12-21 夜班实测踩到：按 `tools/diff-ladder-claims.mjs` 头部写的 `--seed=77000..77007` 跑整批，
+ *   拿到普通 0.0% ‖ 困难 0.0% ‖ 简单 60.0%（同命令改 `--seed=77000` 是 13.5 / 9.0 / 18.6）。
+ *   与上面 `--n` 那条同一个病族：拼列表被静默吞掉 ⇒ 响亮拒绝，要聚合就分次跑再合。 */
+const SEED_RAW = String(flag('seed', '77000'));
+if (!/^\d+$/.test(SEED_RAW)) {
+  console.error('⛔ --seed 只接受**单个**整数（例：--seed=77000）；收到 "' + SEED_RAW + '" ⇒ Number() 会得到 NaN，'
+    + 'mulberry32 静默退化成恒定序列（读数看着正常，桌是坏的）。要多批 seed 请逐 seed 分次跑，再聚合 ±SE。');
+  process.exit(2);
+}
+const SEED = Number(SEED_RAW);
 const SURROGATE = (flag('surrogate', 'rule') || 'rule').trim();
 if (SURROGATE !== 'rule') {
   console.error('⛔ --surrogate=legacy 已退役：2P legacy 不再作为当前阶梯尺；唯一合法值是 rule（收到 ' + SURROGATE + '）');
