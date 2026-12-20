@@ -1,6 +1,6 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
-> **快照：2026-12-21 02:1x（v2.4.1 ‖ 规则指纹 `a44c0862` ‖ `epirus281` ‖ 池 **20 枚**（hard 10 ‖ soft 10，三枚同带顶替 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2 → V3-Q1221-M1B/M2C/M4`）‖ Stage-1 夹具仍 **`fx-pool1220v3e`** 与名册同代（`hard[:4]+soft[:1]` 逐字相等，不需重扫）‖ 按带双门槛（会用+有效）只有 `snipe` 与 4 条无按次尺的 T1 键达标，`ring` 差 hard 侧有效 3/需 5 ‖ **不可训从 5/20 降到 3/20**（`V3-HOLO-P12-P2` `V3-DIV-LEW-P1` `V3-HL-P18HP-s7`）‖ `invited=1` 从 3 降到 2 ‖ 难度阶梯在册账随名册换代中（`pool-2p/5/6/7/8 + single`，逐 seed 8 粒）**
+> **快照：2026-12-21 02:1x（v2.4.1 ‖ 规则指纹 `a44c0862` ‖ `epirus281` ‖ 池 **20 枚**（hard 10 ‖ soft 10，三枚同带顶替 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2 → V3-Q1221-M1B/M2C/M4`）‖ Stage-1 夹具仍 **`fx-pool1220v3e`** 与名册同代（`hard[:4]+soft[:1]` 逐字相等，不需重扫）‖ 按带双门槛（会用+有效）只有 `snipe` 与 4 条无按次尺的 T1 键达标，`ring` 差 hard 侧有效 3/需 5 ‖ **不可训从 5/20 降到 3/20**（`V3-HOLO-P12-P2` `V3-DIV-LEW-P1` `V3-HL-P18HP-s7`）‖ `invited=1` 从 3 降到 2 ‖ 难度阶梯在册账已随名册换代完成（11 组 × 2 对 × 8 粒 seed；唯一翻档的是 `pool8:long` 的 hard→regular，+0.74 ±0.39 ⇒ 判并列）**
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
 >
