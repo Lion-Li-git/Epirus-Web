@@ -12,8 +12,9 @@
  *   ② **成员必须 tracked**：不在 git 里的包 ⇒ CI/干净克隆根本看不见它（今晚 `D191` 的④ 已经为这件事红过一次）。
  *      缺件不是"判不了就算了"，是**这台工具当场拒绝**，并给出该跑的 `git add -f` 命令。
  *   ③ **两道闸都留痕**：上槽体检（`promote.tsv`：送盾/G4/G5）与人席杀刀（`seat-rule.mjs`：两批同号 ≥20pt）。
- *      自动成员任一道闸不过 ⇒ 拒绝；点名成员（`--invite`）可越过，但列里必须写明它越过了什么。
+ *      自动成员任一道闸不过 ⇒ 拒绝；点名成员（`--invite`）可越过**行为 block**，但列里必须写明它越过了什么。
  *      ⚠ "没量过"≠"过关"⇒ 没测的就如实写 `untested` / `seatKill=-1`，并让门 D234 把枚数印出来。
+ *      ⚠ 2026-12-20 起：**缺信息一律硬闸**（体检 untested / seatKill=-1 / 缺在册读数表 / arena 缺行 / --seat= 空 / --arena=0），`--invite` 也不能越过（R1220 六枚被 invite 强塞入池的教训）。
  *   ④ 缺行**不许当零**：批表里没有这一枚 ⇒ `seatKill=-1`（未知），不是 0（干净）。
  *   ⑤ **第三道留痕（11-18 前线读数）**：这枚包对**在册 24 锚联盟**、page 剂量、6 粒 seedBase 的 `rAll`
  *      中位与极差（pt）。读数**只存一份**，在测量原件 `champion-map/data/arena-noise-floor-1118.tsv` 里
@@ -39,7 +40,7 @@
  *   node tools/pool-add.mjs --list [--tier=hard]
  * 退出码：0 = 跑完 ‖ 2 = 输入/前置不齐（宁可红也不许假绿）
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, relative, sep } from 'node:path';
@@ -169,6 +170,11 @@ function widBandsMap(t, pendingWid, pendingTier) {
  *   却要求这枚同时出现在第 3、4 张里 ⇒ 老成员会被读成"没量过"（10-11 夜就是这么把 hard 档的 0 冲成 -1 的）。
  *   所以这里按对切片，**每对独立出结论，取最坏的那一对**（同一枚在 A 对干净、B 对踩线 ⇒ 判踩线）。 */
 function seatKillOf(wid, seatFiles, pendingTier) {
+  seatFiles = seatFiles.filter((f) => f && String(f).trim());
+  if (!seatFiles.length) {
+    console.error('⛔ --seat= 是空的：缺人席表 = 缺信息，不许入池/改档（默认用 pool-seat-90210.tsv,pool-seat-90211.tsv）');
+    process.exit(2);
+  }
   const tr = trackedSet();
   const mapNow = loadMap();
   const widBands = widBandsMap(mapNow, wid, pendingTier);   /* 带内参照要用"池成员 + 待入池这枚"的带 */
@@ -210,6 +216,10 @@ function seatKillOf(wid, seatFiles, pendingTier) {
     const idx = REF === 'band' ? seatKillIndexBand(pair, readWid, widBands) : seatKillIndex(pair, readWid);
     const hit = idx.get(wid);
     if (hit && (worst < 0 || hit.kills > worst)) worst = hit.kills;
+  }
+  if (pairs === 0) {
+    console.error('⛔ --seat 给的 ' + seatFiles.length + ' 张表不成对（人席判据要两张一对）⇒ 缺人席读数，不许入池');
+    process.exit(2);
   }
   if (pairs >= 1 && pairsUsable === 0) {
     console.error('⛔ --seat 给的 ' + seatFiles.length + ' 张表里**没有一对**带基准 ⇒ 人席闸这次什么都没判。' +
@@ -303,7 +313,7 @@ if (has('audit')) {
     if (!tr.has(p)) { untracked++; bad.push({ why: '不在 git', id: id }); }
     const pv = r[t.h.promoteVerdict];
     if (!inv && pv === 'block') { blockedAuto++; bad.push({ why: '自动成员体检 block', id: id }); }
-    if ((!pv || pv === 'untested') && !inv) untestedProm++;
+    if (!pv || pv === 'untested') untestedProm++;   /* 12-20 R1220：缺体检=缺信息，invite 也不掩盖 */
     const sk = Number(r[t.h.seatKill]);
     if (!inv && sk > 0) { seatKilled++; bad.push({ why: '自动成员人席否决 ' + sk + ' 格', id: id }); }
     if (sk < 0) seatUnknown++;
@@ -320,8 +330,8 @@ if (has('audit')) {
     arenaFloor: existsSync(FLOOR_PATH) ? (isTracked(relative(ROOT, FLOOR_PATH).replace(/\\/g, '/')) ? 1 : 0) : -1,
     arenaUnknown: arenaUnknown, arenaOverBand: arenaOverBand, decideBandPt: BAND,
     modes: MODES, bad: bad.slice(0, 6) }));
-  process.exitCode = (untracked || dupWid || blockedAuto || seatKilled) ? 1 : 0;
-  process.exit(0);
+  process.exitCode = (untracked || dupWid || blockedAuto || seatKilled || seatUnknown || untestedProm || arenaUnknown) ? 1 : 0;
+  process.exit(process.exitCode || 0);
 }
 if (has('list')) {
   const t = loadMap(); const only = arg('tier', ''); const FL = readFloor();
@@ -506,9 +516,9 @@ const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv'
 const hard = [], soft = [];
 if (!TR.has(PACK)) hard.push('包文件不在 git 里 ⇒ CI 与干净克隆看不见这枚 ⇒ 先跑：git add -f ' + PACK);
 if (PV === 'block') { const c = classifyBlock(PI.blocks); (c.kind === 'hard' ? hard : soft).push(c.why); }
-if (PV === 'untested') soft.push('没过上槽体检（没测 ≠ 过关；要现在跑加 --run-promote）');
+if (PV === 'untested') hard.push('没过上槽体检（untested：缺体检读数 = 缺信息，缺信息不许入池，--invite 也不能越过；要现在跑加 --run-promote）');
 if (SK > 0) soft.push('人席否决 ' + SK + ' 格（参照：' + (REF === 'band' ? '**本带同伴**（§E598 裁定 A）' : '现役（老口径）') + '；§E531 两批同号 ≥20pt；引用时须带 §E587 的检出力脚注）');
-if (SK < 0 && PV !== 'pass') soft.push('人席也没量过（批表里没这枚 ⇒ seatKill=-1，不是 0）');
+if (SK < 0) hard.push('缺人席读数（批表里没这枚 ⇒ seatKill=-1，不是 0）：缺信息不许入池，--invite 也不能越过');
 /* 12-19 用户点名（「2p 你可以按照 b 做」→ 复核后收窄）：2P 考卷在**入池当刻**升为阻断，但只拦
  *   "别人做得到而它做不到"的两类（判据只有 `p2-baselines.mjs:gate2P` 一份）：
  *     ① 结构性零：该格 0 胜 ‖ 池内同格中位数 ≥50%（同池成员普遍打得过这个脚本，只有它被彻底打死）；
@@ -538,6 +548,24 @@ if (SK < 0 && PV !== 'pass') soft.push('人席也没量过（批表里没这枚 
   }
 }
 
+/* 2026-12-20 R1220 事故：缺在册读数（没跑 measure-point --bake 就 pool-add）必须硬失败。
+ * 复用 audit-register-coverage（在册表清单的唯一实现）：用临时的一行 pool 表调它，缺任何表就 exit 7。 */
+{
+  const pf = join(ROOT, 'scratch', '.pool-add-preflight-' + process.pid + '.tsv');
+  const prow = new Array(COLS.length).fill('');
+  prow[t.h.id] = ID; prow[t.h.wid] = WID; prow[t.h.path] = PACK; prow[t.h.tier] = TIER;
+  prow[t.h.invited] = INVITE ? '1' : '0'; prow[t.h.promoteVerdict] = PV; prow[t.h.seatKill] = String(SK);
+  mkdirSync(dirname(pf), { recursive: true });
+  writeFileSync(pf, COLS.join('\t') + '\n' + prow.join('\t') + '\n');
+  let au;
+  try { au = spawnSync(process.execPath, ['tools/audit-register-coverage.mjs', '--pool=' + pf], { cwd: ROOT, encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 24 }); }
+  finally { try { rmSync(pf, { force: true }); } catch (e) { /* ignore */ } }
+  if (!au || au.status !== 0) {
+    const det = String((au && (au.stdout || au.stderr)) || '').trim().split('\n').filter((x) => x.includes(ID) || x.includes('缺口') || x.includes('缺读数')).slice(0, 4).join(' ‖ ').slice(0, 400);
+    hard.push('缺在册读数表（audit-register-coverage exit=' + (au ? au.status : 'spawn-fail') + '）：先跑 node champion-map/pipeline/measure-point.mjs --pack=' + PACK + ' --id=' + ID + ' --ver=2.0 --bake 补齐（readings/unified/projections/features/feasibility/registry/arenaB/exam4n/noise）' + (det ? '：' + det : ''));
+  }
+}
+if (!(Number(arg('arena', 6)) > 0)) hard.push('缺前线读数：--arena=0 跳过 ⇒ arena-noise-floor-' + ARENA_EPOCH + '.tsv 里没有这枚（缺信息不许入池；去掉 --arena=0，默认 --arena=6 约 24s）');
 console.log('== 加入冠军池 ==');
 console.log('   id=' + ID + ' · wid=' + WID.slice(0, 16) + ' · tier=' + TIER + (INVITE ? ' · 点名' : ''));
 console.log('   上槽体检：' + PV + (PI.blocks ? '（' + PI.blocks.slice(0, 90) + '）' : '') +
@@ -546,12 +574,12 @@ if (hard.length) { console.error('\n⛔ 拒绝入池（硬闸，点名也不放�
 if (soft.length && !INVITE) { console.error('\n⛔ 拒绝入池（自动成员要过两道闸；要点名进就加 --invite，越过的原话会记进表）：\n   · ' + soft.join('\n   · ')); process.exit(2); }
 if (soft.length) console.log('   ⚠ 点名越过：' + soft.join(' ‖ '));
 const NOTE = arg('note', '') + (INVITE && soft.length ? ' · 点名越过：' + soft.join(' ‖ ') : '');
-/* 第三道留痕（头注⑤）：现场算 k 粒 seedBase 的中位与极差（k=6 约 24s）。`--arena=0` 跳过 ⇒ 落 `-1`。
- *   跑不成**不许静默、也不许写 0**：这道只记录不阻断（阻断权在②③两道闸），但"没量成"必须吼一声。 */
+/* 第三道留痕（头注⑤）：现场算 k 粒 seedBase 的中位与极差（k=6 约 24s）。
+ *   2026-12-20 R1220 事故后：缺读数=缺信息 ⇒ 硬失败。--arena=0 或跑不成直接 exit 2（不再只吼一声放过）。 */
 const AK = Number(arg('arena', 6));
 if (AK > 0) {
   const f = arenaFloorOf(PACK, ID, AK);
-  if (f.err) console.error('⚠ 前线读数没量成 ⇒ 这枚在地板表里没有行（= 没量过，不是 0）：' + f.err);
+  if (f.err) { console.error('⛔ 前线读数没量成 ⇒ 这枚在地板表里没有行（缺信息不许入池，先跑 arena-noise-floor）：' + f.err); process.exit(2); }
   else {
     try { appendFloor(f); console.log('   前线读数（24 锚联盟 · page 剂量 · ' + AK + ' 粒 seed）已落 data/arena-noise-floor-' + ARENA_EPOCH + '.tsv：' +
       'B=' + f.med + 'pt ‖ 极差 ' + f.spread + 'pt ‖ 当选判决窗口 ' + bandFor(parseSelSeeds(undefined).k) + 'pt'); }

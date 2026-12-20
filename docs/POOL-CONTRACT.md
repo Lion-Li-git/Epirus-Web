@@ -346,6 +346,8 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 
 ## 附录：入池收口必跑清单（2026-12-20 定）
 
+> ⚠ 2026-12-20 R1220 补：`pool-add` 在写表前就检查缺信息——体检 `untested`、`seatKill=-1`、缺在册读数表（用 `audit-register-coverage` 预检）、arena 缺行 / `--arena=0` / `--seat=` 空或不成对，全部**硬 exit 2，`--invite` 也越不过**。先 `measure-point --bake` 补齐再 `pool-add`。
+
 新成员写进 `pool-members.tsv` 之后，下面这些**必须跑到同一次代次**，否则门红或留下假绿：
 
 1. `node tools/pool-2p-dist.mjs --jobs=8 --games=80` ⇒ 相对分母换名单（`poolSig` 不匹配时 `p2-baselines` 会响亮拒绝，12-20 补）
