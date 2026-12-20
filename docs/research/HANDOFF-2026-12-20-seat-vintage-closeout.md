@@ -1,6 +1,8 @@
 # HANDOFF — 12-20 通宵班（Qoder）交班：池 25 枚 / `v2.3.33` / `epirus278`
 
-> 交班时刻：2026-12-20 05:5x。计划原文与逐时账见 [`PLAN-2026-12-19-overnight-qoder.md`](PLAN-2026-12-19-overnight-qoder.md)，判决细节见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四至七节。
+> 交班时刻：2026-12-20 05:5x
+>
+> ⚠ **本文件是 `v2.3.33`（规则指纹 `fd390b23`、池 25 枚）世代的账。** 白天 `v2.4.0` 换了规则根（`bagFix=1+seqOutV2=1`，指纹 `a44c0862`，池 20 枚），本文的枚数、`§155` 十项达标、"5 枚 `ok=0` 全栽反弹墙"、`JSD`/阶梯读数在当代**都要重读**——现状与差异见 [`FINDING-2026-12-20-v240-gap-audit.md`](FINDING-2026-12-20-v240-gap-audit.md)（其中第九节逐条对了两把可行性尺）。仍然成立的只有方法账（§六、§七、§八）与 `POOL-CONTRACT` 附录那条链。。计划原文与逐时账见 [`PLAN-2026-12-19-overnight-qoder.md`](PLAN-2026-12-19-overnight-qoder.md)，判决细节见 [`FINDING-2026-12-19-overnight-candidate-screen.md`](FINDING-2026-12-19-overnight-candidate-screen.md) 第四至七节。
 
 ## 一、现在是什么状态（全部现读复核过）
 

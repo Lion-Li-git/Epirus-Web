@@ -5,7 +5,8 @@
 
 ## 一、换代把尺修好了，于是冒出一个**新的在册口径问题**
 
-早上 06:1x 报的"canonical 人席表反弹族三格其实是同一格"（104/104 行逐字同值，因由是 `tools/audit-lib.mjs:55-66` 的兜底支路从不触发），在 `bagFix=1` 之后**分开了**：现在 80 行里只有 11 行同值，最大差 **86.5pt**。
+早上 06:1x 报的"canonical 人席表反弹族三格其实是同一格"（104/104 行逐字同值，因由是 `tools/audit-lib.mjs:55-66` 的兜底支路从不触发），**白班已经把它当一件事修掉了**：`tools/audit-lib.mjs` 里两席都重写过（源码注释写着"2026-12-20 拆开原死兜底"）——`攒钱+反弹(会玩)` 改成"零威胁 / `ep≥5` / 血厚且 `ep≥3` 走 `pickDeepSaver`，否则刷反弹过渡"，`重火力+反弹` 改成"`ep≥2` 走 `pickHeavyFire`、零威胁或血厚奇数回合攒气至 `ep=2`，否则刷反弹"。现读结果：**80 行里只剩 11 行同值，最大差 86.5pt**。
+（注意账的完整度：`CHANGELOG.md` 第 14 行只写了 `重火力+反弹` 那一席和它的复测 `21.7%/75.0%/30.0%`，`攒钱+反弹(会玩)` 这席的改写没进发布账。）
 
 ⇒ 但 `champion-map/seat-rule.mjs:20` 的 `CELLS` 仍然只数六格，排除末格 `重火力+反弹` 的理由（"末格与攒钱格逐字相同，不计重复票"）已经失效。**按七格重算（同一份带内实现）：带伤从 3 枚变 6 枚，新增 `V3-TAR9-FIX`、`V3-DIV-LEW-P1`、`V3-MINE-H5-P1`，其中 `V3-DIV-LEW-P1` 的 `long·重火力+反弹` 带内 gap 是 +75.2/+75.2（线是 20）**。
 
@@ -85,7 +86,10 @@
 
 （反向也有：`V3-HOLO-P12-P2` 新增 `firestorm`/`transfer`，`V3-DIV-LEW-P1` 新增 `transfer` 等 ⇒ 不是单纯衰减，是策略换了排序。）
 
-**还有一处代次账没留**：`docs/artifacts/V3-*.bak.meta.json` **只有那六枚已退候选有**，在册 20 枚**一个 meta 都没有** ⇒ 现在无法从仓内回答"这 20 枚的数值是怎么变过来的（重标定？投影？续训？）、用什么 seed、哪个工具"。按 AGENTS §31 的口径（参数在 meta 里）与今早立的"`.bak` 与 `.bak.meta.json` 两半都要断言"，这条要补。
+**代次账缺了半截**（说准一点，别一竿子打翻）：`champion-map/data/registry.tsv` **有** 25 行 V3 记录，含 `parent`（v2 源包）、`parentSrc=distill-v3`、逐枚 `metaSeed`、`sha256` ⇒ **变换的名字和种子是有账的**。但三件事没有：
+1. `docs/artifacts/V3-*.bak.meta.json` —— **在册 20 枚一个都没有**（只有那六枚已退候选有）。按 AGENTS §31"参数在 meta 里"与今早立的"`.bak` 与 meta 两半都要断言"，这次只落了半张。
+2. **仓内不存在叫 `distill-v3` 的实现**：全仓 grep 这个串只命中数据表（`registry`/`lineage`/`build/*.tsv`），`tools/`、`training/`、`champion-map/` 里没有对应脚本 ⇒ 换壳的**具体做法（步数/教师/剂量/是否续训）无法从仓内复现**。
+3. **12-20 白天这一班没有任何研究文书**：`docs/research/` 里没有 v2.4.0 的 FINDING / HANDOFF / STATUS（只有早上我那份 `HANDOFF-2026-12-20-seat-vintage-closeout.md` 与晚间的 R1220 事故账）⇒ AGENTS §11"收工必留交接"这一条今天断了，而这次动的是**规则根 + 全池权重**。
 
 **与 CHANGELOG 那句 `30/30 技能全覆盖` 的关系（口径，不是打架）**：发布账用的是**出现/带得出**口径（`stage1.unionN`，且 `envOnlySkills` 里的技能也算），而 §155 的目标口径是**真按 action 事件出手**（`stage1.coverage>0`）。例：`V3-PFSP-C1-CANM` 的 `envOnlySkills` 含 `mine`/`miniT`，`perCast.mine.use=1`，但 `coverage.mine=0`。⇒ 两句都对，但**不能互相引用**：说"全覆盖"时要写是哪把尺，否则下一班会以为 §155 的九票缺口已经不存在。
 
@@ -98,3 +102,14 @@
 ## 八、在册 20 枚 `promote --dry` 逐枚裁决（**待回填**）
 
 本批 `tools/promote-dry-batch.mjs --jobs=4`（19 枚 + 手跑的那枚 `V3-TAR9-FIX`）跑完后由同一班回填裁决表与是否给"promote 空白"加一腿的方案。**在此之前别把本文当成"promote 空白已结"**——日志在 `scratch/dry-batch/`（未跟踪）。
+
+## 九、可行性标签的换代账（今早那份"五枚栽墙"的账在 v3 代不可比）
+
+现读 `champion-map/data/feasibility.tsv`（表头 10 列：`pack_id, ok, fails, g2, tag, okLong, failsLong, okShort, failsShort, source`）对在册 20 枚：
+
+- **反弹墙那一条线，整池过了。** 今早 05:5x 数是"25 枚里 5 枚 `ok=0`，五枚全栽在【反弹墙伤害 ≤0.5/局】"；v2.4.0 下 `failsLong`+`failsShort` 里**一条墙线都没有**。⇒ 用户说的"补上了重大漏洞"，在行为面上就落在这里（与 `bagFix=1` 修掉 30 维 `self.bag23` 死特征 + `beadAfford` 异常相合）。
+- **短处换了维度**：`okLong=0` 三枚、`okShort=0` 一枚，栽的是另外两条线——
+  - `V3-V2-E3B-F60-W2`（hard）：`场A 还手 2.3% < 20%`（long）‖ `11.0%`（short） ⇒ 两把桌形都不过；
+  - `V3-HL-P18HP-s7`（soft）与 `V3-PFSP-C1-CANM`（soft）：`广 G 2.58 / 2.41 < 3`（短程有效技能数不够）⇒ 只挂 `okLong=0`。
+- **汇总列 `ok` 与 `fails` 对 20 枚全为空**（`ok 空 20/20 ‖ fails 空 20/20`）⇒ 这一代只落了分桌标签。页面读的是 `okLong/okShort`，所以图上看不出来；但**任何按 `ok` 列读"过没过线"的旧脚本/旧账会在 v3 行上读到空**。今早那份 `HANDOFF-2026-12-20-seat-vintage-closeout.md` §三第 1 件（壳对 `ok=0` 的豁免、"五枚全栽墙"）是 **v2.3.33 世代的账**，在 v2.4.0 下要按本节重读，不能直接引用。
+- 与第六节同源的解释：包内没落 `feasibility` 历史记录 ⇒ `feas.mjs` 只能现算分桌两把，写不出汇总 `ok`/`fails`。补 meta 时这条会一起好。
