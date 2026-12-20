@@ -1,0 +1,10 @@
+START 01:37:37
+—— behavior-sig —— V3-Q1221-M9 acts=201928 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-Q1221-M9-display.tsv
+add-point: V3-Q1221-M9 ‖ pack V3-Q1221-M9.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-Q1221-M9
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-Q1221-M9
+END 01:40:43
