@@ -1,0 +1,30 @@
+START 01:58:46
+PASS 7 人桌建局席位 = 7
+PASS 7 人桌池供 6 席
+PASS 7 人局能真实推进回合
+PASS 悔棋恢复脚本AI跨回合记忆（公开行动史随快照还原）
+PASS 悔棋保留其后配置变更并把记录重定位到重玩回合
+PASS 结算中切档排队且不污染当前回合
+PASS 结算后自动应用排队难度
+PASS 每个难度档都点得动，且 B.diff / tierOf 跟着变成那一档
+PASS 冠军档与风格档各自报出正确身份，并保持池装配
+PASS 档位列表不随人数被裁短（2 人 = 5 人，这就是"2 人并进同一条阶梯"的行为定义）
+PASS 表里每一档都在下拉里（少一档 = 页面把表裁了）
+PASS 默认档在册且是 lv:regular（改默认档 = 改所有老用户的手感，属产品裁定）
+PASS 统一池：2 人与多人两格同走池供给，本机包与单包回退关闭
+PASS 下拉 = 三条难度档 + 恰好一条「玩法 · 脚本混桌」，且没有别的风格被单列成选项
+  ladder rows = ["lv:sparring:champ:池·","lv:regular:champ:池·","lv:hard:champ:池·"]
+  ladder 2人 = {"list":["lv:sparring","lv:regular","lv:hard","st:mixtable"],"pack2":"池·","tier":"lv:regular"}  5人 = {"list":["lv:sparring","lv:regular","lv:hard","st:mixtable"],"pack2":"池·","tier":"lv:regular"}
+PASS 本地冠军保存失败会返回失败而不是假成功
+PASS 旧训练探测晚到不会重连并覆盖新会话
+PASS 下一回合无极变速徽章读取 guardNext
+PASS session 新多人包在本地持久化失败时仍优先于旧包
+PASS 梦魇+0.5 血不再卡死（技能可点、回合能推进）
+PASS 悔一步保留开局首行，并还原开新局前的对局存档
+PASS 种子输入：同种子同 matchSeed，留空回随机
+PASS 种子 0 仍登记 matchSeed=0，但页面 slotSalt 不得落进 0（旧口径固定打 0 号座）
+PASS 冠军 store.load 命中缓存，且 save/clear 后失效
+
+JS errors: (none)
+SUMMARY: SMOKE OK
+EXIT=0 END 01:59:02
