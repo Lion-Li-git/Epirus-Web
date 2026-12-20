@@ -1,0 +1,27 @@
+== 生成池 bundle ==
+   成员 20 枚：{"hard":10,"soft":10} ‖ 每枚 wid 已逐条重算并核对 ✅
+   · V3-DIV-H6-P2   hard · 体检 pass · 人席否决 0 格 · wid=4bab47d1
+   · V3-DIV-LES-P2  hard · 体检 pass · 人席否决 0 格 · wid=bac272e3
+   · V3-HOLO-P12-P2 hard · 体检 pass · 人席否决 2 格 · 点名 · wid=cd58b179
+   · V3-HP-ARM-SOUP hard · 体检 pass · 人席否决 0 格 · wid=68cc1e1b
+   · V3-Q1221-M2C   hard · 体检 pass · 人席否决 0 格 · wid=1e9e38f3
+   · V3-Q1221-M4    hard · 体检 pass · 人席否决 0 格 · wid=5c30e430
+   · V3-T8-HLSOUP   hard · 体检 pass · 人席否决 0 格 · wid=9fa9df88
+   · V3-TAR9-FIX    hard · 体检 pass · 人席否决 0 格 · wid=63ab6e75
+   · V3-V2-DG-MIR4  hard · 体检 pass · 人席否决 0 格 · wid=bc8b6a60
+   · V3-V2-ECO3-MIR-hard · 体检 pass · 人席否决 0 格 · wid=323373c3
+   · V3-CMB-9101    soft · 体检 pass · 人席否决 0 格 · wid=7944add7
+   · V3-COMBO5K-M   soft · 体检 pass · 人席否决 1 格 · 点名 · wid=6f671cc4
+   · V3-DIV-LEW-P1  soft · 体检 pass · 人席否决 0 格 · wid=45132540
+   · V3-HL-P18HP-s7 soft · 体检 pass · 人席否决 0 格 · wid=a622e666
+   · V3-LEW64-KIT   soft · 体检 pass · 人席否决 0 格 · wid=6457db10
+   · V3-MINE-H5-P1  soft · 体检 pass · 人席否决 0 格 · wid=fa6e7106
+   · V3-Q1221-M1B   soft · 体检 pass · 人席否决 0 格 · wid=06e05e04
+   · V3-Q1221-W2    soft · 体检 pass · 人席否决 0 格 · wid=a7b8d914
+   · V3-V2-COMBO5K-Psoft · 体检 pass · 人席否决 0 格 · wid=d5d7092f
+   · V3-V2-FS-CLEAN soft · 体检 pass · 人席否决 0 格 · wid=826e69b0
+   --split 清单：js/pool-manifest.js（3.3 KB）
+   --split 分片：js/pool-packs/（20 个，合计 7962 KB）
+✔ 已写 js/bundled-champion-pool.js（7959 KB）
+✔ 已写 js/pool-manifest.js 与 js/pool-packs/
+   下一步：分片模式把清单与 loader 挂进 index.html；单文件 bundle 留给 tools/gates/file:// 回退。跑 `node tools/probe-pool.mjs` 对账。

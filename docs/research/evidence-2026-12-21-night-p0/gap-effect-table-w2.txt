@@ -1,0 +1,34 @@
+池 20 枚（hard 10 / soft 10） ‖ fixture=fx-pool1220v3e fp=a44c0862
+有效票 = coverage>0 且 totalUses>=20 且该键主尺>=门槛（gap-lib.mjs）；kind=rel 不出票，kind=none 无尺
+
+级	键	尺度	门槛	hard会用	hard有效	soft会用	soft有效	hard读数P10/中位/P90	soft读数P10/中位/P90	每带需	判定
+T1	ji	none	无	10/10	0/10	10/10	0/10	—	—	7	OK（无按次尺，只判覆盖）
+T1	gun	none	无	10/10	0/10	10/10	0/10	—	—	7	OK（无按次尺，只判覆盖）
+T1	sword	abs	effectRate≥50	10/10	8/10	8/10	5/10	47.9/66.1/80.6	32.3/68.7/93.6	7	只覆盖不有效
+T1	snipe	abs	effectRate≥50	10/10	10/10	10/10	10/10	88/93.3/107	85.3/90.8/98.2	7	OK
+T1	guard	rel	rel	10/10	0/10	10/10	0/10	4.8/10.1/24.8	7.8/17.9/44.3	7	覆盖OK·效率仅记录
+T1	reflect	rel	rel	10/10	0/10	10/10	0/10	13.6/23.5/29	22.4/26.7/32.7	7	覆盖OK·效率仅记录
+T1	bagua	rel	rel	8/10	0/10	9/10	0/10	0/17.1/25	5.1/12.5/22.3	7	覆盖OK·效率仅记录
+T2	ring	abs	断≤50且长≥1.5且链≥5	4/10	3/10	6/10	6/10	0/15.5/31.2	3.9/13.2/47.1	5	SHORT
+T2	bigT	abs	effectRate≥50	6/10	0/10	8/10	2/10	11.9/24.2/42.7	0/49.7/78	5	只覆盖不有效
+T2	railgun	abs	effectRate≥50	5/10	4/10	7/10	5/10	46.5/77.4/93.2	57/82.4/100	5	只覆盖不有效
+T2	tank	abs	effectRate≥50	6/10	6/10	5/10	4/10	74.3/79.3/95.6	73.5/81.3/100	5	只覆盖不有效
+T3	armor	rel	rel	5/10	0/10	4/10	0/10	6.1/18.4/64	0/3.5/6.8	3	覆盖OK·效率仅记录
+T3	cannon	abs	scaledEff≥62.5	1/10	0/10	2/10	1/10	65.5/65.5/65.5	60.2/67/67	3	SHORT
+T3	charge	none	无	9/10	0/10	10/10	0/10	—	—	3	OK（无按次尺，只判覆盖）
+T3	curse	none	无	4/10	0/10	7/10	0/10	—	—	3	OK（无按次尺，只判覆盖）
+T3	drain	abs	successRate≥50	3/10	3/10	5/10	3/10	58.7/60/65.3	0/50.5/63.6	3	OK
+T3	firestorm	none	无	2/10	0/10	6/10	0/10	—	—	3	SHORT（无按次尺）
+T3	holo	abs	netEffectRate≥0	3/10	0/10	4/10	0/10	-16.3/-9.1/-2.7	-68.8/-19.6/305.6	3	只覆盖不有效
+T3	jinshield	rel	rel	6/10	0/10	5/10	0/10	10/20.7/57.6	0/14.4/18.2	3	覆盖OK·效率仅记录
+T3	laserEye	abs	effectRate≥50	1/10	1/10	2/10	1/10	50.5/50.5/50.5	50.3/59.4/59.4	3	SHORT
+T3	mine	abs	triggerRate≥25	1/10	0/10	2/10	1/10	1.7/1.7/1.7	0/48.7/48.7	3	SHORT
+T3	miniT	abs	avgPoints≥0.3	1/10	1/10	2/10	1/10	0.943/0.943/0.943	0.227/1.353/1.353	3	SHORT
+T3	proto	abs	effectRate≥30	7/10	1/10	7/10	4/10	4.8/23.1/125	8.3/30.3/124.2	3	只覆盖不有效
+T3	shift	rel	rel	6/10	0/10	4/10	0/10	10.9/11.8/20.3	0/2.9/10	3	覆盖OK·效率仅记录
+T3	taunt	abs	effectRate≥50	0/10	0/10	3/10	3/10	—	97.7/98.3/99.4	3	SHORT
+T3	transfer	abs	effectRatePercent≥40	1/10	0/10	5/10	3/10	4.1/4.1/4.1	0/55/129.7	3	SHORT
+T4	rod	abs	effectRate≥50	1/10	0/10	3/10	0/10	0/0/0	0/0/0	1	只覆盖不有效
+T4	purify	abs	effectRate≥50	0/10	0/10	1/10	1/10	—	69.6/69.6/69.6	1	SHORT
+T4	dualGun	abs	effectRate≥50	1/10	0/10	1/10	1/10	127.8/127.8/127.8	116.7/116.7/116.7	1	只覆盖不有效
+T4	mirror	abs	effectRate≥50	1/10	0/10	0/10	0/10	83.3/83.3/83.3	—	1	SHORT

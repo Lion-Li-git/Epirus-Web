@@ -4,7 +4,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const EV = join(import.meta.dirname, 'ladder-batch');
+const EV = join(import.meta.dirname, process.env.LADDER_DIR || 'ladder-batch');
 const NAME = { 'lv:sparring': '简单', 'lv:regular': '普通', 'lv:hard': '困难' };
 const GROUPS = ['pool-2p', 'pool-5-multi', 'pool-5-long', 'pool-6-multi', 'pool-6-long',
   'pool-7-multi', 'pool-7-long', 'pool-8-multi', 'pool-8-long', 'single-multi', 'single-long'];
