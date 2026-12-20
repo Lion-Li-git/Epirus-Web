@@ -1,0 +1,9 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：PFSP-C1-CANMINE.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+# selftest3 ‖ PFSP-C1-CANMINE.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同

@@ -1,0 +1,23 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：V3-V2-E3B-F60-W2.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+  · 起点 V3-V2-E3B-F60-W2（wid 39ca4a068a5260af）= 在册池成员（hard）⇒ payoffW 入口闸生效，依据见 net-banner 第 ③ 条。
+# selftest3 ‖ V3-V2-E3B-F60-W2.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.349（逐坐标 19681 里可分辨 6550）‖ 判定 6595 ‖ 不进判定 13649（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 19 对账（跳过 38 个不可导并列最大值）
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 400 态（一般 100 ‖ 稀缺分布 armor:33,taunt:33,proto:33,snipe:33,jinshield:33,tank:33,shift:29,transfer:25）
+# ppo-train ‖ 起点 V3-V2-E3B-F60-W2.bak ‖ params=19681 (hid2=64) ‖ workers=1 ‖ 局=4500 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=400@0.04 ‖ sp=0.2 pool=0.3 payoff=0.42 ‖ 桌形=3:multi@2,5:multi@4,5:long@2,8:multi@2 ⇒ 3:multi@2,5:multi@4,5:long@2,8:multi@2 [n3 20% n5 60% n8 20%]#10 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ pfsp=1(齐刷 0.3) ‖ placeW=0.35 ‖ privCritic=1 ‖ zeroThreatPen=0.12 ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261227
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.247 ‖ critic R²=0.423 loss=0.192 ‖ kl=0.0026 clip=3.3% ‖ 熵 0.658 ‖ 炮/局 0.03 ‖ proto=2553 laser=0 miniT=0 tk/am/cn/mn/tn/tr=299/187/70/0/1618/73 pay(225/9/1460/1/0/1552/23/m0/l0/r0) ‖ 牌面出手 ji=10207 reflect=5228 proto=2553 taunt=1618 gun=1401 guard=662 bagua=417 snipe=397 ‖ 集火实现 0 次（友伤合计 0） ‖ pfsp2pLow=random:50%,aggro:50%,defend:50% ‖ 齐刷桌 305/960 ‖ 16.9 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.239 ‖ critic R²=0.529 loss=0.214 ‖ kl=0.0034 clip=4.6% ‖ 熵 0.613 ‖ 炮/局 0.03 ‖ proto=5941 laser=0 miniT=0 tk/am/cn/mn/tn/tr=615/368/163/0/3410/167 pay(440/12/3847/5/0/3265/43/m0/l0/r0) ‖ 牌面出手 ji=21263 reflect=9881 proto=5941 taunt=3410 gun=2614 guard=1048 snipe=731 bagua=669 ‖ 集火实现 0 次（友伤合计 0） ‖ pfsp2pLow=random:50%,aggro:50%,defend:50% ‖ 齐刷桌 603/1920 ‖ 17.1 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.233 ‖ critic R²=0.393 loss=0.130 ‖ kl=0.0025 clip=3.3% ‖ 熵 0.596 ‖ 炮/局 0.03 ‖ proto=9405 laser=0 miniT=1 tk/am/cn/mn/tn/tr=900/544/252/0/5275/270 pay(637/15/6142/8/0/5010/65/m0/l0/r0) ‖ 牌面出手 ji=32278 reflect=14702 proto=9405 taunt=5275 gun=3653 guard=1401 snipe=1035 bagua=950 ‖ 集火实现 0 次（友伤合计 0） ‖ pfsp2pLow=random:50%,aggro:50%,defend:50% ‖ 齐刷桌 893/2880 ‖ 16.8 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.246 ‖ critic R²=0.546 loss=0.166 ‖ kl=0.0036 clip=4.4% ‖ 熵 0.589 ‖ 炮/局 0.03 ‖ proto=12529 laser=0 miniT=1 tk/am/cn/mn/tn/tr=1171/682/294/0/7300/400 pay(834/15/8409/8/0/6937/90/m0/l0/r0) ‖ 牌面出手 ji=43331 reflect=19545 proto=12529 taunt=7300 gun=4691 guard=1723 snipe=1340 bagua=1212 ‖ 集火实现 0 次（友伤合计 0） ‖ pfsp2pLow=random:50%,aggro:50%,defend:50% ‖ 齐刷桌 1200/3840 ‖ 16.4 g/s ‖ zip坏 0/3840
+  局 4500 ‖ 步 47 ‖ cond=0/0 ‖ 均净分 0.245 ‖ critic R²=0.575 loss=0.167 ‖ kl=0.0028 clip=3.9% ‖ 熵 0.585 ‖ 炮/局 0.03 ‖ proto=14853 laser=0 miniT=1 tk/am/cn/mn/tn/tr=1413/746/340/0/8773/503 pay(1005/17/9759/9/0/8314/125/m0/l0/r0) ‖ 牌面出手 ji=51329 reflect=22746 proto=14853 taunt=8773 gun=5342 guard=1888 snipe=1550 tank=1413 ‖ 集火实现 0 次（友伤合计 0） ‖ pfsp2pLow=random:50%,aggro:50%,defend:50% ‖ 齐刷桌 1409/4500 ‖ 16.5 g/s ‖ zip坏 0/4500
+  ✔ 完成 耗时 273.1s (16.5 g/s) → scratch/arms/Q1221-B3-E3B-press.bak
