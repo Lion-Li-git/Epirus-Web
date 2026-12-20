@@ -164,3 +164,23 @@
   - `V3-HL-P18HP-s7`（soft）与 `V3-PFSP-C1-CANM`（soft）：`广 G 2.58 / 2.41 < 3`（短程有效技能数不够）⇒ 只挂 `okLong=0`。
 - **汇总列 `ok` 与 `fails` 对 20 枚全为空**（`ok 空 20/20 ‖ fails 空 20/20`）⇒ 这一代只落了分桌标签。页面读的是 `okLong/okShort`，所以图上看不出来；但**任何按 `ok` 列读"过没过线"的旧脚本/旧账会在 v3 行上读到空**。今早那份 `HANDOFF-2026-12-20-seat-vintage-closeout.md` §三第 1 件（壳对 `ok=0` 的豁免、"五枚全栽墙"）是 **v2.3.33 世代的账**，在 v2.4.0 下要按本节重读，不能直接引用。
 - 与第六节同源的解释：包内没落 `feasibility` 历史记录 ⇒ `feas.mjs` 只能现算分桌两把，写不出汇总 `ok`/`fails`。补 meta 时这条会一起好。
+
+## 十、Stage-1 夹具已经和名册脱钩（我那个剂量实验跑不起来，真因在这）
+
+`tools/pool-skill-report.mjs` 有一道自证：`realPackFixtures(现池)` 算出的真包对手必须逐字等于 `fixtures.tsv` 声明，否则响亮 exit 2（AGENTS §3/§7）。现跑（`--stage=1 --packs=… --games-census=40 --out=scratch/dose40`，产物目录为空 = 一个都没跑）报：
+
+```
+⛔ 现役池真包夹具已变：
+   V3-CMB-9101,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2,V3-HP-ARM-SOUP
+   !== fixtures.tsv 声明的 V3-CMB-9101,V3-COMBO5K-M,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2
+```
+
+- 夹具定义是"现役池 `hard[:4] + soft[:1]`（随池滚动 ⇒ 池换代时 bump fixtureKey）"。v2.4.0 做了 **2 对 2 换带**（含 `V3-COMBO5K-M` hard→soft），头四名就变了，**但 `fixtures.tsv` 停在 `fx-pool1220v3c` 没跟着滚**（该文件最后一次提交就是 `5175a743`）。
+- ⇒ 在册 20 枚的 Stage-1 读数（含我上面引用的 `mine 1/20`、`armor 8/20`、闭环票）是**换带前对手夹具**下量的；按 §7「不同夹具的读数不混表」，它们与当前名册不同代。
+- 还有一处：六枚 R1220 候选的 `skill-report` 打的是 **`fx-pool1220v3d`**，而 `fixtures.tsv` 里登记的只有 `v3c` ⇒ 那个 key 没进册（多半随那次回退的 `stash@{0}` 一起丢了）。所以"六枚无一全过"这句里，凡依赖夹具的比较都还欠一次同代次复测。
+
+**修法（一条链，约 17 分钟，但会改在册读数的代次，要先点头）**：
+1. 把 `fixtures.tsv` 的 `real-opponents` 滚到当前名册算出的五枚，`fixtureKey` bump 成 `fx-pool1220v3e`，并按 §7 **换列族**（新批次读数不许与 v3c 的混进一张表）。
+2. `node tools/pool-skill-report.mjs --stage=1 --all-pool --jobs=4`（在册 20 枚重扫，实测约 45–63s/枚 ⇒ ≈ 5–7 分钟/四路）。
+3. 顺手把六枚候选在同一夹具下重打 Stage-1（`--candidate --out=` 独立目录，**不碰在册表**），这样"该不该让它们回池"才有同代次的数可比。
+4. 重扫后 §155 的票会重算 ⇒ 再决定 `mine`/`miniT` 要不要开训练臂。**剂量敏感性实验排在第 2 步之后**，否则测的还是错位夹具。
