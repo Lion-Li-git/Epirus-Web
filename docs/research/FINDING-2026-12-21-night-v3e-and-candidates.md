@@ -260,6 +260,31 @@ grep 结果完整记在计划 §三之〇（每条带 路径:行号）。摘要�
 
 ⇒ 本班因此把动作定为**两次同带顶替**，不做净增：
 - soft：`V3-PFSP-C1-CANM`（体检真值 block：`G(long) 2.41<3`）→ **`V3-Q1221-M1B`**（`G(long) 6.16`、`ring ✓/374`、`mine ✓/78`、2P PASS）
-- hard：`V3-V2-MINE-ARM`（换代洗掉 11 个键、靠 `invited=1` 挂池）→ **`V3-Q1221-M2B`**（同源重迁移；实测行为见 §十六，需先过体检+2P）
+- hard：`V3-V2-MINE-ARM`（换代洗掉 11 个键、靠 `invited=1` 挂池）→ **`V3-Q1221-M2C`**（同源重迁移，桌形补了 2 人桌；体检与 2P 的账见 §十六）
 
-⚠ 如果 M2B 过不了门，本班就只落地 soft 那一次顶替，**不为了"看起来动了池子"而凑数**（AGENTS §25/§27 + memory「门红了先问它该不该红」）。
+⚠ 如果 M2C 过不了门，本班就只落地 soft 那一次顶替，**不为了"看起来动了池子"而凑数**（AGENTS §25/§27 + memory「门红了先问它该不该红」）。
+
+## 十六、两枚重迁移件的过门账（00:4x 实测，`promote --dry` 原件在 `docs/artifacts/e1221-out/`）
+
+| 件 | 顶替 | 体检（`--dry`） | 2P 相对入池闸 | 关键行为 |
+|---|---|---|---|---|
+| `V3-Q1221-M1B`（soft） | `V3-PFSP-C1-CANM` | 0 条阻断（父代那枚的 `G(long) 2.41<3` 在这里是 **6.16**） | PASS 94.7 ‖ 最差格 47.1 ‖ 零结构零 | 场A 还手 50.1%±9.8 ‖ 有效技能 5.02 ‖ `ring ✓/374`、`mine ✓/78` |
+| `V3-Q1221-M2C`（hard） | `V3-V2-MINE-ARM` | 0 条阻断 | PASS 96.71 ‖ 最差格 67.86 | 场A 还手 40.9%±9.6 ‖ 有效技能 6.37 ‖ 穿墙命中 291 |
+
+- 两枚都是**拿 v2 原件在 v3 规则下重迁移**（`ppo-train --up=<v2原件> --bagFix=1 --seqOutV2=1`），不是在池成员上续训（§一/§六 的结论）。
+- ⚠ 8P 配对差都是**负的**（M1B `multi −0.7±10.8 / long −5.0±14.0` ‖ M2C `multi −5.0±18.0 / long −5.7±16.7`，对照各自父代同对手同种子）⇒ 重迁移买回的是**技能面**，不是强度；用户 12-20 已裁"强度不是必要条件"，这两枚的账要按覆盖/有效读，不按 A 考卷读。
+- M2C 的**两处未闭环是记录而不是阻断**：珠经济"花珠率 0.0%"（得 2 过期 2）与天火"引爆 0"（贴落地 0）。埋雷线本身是它顶替的理由，`mine` 的按次账见下表（`arms-summary.txt`）。
+
+## 十七、入池链在这里是自锁的：`pool-add` 的 preflight 要的表，只有"进池之后"的工具才写
+
+12-20 R1220 之后 `tools/pool-add.mjs:551-566` 会拿一枚的单行临时池表调 `tools/audit-register-coverage.mjs`，**缺任何在册读数表就 exit 7 = 硬闸**（`--invite` 也过不去）。但对一枚**还没进池**的新件，其中两张表是拿不到的：
+
+- `champion-map/data/arena-noise-floor-1214.tsv`：`tools/arena-noise-floor.mjs --packs=` 只认池成员表（`⛔ --packs 里的 X 不在池成员表`），而 `pool-add` 自己是在 preflight **之后**才现量现落这行。
+- `champion-map/data/skill-report/<id>.json`：只有 `tools/pool-skill-report.mjs --stage=1` 会写，而它按 `--candidate` 量完后把 `tier` 记成 `candidate`。
+
+⇒ 桥写在 `docs/research/evidence-2026-12-21-night-p0/fill-floor.mjs`：**直接 import 量具自己的 `arenaFloorOf` + `appendFloor`**（与 `pool-add` 第三道留痕同一条代码路径，就地替换、随行带 `rulesFingerprint`），而不是手抄一行进表。手抄会让"极差随粒数变"这条口径失去约束（`arena-noise-floor.mjs:130-138` 的表头守卫也过不了）。
+
+### 两个本班真踩到的量具陷阱
+
+1. **`pool-skill-report --stage=1 --candidate=<件> --bake` 只烘页、不测量**：`main()` 在 `has('bake')` 分支里 `import(...).then(bake)` 后**直接 return**（`tools/pool-skill-report.mjs:494-496`），`--stage` / `--candidate` 全被吞。stdout 照样印"候选枚 …"和"skill-report 页已烘焙（20 枚，missing=0）"——看着像测过了，其实 JSON 一个没写。⇒ 测量与烘页是**两次调用**。
+2. **`measure-point --reuse` 会跳过 arena 腿**：本班 M1B 第一次入册用了 `--reuse`，结果 `arenaB-conditions-1214{,-page}.tsv` 两档都没有它的行（`measure-point.mjs:171` 的 arena-eval 在 reuse 分支里不跑）。补法是直接跑 `tools/arena-eval.mjs --pack=… --id=… --dose=exam|page` 各一次。

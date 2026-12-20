@@ -1,0 +1,17 @@
+== floor fill 00:48:14
+V3-Q1221-M1B  med=36.1038pt ‖ 极差=18.8389pt ‖ 逐粒=53.4389,38.0345,34.6,34.8031,36.2606,35.9469 ‖ 表内 65 行
+V3-Q1221-M2C  med=35.1701pt ‖ 极差=14.924pt ‖ 逐粒=30.4477,45.3717,36.4702,33.87,32.5236,39.6684 ‖ 表内 66 行
+== stage1 skill-report 00:51:04
+# 只给了 --candidate ⇒ 就量这 2 枚候选（不落任何池表）
+# 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report（并行 2 路，旗标逐字转给子进程）
+# 候选枚（只此一次，不落池表）：V3-Q1221-M1B wid=06e05e04d75c2372
+# 候选枚（只此一次，不落池表）：V3-Q1221-M2C wid=1e9e38f3fa738cc7
+# 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+# 候选枚（只此一次，不落池表）：V3-Q1221-M1B wid=06e05e04d75c2372
+# 候选枚（只此一次，不落池表）：V3-Q1221-M2C wid=1e9e38f3fa738cc7
+# 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+[V3-Q1221-M1B] stage1 并集 18/30（自对局 11） 换招JS 0.0418 ‖ 33.3s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M1B.json
+[V3-Q1221-M2C] stage1 并集 21/30（自对局 18） 换招JS 0.1309 ‖ 38.7s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-Q1221-M2C.json
+
+==== 2/2 包完成（fail=0）fixture=fx-pool1220v3e fp=a44c0862 ====
+== done 00:51:43
