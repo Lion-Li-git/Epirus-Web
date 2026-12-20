@@ -1,9 +1,9 @@
-# HANDOFF · 12-21 夜班（Qoder）· 23:30 → 02:2x 交班
+# HANDOFF · 12-21 夜班（Qoder）· 23:30 → 05:4x 交班
 
 > 计划 [`PLAN-2026-12-20-night-qoder.md`](PLAN-2026-12-20-night-qoder.md)（用户 23:3x 四条口径 + 00:0x 的"占比高的排前面/做到七点/两带各算/不许纯覆盖"）‖
-> 本班实测账 [`FINDING-2026-12-21-night-v3e-and-candidates.md`](FINDING-2026-12-21-night-v3e-and-candidates.md)（十八节）‖
+> 本班实测账 [`FINDING-2026-12-21-night-v3e-and-candidates.md`](FINDING-2026-12-21-night-v3e-and-candidates.md)（§一–§二十九；§二十四起是 02:2x 之后的续班）‖
 > 上一班 [`FINDING-2026-12-20-v240-gap-audit.md`](FINDING-2026-12-20-v240-gap-audit.md)
-> 现场起点 `ad38e247`（v2.4.0 / `epirus279`）⇒ 交班点 **v2.4.1 / `epirus281` / 池 20 枚 hard10 soft10**（HEAD 用 `git log -1 --oneline` 现读）
+> 现场起点 `ad38e247`（v2.4.0 / `epirus279`）⇒ 交班点 **v2.4.2 / `epirus282` / 池 20 枚 hard10 soft10**（HEAD 用 `git log -1 --oneline` 现读）
 
 ## 一、本班落地的池变更（全部自动成员过闸，零例外通道）
 
@@ -12,6 +12,7 @@
 | 入 soft → 后退 hard 件 | **`V3-Q1221-M1B`** | `V3-PFSP-C1-CANM`（体检 `G(long) 2.41<3`） | 体检 pass ‖ 2P PASS（落后 1 格）‖ seatKill **0** ‖ 前线 B=36.10pt ‖ 并集 18/30 ‖ 有效票 3（**池里第一张真·有效埋雷票** `mine ✓/78 触发 48.7%`） |
 | 入 hard | **`V3-Q1221-M2C`** | `V3-V2-MINE-ARM`（换代后 `mine` 覆盖 **0 手**、靠 `invited=1` 挂池、`seatKill=1`） | 体检 pass ‖ 2P PASS（落后 0 格）‖ seatKill **0** ‖ 前线 B=35.17pt ‖ 并集 21/30 ‖ 有效票 4 |
 | 入 hard | **`V3-Q1221-M4`** | `V3-V2-E3B-F60-W2`（体检 `场A 还手 11.0%<20%`） | 体检 pass ‖ 2P PASS（落后 1 格）‖ seatKill **0** ‖ 前线 B=84.96pt（极差 31.64 ⇒ 批间 σ 超窗，只可看不可排序）‖ 并集 22/30 ‖ 有效票 7 |
+| 入 soft（05:4x 续班，`v2.4.2 / epirus282`） | **`V3-Q1221-W2`** | `V3-STYL-MX8CN`（不可训 ‖ 聚合页剂量 0.468 属跨带倒挂 ‖ LOO 摘得） | 体检 pass（0 阻断）‖ 2P PASS（97.70% ‖ 最差 56.79% ‖ 落后 0 格）‖ seatKill **0**（canonical `poolSig=33078b6462e1` 换代后现量）‖ `selftest3` 六腿全绿（第⑥道留痕首枚实战件）‖ 前线 B=36.16pt（极差 28.05 ⇒ 只可看）‖ 并集 **25/30** ‖ 4N 最近邻 .0792（现役最大，但被摘的 STYL 是 .0790） |
 
 - 退役件的 `skill-report` raw **整体挪仓外** `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-21-retire\`（AGENTS §24，不物理抹除；权重 `.bak` 仍留仓内供母子对照）。
 - `pool-add --audit` 终态：`members 20 ‖ tiers hard10/soft10 ‖ untracked 0 ‖ dupWid 0 ‖ blockedAuto 0 ‖ untestedAuto 0 ‖ seatKilledAuto 0 ‖ seatUnknown 0 ‖ arenaUnknown 0 ‖ bad []`。
