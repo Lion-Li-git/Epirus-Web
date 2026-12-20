@@ -4460,11 +4460,11 @@ function applyZoomAt(f, clientX, clientY, shiftAxis, bothTreeAxes) {
   } else if (st.mode === 'tree') {
     var wm2 = ptrXY(clientX, clientY), mt = wm2[0], nt = wm2[1];
     if (shiftAxis || bothTreeAxes) {
-      var ky = Math.max(0.4, Math.min(12, st.tKy * f)), fy = ky / st.tKy; st.tKy = ky;
+      var ky = Math.max(0.25, Math.min(40, st.tKy * f)), fy = ky / st.tKy; st.tKy = ky;
       var ay = nt - TPAD.t; st.tY = ay - (ay - st.tY) * fy;
     }
     if (!shiftAxis || bothTreeAxes) {
-      var kx = Math.max(0.4, Math.min(12, st.tKx * f)), fx = kx / st.tKx; st.tKx = kx;
+      var kx = Math.max(0.25, Math.min(240, st.tKx * f)), fx = kx / st.tKx; st.tKx = kx;
       var ax = mt - TPAD.l; st.tX = ax - (ax - st.tX) * fx;
     }
   }
@@ -5388,7 +5388,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
   /* §E487 'soup' = 这一枚的父是**权重平均的另一粒**（tools/soup-pack.mjs 写进包 meta 的来源 wid），
    *   与热启动的五个来路并列放在这里：它同样是一条"真边"，只是语义不是"续训自谁"。
    *   融合格式：'soup' 档的**第一父**进 pof，**第二父**进 pof2（下面那条 §E487 腿管它）。 */
-  T('父边来路必须标全：有父边的只能来自 hash/hash-emb/seedpack-wid/slot-wid/slot-infer/seedpack/arm/slot-at-time/slot-chain/soup，标 demoted 的一律不许还有父边',
+  T('父边来路必须标全：有父边的只能来自 hash/hash-emb/seedpack-wid/slot-wid/slot-infer/seedpack/arm/slot-at-time/slot-chain/soup/distill-v3，标 demoted 的一律不许还有父边',
     (function () {
       for (var q = 0; q < N; q++) { var d = P[q];
         /* §E555：来路的白名单必须跟着分级一起长 —— 新加的「seedpack-wid」（种子路径 + 事后核过权重一致）
@@ -5398,7 +5398,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
          * ⚠ 同时补「slot-infer」（10-12 §E593 前一笔给 E51 那族加的"有 HOTSTART 证据、但没记路径"的推断级，
          *   虚线）—— 它一直漏在这张白名单外，于是那一笔把这同一条腿打红过一次。
          *   == 白名单**必须跟着分级一起长**：§E555 写过一次，这是第三次踩同一个坑。 */
-        if (d.pof && ['hash', 'hash-emb', 'seedpack-wid', 'slot-wid', 'slot-infer', 'seedpack', 'arm', 'slot-at-time', 'slot-chain', 'soup'].indexOf(d.psrc) < 0) return false;
+        if (d.pof && ['hash', 'hash-emb', 'seedpack-wid', 'slot-wid', 'slot-infer', 'seedpack', 'arm', 'slot-at-time', 'slot-chain', 'soup', 'distill-v3'].indexOf(d.psrc) < 0) return false;
         if (d.pof2 && d.psrc2 !== 'soup') return false;      /* §E487 第二父只有融合格一种来路 */
         if ((d.psrc === 'demoted' || d.psrc === 'demoted-time') && d.pof) return false; }
       /* §E593：这条腿的**实质** = "按时间轴解父"这台机器真的在用（原来是数 slot-at-time >= 1）。

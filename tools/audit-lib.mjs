@@ -64,8 +64,14 @@ export function humanPrototypes(B) {
     }, 'deepsaver+reflect'],
     ['重火力+反弹', function (st, pid, legal) {
       const me = st.p[pid] || {};
-      /* 2026-12-20 拆开原死兜底：有重火力预算(ep≥2)走 pickHeavyFire，否则刷反弹过渡。 */
+      let oppMaxEp = 0;
+      for (let i = 0; i < st.p.length; i++) if (i !== pid && st.p[i] && st.p[i].hp > 0) oppMaxEp = Math.max(oppMaxEp, st.p[i].ep || 0);
+      /* 2026-12-20 拆开原死兜底并修复 ep=0 死锁：有重火力预算(ep≥2)走 pickHeavyFire；零威胁或血厚奇数回合攒气至 ep=2，否则刷反弹过渡。 */
       if ((me.ep || 0) >= 2) return B.pickHeavyFire(st, pid, legal);
+      if (oppMaxEp === 0 || ((me.hp || 0) >= 2 && (st.round % 2 === 1))) {
+        const byKey = {}; legal.forEach(function (l) { byKey[l.key] = l; });
+        if (byKey.ji && byKey.ji.affordable) return 'ji';
+      }
       return B.pickReflectSpam(st, pid, legal);
     }, 'heavyfire+reflect']
   ];
