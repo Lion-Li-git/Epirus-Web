@@ -1,0 +1,459 @@
+{
+  "generatedAt": "2026-12-20T13:09:06.375Z",
+  "status": "retired-not-in-pool",
+  "poolBaseline": "v2.4.0 / 20 members (hard10 soft10), HEAD 5175a743",
+  "rulesFingerprint": "a44c0862",
+  "candidates": [
+    {
+      "id": "V3-R1220-TAUNT",
+      "wid": "1a90197a45ac2d92",
+      "targetSkill": "taunt",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:07:40.218Z",
+      "unionN": 15,
+      "winRate": 0.5475,
+      "coverage": {
+        "ji": 120,
+        "taunt": 108,
+        "reflect": 100,
+        "gun": 87,
+        "tank": 79,
+        "sword": 35,
+        "guard": 43,
+        "snipe": 19,
+        "railgun": 9,
+        "jinshield": 27,
+        "armor": 8,
+        "mirror": 14,
+        "curse": 0,
+        "laserEye": 0,
+        "firestorm": 0
+      },
+      "totalUses": {
+        "ji": 11486,
+        "taunt": 2355,
+        "reflect": 3728,
+        "gun": 1163,
+        "tank": 1846,
+        "sword": 296,
+        "guard": 785,
+        "snipe": 128,
+        "railgun": 74,
+        "jinshield": 193,
+        "armor": 56,
+        "mirror": 71,
+        "curse": 4,
+        "laserEye": 2,
+        "firestorm": 1
+      },
+      "targetPerCast": {
+        "use": 2355,
+        "voided": 3,
+        "landed": 2341,
+        "penalized": 2165,
+        "forcedAttack": 176,
+        "casterDeadWasted": 0,
+        "purifiedOrDied": 11,
+        "effectRate": 99.4,
+        "penaltyRate": 91.9
+      },
+      "stage2": {
+        "nTech": 16,
+        "nAblation": 6
+      },
+      "behaviorDistance": {
+        "nearest": "V3-V2-ECO3-MIR-P3",
+        "jsd": 0.1481
+      },
+      "gates": {
+        "promote": "block",
+        "promoteWhy": "反弹墙穿透零命中",
+        "p2": "PASS (成片落后 2 格，线 3)",
+        "seatKill": 1
+      },
+      "arenaB": {
+        "arR": 0.7203,
+        "arS": 0.126,
+        "arL": 0.2988
+      },
+      "noiseFloor": {
+        "arenaB": 60.6887,
+        "spread": 20.4955,
+        "seeds": 6
+      }
+    },
+    {
+      "id": "V3-R1220-CANNON",
+      "wid": "c1ac239504e0d716",
+      "targetSkill": "cannon",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:09:38.224Z",
+      "unionN": 14,
+      "winRate": 0.4267,
+      "coverage": {
+        "ji": 120,
+        "tank": 27,
+        "reflect": 107,
+        "gun": 100,
+        "cannon": 97,
+        "bagua": 58,
+        "guard": 68,
+        "jinshield": 36,
+        "snipe": 4,
+        "sword": 8,
+        "armor": 6,
+        "transfer": 43,
+        "ring": 2,
+        "drain": 0
+      },
+      "totalUses": {
+        "ji": 7480,
+        "tank": 258,
+        "reflect": 2214,
+        "gun": 1645,
+        "cannon": 3056,
+        "bagua": 1500,
+        "guard": 5153,
+        "jinshield": 332,
+        "snipe": 27,
+        "sword": 73,
+        "armor": 78,
+        "transfer": 393,
+        "ring": 15,
+        "drain": 4
+      },
+      "targetPerCast": {
+        "use": 3056,
+        "countered": 236,
+        "voided": 15,
+        "landed": 2805,
+        "blocked": 325,
+        "redirected": 6,
+        "damage": 2479,
+        "epDrained": 461,
+        "selfEpPaid": 3626,
+        "selfHpPaid": 876,
+        "phase1": 1179,
+        "phase2": 1001,
+        "phase3": 876,
+        "rawEff": 1.008,
+        "scaledEff": 63,
+        "counterRate": 7.7
+      },
+      "stage2": {
+        "nTech": 19,
+        "nAblation": 8
+      },
+      "behaviorDistance": {
+        "nearest": "V3-PFSP-C1-CANM",
+        "jsd": 0.1516
+      },
+      "gates": {
+        "promote": "block",
+        "promoteWhy": "G4/long 被一行脚本打穿 73%；G5/long 清不了防席 68%；G5/multi 清不了防席 27%",
+        "p2": "BLOCK — 结构性零3格: tankline/heavyfire/beadburst",
+        "seatKill": 0
+      },
+      "arenaB": {
+        "arR": 0.079,
+        "arS": 0.0073,
+        "arL": 0.0331
+      },
+      "noiseFloor": {
+        "arenaB": 9.6948,
+        "spread": 12.5395,
+        "seeds": 6
+      }
+    },
+    {
+      "id": "V3-R1220-RING",
+      "wid": "6131dd9c165fc974",
+      "targetSkill": "ring",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:10:53.303Z",
+      "unionN": 8,
+      "winRate": 0.5733,
+      "coverage": {
+        "ji": 120,
+        "gun": 104,
+        "jinshield": 74,
+        "snipe": 65,
+        "reflect": 75,
+        "sword": 83,
+        "ring": 57,
+        "rod": 5
+      },
+      "totalUses": {
+        "ji": 9814,
+        "gun": 2685,
+        "jinshield": 2045,
+        "snipe": 932,
+        "reflect": 3649,
+        "sword": 1000,
+        "ring": 17338,
+        "rod": 31
+      },
+      "targetPerCast": {
+        "use": 17338,
+        "chains": 427,
+        "voided": 0,
+        "epPaid": 1281,
+        "epGained": 50770,
+        "oneTurnAbort": 37,
+        "len2Chains": 41,
+        "len3PlusChains": 349,
+        "totalChainLen": 17338,
+        "netEp": 49489,
+        "effectRate": 3963.3,
+        "abortRate": 8.7,
+        "avgChainLen": 40.6
+      },
+      "stage2": {
+        "nTech": 14,
+        "nAblation": 7
+      },
+      "behaviorDistance": {
+        "nearest": "V3-V2-MINE-ARM",
+        "jsd": 0.1375
+      },
+      "gates": {
+        "promote": "block",
+        "promoteWhy": "G4/long/G5/long(85%)/G4/multi(72%)/G5/multi(76%)",
+        "p2": "PASS (成片落后 0 格)",
+        "seatKill": 2
+      },
+      "arenaB": {
+        "arR": 0.7463,
+        "arS": 0.2273,
+        "arL": 0.2285
+      },
+      "noiseFloor": {
+        "arenaB": 70.4057,
+        "spread": 26.7389,
+        "seeds": 6
+      }
+    },
+    {
+      "id": "V3-R1220-TAUNT2",
+      "wid": "862b4e226000fb8a",
+      "targetSkill": "taunt",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:16:50.576Z",
+      "unionN": 15,
+      "winRate": 0.555,
+      "coverage": {
+        "ji": 120,
+        "taunt": 103,
+        "gun": 91,
+        "reflect": 93,
+        "guard": 71,
+        "snipe": 77,
+        "mirror": 2,
+        "bagua": 25,
+        "armor": 18,
+        "sword": 9,
+        "railgun": 2,
+        "jinshield": 3,
+        "charge": 8,
+        "ring": 0,
+        "proto": 0
+      },
+      "totalUses": {
+        "ji": 10995,
+        "taunt": 2031,
+        "gun": 2003,
+        "reflect": 2170,
+        "guard": 3768,
+        "snipe": 1999,
+        "mirror": 19,
+        "bagua": 219,
+        "armor": 124,
+        "sword": 42,
+        "railgun": 19,
+        "jinshield": 20,
+        "charge": 84,
+        "ring": 2,
+        "proto": 1
+      },
+      "targetPerCast": {
+        "use": 2031,
+        "voided": 0,
+        "landed": 2030,
+        "penalized": 1859,
+        "forcedAttack": 171,
+        "casterDeadWasted": 0,
+        "purifiedOrDied": 1,
+        "effectRate": 100,
+        "penaltyRate": 91.5
+      },
+      "stage2": {
+        "nTech": 20,
+        "nAblation": 5
+      },
+      "behaviorDistance": {
+        "nearest": "V3-COMBO5K-M",
+        "jsd": 0.0819
+      },
+      "gates": {
+        "promote": "pass",
+        "promoteWhy": "—",
+        "p2": "BLOCK — guardgun 结构零1格 + 成片落后3格(aggro/balanced/breakdef)",
+        "seatKill": 0
+      },
+      "arenaB": {
+        "arR": 0.668,
+        "arS": 0.1454,
+        "arL": 0.2271
+      },
+      "noiseFloor": {
+        "arenaB": 56.1287,
+        "spread": 20.0555,
+        "seeds": 6
+      }
+    },
+    {
+      "id": "V3-R1220-CANNON2",
+      "wid": "a6a94f7873639c8d",
+      "targetSkill": "cannon",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:17:44.200Z",
+      "unionN": 9,
+      "winRate": 0.555,
+      "coverage": {
+        "ji": 120,
+        "reflect": 104,
+        "gun": 79,
+        "cannon": 95,
+        "tank": 24,
+        "guard": 41,
+        "snipe": 24,
+        "sword": 20,
+        "jinshield": 8
+      },
+      "totalUses": {
+        "ji": 8260,
+        "reflect": 4634,
+        "gun": 1428,
+        "cannon": 2999,
+        "tank": 613,
+        "guard": 1001,
+        "snipe": 190,
+        "sword": 222,
+        "jinshield": 86
+      },
+      "targetPerCast": {
+        "use": 2999,
+        "countered": 111,
+        "voided": 2,
+        "landed": 2886,
+        "blocked": 302,
+        "redirected": 1,
+        "damage": 2583,
+        "epDrained": 291,
+        "selfEpPaid": 4356,
+        "selfHpPaid": 803,
+        "phase1": 1195,
+        "phase2": 1001,
+        "phase3": 803,
+        "rawEff": 0.915,
+        "scaledEff": 57.2,
+        "counterRate": 3.7
+      },
+      "stage2": {
+        "nTech": 14,
+        "nAblation": 6
+      },
+      "behaviorDistance": {
+        "nearest": "V3-PFSP-C1-CANM",
+        "jsd": 0.1086
+      },
+      "gates": {
+        "promote": "pass",
+        "promoteWhy": "—",
+        "p2": "BLOCK — reflectmix 结构零1格",
+        "seatKill": 0
+      },
+      "arenaB": {
+        "arR": 0.5442,
+        "arS": 0.1449,
+        "arL": 0.1878
+      },
+      "noiseFloor": {
+        "arenaB": 35.1194,
+        "spread": 17.2053,
+        "seeds": 6
+      }
+    },
+    {
+      "id": "V3-R1220-MINIT",
+      "wid": "576ae488cddda913",
+      "targetSkill": "miniT",
+      "fixtureKey": "fx-pool1220v3d",
+      "measuredAt": "2026-12-20T11:18:54.407Z",
+      "unionN": 10,
+      "winRate": 0.55,
+      "coverage": {
+        "ji": 120,
+        "gun": 111,
+        "reflect": 106,
+        "snipe": 54,
+        "jinshield": 51,
+        "sword": 41,
+        "miniT": 45,
+        "charge": 53,
+        "railgun": 42,
+        "bigT": 7
+      },
+      "totalUses": {
+        "ji": 16057,
+        "gun": 4498,
+        "reflect": 3978,
+        "snipe": 613,
+        "jinshield": 629,
+        "sword": 549,
+        "miniT": 653,
+        "charge": 2188,
+        "railgun": 812,
+        "bigT": 109
+      },
+      "targetPerCast": {
+        "use": 653,
+        "interrupted": 0,
+        "rodBlocked": 0,
+        "immune": 367,
+        "voided": 286,
+        "highVal": 9,
+        "midVal": 61,
+        "lowVal": 216,
+        "points": 79,
+        "highRate": 1.4,
+        "avgPoints": 0.121,
+        "resolved": 653
+      },
+      "stage2": {
+        "nTech": 16,
+        "nAblation": 9
+      },
+      "behaviorDistance": {
+        "nearest": "V3-T8-HLSOUP",
+        "jsd": 0.087
+      },
+      "gates": {
+        "promote": "block",
+        "promoteWhy": "G4/long 被一行脚本打穿 63%；G5/long 清不了防席 66%",
+        "p2": "BLOCK — 结构性零3格: balanced/reflectmix/defreflectgun",
+        "seatKill": 1
+      },
+      "arenaB": {
+        "arR": 0.2185,
+        "arS": 0.0576,
+        "arL": 0.0718
+      },
+      "noiseFloor": {
+        "arenaB": 29.3316,
+        "spread": 22.6065,
+        "seeds": 6
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 ## 保留的六枚权重（仅在盘，不在池/不在 registry）
 
-路径 `docs/artifacts/<id>.bak`；同目录 `<id>.bak.meta.json` 是它们的训练参数原件（从 `scratch/arms/*.meta.json` 复制，内容=最终一步）。SHA-256 为前 16 位。
+路径 `docs/artifacts/<id>.bak`；同目录 `<id>.bak.meta.json` 是它们的训练参数原件（从 `scratch/arms/*.meta.json` 复制，内容=最终一步）。SHA-256 为前 16 位。**完整测试结果（Stage-1/2 原始 JSON、promote 原文、perCast/arenaB/noise 汇总）已存档在 `docs/research/evidence-2026-12-20-r1220/`，不用重跑。**
 
 | id | wid | 起点 / 血统 | 最终一步 | seed | sha256(16) |
 |---|---|---|---|---|---|
