@@ -1,0 +1,27 @@
+外部包：scratch/arms/Q1221-M2b-MINEARM-cover.bak 参数量 19681，特征维度 shapeOf = {"v":92,"featS":0,"featA":0,"featN":0,"legacy":false,"p2":true}
+
+== 2P 考卷（20 基准 × 140 局，temp 0.15) ==
+   random          97.1%
+   aggro           87.1%
+   defend         100.0%
+   balanced        88.6%
+   breakdef        65.0%
+   wall           100.0%
+   reflectspam     99.6%
+   guardspam      100.0%
+   baguaspam      100.0%
+   combocounter   100.0%
+   mix             70.7%
+   tankline        83.6%
+   heavyfire       83.9%
+   guardgun         0.0%   ← ≤50% 不合格
+   protowall      100.0%
+   whiff          100.0%
+   reflectmix      77.1%
+   reflecttank    100.0%
+   defreflectgun   12.1%   ← ≤50% 不合格
+   beadburst       72.1%
+   平均 = 81.86%   最差基准 = 0.00%   过门 = 否
+   ⚠️ 有基准 ≤50% ⇒ 按项目的冠军门（严格 >50%）这个包不合格。本次只做**如实记录**，不换包；要换请重训后再 promote。
+   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥50% ‖ 成片落后 = ≥3 格低于池 P10 一个 1.96SE ‖ 剂量 <80 局/格 或缺分布判"未量"）：BLOCK —— 结构性零 1 格（guardgun 0 胜 ‖ 池同格中位 96%） ‖ 成片落后 3 格（aggro 87% < 池 P10 98% ‖ breakdef 65% < 池 P10 89% ‖ defreflectgun 12% < 池 P10 24%）
+@@JSON@@{"pack":"scratch/arms/Q1221-M2b-MINEARM-cover.bak","games":140,"baselines":20,"per":{"random":0.9714285714285714,"aggro":0.8714285714285714,"defend":1,"balanced":0.8857142857142857,"breakdef":0.65,"wall":1,"reflectspam":0.9964285714285714,"guardspam":1,"baguaspam":1,"combocounter":1,"mix":0.7071428571428572,"tankline":0.8357142857142857,"heavyfire":0.8392857142857143,"guardgun":0,"protowall":1,"whiff":1,"reflectmix":0.7714285714285715,"reflecttank":1,"defreflectgun":0.12142857142857143,"beadburst":0.7214285714285714},"avg":0.818571,"min":0,"gateOk":false,"gate2P":{"verdict":"block","structural":["guardgun"],"behind":["aggro","breakdef","defreflectgun"],"missing":[],"games":140,"why":"结构性零 1 格（guardgun 0 胜 ‖ 池同格中位 96%） ‖ 成片落后 3 格（aggro 87% < 池 P10 98% ‖ breakdef 65% < 池 P10 89% ‖ defreflectgun 12% < 池 P10 24%）"}}
