@@ -1,0 +1,29 @@
+顶替：V3-HL-P18HP-s7 → V3-Q1221-M4 (soft)
+
+假设名册 20 枚（hard 10 / soft 10）
+
+T2 半池（每带需 5 票 @ hard n=10 / soft n=10）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+ring	4→3	5→5	4→3	5→5	✘
+bigT	6→0	8→2	6→0	8→1	✘
+railgun	5→4	8→6	5→4	8→6	✘
+tank	7→7	4→3	7→7	4→3	✘
+
+T3 其余（每带需 3 票 @ hard n=10 / soft n=10）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+mine	1→0	2→1	1→0	2→1	✘
+miniT	0→0	2→1	0→0	2→1	✘
+laserEye	1→1	2→1	1→1	1→1	✘
+taunt	1→1	2→2	1→1	2→2	✘
+cannon	2→0	3→1	2→0	3→1	✘
+holo	2→0	4→0	2→0	4→0	✘
+transfer	2→0	4→2	2→0	3→1	✘
+drain	3→2	4→2	3→2	4→2	✘
+firestorm	2→rec	6→rec	2→rec	5→rec	（仅覆盖）✘
+
+T4 强弱各一枚（每带需 1 票 @ hard n=10 / soft n=10）
+键	现 hard 用→效	现 soft 用→效	新 hard 用→效	新 soft 用→效	达标?
+rod	0→0	2→0	0→0	3→0	✘
+purify	0→0	1→1	0→0	1→1	✘
+dualGun	1→0	1→1	1→0	0→0	✘
+mirror	1→0	0→0	1→0	0→0	✘
