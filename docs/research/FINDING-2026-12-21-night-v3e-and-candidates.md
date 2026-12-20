@@ -620,3 +620,15 @@ gate(`G4[${nm}/${mode}] 无一行脚本能以 >${G4_MAX}% 击败它（最克「$
 - **`pool8:long` 那一格两批之间来回翻**（0.64 → 0.74 判并列 → 1.14 分得开）：三次读数都 <1.3pt 而 SE 0.29–0.39，**它本质上就是贴着 2σ 线的那一格**。⇒ 在册账按实测写（现在 `sep:true`），但**别再拿它当"台阶稳不稳"的证据**；要它稳，动的是 8 人档的抽法/注入，不是这张账（§三.0 那句仍成立）。
 - 换代流程照 §十八之三：sig 用门 ⑮ 自己印的"现算="串（`ladder-sig-w3.txt`，444 字符，**不手打**）‖ modes 由 `ladder-agg.mjs`（`LADDER_DIR=ladder-w3`）聚合 ‖ 写完立刻 `node --check`。`ship-pool` 从 `0/1` 回到 `1/1`。
 - 同步脚本本次改了三处才跑通（都值得记）：① `SIG`/聚合目录改成 `LADDER_SIG`/`LADDER_DIR` 环境变量——否则第二次换代就会覆盖第一批的账；② `modes` 的锚从 `/\n {2}modes:/` 放宽成 `/\bmodes:/`（上一次写完后 `modes: {` 被贴在注释收尾的同一行，硬锚找不到）；③ **替换后的自检串要跟着换代**——它还写着 `v2.4.1`，于是"替换成功"被自己的守卫判成失败（守卫脚本自己的常量也会过期，与 memory「CI 里硬编码的戳」同族）。
+
+## 二十九、本班最危险的一次工具事故：`git add` 被一个不存在/被忽略的路径整条中止，而 `&&` 链继续提交（05:4x，`fix(release)` 与 `docs(evidence)` 两笔补交）
+
+形状：`git add A B C $EV/ship-pool-w3-green.txt … 2>/dev/null && <跑门> && git add … && git commit && git push`。清单里有一个路径**那一刻还不存在**（`ship-pool-w3-green.txt` 是后面那条命令才生成的），`.out` 那批又被 `.gitignore:37` 命中 ⇒ git 打印 "The following paths are ignored…" 并 **exit 1，一条都不暂存**。而我把 stderr 吞了，`&&` 链后面 `git status | wc -l` 又报了"89 个文件已暂存"（那是**另一批** add 的结果）⇒ 提交里只有 `ladder-w3/` 的 88 个数据文件，**换代后的 `tools/diff-ladder-claims.mjs` 与全部文书留在工作区**，并被 `git push` 推了上去。
+
+**为什么这是最危险的一次**：随后 `np-test --part=ship-pool` 报 `1/1` 绿——**因为门跑的是工作树**，而远端 HEAD 里 sig 还是旧的 ⇒ **CI 那条腿必然红，本地一切迹象都是绿的**。这正是 memory「CI 里硬编码的戳与判据覆盖面」写的"本地绿 CI 红"，只是这次的差异不在配置，而在**我提交的内容本身**。
+
+**三条固定动作（已进 memory 第 17 条）**：
+
+1. 暂存清单里不混 `.out`（要留档就 `cp` 成 `.txt`，仓库本来就有这个惯例），也不混"稍后才生成"的路径。
+2. 每次提交后 **`git show --stat --oneline HEAD` 数一遍文件名**，别只信 `exit 0`；本班 12 笔提交逐笔核过，另外揪出同一形状的第二次（`docs(night)` 只进了 2 个文件，`loo-votes-w2.txt ‖ pool-concentration-w2.txt ‖ gates-w2.txt ‖ smoke-282.txt` 都没进去，而它们**被文书点名引用** ⇒ 干净克隆里 `D230` 的活引用面会缺件）。
+3. 判"HEAD 是否自洽"要**用 `git show HEAD:<文件>` 读内容**再比对，不是拿工作树跑门。本次就是这样复核的：committed `sig` 与门 ⑮ 现算串逐字一致（444 字符）‖ `source` 点名 `v2.4.2` ‖ `measuredAt=2026-12-21`。
