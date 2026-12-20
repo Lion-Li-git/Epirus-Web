@@ -317,10 +317,11 @@ node training/proto2/ppo-train.mjs \
 
 ⇒ 桥写在 `docs/research/evidence-2026-12-21-night-p0/fill-floor.mjs`：**直接 import 量具自己的 `arenaFloorOf` + `appendFloor`**（与 `pool-add` 第三道留痕同一条代码路径，就地替换、随行带 `rulesFingerprint`），而不是手抄一行进表。手抄会让"极差随粒数变"这条口径失去约束（`arena-noise-floor.mjs:130-138` 的表头守卫也过不了）。
 
-### 十六之一、两个本班真踩到的量具陷阱
+### 十六之一、三个本班真踩到的量具陷阱
 
 1. **`pool-skill-report --stage=1 --candidate=<件> --bake` 只烘页、不测量**：`main()` 在 `has('bake')` 分支里 `import(...).then(bake)` 后**直接 return**（`tools/pool-skill-report.mjs:494-496`），`--stage` / `--candidate` 全被吞。stdout 照样印"候选枚 …"和"skill-report 页已烘焙（20 枚，missing=0）"——看着像测过了，其实 JSON 一个没写。⇒ 测量与烘页是**两次调用**。
 2. **`measure-point --reuse` 会跳过 arena 腿**：本班 M1B 第一次入册用了 `--reuse`，结果 `arenaB-conditions-1214{,-page}.tsv` 两档都没有它的行（`measure-point.mjs:171` 的 arena-eval 在 reuse 分支里不跑）。补法是直接跑 `tools/arena-eval.mjs --pack=… --id=… --dose=exam|page` 各一次。
+3. **`pool-add --dry` 并不干**：第三道留痕（前线读数）在 `has('dry')` 那行**之前**执行，所以每次 `--dry` 都会 ① 往 `arena-noise-floor-1214.tsv` 就地替换这枚的行，② 往 `arenaB-conditions-1214-page.tsv` **追加 6 行**（每粒 seed 一行）。本班跑两次 dry ⇒ 表里多了 12 行同 wid 的读数（内容一致，只是时间戳不同）。不是损坏，但"跑个 dry 看看"会悄悄长账 ⇒ 要么少跑，要么跑完把多余行连同本次真测的那一份一起提交。
 
 ### 十六之二、第二道自锁：人席表的代次参照写成了"此刻的池"，新件永远进不来
 
@@ -335,5 +336,7 @@ node training/proto2/ppo-train.mjs \
   |---|---|
   | `--pool` 把另一枚待入池的 tier 改掉（名单等价于另一名册） | `⛔ canonical 人席表与本次动作落地后的名册不一致（期待 poolSig=91f841520a6f）` ✔ 拒绝 |
   | `--pool` 指向现役池（不含待入池这枚） | `⛔ --pool= 的名册里没有待入池这枚（wid=06e05e04d75c2372）` ✔ 拒绝 |
+  | 不给 `--pool`（回落到"此刻 − replace + 新枚"） | `⛔ 期待 poolSig=077572b03f99 ≠ 表里的 46e78c863de3` ✔ 拒绝（这正是"每枚之间要重跑 canonical 或刷分母"的来源） |
   | 正确名册 | 放行，且体检 pass ‖ 人席否决 0 格 ‖ 2P PASS ‖ 前线 36.10pt 全部现量 |
-- 同类锁还有一处**没改**：2P 相对分母 `tools/p2-baselines.mjs:91` 的 `poolSig` 也只认此刻池 ⇒ 逐枚入池之间必须重跑 `node tools/pool-2p-dist.mjs`（本班按这条走，不拿 `--seat=`/`--arena=0` 绕，AGENTS §25）。
+- 同类锁还有一处**没改**：2P 相对分母 `tools/p2-baselines.mjs:91` 的 `poolSig` 也只认此刻池 ⇒ 逐枚入池之间必须重跑 `node tools/pool-2p-dist.mjs`（本班按这条走，不拿 `--seat=`/`--arena=0` 绕，AGENTS §25）。⚑ 成本实测：**`pool-2p-dist --games=80 --jobs=4` 只要 20 秒**（20 枚 × 20 格 × 80 局）⇒ "每枚之间刷一次分母"根本不是成本问题，12-20 那条"6 分钟全套门禁"的恐惧不适用于它。
+- ⚠ **第一版我把改档（`--tier=`）也挪进了"落地后的名册"**，结果门 ⑮ 的跨档探针（`pool-add --id=V3-DIV-H6-P2 --tier=soft --dry`）立刻红：改档读的就是"此刻那份名册"跑出来的表，杀刀的逐格胜率与档位标签无关，带内参照另由 `widBandsMap(现役 + 待改档这枚)` 现算。**只有入新件**才必须挪参照（新件的行在旧表里根本不存在）。收回后 `--part=ship-pool` 1/1 绿。

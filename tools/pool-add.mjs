@@ -180,10 +180,10 @@ function widBandsMap(t, pendingWid, pendingTier) {
  *   两头一夹就是**死锁**：新件永远进不了池（`⛔ canonical 人席表 poolSig ≠ 当前池`），老件的 retire/refresh 却一切正常，
  *   所以 v2.3.32 之后这条腿从没被一枚新权重试过（那批只做了退役）。
  *   这里不放宽判据，只是把"当前池"换成它本来要表达的东西：**这次动作落地之后的名册**。
- *   `mode='add'` ⇒ 现役 − `--replace` 那枚 + 待入池这枚；`mode='tier'` ⇒ 只改这一行的档位；缺省 ⇒ 现役原样。 */
+ *   `mode='add'` ⇒ 现役 − `--replace` 那枚 + 待入池这枚；其余（改档 / refresh）⇒ 现役原样。 */
 function expectedSeatPoolRows(mapNow, opt) {
   const H = mapNow.h;
-  if (POOL_REF) {
+  if (POOL_REF && opt && opt.mode === 'add') {
     const abs = resolvePath(POOL_REF, ROOT);
     if (!existsSync(abs)) { console.error('⛔ --pool= 指向的文件不在盘上：' + POOL_REF); process.exit(2); }
     const ref = rd(abs);
@@ -196,10 +196,9 @@ function expectedSeatPoolRows(mapNow, opt) {
     }
     return ref.rows;
   }
-  if (!opt || !opt.mode) return mapNow.rows;
-  if (opt.mode === 'tier') {
-    return mapNow.rows.map(r => r[H.id] === opt.rowId ? r.map((v, i) => (i === H.tier ? opt.tier : v)) : r);
-  }
+  if (!opt || opt.mode !== 'add') return mapNow.rows;   /* 只有"入一枚新件"才需要把代次参照挪到落地后的名册：
+     *   改档（--tier=）读的仍是"此刻那份名册"跑出来的表 —— 杀刀的逐格读数与档位标签无关，
+     *   带内参照另由 widBandsMap(现役 + 待改档这枚) 现算。把改档也挪进本函数会让门 ⑮ 的跨档探针必红。 */
   const kept = mapNow.rows.filter(r => !REPLACE_ID || r[H.id] !== REPLACE_ID);
   const prow = new Array(Math.max(H.id, H.wid, H.path, H.tier) + 1).fill('');
   prow[H.id] = ID; prow[H.wid] = opt.wid; prow[H.path] = PACK; prow[H.tier] = opt.tier;
@@ -479,7 +478,7 @@ if (arg('id', '') && arg('tier', '') && !arg('pack', '')) {
   }
   const wid = row[t.h.wid], pack = row[t.h.path];
   const INVITE = has('invite') || row[t.h.invited] === '1';
-  const SK = seatKillOf(wid, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'tier', rowId: ID, tier: TIER });
+  const SK = seatKillOf(wid, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER);
   const PV = row[t.h.promoteVerdict] || 'untested';
   const soft = [], hard = [];
   if (PV === 'block') {
