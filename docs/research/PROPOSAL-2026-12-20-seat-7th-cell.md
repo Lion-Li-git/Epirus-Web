@@ -23,7 +23,18 @@
 
 - 六格复算与池表 **20/20 逐枚一致** ⇒ 现在的账是自洽的，红不是算错。
 - **带伤枚数：六格 3 枚 → 七格 6 枚（占池 30%）**。
-- 最刺眼的一格：人类"重火力+反弹"这一席对 `V3-DIV-LEW-P1` 在 `long` 两批都是 **90/90**。它今天完全不影响任何否决判据。
+- **末格的带内 gap 有多大**（`gap-detail-1220eve.mjs`，用在册同一份 `killOfBand`，两批各一列）：
+
+| 成员 | 越线格 | 带内 gap（两批） | 距 `LINE=20` |
+|---|---|---|---|
+| `V3-DIV-LEW-P1` | `long·重火力+反弹` | **+75.2 / +75.2** | 超线 55pt |
+| `V3-DIV-LEW-P1` | `multi·重火力+反弹` | +51.4 / +58.4 | 超线 |
+| `V3-MINE-H5-P1` | `multi·重火力+反弹` | +47.4 / +52.4 | 超线 |
+| `V3-TAR9-FIX` | `multi·重火力+反弹` | +45.9 / +45.4 | 超线 |
+| （对照）`V3-COMBO5K-M` | `long·攒钱+反弹` | +30.2 / +27.2 | 已计票的那维 |
+| （对照）`V3-HOLO-P12-P2` | `攒钱+反弹` multi/long | +33.3/+40.3 ‖ +33.4/+34.9 | 已计票 |
+
+⇒ **"不计末格"遮掉的不是边角料**：它遮掉的 gap 比今天真正触发退役的那几枚还大一倍以上。今天早上的三枚退役（裸值 26–36）如果放到这把新尺下，量级只到 `V3-V2-MINE-ARM` 那一档。
 
 ## 三、三个选项与代价
 
@@ -44,6 +55,8 @@
 ```bash
 node tools/check-canonical-seat.mjs                 # 成功行现在自带"末格独立性 x/y 行同值 + 最大差"
 node docs/research/evidence-2026-12-20-seat-7th-cell/seat-7th-cell-impact.mjs               # 六格 vs 七格逐枚对比（只读，进程内改 CELLS，不落盘）
+node docs/research/evidence-2026-12-20-seat-7th-cell/gap-detail-1220eve.mjs [id ...]
+# ⇒ 越线格的**带内 gap**（进程内把末格推给同一份 killOfBand，跑完 pop）；输出同目录 gap-detail-1220eve.txt
 # 正对照（证明上面那条 line 有牙）：把末格抄成与「攒钱+反弹」同值，另存两份再跑
 mkdir -p scratch/seat-ctl && node -e "
 const fs=require('fs');

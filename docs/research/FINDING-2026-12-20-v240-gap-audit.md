@@ -1,0 +1,100 @@
+# FINDING · 12-20 晚 · v2.4.0 之后池还短什么（换代后的缺口清点）
+
+> 现场（现读）：`main = b110ea96` ‖ 产品 `v2.4.0` ‖ 缓存戳 `epirus279` ‖ 规则指纹 **`a44c0862`**（12-20 白天从 `fd390b23` 换过来）‖ 池 **20 枚（hard 10 / soft 10）** ‖ 两张 canonical 人席表 + 2P 分母与现池同代（`poolSig=12a810466fc7 ‖ games=200/80 ‖ fp=a44c0862`）‖ `pool-add --audit bad=[]` ‖ 定向门 `ship-pool` 1/1 绿（不是整轮）。
+> 本文只清点"缺什么、有没有弹药"，不改任何判据。R1220 那六枚的入池事故与教训见 [`FINDING-2026-12-20-r1220-pool-add-rollback.md`](FINDING-2026-12-20-r1220-pool-add-rollback.md)。
+
+## 一、换代把尺修好了，于是冒出一个**新的在册口径问题**
+
+早上 06:1x 报的"canonical 人席表反弹族三格其实是同一格"（104/104 行逐字同值，因由是 `tools/audit-lib.mjs:55-66` 的兜底支路从不触发），在 `bagFix=1` 之后**分开了**：现在 80 行里只有 11 行同值，最大差 **86.5pt**。
+
+⇒ 但 `champion-map/seat-rule.mjs:20` 的 `CELLS` 仍然只数六格，排除末格 `重火力+反弹` 的理由（"末格与攒钱格逐字相同，不计重复票"）已经失效。**按七格重算（同一份带内实现）：带伤从 3 枚变 6 枚，新增 `V3-TAR9-FIX`、`V3-DIV-LEW-P1`、`V3-MINE-H5-P1`，其中 `V3-DIV-LEW-P1` 的 `long·重火力+反弹` 带内 gap 是 +75.2/+75.2（线是 20）**。
+
+这不是门禁坏了，是**一条口径的前提被换代换掉了**。影响账、选项与建议都在 [`PROPOSAL-2026-12-20-seat-7th-cell.md`](PROPOSAL-2026-12-20-seat-7th-cell.md)（改 `CELLS` = 改在册锚，AGENTS §10，要用户点头；本班没动，只把"末格独立性"写进 `check-canonical-seat` 的成功行，并给这条新读法做了正对照）。
+
+## 二、三枚带伤成员是 `invited=1` 挂在池里的，note 写的"微压线"与数不符
+
+| 成员 | 档 | invited | 表记 seatKill | 越线格（带内 gap 两批） |
+|---|---|---|---|---|
+| `V3-HOLO-P12-P2` | hard | 1 | **2** | `multi·攒钱+反弹` +33.3/+40.3 ‖ `long·攒钱+反弹` +33.4/+34.9 |
+| `V3-V2-MINE-ARM` | hard | 1 | **1** | `long·全程刷反弹` +28.1/+20.6（另 `攒钱+反弹` +17.7/+17.7 贴线） |
+| `V3-COMBO5K-M` | soft | 1 | **1** | `long·攒钱+反弹` +30.2/+27.2 |
+
+三枚的池表 note 都是"v2.4.0 暂标 invited=1（人席微压线待后续精修，保 30/30 覆盖）"。**gap 超线 8–20pt、最大 40pt，不是"微"**：作为对照，今早 03:2x 触发退役的那三枚，裸值只有 26–36。按 AGENTS §25，`invited` 是逐项点名的例外通道，这三枚是换代当天批量标的 ⇒ 要么逐枚立案精修，要么逐枚由用户点名留池，不能一直挂着。
+
+## 三、§155 覆盖：N=20 时五个键短九票
+
+`node docs/research/evidence-2026-12-05-nightprep/coverage-whatif.mjs`（目标值从 `docs/METHODOLOGY.md` §155.2 解析，不在脚本里维护）：
+
+| 键 | 现 | 目标 | 缺口 | 现役载体（`skill-report.stage1.coverage`，fp=a44c0862） |
+|---|---|---|---|---|
+| `mine` | **1** | 4 | **差 3** | 只有 `V3-CMB-9101`（9） |
+| `armor` | 8 | 10（半池） | 差 2 | `HP-ARM-SOUP` ‖ `TAR9-FIX` ‖ `V2-DG-MIR4` ‖ `V2-E3B-F60-W2` ‖ `V2-ECO3-MIR-P3` ‖ `CMB-9101` ‖ `COMBO5K-M` ‖ `MINE-H5-P1` |
+| `miniT` | 2 | 4 | 差 2 | `HL-P18HP-s7`（5） ‖ `PFSP-C1-CANM`（2） |
+| `laserEye` | 3 | 4 | 差 1 | `DIV-LES-P2`（59） ‖ `LEW64-KIT`（79） ‖ `HL-P18HP-s7`（1） |
+| `taunt` | 3 | 4 | 差 1 | `V2-E3B-F60-W2`（81） ‖ `COMBO5K-M`（114） ‖ `V2-COMBO5K-P2`（96） |
+| `tank`/`cannon`/`firestorm`/`proto`/`transfer` | 11/4/8/12/6 | 10/4/4/4/4 | ✔ | — |
+
+**两条口径注意**：
+1. `V3-V2-MINE-ARM` 与 `V3-MINE-H5-P1` **名字带雷但 coverage.mine = 0** —— 与今早"包名不等于行为"完全同形（那次是 `V2-MINE-CLEAN`/`MINE-H5-P4` 一枚都不埋）。判载体只能读报告/行为，不能读 lineage。
+2. 覆盖是**比例**：补进第 21、22 枚会把 `armor` 的半池目标推到 11、`round(N/5)` 目标仍是 4 ⇒ 补票要连着算，别补一票以为达标。
+
+## 四、弹药盘点（盘上有没有现成件能补）
+
+盘上 `docs/artifacts/V3-*.bak` 共 36 枚 = 池 20 ‖ R1220 六枚（已退） ‖ 孪生件 10。逐键看谁真会那招：
+
+| 弹药 | 载体证据 | 挡在哪 |
+|---|---|---|
+| `V3-R1220-MINIT` | `miniT` 45（现行报告） | promote **block**（G4 63% / G5 66%） ‖ 2P **BLOCK**（3 格结构零） ‖ seatKill 1 |
+| `V3-R1220-TAUNT2` | `taunt` 103 ‖ `armor` 18（一票补两键） | 2P **BLOCK**（1 格结构零 + 3 格落后） |
+| `V3-R1220-TAUNT` | `taunt` 108 ‖ `armor` 8 ‖ `tank` 79 | promote **block**（反弹墙穿透零命中） ‖ seatKill 1 |
+| `V3-R1220-CANNON` / `-CANNON2` | `cannon` 97 / 95 | 2P **BLOCK**（结构零 3 格 / 1 格）——而 `cannon` 已经 4/4 达标，不需要 |
+| 孪生件 10 枚（`STYL-HOLO` ‖ `V2-E3B-F60` ‖ `S2-T2E-MULTI` ‖ `T1b-AB1-CF` ‖ `TAR9-V3P5` ‖ `HOLO-P12-P1/s7` ‖ `V2-ECO3-MIR*`） | 只有 `tools/card-usage.mjs --games=60` 的行为谱（**另一把尺**）：`STYL-HOLO` taunt 4.77 / cannon 7.50 ‖ `V2-E3B-F60` taunt 2.27 / armor 1.32 ‖ `T1b-AB1-CF` laserEye 0.73 | **都没有现行 skill-report**：`pool-skill-report --stage=1` 拒绝非池成员（"候选请先入图"），而 `measure-point --bake` 对已量过的 id 报"batch 已存在" ⇒ 今早撞过的死锁在 v3 代一样在。要拿在册口径的数，只能先走 `promote --dry` + `measure-point` 链 |
+
+⇒ **结论：`mine`（差 3）在盘上没有任何弹药** —— 池内一枚、盘外十六枚候选全部 `coverage.mine = 0`。`miniT` 只有 MINIT 一枚且两道门全 block。`taunt` / `armor` 有现成件但都卡在 2P 结构零或墙穿透。⇒ 真正便宜的一步只有一个：**把 `mine` 当作需要新臂/新迁移的稀缺维**（v2 侧 `A6W64-MINE-PPO` 今早是真埋雷的，但它没有 v3 孪生件），其余四键要先修行为再谈入池。
+
+## 五、换代还有一处没跟上：`promote` 册子整个是空的
+
+- `champion-map/data/page/promote.tsv` 有 453 行，但**按 id 和按 wid 扫，20 枚在册成员命中 0/20**。池表那一列 `promoteVerdict=pass` 是从 v2 父包继承来的字符串，`a44c0862` 下从没重跑过 `promote-champion`。
+- 有 v3 promote 原文的只有那六枚已退候选（`docs/artifacts/promote-V3-R1220-*.txt`）。
+- 更要紧的是：`ship-pool` 印的"体检没量过的自动成员 0 枚"读的就是那个继承值 ⇒ **这条门看不见空白**。本班正按 `promote-champion --dry` 逐枚补测（一枚实测 **138s**，`--dry` 自证"未写任何文件"；批量 `tools/promote-dry-batch.mjs --jobs=4`，日志落 `scratch/dry-batch/`）⇒ **逐枚裁决见本文第八节**（批跑完回填），是否给这条空白加一腿在第八节末给方案。
+
+## 六、迁移不是等价换壳：权重数值与尺度都变了，八个键的出手归零
+
+对每一枚 `V3-*` 与它 note 里写的源包（`源=X`）现读 `docs/artifacts/*.bak`：
+
+| 对 | 参数量 | `dims` | 权重全域范围 | 权重均值 |
+|---|---|---|---|---|
+| `V2-MINE-ARM-PPO` → `V3-V2-MINE-ARM` | 19,681 → 19,681 | 新增 `bagFix:1` | **[-4.723, +5.422] → [-0.826, +0.623]** | −0.0291 → +0.0094 |
+| `DIV-LEW-P1` → `V3-DIV-LEW-P1` | 19,681 → 19,681 | 同上 | **[-4.726, +5.442] → [-0.601, +0.624]** | −0.0288 → +0.0041 |
+| `CMB-9101` → `V3-CMB-9101` | 19,681 → 19,681 | 同上 | 同为"量级被压小"，逐位哈希不同 | — |
+
+⇒ **同一套网络尺寸（19,681 个参数、`v:92`、`arch S1o`）下数值整个换了一批**，且幅度大约缩到原来的 1/7。这就解释了为什么"行为"会掉：logit 尺度被压平以后，贪心选卡的排序会变，冷门卡更容易被永久压过。
+
+**代价逐枚数出来（源包 `coverage>0` → 迁移包 `coverage=0`）**：
+
+| 键 | 归零的枚数 | 具体（源→迁移，旧值→新值） |
+|---|---|---|
+| `mine` | **3** | `V2-MINE-ARM-PPO`→`V3-V2-MINE-ARM` 37→0 ‖ `MINE-H5-P1` 14→0 ‖ `PFSP-C1-CANMINE`→`V3-PFSP-C1-CANM` 13→0 |
+| `armor` | 3 | `V2-COMBO5K-P2` 37→0 ‖ `V2-MINE-ARM-PPO` 75→0 ‖ `DIV-H6-P2` 7→0 |
+| `taunt` | 3 | `HP-ARM-SOUP-G` 2→0 ‖ `V2-DG-MIR4-PPO` 3→0 ‖ `HL-P18HP-s7` 1→0 |
+| `cannon` | 3 | `V2-MINE-ARM-PPO` 1→0 ‖ `T8-HLSOUP-s7` 1→0 ‖ `MINE-H5-P1` 3→0 |
+| `laserEye` | 2 | **`DIV-LEW-P1` 82→0** ‖ `V2-FS-CLEAN` 14→0 |
+| `miniT` | 2 | `T8-HLSOUP-s7` 2→0 ‖ `CMB-9101` 3→0 |
+| `firestorm` | 2 | `V2-MINE-ARM-PPO` … ‖ `COMBO5K-MULTI-PPO` 1→0 |
+| `proto` | 1 | `V2-MINE-ARM-PPO` 5→0 |
+
+（反向也有：`V3-HOLO-P12-P2` 新增 `firestorm`/`transfer`，`V3-DIV-LEW-P1` 新增 `transfer` 等 ⇒ 不是单纯衰减，是策略换了排序。）
+
+**还有一处代次账没留**：`docs/artifacts/V3-*.bak.meta.json` **只有那六枚已退候选有**，在册 20 枚**一个 meta 都没有** ⇒ 现在无法从仓内回答"这 20 枚的数值是怎么变过来的（重标定？投影？续训？）、用什么 seed、哪个工具"。按 AGENTS §31 的口径（参数在 meta 里）与今早立的"`.bak` 与 `.bak.meta.json` 两半都要断言"，这条要补。
+
+**与 CHANGELOG 那句 `30/30 技能全覆盖` 的关系（口径，不是打架）**：发布账用的是**出现/带得出**口径（`stage1.unionN`，且 `envOnlySkills` 里的技能也算），而 §155 的目标口径是**真按 action 事件出手**（`stage1.coverage>0`）。例：`V3-PFSP-C1-CANM` 的 `envOnlySkills` 含 `mine`/`miniT`，`perCast.mine.use=1`，但 `coverage.mine=0`。⇒ 两句都对，但**不能互相引用**：说"全覆盖"时要写是哪把尺，否则下一班会以为 §155 的九票缺口已经不存在。
+
+## 七、本班做完 / 没做的
+
+**做完**：把三笔只在本地的提交推上 `origin`（`4e549a7e` AGENTS §25–31 + 六枚权重、`74e39b9f` R1220 证据归档、`7c6fe403` pool-add 缺信息硬失败）；给 `check-canonical-seat` 的"末格"读数补了**有牙**的检测（正对照：把末格抄成同值 ⇒ 读到"≥90% 同值，六格口径成立"）；末格计票的影响账写成 PROPOSAL；覆盖与弹药清点（本文三、四节）；把"30/30 全覆盖"与 §155 行为口径的差别钉清（第六节末）；在册 20 枚 `promote --dry` 补测**在跑**（第八节回填）。
+
+**没做（都要用户点头或要开新臂）**：改 `CELLS`；三枚 `invited=1` 的精修或退役；`mine`/`miniT` 的新训练臂；给"promote 空白"加门禁腿（要动 `promote.tsv` 表结构才能判代次，属改在册表）。
+
+## 八、在册 20 枚 `promote --dry` 逐枚裁决（**待回填**）
+
+本批 `tools/promote-dry-batch.mjs --jobs=4`（19 枚 + 手跑的那枚 `V3-TAR9-FIX`）跑完后由同一班回填裁决表与是否给"promote 空白"加一腿的方案。**在此之前别把本文当成"promote 空白已结"**——日志在 `scratch/dry-batch/`（未跟踪）。
