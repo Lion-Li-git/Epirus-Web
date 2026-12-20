@@ -367,7 +367,7 @@
   /* 本回合所有用「全息屏障」（含镜面复制全息屏障）把盾套在 `pid` 身上的施放者列表 */
   function holoShieldsFrom(state, pid) {
     const out = [];
-    for (let i = 0; i < state.actions.length; i++) {
+    for (const i of turnOrder(state)) {
       if (i === pid) continue;                      // 自己给自己套不算（规则：目标是"被作用者"= 别人）
       /* ⚠ 必须走 `actionOf`（它会跳过 `voided`），**不能直读 `state.actions[i]`**：
        * 小雷（pri5）在屏障（pri3）之前结算，打中**施放者**就把这次施法无效化 ⇒ 屏障不该出现
@@ -524,15 +524,9 @@
       }
     }
     const q = state.p[hitTo];
-    let amt = 1;
-    if (q.fireWeakNow) amt += 1;                        // 火弱：只加到最终挨这跳的人身上
     /* 用户裁定 2026-10-16（N20⑥）：地雷**不吃铁索连环**。
-     * 理由：地雷是**全场伤害**（每个活人都挨一跳），而铁索连环是**一次性**触发 —— 链一旦被这一跳带出来，
-     *   就会有**随机的那一个**人多吃一份伤害（链的落点由 `p.chains` 的顺序决定）。
-     *   `rawDamage` 的链闸门在 :306、默认**开** ⇒ 地雷这一跳必须显式关掉。
-     *   与 `RULES-NP.md:251` 的 N20⑥「无来源 ⇒ 不会被铁索连环共享」一致（`source: null` 只是归因面，
-     *   真正挡住共享的是这一行的 `chain: false`）。 */
-    rawDamage(state, hitTo, amt, '地雷', 'mine', { source: null, attributedTo: mineFrom, sourceShares: sourceShares, mineFrom: mineFrom, chain: false });
+     * 火弱统一交由 rawDamage 按 type: R.DMG.FIRE 计算（单一实现，不再手加 +1）。 */
+    rawDamage(state, hitTo, 1, '地雷', 'mine', { type: R.DMG.FIRE, source: null, attributedTo: mineFrom, sourceShares: sourceShares, mineFrom: mineFrom, chain: false });
     return hitTo;
   }
   /* N20 mine resolution (called after the damage phase in resolveActions).
@@ -958,6 +952,44 @@
     }
   }
 
+  /* 预判当前仍有效的镜面使用者中，哪些会构成 N16 聚光炮 / N15 反复横跳隐藏边（纯函数、不扣血）。
+   * 供避雷针(①)/镜面小雷(②b)/镜面大雷(③b)提前跳过，避免隐藏环镜面同时执行复制与隐藏技，或被小/大雷复制吞掉 N15。 */
+  function hiddenMirrorSetOf(state) {
+    const out = {};
+    const mirrors = [];
+    for (const i of turnOrder(state)) {
+      if (state._mirrorResolved && state._mirrorResolved[i]) continue;
+      const a = actionOf(state, i);
+      if (a && a.key === SK.MIRROR) mirrors.push(i);
+    }
+    if (mirrors.length < 2) return out;
+    const info = {};
+    for (const m of mirrors) info[m] = mirrorRefs(state, m) || { t1: null, t2: null };
+    const usedEdge = {};
+    for (let x = 0; x < mirrors.length; x++) {
+      for (let y = x + 1; y < mirrors.length; y++) {
+        const A = mirrors[x], B = mirrors[y];
+        const iA = info[A], iB = info[B];
+        if (!iA || !iB || iA.t1 == null || iB.t1 == null || iA.t2 == null) continue;
+        if (iA.t1 === B && iB.t1 === A && iA.t2 === iB.t2) {
+          usedEdge[A] = true; usedEdge[B] = true;
+          out[A] = true; out[B] = true;
+        }
+      }
+    }
+    const edges = [], freeUsers = [];
+    for (const m of mirrors) {
+      if (usedEdge[m]) continue;
+      const it = info[m];
+      if (it && it.t1 != null && it.t2 != null) { edges.push([it.t1, it.t2]); freeUsers.push(m); }
+    }
+    if (edges.length >= 2) {
+      const mask = cycleEdgeMask(edges);
+      for (let idx = 0; idx < freeUsers.length; idx++) if (mask[idx]) out[freeUsers[idx]] = true;
+    }
+    return out;
+  }
+
   /* 隐藏镜面交互（N16 聚光炮 / N15 反复横跳），返回消耗于隐藏技的镜面集合 */
   function collectHiddenMirrors(state) {
     const usedByHidden = {};
@@ -1036,15 +1068,19 @@
     state._fireWeakBase = {};
 
     // ====== ① 避雷针 R31（当回合多避雷针均分能量回馈，防浮点取两位小数） ======
+    const rodHidden = hiddenMirrorSetOf(state);
     const rodUsers = [];
     state._rodModeA = [];
     state._rodModeB = [];
     for (const i of turnOrder(state)) {
       const a = actionOf(state, i);
       if (a && a.key === SK.ROD) rodUsers.push(i);
-      else if (a && a.key === SK.MIRROR) {
-        const ch = resolveMirrorChain(state, i, null);
-        if (ch && ch.action && ch.action.key === SK.ROD) rodUsers.push(i);
+      else if (a && a.key === SK.MIRROR && !rodHidden[i]) {
+        const ch = resolveMirrorChain(state, i, rodHidden);
+        if (ch && ch.action && ch.action.key === SK.ROD) {
+          state._mirrorResolved[i] = { key: SK.ROD, target: ch.t2, t1: ch.t1, baseAct: ch.action, phase: ch.action.phase };
+          rodUsers.push(i);
+        }
       }
     }
     if (rodUsers.length) {
@@ -1053,8 +1089,8 @@
         const a = actionOf(state, i);
         if (!a) continue;
         if (R.LIGHTNING.indexOf(a.key) >= 0) lightning.push({ pid: i, key: a.key });
-        else if (a.key === SK.MIRROR) {
-          const ch = resolveMirrorChain(state, i, null);
+        else if (a.key === SK.MIRROR && !rodHidden[i]) {
+          const ch = resolveMirrorChain(state, i, rodHidden);
           if (ch && !ch.cycleInvalid && ch.action && R.LIGHTNING.indexOf(ch.action.key) >= 0) {
             lightning.push({ pid: i, key: SK.MIRROR });
           }
@@ -1087,12 +1123,13 @@
     runMiniTRing(state, miniEntries);
     for (const ent of miniTChainOrder(state, miniEntries)) runMiniTHit(state, ent);
 
-    // ====== ②b 镜面复制小雷 pri5（若自身与来源皆未被真实小雷作废，按小雷口径执行） ======
+    // ====== ②b 镜面复制小雷 pri5（若自身与来源皆未被真实小雷作废且不属 N15/N16 隐藏边，按小雷口径执行） ======
+    const miniHidden = hiddenMirrorSetOf(state);
     const mirMiniEntries = [];
     for (const m of turnOrder(state)) {
       const a = actionOf(state, m);
-      if (!a || a.key !== SK.MIRROR) continue;
-      const ch = resolveMirrorChain(state, m, null);
+      if (!a || a.key !== SK.MIRROR || miniHidden[m]) continue;
+      const ch = resolveMirrorChain(state, m, miniHidden);
       if (!ch || !ch.action || ch.action.key !== SK.MINI_T) continue;
       state._mirrorResolved[m] = { key: SK.MINI_T, target: ch.t2, t1: ch.t1, baseAct: ch.action, phase: ch.action.phase };
       mirMiniEntries.push({ caster: m, target: ch.t2, t1: ch.t1, isMirror: true });
@@ -1123,12 +1160,13 @@
     }
     runBigTBatch(state, bigEntries);
 
-    // ====== ③b 镜面复制大雷 pri4（自身与来源未被前面小雷/大雷作废时，按大雷规则作废/禁用/传导） ======
+    // ====== ③b 镜面复制大雷 pri4（自身与来源未被前面小雷/大雷作废且不属 N15/N16 隐藏边时，按大雷规则作废/禁用/传导） ======
+    const bigHidden = hiddenMirrorSetOf(state);
     const mirBigEntries = [];
     for (const m of turnOrder(state)) {
       const a = actionOf(state, m);
-      if (!a || a.key !== SK.MIRROR || state._mirrorResolved[m]) continue;
-      const ch = resolveMirrorChain(state, m, null);
+      if (!a || a.key !== SK.MIRROR || state._mirrorResolved[m] || bigHidden[m]) continue;
+      const ch = resolveMirrorChain(state, m, bigHidden);
       if (!ch || !ch.action || ch.action.key !== SK.BIG_T) continue;
       state._mirrorResolved[m] = { key: SK.BIG_T, target: ch.t2, t1: ch.t1, baseAct: ch.action, phase: ch.action.phase };
       mirBigEntries.push({ caster: m, target: ch.t2, t1: ch.t1, isMirror: true });
@@ -1369,9 +1407,6 @@
           deliverDamage(state, { amt: 2, type: R.DMG.ELECTRIC, source: i, via: SK.RAILGUN, pierce: R.byKey[SK.RAILGUN].pierce }, t, { reason: rsnPfx + '电磁炮' });
           break;
         }
-        case SK.LASER_EYE:
-          deliverDamage(state, { amt: 1, type: R.DMG.LIGHT, source: i, via: SK.LASER_EYE }, t, { reason: rsnPfx + '激光眼' });
-          break;
         case SK.CANNON: {
           const phase = ea.phase || 1;
           const res = deliverDamage(state, { amt: 1, type: R.DMG.NORMAL, source: i, via: SK.CANNON, pierce: { defense: true, reflect: true } }, t, { reason: rsnPfx + '过载炮(第' + phase + '次)' });
@@ -1395,7 +1430,7 @@
         }
         case SK.FIRESTORM: {
           let n = 0;
-          for (let v = 0; v < playerCount(state); v++) {
+          for (const v of turnOrder(state)) {
             if (v === i) continue;
             const holder = state.p[v];
             if (!holder || !isAliveInRound(state, v)) continue;

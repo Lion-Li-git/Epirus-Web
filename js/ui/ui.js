@@ -348,8 +348,13 @@
   }
   function renderSide(pid) {
     renderQuickOpps();
+    const keepInsp = (pid === 0 && $('skill-inspector')) ? $('skill-inspector').innerHTML : '';
     if (B.multi) {
-      if (pid === 0) { $('side-0').innerHTML = panelHtml(0) + inspectorHtml(); return; }
+      if (pid === 0) {
+        $('side-0').innerHTML = panelHtml(0) + inspectorHtml();
+        if (keepInsp && $('skill-inspector')) $('skill-inspector').innerHTML = keepInsp;
+        return;
+      }
       /* v1.8.45（11-06 晨，用户报"8 人局把窗口挤到下面了"）：≥6 人时对手栏改**双列网格** + 战场加宽
        * （css 的 `.opp2col` / `.battle.wide` / `#app.wide`）——旧版 N 个对手在 250px 侧栏里竖着堆，
        * 7 个对手 ≈ 630px+ 高，把整页顶出视口。2~5 人维持原竖排（那些人数本来放得下）。 */
@@ -372,6 +377,7 @@
       if (app) app.classList.remove('app-wide');
     }
     $('side-' + pid).innerHTML = panelHtml(pid) + (pid === 0 ? inspectorHtml() : '');
+    if (keepInsp && $('skill-inspector')) $('skill-inspector').innerHTML = keepInsp;
   }
 
   /* ---------- 技能面板 ---------- */
@@ -1406,28 +1412,44 @@ function toast(msg, ms) {
     });
   }
 
-  /* 人类玩家被淘汰后：AI 自行打完剩余回合（观战） */
+  /* 人类玩家被淘汰后：AI 自行打完剩余回合（观战，异步分帧避免阻塞主线程） */
   function autoRunRest() {
+    if (B.watchTimer != null) { clearTimeout(B.watchTimer); B.watchTimer = null; }
+    const watchState = B.state, watchTranscript = B.transcript;
     let guard = 0;
-    while (!B.state.over && B.state.p[0].hp <= 0 && guard++ < 200) {
+    function stepWatch() {
+      B.watchTimer = null;
+      if (B.state !== watchState || B.transcript !== watchTranscript) return;
+      if (B.state.over || B.state.p[0].hp > 0 || guard++ >= 200) {
+        B.evCursor = B.state.events.length;
+        B.locked = false;
+        B.roundStarted = false;
+        B.roundEvStart = null;
+        renderSide(0); renderSide(1);
+        syncUndoBtn();
+        if (B.state.over) finish();
+        return;
+      }
       const idx0 = B.state.events.length;
       X.startTurn(B.state);
-      if (B.state.over) break;
+      if (B.state.over) {
+        B.evCursor = B.state.events.length;
+        B.locked = false;
+        B.roundStarted = false;
+        B.roundEvStart = null;
+        renderSide(0); renderSide(1);
+        syncUndoBtn();
+        finish();
+        return;
+      }
       /* v1.8.45（11-06 夜 · 用户点名）：回魂复活（R48）在 startTurn 里把玩家拉回来（hp=1、无限能量）。
-       * 旧循环入口判过 hp<=0 就一路只替 AI 席出手 ⇒ 复活回合玩家永远拿不到出招权，回合末又按 R48 死回去
-       * —— 回魂对人类玩家等于完全失效，且该回合日志把玩家伪印成【ジ】（roundLineParts 对"活着没出手"的兜底）。
-       * 修：startTurn 之后玩家活着（= 刚复活的这一回合）⇒ 补齐与 ensureRound 相同的簿记
-       * （startTurn 事件入日志、roundStarted、按无限能量重建技能格），把出招权交还玩家。 */
+       * 复活回合把出招权交还玩家。 */
       if (B.state.p[0].hp > 0) {
         const evs = B.state.events;
         if (B.evCursor < evs.length) logEvents(evs.slice(B.evCursor));
         B.evCursor = evs.length;
         B.roundStarted = true;
         B.roundEvStart = idx0;
-        /* ⚠ 悔一步：本回合**不可悔**（置 null）。快照/transcript 的配对不变量是"快照 = transcript 头一条
-         * 的回合开始前"，而复活回合的 startTurn 已在观战循环里发生过 ⇒ 取不到"回合开始前"的合法快照
-         * （取此刻=事后快照会让 undo 双跑 startTurn；不置 null 会让 undo 悔到上上回合）。下一回合开始时
-         * doPickMulti 会照常重设快照 ⇒ 只损失复活回合这一下的悔棋权。 */
         B.roundStartSnapshot = null;
         B.roundStartRngState = null;
         B.roundStartBotMem = null;
@@ -1451,7 +1473,6 @@ function toast(msg, ms) {
       }
       X.resolveActions(B.state);
       X.endTurn(B.state);
-      /* v1.5.21：观战回合也走同一套回合行 + 追加 transcript（此前只写"（观战）"且不落 transcript） */
       const parts = roundLineParts();
       const roundEvents = B.state.events.slice(idx0);
       addLog('div', 'rnd', '第 ' + B.state.round + ' 回合（观战）：' + parts.join('  '));
@@ -1465,14 +1486,9 @@ function toast(msg, ms) {
       renderLogSummary(B.state.round, parts, roundEvents);
       renderSide(0); renderSide(1);
       persistBattle();
+      B.watchTimer = setTimeout(stepWatch, 16);
     }
-    B.evCursor = B.state.events.length;
-    B.locked = false;
-    B.roundStarted = false;
-    B.roundEvStart = null;
-    renderSide(0); renderSide(1);
-    syncUndoBtn();
-    if (B.state.over) finish();
+    stepWatch();
   }
 
   /* 双枪射手：第二个目标 */
@@ -2113,8 +2129,8 @@ function toast(msg, ms) {
     applyPackTypeLock();
     Champ.store.load();
     const from = Champ.store.lastSource;
-    let has3pLocal = false;
-    try { has3pLocal = !!localStorage.getItem('epirus.champion3p'); } catch (e) { has3pLocal = false; }
+    let has3pLocal = sessionMultiChampSet;
+    if (!has3pLocal) { try { has3pLocal = !!localStorage.getItem('epirus.champion3p'); } catch (e) { has3pLocal = false; } }
     const el = $('tr-has');
     if (!el) return;
     if (from === 'local' || has3pLocal) {
@@ -2194,16 +2210,34 @@ function toast(msg, ms) {
     if (c2) return { params: c2, label: Champ.store.lastSource === 'local' ? '本机 2P 冠军' : '内置 2P 冠军' };
     return null;
   }
-  function doEval() {
-    const target = evalTargetChamp();
-    const rows = target ? Champ.quickEval(EVAL_GAMES, Date.now() % 100000, target.params) : null;
-    if (!rows) { if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>'; return; }
-    let h = '<h4 style="margin:12px 0 2px">评测（' + target.label + '）：冠军 vs ' + rows.length + ' 脚本基准（各 ' + EVAL_GAMES + ' 局）</h4><table class="eval"><tr><th>对手</th><th>胜</th><th>平</th><th>负</th><th>胜率</th></tr>';
+  let evalJob = null;
+  function renderEvalTable(target, rows, progressText) {
+    const box = $('tr-evalbox');
+    if (!box) return;
+    let h = '<h4 style="margin:12px 0 2px">评测（' + target.label + '）：冠军 vs ' + rows.length + ' 脚本基准（各 ' + EVAL_GAMES + ' 局' + (progressText ? ' · ' + progressText : '') + '）</h4><table class="eval"><tr><th>对手</th><th>胜</th><th>平</th><th>负</th><th>胜率</th></tr>';
     for (const r of rows) {
       h += '<tr><td>' + r.name + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td>' + (r.wr * 100).toFixed(0) + '%</td></tr>';
     }
     h += '</table>';
-    if ($('tr-evalbox')) $('tr-evalbox').innerHTML = h;
+    box.innerHTML = h;
+  }
+  function doEval() {
+    if (evalJob) { evalJob.cancel(); evalJob = null; }
+    const target = evalTargetChamp();
+    if (!target) { if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>'; return; }
+    const btn = $('btn-eval');
+    if (btn) btn.disabled = true;
+    if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--dim)">评测中（' + target.label + '）… 0%</p>';
+    evalJob = Champ.quickEvalAsync(EVAL_GAMES, Date.now() % 100000, target.params,
+      function (done, total, nm, rows) {
+        renderEvalTable(target, rows, done + '/' + total + ' · ' + nm);
+      },
+      function (rows) {
+        evalJob = null;
+        if (btn) btn.disabled = false;
+        if (!rows) { if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>'; return; }
+        renderEvalTable(target, rows, '完成');
+      });
   }
   function fetchProbe(base) {
     const token = remoteToken();
@@ -2501,7 +2535,7 @@ function toast(msg, ms) {
       }
       /* 多人槽（3P/NP）：写 window 全局 + localStorage（页面优先读后者）+ 清缓存 ⇒ 对局"困难"档即时生效。
        * 还原入口就是页面上那个「用内置冠军」按钮（v1.5.10 起已有，会清 `epirus.champion3p`）。 */
-      const is3pUnwrapped = ex.slot === null && ex.pack && (ex.pack._slot === '3p' || ex.pack.v === 92);
+      const is3pUnwrapped = ex.slot === null && ex.pack && (ex.pack._slot === '3p' || ex.pack.v >= 92);
       if (ex.slot === '3p' || is3pUnwrapped) {
         sessionMultiChampPack = ex.pack;
         sessionMultiChampSet = true;
@@ -2588,7 +2622,7 @@ function toast(msg, ms) {
     const pl = $('sel-players'), hp = $('sel-hp');
     if (pl) B.players = parseInt(pl.value, 10) || 2;
     B.hp = hp ? (parseInt(hp.value, 10) || 3) : 3;
-    B.modeKey = modeFor(B.hp, B.players);
+    B.modeKey = modeFor(B.hp);
     if (hp && hp.value !== String(B.hp)) hp.value = String(B.hp);   // 非法值回落后写回，界面与实际建的模式不许分叉
     refreshSdHints();   // v2.0.1：终局收缩框的灰字提示要跟着模式变（45 / 100 / 关）
   }
@@ -2779,15 +2813,6 @@ function toast(msg, ms) {
     }
     $('file-import').onchange = function (ev) { importChamp(ev.target.files && ev.target.files[0]); ev.target.value = ''; };
     window.addEventListener('resize', function () { drawChart(); });
-  }
-
-  /* logbox 注入到 DOM（index.html 中 .logbox 属于电脑侧栏） */
-  function ensureLog() {
-    if ($('logbox')) return;
-    const side1 = $('side-1');
-    const box = document.createElement('div');
-    box.className = 'logbox'; box.id = 'logbox';
-    side1.appendChild(box);
   }
 
   bind();

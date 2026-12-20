@@ -95,7 +95,7 @@
 
 | 文件 | 消费方 / 用途 |
 |---|---|
-| `server/train-server.mjs` + `start-train-server.cmd` | 2.0 (obs6) 本地 HTTP/SSE 训练服务，供页面「🧪 训练场」tab 调度 `train.mjs --mode=pg\|supfit` |
+| `server/train-server.mjs` + `start-train-server.cmd` | 2.0 (obs6) 本地 HTTP/SSE 训练服务，供页面「🧪 训练场」tab 调度 `train.mjs --mode=ppo\|pg\|supfit` |
 | `server/opp-pool.mjs` | 对手池单一来源（tools/exam-4n、eval-5p、analyze-regime-scan…） |
 | `server/opp-champs.mjs` | 名字→包唯一入口（probe-diff-ladder、style-exam、gates） |
 | `server/knob-guard.mjs` | 暗键检测（knobs.mjs、gates、table-census） |
@@ -103,9 +103,9 @@
 
 ### 当前训练入口
 
-- 日常训练：`pg-train` / `supfit-gd`，唯一合法产物形状为 `v:92 / S1o`。
+- 日常训练：`ppo-train` / `pg-train` / `supfit-gd`，唯一合法产物形状为 `v:92 / S1o`。
 - 历史 `v7` 线（原 `train-3p.mjs` / `econ-env.mjs` / `train-env.mjs`）：已于 2026-11-28 整体退役，按 `AGENTS.md §24` 迁往仓外隔离区 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-11-28\`（含 SHA 清单；`training/train.mjs` 已移除 `--mode=v7` 入口）。如需历史复算，请检出相应历史 commit。
-- 页面「🧪 训练场」：`pg` / `supfit` 双模式，通过 `training/server/train-server.mjs` 提供本地控制台页（`/app/?token=...`）与 POST SSE 训练回写。
+- 页面「🧪 训练场」：`ppo` / `pg` / `supfit` 三模式，通过 `training/server/train-server.mjs` 提供本地控制台页（`/app/?token=...`）与 POST SSE 训练回写。
 - **启动网络横幅（2026-11-30 复核更新）**：`pg-train` / `supfit-gd` 启动时打印 `输入 / 参数 / modeBias / tacBias / 规范架构`。规范训练主线恢复为 **`obs6`（`modeBias`，16,561 参数）**；`tacBias`（16,741 维）仅作角色条件可选实验尾段（兼容现役 `MT-TAC-B2K` 读取与训练），不再对 16,561 维 `obs6` 底座打印“非最新版”告警。`pg-train --tacBias=1` 可选零扩充尾段；`supfit-gd` 不新增尾段。
 
 ### 已隔离的一次性探针
@@ -128,7 +128,7 @@
 | `js/train/bots.js` | `js/train/` | 脚本 AI：产品对战对手 + 训练对手，同一份 |
 | `js/train/evo.js` | `js/train/` | **混合体**：产品面（pickChampion 等，浏览器 bundle 加载）+ 训练引擎核（fitness/奖励 setter，Node 沙箱按文本装载）。物理拆分是已研究未执行的提案（共享闭包太深） |
 | `js/train/trainer.js` | `js/train/` | 冠军存取 + quickEval + 训练 CSV 导出（产品接线；供对局区及 2.0「🧪 训练场」tab 调用） |
-| `training/train.mjs` + `server/train-server.mjs` | `training/` | 2.0 统一 CLI 总入口与本地 SSE 训练服务（支持页面「🧪 训练场」在线启动 `pg` / `supfit`） |
+| `training/train.mjs` + `server/train-server.mjs` | `training/` | 2.0 统一 CLI 总入口与本地 SSE 训练服务（支持页面「🧪 训练场」在线启动 `ppo` / `pg` / `supfit`） |
 
 ## 五、门禁与 CI
 
@@ -168,10 +168,10 @@ node tools/pool-skill-report.mjs --stage=1 --pack=<在池id>                  # 
 node tools/card-usage.mjs --packs=<包> --games=30 --mode=multi             # 目标卡镜像稳定性（long 分列）
 ```
 
-旋钮怎么调：全部走 `EPIRUS_*`（pg-train/supfit-gd 用 `--flag`），逐键含义查 `TRAINING-KNOBS.md`；新旋钮必须带注解登记（铁律
+旋钮怎么调：全部走 `EPIRUS_*`（ppo-train/pg-train/supfit-gd 用 `--flag`），逐键含义查 `TRAINING-KNOBS.md`；新旋钮必须带注解登记（AGENTS §1）。
 **2.0 产线的 `--flag` 旋钮（该册不收 env 键，注解就写在这里与旗标自己的注释里）**：`--crossFireW=<w>`（2026-12-08）＝奖励"我这一手激光眼确实 void 掉防御之后，同回合他人打进该目标的伤害之和"（封顶 3），缺省 0 = 关；
 为什么需要：实测把训练桌换成真桌阵容（集火密度 4%→32%）对学出来的东西**没有影响**（E1≈E1c），因为集火实现的价值在奖励里一分不给。同笔**退掉** `--forceBoom` / `--laserSeedBoom`（AGENTS §2 加一删二；两者只在训练日志生效、推理 0 次）。
-- `--bagFix=0|1`（2026-12-13，缺省 0）：修复 `obs6` `self.bag23`（`acts[1].e.key`）与 `railgun`/`laserEye` 的 `beadAfford`（按 `cost.elec`/`cost.boom` 判断，维度不变，仅带 `dims.bagFix=1` 的包启用）。
+- `--bagFix=0|1`（2026-12-13，缺省 0 兼容存量包；2026-12-20 起 `make-canon-init.mjs` 默认写 `bagFix: 1`）：修复 `obs6` `self.bag23`（`acts[1].e.key`）与 `railgun`/`laserEye` 的 `beadAfford`（按 `cost.elec`/`cost.boom` 判断，维度不变，仅带 `dims.bagFix=1` 的包启用）。注意：既有 `bagFix=0` 权重不得半途热切（2026-12-13 实测多人桌掉点），须从新冷启根或蒸馏链启用。
 - `--placeW=<0..1>`（2026-12-13，缺省 0）：N 人局终局回报与名次分 `2*placeScore - 1` 线性混合（2P 净分逐位不变），缓解多人局 1st-only 稀疏信号。
 - `--shapeNorm=0|1|bucket`（2026-12-13，缺省 `0`）：`bucket` 按 `(n, mode)` 分桶标准化优势（样本 `<8` 回落 `2P/N>2`），消除不同人数/模式间回报方差混叠。
 - `--privCritic=0|1`（2026-12-13，缺省 0）：仅在训练期给 `MlpCritic` 拼接 12 维对手隐藏珠数/存活血量分布等特权特征（不进 Actor 与 `.bak`）。

@@ -51,6 +51,7 @@ const cfg = {
   modeBias: 1,
   modeKeys: ['standard', 'multi', 'multi4', 'long', '2:long'],
   seqOutV2: 1,
+  bagFix: 1,
 };
 const L = layout(Object.assign({}, cfg, { skills: W.EpirusRules.skills.length }));
 install(W, cfg);
@@ -67,7 +68,7 @@ writeFileSync(OUT,
     ts: new Date().toISOString(),
     arm: ARM,
     seed: SEED,
-    note: 'canonical obs6+modeBias+hid2=64 random coldstart init',
+    note: 'canonical obs6+modeBias+hid2=64+seqOutV2+bagFix random coldstart init',
   }) + ';\n' +
   'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(packed) + ';\n',
   'utf8');

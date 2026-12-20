@@ -225,18 +225,12 @@
         if (rest.length) tg2 = global.EpirusResolve.saltPick(state, rest, 2);
       }
     }
-    /* v1.5.19：把"这一手指向谁"留在**玩家对象上**（`state.actions` 每回合会被清空 ⇒ 决策时刻
-     * 完全看不到上一回合谁打过谁，见 docs/PARAMS-PLAN.md §0 与 v7 的关系特征 T 块）。
-     * 这是**公共信息**（真人局里手势指向谁大家都看得见），存进去不产生信息泄漏。
-     * `lastSkill` 同理已经在玩家对象上；两者配对才是"(actor, skill, target)"三元组。
-     * ⚠️ v1.5.166 夜班试过"被拒/作废的一手不该建立关系"⇒ 挪到成功分支后被 **D26 判红**
-     *   （那条 pin 就是要 `lastTarget` 无条件留在玩家身上）。既然这是判据级取舍而不是规则错误，
-     *   已**退回原行为**，把问题记进夜日志 §N21 待裁：作废的手势要不要进入 v7 的关系特征 T 块。 */
+    // N12：已淘汰玩家不能行动（防止死人出招 / 回能量 / 覆写 lastTarget）
+    if (!wasAlive) return fail('invalid', '已淘汰（无法行动）');
+
+    /* v1.5.19：把"这一手指向谁"留在**玩家对象上**（公共信息；存活席被拒仍按 D26 保留）。 */
     p.lastTarget = tg;
     p.lastTarget2 = tg2;
-
-    // N12：已淘汰玩家不能行动（防止死人出招 / 回能量）
-    if (!wasAlive) return fail('invalid', '已淘汰（无法行动）');
 
     function fail(outcome, reason) {
       state.actions[pid] = { key, voided: true, outcome, reason, target: tg, target2: tg2, _aliveAtPick: wasAlive };

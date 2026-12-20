@@ -6,7 +6,9 @@
  *   - 可选混入历史自对局快照（`selfPlayFrac`）与真实强包池（`poolOppFrac`）。
  */
 import { isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadChamp, mulberry32, preShrinkClearStats } from '../../tools/audit-lib.mjs';
 import { install as installArch2, readPack2, packCfgExit } from './arch2.mjs';
 import { createArena2 } from './arena2.mjs';
@@ -20,10 +22,21 @@ import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
 import { minePayoffOf } from '../../tools/damage-attribution.mjs';
 import { applyMinePenalty } from './mine-shape-lib.mjs';
 
-/* 池对手预设（2026-12-07）：默认从 h24 旧代迁到现役 h64 代表。
- * 为什么加 preset：`--poolOppPaths` 只能整表覆盖，历史臂引用"默认池"时读到的是哪一批不可复核；
- *   现在 `--poolOppPreset=legacy` 能逐字复现 12-06 之前的默认，`current` 是现役代表（覆盖高防/高攻/贴贴天火/
- *   mirror/tank/强 2P/5P）。`--poolOppPaths` 仍优先于 preset。 */
+function loadCurrentPoolOpps() {
+  const tsv = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'champion-map', 'data', 'page', 'pool-members.tsv');
+  if (!existsSync(tsv)) return [];
+  const lines = readFileSync(tsv, 'utf8').replace(/\r/g, '').trim().split('\n');
+  if (lines.length < 2) return [];
+  const head = lines[0].split('\t');
+  const iPath = head.indexOf('path'), iTier = head.indexOf('tier');
+  if (iPath < 0) return [];
+  const rows = lines.slice(1).map((l) => l.split('\t')).filter((c) => c[iPath]);
+  const hard = iTier >= 0 ? rows.filter((c) => c[iTier] === 'hard').map((c) => c[iPath]) : [];
+  return hard.length ? hard : rows.map((c) => c[iPath]);
+}
+
+/* 池对手预设：`--poolOppPreset=legacy` 保留历史 h24 复现；`current` 动态读取现役 `pool-members.tsv` 的 hard 带，
+ * 避免硬编码名单随退役漂移（2026-12-20 修复：旧硬编码 7 枚中有 4 枚已退役）。`--poolOppPaths` 仍优先于 preset。 */
 export const POOL_OPP_PRESETS = {
   legacy: [
     'docs/artifacts/PG-DR.bak',
@@ -34,15 +47,7 @@ export const POOL_OPP_PRESETS = {
     'docs/artifacts/RD-PG.bak',
     'docs/artifacts/DR-R3E.bak',
   ],
-  current: [
-    'docs/artifacts/A6W64-MINE-PPO.bak',
-    'docs/artifacts/V2-DG-MIR4-PPO.bak',
-    'docs/artifacts/V2-ECO3-MIR-BAL3.bak',
-    'docs/artifacts/V2-ECO3-ARM-PPO.bak',
-    'docs/artifacts/DG-PG2-ECO-A6.bak',
-    'docs/artifacts/P12a2-TANK-2P.bak',
-    'docs/artifacts/V2-COMBO2P-ARM-PPO.bak',
-  ],
+  current: loadCurrentPoolOpps(),
 };
 /** 历史臂（12-06 之前）的默认池——保留可复现，别再当现役默认。 */
 export const LEGACY_POOL_OPPS = POOL_OPP_PRESETS.legacy;
@@ -62,7 +67,8 @@ function randChooser(P, T, seed, jiKey) {
 function buildMixedOppBuilder(ruleVariant, poolOppPaths, poolOppPreset) {
   const preset = POOL_OPP_PRESETS[String(poolOppPreset || 'current')];
   const want = (poolOppPaths && poolOppPaths.length ? poolOppPaths : (preset || DEFAULT_POOL_OPPS));
-  /* 池对手是 --poolOppFrac>0 时的显式装配：缺哪个都必须响亮失败，不许静默拿半张表继续练。 */
+  /* 池对手是 --poolOppFrac>0 时的显式装配：空表或缺哪个都必须响亮失败，不许静默拿空/半张表继续练。 */
+  if (!want.length) throw new Error('ppo-worker: 池对手清单为空（preset=' + String(poolOppPreset || 'current') + '）');
   const missing = want.filter((p) => !existsSync(p));
   if (missing.length) throw new Error('ppo-worker: 池对手包不存在（preset=' + String(poolOppPreset || 'current') + '）：' + missing.join(','));
   const out = [];
@@ -535,8 +541,9 @@ export function createRolloutEnv(opts) {
       }
       const meanOppHp = oppN > 0 ? sumOppHp / oppN : (me ? me.hp : 0);
       const myStickers = me && me.stickers ? me.stickers.length : 0;
+      const maxRounds = Math.max(1, (state.mode && state.mode.maxRounds) || 60);
       const feat16 = Float64Array.from([
-        Math.min(1, state.round / 40),
+        Math.min(1, state.round / maxRounds),
         (me ? (me.hp || 0) / modeHp : 0),
         (me ? Math.min(me.ep, 12) / 12 : 0),
         (me && me.elec ? 1 : 0),
@@ -1064,10 +1071,12 @@ export function createRolloutEnv(opts) {
       const A = it.A;
       let clipped = false;
       let effRatio = ratio;
-      if (isFixOn && it.explored && it.behaviorLogPi != null) {
+      if (isFixOn && it.behaviorLogPi != null) {
         const isLogRatio = Math.max(-20, Math.min(20, logPi - it.behaviorLogPi));
         const isRatio = Math.exp(isLogRatio);
-        effRatio = A < 0 ? Math.min(1, isRatio) : Math.min(1 + clipEps, Math.max(0.25, isRatio));
+        effRatio = Math.min(1 + clipEps, Math.max(0, isRatio));
+        clipped = (A >= 0 && isRatio > 1 + clipEps) || (A < 0 && isRatio < 1 - clipEps);
+        if (clipped) clipCnt++;
       } else {
         clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
         if (clipped) clipCnt++;

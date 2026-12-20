@@ -581,7 +581,8 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (PLACE_W > 0 ? ' ‖ placeW=' + PLACE_W : '') + (PRIV_CRITIC ? ' ‖ privCritic=1' : '') +
   (DEF_CREDIT_W > 0 ? ' ‖ defCredit=' + DEF_CREDIT_W : '') + (ZERO_THREAT_DEF_PEN > 0 ? ' ‖ zeroThreatPen=' + ZERO_THREAT_DEF_PEN : '') +
   (HOLO_PEN > 0 ? ' ‖ holoPen=' + HOLO_PEN : '') + (MINE_PEN > 0 ? ' ‖ minePen=' + MINE_PEN : '') +
-  (SEQ_OUT_V2 ? ' ‖ seqOutV2=1' : '') + (BAG_FIX ? ' ‖ bagFix=1' : '') + ' ‖ seed=' + SEED);
+  (TRAIN_CONFIG.seqOutV2 ? ' ‖ seqOutV2=1' : ' ‖ ⚠ seqOutV2=0') +
+  (TRAIN_CONFIG.bagFix ? ' ‖ bagFix=1' : ' ‖ ⚠ bagFix=0(self.bag23恒0)') + ' ‖ seed=' + SEED);
 
 let games = 0, upd = 0, segK = 0;
 const totStat = { score: 0, fire: 0, charge: 0, deadElec: 0, beadSpent: 0, beadExp: 0, beadSpendBonus: 0, beadSpendEvents: 0, beadExpireEvents: 0, ent: 0, decs: 0, zipGames: 0, zipBad: 0, keyCounts: {}, shapeHits: {}, payoffHits: { tank: 0, armor: 0, proto: 0, cannon: 0, mine: 0, taunt: 0, transfer: 0, miniT: 0, laserEye: 0, mirror: 0 } };

@@ -1132,7 +1132,7 @@ function buildTeacherPick(name) {
   : name === 'proto'
     ? (state, pid, cs) => protoPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'beadSpend'
-    ? (state, pid, cs) => (((state.p[pid] || {}).elec || 0) > 0 ? pickKey(cs, R.SK.CANNON) : null)
+    ? (state, pid, cs) => (((state.p[pid] || {}).elec || 0) > 0 ? pickKey(cs, R.SK.RAILGUN) : null)
       || protoPick(state, pid, cs) || cs.find((c) => c.key === R.SK.JI) || cs[0]
   : name === 'noCurse'
     ? (state, pid, cs, legal) => {
@@ -1893,6 +1893,7 @@ for (let r = 1; r <= DAG; r++) {
   const cap = Math.max(0, POOL - train0.length);
   if (stuTrain.length > cap) stuTrain = stuTrain.slice(stuTrain.length - cap);
   trainList = train0.concat(stuTrain);
+  WKEY = weightOf(trainList);
   const pvBefore = Float64Array.from(pvCur);
   /* 哨兵必须与 adamFit 内部比较的量**同源**（都是 trainList 上的 train ll）。原先传的是 like(pvCur, test).ll：
    * r>=1 的起点粒子在 test 上已经接近 0，训练侧 checkpoint 想超过它全凭巧合 =

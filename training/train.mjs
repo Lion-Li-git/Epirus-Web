@@ -63,7 +63,7 @@ for (let i = 0; i < rawArgs.length; i++) {
 
 const targets = MODES[mode];
 if (!targets) {
-  console.error('⛔ [train] 需要合法的 --mode=<pg|supfit|distill|fuse|selftest>（收到 ' + JSON.stringify(mode) + '）');
+  console.error('⛔ [train] 需要合法的 --mode=<pg|ppo|supfit|distill|fuse|selftest>（收到 ' + JSON.stringify(mode) + '）');
   usage();
   process.exit(64);
 }

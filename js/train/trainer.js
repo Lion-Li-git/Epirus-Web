@@ -81,6 +81,8 @@
   /* 困难难度出招：冠军（贪心）；未训练则回退 balanced 并提示 —— championChooser 已废弃（旧版未过滤“可负担”会贷款），使用 ui.js 的正确出招。 */
 
 
+  const EVAL_NAMES = ['random', 'aggro', 'defend', 'balanced', 'breakdef', 'wall', 'reflectspam', 'guardspam', 'baguaspam', 'combocounter', 'mix', 'tankline', 'heavyfire', 'guardgun', 'protowall', 'whiff', 'reflectmix', 'reflecttank', 'defreflectgun'];
+  const EVAL_FNAME = { random: 'pickRandom', aggro: 'pickAggro', defend: 'pickDefend', balanced: 'pickBalanced', breakdef: 'pickBreakDef', wall: 'pickWall', reflectspam: 'pickReflectSpam', guardspam: 'pickGuardSpam', baguaspam: 'pickBaguaSpam', combocounter: 'pickComboCounter', mix: 'pickMix', tankline: 'pickTankLine', heavyfire: 'pickHeavyFire', guardgun: 'pickGuardGun', protowall: 'pickProtoWall', whiff: 'pickWhiff', reflectmix: 'pickReflectMix', reflecttank: 'pickReflectTank', defreflectgun: 'pickDefReflectGun' };
   /* 同步快速评测：冠军 vs 全部脚本基准（支持传入已解包的 2.0/多人包，默认读 2P 槽） */
   function quickEval(games, seedBase, overrideParams) {
     const c = overrideParams || store.load();
@@ -92,13 +94,35 @@
       return Trainer.pickChampion(state, pid, base, c, 0.05);   // v7：候选感知（旧包内部自动回退）
     };
     const res = [];
-    const names = ['random', 'aggro', 'defend', 'balanced', 'breakdef', 'wall', 'reflectspam', 'guardspam', 'baguaspam', 'combocounter', 'mix', 'tankline', 'heavyfire', 'guardgun', 'protowall', 'whiff', 'reflectmix', 'reflecttank', 'defreflectgun'];
-    const fname = { random: 'pickRandom', aggro: 'pickAggro', defend: 'pickDefend', balanced: 'pickBalanced', breakdef: 'pickBreakDef', wall: 'pickWall', reflectspam: 'pickReflectSpam', guardspam: 'pickGuardSpam', baguaspam: 'pickBaguaSpam', combocounter: 'pickComboCounter', mix: 'pickMix', tankline: 'pickTankLine', heavyfire: 'pickHeavyFire', guardgun: 'pickGuardGun', protowall: 'pickProtoWall', whiff: 'pickWhiff', reflectmix: 'pickReflectMix', reflecttank: 'pickReflectTank', defreflectgun: 'pickDefReflectGun' };
-    for (const nm of names) {
-      const r = Trainer.correctedWinRate(champ, global.EpirusBots[fname[nm]], games, seedBase + res.length * 977);
+    for (const nm of EVAL_NAMES) {
+      const r = Trainer.correctedWinRate(champ, global.EpirusBots[EVAL_FNAME[nm]], games, seedBase + res.length * 977);
       res.push({ name: nm, w: r.w, d: r.d, l: r.l, wr: r.wr });
     }
     return res;
+  }
+  /* 异步分批评测：每次 macrotask 仅跑 1 个脚本基准，避免主线程同步冻结 */
+  function quickEvalAsync(games, seedBase, overrideParams, onProgress, onDone) {
+    const c = overrideParams || store.load();
+    if (!c) { if (onDone) onDone(null); return { cancel: function () {} }; }
+    const champ = function (state, pid, legal) {
+      const aff = legal.filter(l => l.affordable);
+      const base = aff.length ? aff : [{ key: global.EpirusRules.SK.JI, affordable: true }];
+      return Trainer.pickChampion(state, pid, base, c, 0.05);
+    };
+    const res = [];
+    let idx = 0, cancelled = false, timer = null;
+    function tick() {
+      if (cancelled) return;
+      if (idx >= EVAL_NAMES.length) { if (onDone) onDone(res); return; }
+      const nm = EVAL_NAMES[idx];
+      const r = Trainer.correctedWinRate(champ, global.EpirusBots[EVAL_FNAME[nm]], games, seedBase + idx * 977);
+      res.push({ name: nm, w: r.w, d: r.d, l: r.l, wr: r.wr });
+      idx++;
+      if (onProgress) onProgress(idx, EVAL_NAMES.length, nm, res);
+      timer = setTimeout(tick, 0);
+    }
+    timer = setTimeout(tick, 0);
+    return { cancel: function () { cancelled = true; if (timer != null) clearTimeout(timer); } };
   }
 
   // 训练历史 → 标准长表 CSV（可直接做折线图）。
@@ -165,5 +189,5 @@
   /* v1.4.13：删掉死代码 `startTraining`（v1.3.56 查实零调用方；本轮再查全仓仍只有"定义 + 导出"）。
    * 它曾经误导过一次归因：把"训练在跑"算到浏览器内的它头上，而实际跑的是 server。
    * 保留 quickEval / trainingCSV / saveTrainLogCSV —— 这三个有调用方。 */
-  global.EpirusChampion = { store, quickEval, trainingCSV, saveTrainLogCSV };
+  global.EpirusChampion = { store, quickEval, quickEvalAsync, trainingCSV, saveTrainLogCSV };
 })(typeof window !== 'undefined' ? window : globalThis);

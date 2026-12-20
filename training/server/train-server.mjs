@@ -3,7 +3,7 @@
  *
  * 用法：node training/server/train-server.mjs [port=8787]
  *       node training/server/train-server.mjs --port=8787
- * 仅使用 Node 内置模块；通过 training/train.mjs 调度 pg / supfit 2.0 训练。
+ * 仅使用 Node 内置模块；通过 training/train.mjs 调度 ppo / pg / supfit 2.0 训练。
  */
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -57,7 +57,7 @@ function requestError(req, u, needToken) {
 
 function setCors(req, res) {
   const origin = req && req.headers ? String(req.headers.origin || '') : '';
-  if (isAllowedOrigin(origin)) {
+  if (origin && isAllowedOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
@@ -89,7 +89,9 @@ export function validateTeacher(raw) {
   const t = String(raw || '').trim();
   if (!t) return null;
   if (/^[A-Za-z0-9_-]+$/.test(t)) return t;
-  const path = t.startsWith('pack:') ? t.slice(5) : t;
+  const m = /^(pack|packNoCurse|packBeadSpend|packGrabFs):(.*)$/.exec(t);
+  const path = m ? m[2] : t;
+  if (!path) return null;
   const full = resolve(ROOT, path);
   if ((full !== ROOT && !full.startsWith(ROOT + sep)) || !existsSync(full)) return null;
   return t;
@@ -147,6 +149,8 @@ function killChildTree(child) {
       if (process.platform === 'win32' && child.pid) {
         const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
         killer.once('error', () => { try { child.kill('SIGTERM'); } catch (e) { /* ignore */ } });
+      } else if (child.pid) {
+        try { process.kill(-child.pid, 'SIGTERM'); } catch (e) { child.kill('SIGTERM'); }
       } else {
         child.kill('SIGTERM');
       }
@@ -304,7 +308,11 @@ async function handleTrain(req, res, q) {
   });
 
   const t0 = Date.now();
-  const child = spawn(process.execPath, cmdArgs, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, cmdArgs, {
+    cwd: ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32',
+  });
   activeChild = child;
 
   const sendEv = (payload) => {
@@ -503,7 +511,12 @@ const server = http.createServer(async (req, res) => {
   sendJson(req, res, 404, { ok: false, msg: 'unknown endpoint: ' + u.pathname });
 });
 
-const IS_MAIN = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const IS_MAIN = (() => {
+  if (!process.argv[1]) return false;
+  const a = import.meta.url;
+  const b = pathToFileURL(resolve(process.argv[1])).href;
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+})();
 if (IS_MAIN) {
   server.listen(PORT, '127.0.0.1', () => {
     console.log('[train-server] 2.0 obs6 本地训练服务已监听 http://127.0.0.1:' + PORT);

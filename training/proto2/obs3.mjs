@@ -523,7 +523,7 @@ function selfSeq(state, pid, R, ver, seqOutV2, bagFix) {
   for (const [cf, o] of per) { s1.push(...cf); s3.push(...o); }
   const ordered = new Array(R.skills.length).fill(0);
   for (let k = 0; k < acts.length; k++) {
-    const at = R.skills.findIndex((s) => s.key === acts[k].key);
+    const at = R.skills.findIndex((s) => s.key === acts[k].e.key);
     if (at >= 0) ordered[at] += Math.pow(2, -k) / BAG_NORM;
   }
   /* ⚑ obs3b 块序 = [Q.seq 32 ‖ Q.out 16 ‖ Q.bag 30]（与 manifest 严格同序） */

@@ -260,9 +260,14 @@ t('D8 版本号四方一致（CHANGELOG 最新条目 = README = index.html = pag
    *   判据取"两边相等"，不取某个具体值 ⇒ 换戳不用改门。 */
   const stIx = readFileSync('index.html', 'utf8').match(/\?v=(epirus[0-9]+)/);
   ok(stIx, 'index.html 里找不到 ?v=epirusNNN');
-  const wf = readFileSync('.github/workflows/pages.yml', 'utf8').match(/--ver=(epirus[0-9]+)/);
-  ok(wf, '.github/workflows/pages.yml 里找不到 --ver=epirusNNN');
-  eq(wf[1], stIx[1], 'pages.yml 的 --ver= 必须等于 index.html 的 ?v=（不等 ⇒ CI 的 Pages 档必红，本地跑不到）');
+  const wfText = readFileSync('.github/workflows/pages.yml', 'utf8');
+  const wf = wfText.match(/--ver=(epirus[0-9]+)/);
+  if (wf) {
+    eq(wf[1], stIx[1], 'pages.yml 的 --ver= 必须等于 index.html 的 ?v=（不等 ⇒ CI 的 Pages 档必红，本地跑不到）');
+  } else {
+    ok(/pool-manifest\\\.js\?v=/.test(wfText) && /--ver="\$VER"/.test(wfText),
+      '.github/workflows/pages.yml 必须要么写字面 --ver=epirusNNN，要么从 index.html 的 pool-manifest.js?v= 动态解析并用 --ver="$VER"');
+  }
   /* 第五方（12-09 审查补）：**index.html 内部自己的戳也要一致**。
    *   2026-12-09 实测：22 个资源是 ?v=epirus250，唯独 js/bundled-champion.js 还是
    *   ?v=mxatg6qa（v2.2.11 那笔 promote 留下的时间戳；之后该文件在 v2.2.13 / v2.3.2 都改过，

@@ -53,16 +53,20 @@ export function humanPrototypes(B) {
     ['只枪压制', B.pickGunSpam, 'gunspam'],
     ['规则理解·自适应', B.pickAdaptive, 'adaptive'],
     ['攒钱+反弹(会玩)', function (st, pid, legal) {
-      const k = B.pickReflectSpam(st, pid, legal);
-      if (typeof k === 'string' && k) return k;
-      if (k && k.key) return k;
-      return B.pickDeepSaver(st, pid, legal);
+      const me = st.p[pid] || {};
+      let oppMaxEp = 0;
+      for (let i = 0; i < st.p.length; i++) if (i !== pid && st.p[i] && st.p[i].hp > 0) oppMaxEp = Math.max(oppMaxEp, st.p[i].ep || 0);
+      /* 2026-12-20 拆开原死兜底：零威胁/已够放大雷(ep≥5)/血厚攒钱期走 pickDeepSaver，其余威胁回合走 pickReflectSpam。 */
+      if (oppMaxEp === 0 || (me.ep || 0) >= 5 || ((me.hp || 0) >= 2 && (me.ep || 0) >= 3)) {
+        return B.pickDeepSaver(st, pid, legal);
+      }
+      return B.pickReflectSpam(st, pid, legal);
     }, 'deepsaver+reflect'],
     ['重火力+反弹', function (st, pid, legal) {
-      const k = B.pickReflectSpam(st, pid, legal);
-      if (typeof k === 'string' && k) return k;
-      if (k && k.key) return k;
-      return B.pickHeavyFire(st, pid, legal);
+      const me = st.p[pid] || {};
+      /* 2026-12-20 拆开原死兜底：有重火力预算(ep≥2)走 pickHeavyFire，否则刷反弹过渡。 */
+      if ((me.ep || 0) >= 2) return B.pickHeavyFire(st, pid, legal);
+      return B.pickReflectSpam(st, pid, legal);
     }, 'heavyfire+reflect']
   ];
 }
@@ -400,7 +404,7 @@ export function ringWallProbe(W, params, mode, GAMES) {
 export function fieldRate(W, params, kind, mode, GAMES) {
   const R = W.EpirusRules, S = W.EpirusState, Play = W.EpirusPlay, T = W.EpirusTrainer;
   const G = GAMES || 10;
-  const STANCE = [R.SK.GUARD, R.SK.REFLECT, R.SK.BAGUA, R.SK.JINGU, R.SK.PROTO];
+  const STANCE = [R.SK.GUARD, R.SK.REFLECT, R.SK.BAGUA, R.SK.JINSHIELD, R.SK.PROTO];
   const ATK = [R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.TANK, R.SK.RAILGUN, R.SK.DRAIN];
   let stance = 0, atk = 0, tot = 0, rds = 0;
   let noThreatRounds = 0, noThreatStance = 0, maxRun = 0, maxNoThreatRun = 0, stanceRows = 0, rowTot = 0;
