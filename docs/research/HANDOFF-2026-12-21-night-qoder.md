@@ -1,53 +1,56 @@
-# HANDOFF · 12-21 夜班（Qoder）· 00:30 → 交班
+# HANDOFF · 12-21 夜班（Qoder）· 23:30 → 02:2x 交班
 
-> 计划 [`PLAN-2026-12-20-night-qoder.md`](PLAN-2026-12-20-night-qoder.md)（用户 23:3x 四条口径已并入）‖
-> 本班实测账 [`FINDING-2026-12-21-night-v3e-and-candidates.md`](FINDING-2026-12-21-night-v3e-and-candidates.md) ‖
+> 计划 [`PLAN-2026-12-20-night-qoder.md`](PLAN-2026-12-20-night-qoder.md)（用户 23:3x 四条口径 + 00:0x 的"占比高的排前面/做到七点/两带各算/不许纯覆盖"）‖
+> 本班实测账 [`FINDING-2026-12-21-night-v3e-and-candidates.md`](FINDING-2026-12-21-night-v3e-and-candidates.md)（十八节）‖
 > 上一班 [`FINDING-2026-12-20-v240-gap-audit.md`](FINDING-2026-12-20-v240-gap-audit.md)
-> 现场起点 `ad38e247`（v2.4.0 / `epirus279` / 规则 `a44c0862` / 池 20 枚 hard10 soft10）
+> 现场起点 `ad38e247`（v2.4.0 / `epirus279`）⇒ 交班点 **v2.4.1 / `epirus281` / 池 20 枚 hard10 soft10**（HEAD 用 `git log -1 --oneline` 现读）
 
-## 一、本班已做完并推送的（按时间）
+## 一、本班落地的池变更（全部自动成员过闸，零例外通道）
 
-| 戳 | 内容 | 自证 |
-|---|---|---|
-| `bf9dda0a` | 夹具滚 `fx-pool1220v3e` + 全池 Stage-1 重扫 + 分带双门槛缺口表 + 聚集度 | 20/20 fail=0；`ship-pool` 定向腿 1/1 绿 |
-| `703e6f5e` | `unified.tsv` 随 promote 册子重算（20 枚体检列不再空） | `build-unified` 连跑两次逐位相同 |
-| `55c50fc9` | 计划按用户 23:3x 四条重排（T3/T4 换序、池 20–30、DS 六枚教训） | `meta-repo` 绿 |
-| `35f0b975` | **同尺 A/B 判完 v2→v3 换代损失**（7 对母子，52 条受损） | 母本放进现夹具重测，同尺可比 |
-| `bd4ead20` | 23 枚权重的参数记录回填 + 三枚盘外权重入库 + arR 抄列错误改正 | wid 对池表、sha 对 arenaB，23/23 一致 |
-| `74fcbdc3` | **现役 20 枚梯度可训性全筛**（5 枚过不了 `selftest3` 腿C） | 原始行 + 全筛表都在 evidence |
-| `ffb81734` | B 组三臂实测 | 同尺 Stage-1 + promote --dry |
+| 动作 | 件 | 顶掉的那枚（它的真值缺陷） | 门账 |
+|---|---|---|---|
+| 入 soft → 后退 hard 件 | **`V3-Q1221-M1B`** | `V3-PFSP-C1-CANM`（体检 `G(long) 2.41<3`） | 体检 pass ‖ 2P PASS（落后 1 格）‖ seatKill **0** ‖ 前线 B=36.10pt ‖ 并集 18/30 ‖ 有效票 3（**池里第一张真·有效埋雷票** `mine ✓/78 触发 48.7%`） |
+| 入 hard | **`V3-Q1221-M2C`** | `V3-V2-MINE-ARM`（换代后 `mine` 覆盖 **0 手**、靠 `invited=1` 挂池、`seatKill=1`） | 体检 pass ‖ 2P PASS（落后 0 格）‖ seatKill **0** ‖ 前线 B=35.17pt ‖ 并集 21/30 ‖ 有效票 4 |
+| 入 hard | **`V3-Q1221-M4`** | `V3-V2-E3B-F60-W2`（体检 `场A 还手 11.0%<20%`） | 体检 pass ‖ 2P PASS（落后 1 格）‖ seatKill **0** ‖ 前线 B=84.96pt（极差 31.64 ⇒ 批间 σ 超窗，只可看不可排序）‖ 并集 22/30 ‖ 有效票 7 |
+
+- 退役件的 `skill-report` raw **整体挪仓外** `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-21-retire\`（AGENTS §24，不物理抹除；权重 `.bak` 仍留仓内供母子对照）。
+- `pool-add --audit` 终态：`members 20 ‖ tiers hard10/soft10 ‖ untracked 0 ‖ dupWid 0 ‖ blockedAuto 0 ‖ untestedAuto 0 ‖ seatKilledAuto 0 ‖ seatUnknown 0 ‖ arenaUnknown 0 ‖ bad []`。
+- 现役不可训 **5/20 → 3/20**（剩 `V3-HOLO-P12-P2` ‖ `V3-DIV-LEW-P1` ‖ `V3-HL-P18HP-s7`）；`invited=1` **3 → 2**（剩 `V3-HOLO-P12-P2` ‖ `V3-COMBO5K-M`）。
+- **夹具没有换代**：`hard[:4]+soft[:1]` 与 `fixtures.tsv` 逐字相等 ⇒ 仍是 `fx-pool1220v3e`，旧读数继续属现行尺（不需要全池重扫）。
 
 ## 二、本班量到的成本账（下一班排产直接用，别重测）
 
 | 操作 | 实测 | 备注 |
 |---|---|---|
-| `pool-skill-report --stage=1` 单枚 | **19–30s**（jobs=4 时 20 枚 ≈ 4 分钟） | 与 12-20 的 45–63s/枚 不同批，机器负载相关 |
-| `supfit-gd` 一臂（groups 800–1200 / steps 120–160） | **61.5s / 98.0s** | 比计划里写的"2–4 分钟"便宜得多 |
-| `ppo-train` 3600–6000 局（workers 4） | **84.7s（70.9 g/s）/ 102.7s / 230.2s（18.2 g/s）/ 273.1s** | 桌形越复杂越慢；`--arenaShapes` 带 8 人桌时掉到 16–18 g/s |
-| `promote-champion --dry` | **≈ 130–170s/枚** | 与在册账一致 |
-| `promote-champion2p --games=140` | **≈ 15s/枚** | ⚠ 40 局只出 `UNJUDGED`（剂量 <80 局/格）⇒ 判 2P 闸必须 ≥80，实测用 140 |
-| `selftest3`（含腿C 全扫） | **≈ 6–9s/枚** | 便宜到应该进门 |
-| `pool-seat-canonical` | 2 批 × 20 枚，默认 200 局/格，`--jobs=6` | 12-20 实测 13–20 分钟/批 |
+| `ppo-train --up=<v2原件> --games=4500 --workers=3` 一臂 | **独占 69–76s** ‖ 三批并发时 153–240s | 远比计划写的"2–4 分钟"便宜 |
+| `pool-skill-report --stage=1` 单枚 | **20–40s** | jobs=4 时 20 枚 ≈ 4 分钟 |
+| `pool-2p-dist --games=80 --jobs=4` 全表（20 枚 × 20 格 × 80 局） | **20 秒** | ⇒ 逐枚入池之间刷分母**不是成本问题**，12-20 的"6 分钟"恐惧不适用 |
+| `pool-seat-canonical` 两批 ×20 枚 ×200 局/格 `--jobs=6` | **≈ 8 分钟**（12-20 记的 13–20 分钟/批偏保守） | 名单定了再跑，一次到位 |
+| `measure-point --bake` 单枚（含 add-point + rebuild-map） | **≈ 2 分钟** | ⚠ 别用 `--reuse`：它会跳过 arena 腿 |
+| `promote-champion --dry` | **130–170s/枚** | 与在册账一致 |
+| `promote-champion2p --games=140` | **≈ 15s/枚** | ⚠ 40 局只出 `UNJUDGED`（分母 <80 局/格） |
+| `selftest3` 全扫 | **6–9s/枚** | 便宜到该进门（现役 5 枚就是这么抓出来的） |
+| `probe-diff-ladder --n=5 --games=1000` 单 seed | **≈ 20s** | ⚠ `--seed` 只吃单个整数（写范围 = NaN 静默退化，本班已补 fail-fast） |
 
-## 三、今晚没做成的事与原因（不要读成"以后也别做"）
+## 三、本班没做成的事与原因（不要读成"以后也别做"）
 
-1. **没有池变更**（池仍是 20 枚）。原因链：
-   - 盘上三枚"又远又带缺键"的现成件（`V3-STYL-HOLO` / `V3-T1b-AB1-CF` / `V3-S2-T2E-MULTI`）**全部过不了引擎自带的梯度预检**，且连 `unified.tsv` 的行都没有 ⇒ 请进池等于请进一枚来历不明、训不动的权重（§十一/§十二）。
-   - 六枚训练臂产物**没有一枚过完体检**（§十、§十三之二）。最接近的是 `Q1221-B2b-CANM-long`：长程阻断已消，只剩 `G 2.80 < 3`，且胜率 0.575→0.651。
-   - 不用 `--invite` 是硬约束（AGENTS §25 + 本班没有拿具体门账去要逐项点头）。
-2. **`mine` 判"训练面打不开"**（三臂 + 四条在册旋钮全否）⇒ 剩输入面，不是今晚能做的（§十）。
-3. **没跑整轮门禁**，只跑定向腿（AGENTS §9/§30）；CI 交给推上去的戳。
+1. **`mine` 的 hard 侧没修成**：`M2C` 会埋雷（116 手）但触发率只有 **1.7%**（线 25），且它的 v2 原件同尺也只有 5.6% ⇒ **"埋雷有效"在训练面上至今没有已证动法**，唯一那张有效票来自 soft 的 `M1B`。剩输入面（`METHODOLOGY` §151 的卡点）。
+2. **六臂里三枚死在同一条 G4**（`M6/M7/M8` 都是「无一行脚本能以 >60% 击败它」）⇒ 重迁移配方倾向产"打不穿的墙"。要修的是**留破口的桌形/惩罚**（`--zeroThreatDefPen` / `--crossFireW` / `--placeW=0.35 --privCritic=1`），**别再重跑同配方**（AGENTS §15）。
+3. **`V3-DIV-LEW-P1`（不可训 + 唯一净化载体）没顶**：它的重迁移 `M3` 把 `purify` 洗到 0 手 ⇒ 顶它等于打掉池里唯一净化票。低频键要走注入面（`--rareOnly=<键> --rareFrac` + 教师键道）。
+4. **`V3-HOLO-P12-P2` 没顶**：替代件 `M9` 三项都好（可训 ‖ 体检 0 阻断 ‖ 2P pass）但 `seatKill=2`，只能点名入池 ⇒ §25 要求逐枚拿门账向用户点头，本班没做。
+5. **没跑整轮门禁**（AGENTS §9/§30），只跑定向腿：`ship-pool 1/1`、`ship-promote 19/19`、`ui-contract 9/9`、`probe-instruments 28/28`、`meta-repo 13/13` 都已在改池前后各跑一遍。
 
-## 四、下一班（白班）该做的四件事，按性价比排
+## 四、下一班（白班）该做的事，按性价比排
 
-1. **`V3-HL-P18HP-s7` 的 `G(long) 2.58<3` 用训练修不了**（它不可训）。要么按 §〇-2 逐枚向用户拿 `invited`，要么用可训母本重做一枚顶它——注意它是 soft 带里 `miniT`/`dualGun`/`transfer`/`bigT` 的有效载体，换掉会连带掉票。
-2. **把"成员须过 `selftest3` 腿C"并成 `D234` 一条子句**（落点三处同步见 memory「加一条门腿要同步三处账」）。⚠ 落地当天 `ship-pool` 会因 5 枚现役成员判红——那是**正确的红**，但要么先修权重口径（解析反传漏项），要么与用户一起裁"红多久"。
-3. **`B2b` 配方继续加短程桌形剂量**，目标把 `G` 从 2.80 推过 3（它已经证明长程那条能治）；`B4`（`V3-HP-ARM-SOUP` ← `V3-DIV-LEW-P1` 注 `bigT,railgun`）的结果见 §十三之二。
-4. **换代损失还剩 13 枚在册成员没做母子对比**（本班只做了 7 对，52 条是下界）。补齐只需把 13 枚 v2 母本跑一次 `--stage=1 --candidate`（≈5 分钟 jobs=4）。
+1. **把 `M9` 或等价件的人席杀刀打掉再入池**（`V3-HOLO-P12-P2` 现在是"不可训 + invited=1"双重问题件）；杀刀在 `重火力+反弹`/`只攒不打` 那两格，参照是**本带同伴**（`--ref=band`）。要么给它配 `pfsp + 重枪桌`（12-17 治同类杀刀已证有效），要么逐枚向用户拿 `--invite`。
+2. **给 `E3B` 那条 hard 线补"留破口"的臂**（`M6` 已证明还手能修到 41.9%，挂在 G4/G5 与 `E 无威胁摆架势 75%`）⇒ 动法见 §三.2，别复用 §十五之二 的原配方。
+3. **`purify` / `dualGun` / `mirror` 三个单点票**只能靠注入面：`--rareOnly=<键> --teacher2=pack:<载体> --teacher2keys=<键> --rareFrac`，且必须先记住"不带 `rareOnly` 时键道几乎采不到标签"（实测 10/4000）。
+4. **`selftest3` 腿C 并进门（`D234` 一条子句，别新开门）**：落点三处同步的规矩见 memory「加一条门腿要同步三处账」。⚠ 落地当天现役 3 枚会判红——那是**正确的红**。
+5. **`invited=1` 与"表里 pass 但 promote.tsv 是 block"这两笔账**（`V3-V2-E3B-F60-W2` 已随退役消失，剩 `V3-HL-P18HP-s7` 的 `promoteVerdict=pass` vs `promote.tsv=block` 一格）需要有人把它对齐或明写豁免理由。
 
 ## 五、待用户裁（本班没动，也不该我动）
 
-1. 人席第 7 格（`重火力+反弹`）计不计票：账在 `PROPOSAL-2026-12-20-seat-7th-cell.md`，本班给它补了牙（`tools/check-canonical-seat.mjs` 现印"11/80 行同值 ⇒ 末格已是独立一维"）。
-2. 三枚"体检实际 block 却在池表写 pass"（`V3-V2-E3B-F60-W2` / `V3-HL-P18HP-s7` / `V3-PFSP-C1-CANM`）：翻真会让 `ship-pool` 红，补丁留在 `evidence-2026-12-20-v240-gap-audit/refresh-flip-3-members.patch`。
-3. 已存在的三枚 `invited=1` 成员要不要继续留池（`V3-HOLO-P12-P2` 现在还是"不可训"）。
-4. 是否要我给"成员可训性"补门（见四.2）。
+1. 人席第 7 格（`重火力+反弹`）计不计票：账在 [`PROPOSAL-2026-12-20-seat-7th-cell.md`](PROPOSAL-2026-12-20-seat-7th-cell.md)，本班给它补了牙（`tools/check-canonical-seat.mjs` 现印"11/80 行同值 ⇒ 末格已是独立一维"）。
+2. 剩下的 `invited=1` 两枚（`V3-HOLO-P12-P2` 不可训、`V3-COMBO5K-M` 人席否决 1 格）要不要继续留池。
+3. 是否给"成员可训性"补门（见四.4）。
+4. `V3-HL-P18HP-s7`：它给 soft 带供着 `dualGun` 与 `ring` 两张票（留一法：摘它同时破 `T2:ring` 和 `T4:dualGun`），但自身不可训 + 体检真值 block ⇒ 要动它必须先造一张"既 fit soft 又带 dualGun 有效票"的替代件。
