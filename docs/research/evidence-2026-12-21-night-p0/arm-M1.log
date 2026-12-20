@@ -7,3 +7,16 @@
 # selftest3 ‖ PFSP-C1-CANMINE.bak ‖ 参数 19681 ‖ 决策点 50
 腿A probs 复刻: ✔ 逐位同
 腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.394（逐坐标 19681 里可分辨 2729）‖ 判定 2561 ‖ 不进判定 17683（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 12 对账
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 274 态（一般 100 ‖ 稀缺分布 snipe:33,mine:33,cannon:33,shift:33,holo:33,railgun:4,firestorm:3,drain:2）
+# ppo-train ‖ 起点 PFSP-C1-CANMINE.bak ‖ params=19681 (hid2=64) ‖ workers=3 ‖ 局=4000 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=274@0.04 ‖ sp=0.25 pool=0.25 payoff=0.42 ‖ 桌形=2:multi@2,3:multi@3,5:multi@3,5:long@2 ⇒ 2:multi@2,3:multi@3,5:multi@3,5:long@2 [n2 20% n3 30% n5 50%]#10 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261230
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.110 ‖ critic R²=0.301 loss=0.045 ‖ kl=0.0063 clip=3.0% ‖ 熵 0.150 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=24 tk/am/cn/mn/tn/tr=0/0/629/72/0/0 pay(0/0/0/32/3/0/0/m8/l0/r0) ‖ 牌面出手 ji=8118 gun=2736 guard=2465 reflect=1742 snipe=1397 bagua=938 cannon=629 sword=529 ‖ 56.8 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.148 ‖ critic R²=0.214 loss=0.065 ‖ kl=0.0053 clip=2.7% ‖ 熵 0.152 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=67 tk/am/cn/mn/tn/tr=0/0/1278/120/0/0 pay(0/0/0/77/6/0/0/m35/l0/r0) ‖ 牌面出手 ji=16180 gun=5490 guard=4613 reflect=3577 snipe=2747 bagua=1935 cannon=1278 sword=1073 ‖ 57.8 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.144 ‖ critic R²=0.361 loss=0.039 ‖ kl=0.0067 clip=3.3% ‖ 熵 0.151 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=108 tk/am/cn/mn/tn/tr=0/0/2022/152/0/0 pay(0/0/0/115/9/0/0/m54/l0/r0) ‖ 牌面出手 ji=24280 gun=8381 guard=6597 reflect=5546 snipe=3937 bagua=2816 cannon=2022 sword=1656 ‖ 58.0 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.148 ‖ critic R²=0.352 loss=0.054 ‖ kl=0.0124 clip=3.0% ‖ 熵 0.149 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=152 tk/am/cn/mn/tn/tr=0/0/2726/184/0/0 pay(0/0/0/160/12/0/0/m81/l0/r0) ‖ 牌面出手 ji=32444 gun=11097 guard=8384 reflect=7523 snipe=5192 bagua=3613 cannon=2726 sword=2336 ‖ 58.8 g/s ‖ zip坏 0/3840
+  局 4000 ‖ 步 42 ‖ cond=0/0 ‖ 均净分 0.147 ‖ critic R²=0.274 loss=0.055 ‖ kl=0.0091 clip=2.4% ‖ 熵 0.149 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=156 tk/am/cn/mn/tn/tr=0/0/2832/193/0/0 pay(0/0/0/166/12/0/0/m82/l0/r0) ‖ 牌面出手 ji=33693 gun=11511 guard=8724 reflect=7869 snipe=5394 bagua=3723 cannon=2832 sword=2442 ‖ 58.9 g/s ‖ zip坏 0/4000
+  ✔ 完成 耗时 67.9s (58.9 g/s) → scratch/arms/Q1221-M1-CANMINE-v3.bak

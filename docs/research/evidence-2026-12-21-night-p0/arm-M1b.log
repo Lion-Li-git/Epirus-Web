@@ -1,0 +1,22 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：PFSP-C1-CANMINE.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+# selftest3 ‖ PFSP-C1-CANMINE.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.394（逐坐标 19681 里可分辨 2729）‖ 判定 2561 ‖ 不进判定 17683（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 12 对账
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 261 态（一般 100 ‖ 稀缺分布 snipe:33,cannon:33,mine:33,shift:33,holo:22,firestorm:6,jinshield:1）
+# ppo-train ‖ 起点 PFSP-C1-CANMINE.bak ‖ params=19681 (hid2=64) ‖ workers=3 ‖ 局=4500 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=261@0.04 ‖ sp=0.25 pool=0.25 payoff=0.42 ‖ 桌形=2:multi@2,3:multi@3,5:multi@3,5:long@2 ⇒ 2:multi@2,3:multi@3,5:multi@3,5:long@2 [n2 20% n3 30% n5 50%]#10 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ pfsp=1(齐刷 0.25) ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261232
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.139 ‖ critic R²=0.208 loss=0.069 ‖ kl=0.0071 clip=2.3% ‖ 熵 0.161 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=50 tk/am/cn/mn/tn/tr=0/0/663/95/0/0 pay(0/0/0/39/18/0/0/m27/l0/r0) ‖ 牌面出手 ji=7517 gun=2596 reflect=2045 guard=1674 snipe=1064 bagua=767 cannon=663 sword=533 ‖ pfsp2pLow=tankline:30%,heavyfire:31%,reflectmix:41% ‖ 齐刷桌 171/960 ‖ 61.8 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.160 ‖ critic R²=0.218 loss=0.073 ‖ kl=0.0048 clip=2.8% ‖ 熵 0.159 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=103 tk/am/cn/mn/tn/tr=0/0/1351/155/0/0 pay(0/0/0/71/27/0/0/m57/l0/r0) ‖ 牌面出手 ji=14708 gun=5004 reflect=3991 guard=3042 snipe=2037 bagua=1480 cannon=1351 sword=1107 ‖ pfsp2pLow=reflectmix:26%,tankline:32%,heavyfire:50% ‖ 齐刷桌 382/1920 ‖ 63.8 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.175 ‖ critic R²=0.244 loss=0.071 ‖ kl=0.0043 clip=2.4% ‖ 熵 0.160 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=160 tk/am/cn/mn/tn/tr=0/0/2067/210/0/0 pay(0/0/0/114/44/0/0/m83/l0/r0) ‖ 牌面出手 ji=21917 gun=7524 reflect=5966 guard=4392 snipe=2894 bagua=2258 cannon=2067 sword=1764 ‖ pfsp2pLow=reflectmix:34%,tankline:61%,breakdef:68% ‖ 齐刷桌 566/2880 ‖ 64.8 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.185 ‖ critic R²=0.325 loss=0.058 ‖ kl=0.0115 clip=3.0% ‖ 熵 0.162 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=204 tk/am/cn/mn/tn/tr=0/0/2801/275/0/0 pay(0/0/0/157/50/0/0/m102/l0/r0) ‖ 牌面出手 ji=29228 gun=10031 reflect=7964 guard=5987 snipe=3883 bagua=3168 cannon=2801 sword=2324 ‖ pfsp2pLow=tankline:47%,reflectmix:62%,heavyfire:65% ‖ 齐刷桌 763/3840 ‖ 64.5 g/s ‖ zip坏 0/3840
+  局 4500 ‖ 步 47 ‖ cond=0/0 ‖ 均净分 0.188 ‖ critic R²=0.366 loss=0.059 ‖ kl=0.0040 clip=2.3% ‖ 熵 0.163 ‖ 炮/局 0.00 ‖ proto=0 laser=0 miniT=233 tk/am/cn/mn/tn/tr=0/0/3321/322/0/0 pay(0/0/0/179/59/0/0/m118/l0/r0) ‖ 牌面出手 ji=33973 gun=11671 reflect=9322 guard=6830 snipe=4453 bagua=3729 cannon=3321 sword=2712 ‖ pfsp2pLow=reflectmix:43%,heavyfire:71%,tankline:75% ‖ 齐刷桌 904/4500 ‖ 65.0 g/s ‖ zip坏 0/4500
+  ✔ 完成 耗时 69.2s (65.0 g/s) → scratch/arms/Q1221-M1b-CANMINE-cover.bak

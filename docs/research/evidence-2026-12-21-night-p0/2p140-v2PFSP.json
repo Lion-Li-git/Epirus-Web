@@ -1,0 +1,26 @@
+外部包：docs/artifacts/PFSP-C1-CANMINE.bak 参数量 19681，特征维度 shapeOf = {"v":92,"featS":0,"featA":0,"featN":0,"legacy":false,"p2":true}
+
+== 2P 考卷（20 基准 × 140 局，temp 0.15) ==
+   random          96.4%
+   aggro          100.0%
+   defend          91.4%
+   balanced       100.0%
+   breakdef        87.9%
+   wall           100.0%
+   reflectspam    100.0%
+   guardspam      100.0%
+   baguaspam      100.0%
+   combocounter   100.0%
+   mix             60.7%
+   tankline        84.3%
+   heavyfire       87.1%
+   guardgun       100.0%
+   protowall      100.0%
+   whiff          100.0%
+   reflectmix     100.0%
+   reflecttank    100.0%
+   defreflectgun  100.0%
+   beadburst      100.0%
+   平均 = 95.39%   最差基准 = 60.71%   过门 = 是
+   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥50% ‖ 成片落后 = ≥3 格低于池 P10 一个 1.96SE ‖ 剂量 <80 局/格 或缺分布判"未量"）：PASS —— 无结构性零 ‖ 成片落后 1 格（线 3）
+@@JSON@@{"pack":"docs/artifacts/PFSP-C1-CANMINE.bak","games":140,"baselines":20,"per":{"random":0.9642857142857143,"aggro":1,"defend":0.9142857142857143,"balanced":1,"breakdef":0.8785714285714286,"wall":1,"reflectspam":1,"guardspam":1,"baguaspam":1,"combocounter":1,"mix":0.6071428571428571,"tankline":0.8428571428571429,"heavyfire":0.8714285714285714,"guardgun":1,"protowall":1,"whiff":1,"reflectmix":1,"reflecttank":1,"defreflectgun":1,"beadburst":1},"avg":0.953929,"min":0.607143,"gateOk":true,"gate2P":{"verdict":"pass","structural":[],"behind":["defend"],"missing":[],"games":140,"why":"无结构性零 ‖ 成片落后 1 格（线 3）"}}

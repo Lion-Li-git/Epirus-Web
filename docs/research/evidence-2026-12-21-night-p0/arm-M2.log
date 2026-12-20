@@ -1,0 +1,22 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：V2-MINE-ARM-PPO.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+# selftest3 ‖ V2-MINE-ARM-PPO.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.500（逐坐标 19681 里可分辨 2515）‖ 判定 1750 ‖ 不进判定 18494（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 12 对账
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 400 态（一般 100 ‖ 稀缺分布 armor:33,tank:33,mine:33,snipe:33,cannon:33,holo:33,proto:33,jinshield:24）
+# ppo-train ‖ 起点 V2-MINE-ARM-PPO.bak ‖ params=19681 (hid2=64) ‖ workers=3 ‖ 局=4800 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=400@0.04 ‖ sp=0.25 pool=0.25 payoff=0.42 ‖ 桌形=3:multi@3,5:multi@3,5:long@2,8:multi@2 ⇒ 3:multi@3,5:multi@3,5:long@2,8:multi@2 [n3 30% n5 50% n8 20%]#10 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261231
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.080 ‖ critic R²=0.289 loss=0.039 ‖ kl=0.0032 clip=3.0% ‖ 熵 0.480 ‖ 炮/局 0.01 ‖ proto=67 laser=0 miniT=0 tk/am/cn/mn/tn/tr=250/923/17/252/1/0 pay(208/16/17/0/24.333333333333332/1/0/m0/l0/r0) ‖ 牌面出手 ji=9377 gun=2945 reflect=2515 armor=923 ring=757 snipe=722 sword=687 guard=666 ‖ 41.5 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.101 ‖ critic R²=0.357 loss=0.036 ‖ kl=0.0054 clip=4.0% ‖ 熵 0.491 ‖ 炮/局 0.01 ‖ proto=155 laser=0 miniT=1 tk/am/cn/mn/tn/tr=557/1867/45/356/1/0 pay(449/34/36/0/36.33333333333333/1/0/m0/l0/r0) ‖ 牌面出手 ji=18656 gun=6013 reflect=5845 armor=1867 sword=1451 snipe=1427 guard=1287 ring=1265 ‖ 41.6 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.114 ‖ critic R²=0.441 loss=0.035 ‖ kl=0.0065 clip=2.7% ‖ 熵 0.496 ‖ 炮/局 0.01 ‖ proto=290 laser=0 miniT=1 tk/am/cn/mn/tn/tr=927/2922/91/451/1/0 pay(747/51/63/0/42.33333333333333/1/0/m0/l0/r0) ‖ 牌面出手 ji=27926 reflect=8772 gun=8763 armor=2922 sword=2226 snipe=2163 guard=2002 ring=1729 ‖ 41.5 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.122 ‖ critic R²=0.210 loss=0.044 ‖ kl=0.0043 clip=4.2% ‖ 熵 0.495 ‖ 炮/局 0.01 ‖ proto=525 laser=0 miniT=1 tk/am/cn/mn/tn/tr=1360/3736/148/573/1/0 pay(1104/75/102/1/57.33333333333333/1/0/m0/l0/r0) ‖ 牌面出手 ji=37299 reflect=11627 gun=11278 armor=3736 sword=3111 snipe=2838 guard=2722 ring=2454 ‖ 41.0 g/s ‖ zip坏 0/3840
+  局 4800 ‖ 步 50 ‖ cond=0/0 ‖ 均净分 0.117 ‖ critic R²=0.318 loss=0.038 ‖ kl=0.0052 clip=2.6% ‖ 熵 0.498 ‖ 炮/局 0.01 ‖ proto=907 laser=0 miniT=2 tk/am/cn/mn/tn/tr=1815/4710/222/669/1/0 pay(1469/86/157/1/78.33333333333333/1/0/m0/l0/r0) ‖ 牌面出手 ji=46578 reflect=14393 gun=13763 armor=4710 sword=3970 guard=3494 snipe=3396 ring=2965 ‖ 40.8 g/s ‖ zip坏 0/4800
+  ✔ 完成 耗时 117.6s (40.8 g/s) → scratch/arms/Q1221-M2-MINEARM-v3.bak

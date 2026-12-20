@@ -1,0 +1,27 @@
+外部包：scratch/arms/Q1221-M1b-CANMINE-cover.bak 参数量 19681，特征维度 shapeOf = {"v":92,"featS":0,"featA":0,"featN":0,"legacy":false,"p2":true}
+
+== 2P 考卷（20 基准 × 140 局，temp 0.15) ==
+   random          93.9%
+   aggro          100.0%
+   defend          47.1%   ← ≤50% 不合格
+   balanced       100.0%
+   breakdef        94.3%
+   wall           100.0%
+   reflectspam    100.0%
+   guardspam      100.0%
+   baguaspam      100.0%
+   combocounter   100.0%
+   mix             72.9%
+   tankline        97.1%
+   heavyfire      100.0%
+   guardgun       100.0%
+   protowall       99.6%
+   whiff          100.0%
+   reflectmix      98.9%
+   reflecttank    100.0%
+   defreflectgun   96.4%
+   beadburst       93.6%
+   平均 = 94.70%   最差基准 = 47.14%   过门 = 否
+   ⚠️ 有基准 ≤50% ⇒ 按项目的冠军门（严格 >50%）这个包不合格。本次只做**如实记录**，不换包；要换请重训后再 promote。
+   2P 入池闸（12-19 相对现役池同格分布：结构性零 = 该格 0 胜 ‖ 池同格中位 ≥50% ‖ 成片落后 = ≥3 格低于池 P10 一个 1.96SE ‖ 剂量 <80 局/格 或缺分布判"未量"）：PASS —— 无结构性零 ‖ 成片落后 1 格（线 3）
+@@JSON@@{"pack":"scratch/arms/Q1221-M1b-CANMINE-cover.bak","games":140,"baselines":20,"per":{"random":0.9392857142857143,"aggro":1,"defend":0.4714285714285714,"balanced":1,"breakdef":0.9428571428571428,"wall":1,"reflectspam":1,"guardspam":1,"baguaspam":1,"combocounter":1,"mix":0.7285714285714285,"tankline":0.9714285714285714,"heavyfire":1,"guardgun":1,"protowall":0.9964285714285714,"whiff":1,"reflectmix":0.9892857142857143,"reflecttank":1,"defreflectgun":0.9642857142857143,"beadburst":0.9357142857142857},"avg":0.946964,"min":0.471429,"gateOk":false,"gate2P":{"verdict":"pass","structural":[],"behind":["defend"],"missing":[],"games":140,"why":"无结构性零 ‖ 成片落后 1 格（线 3）"}}
