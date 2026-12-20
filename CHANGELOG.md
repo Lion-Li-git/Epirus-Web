@@ -20,7 +20,9 @@
   - `docs/research/evidence-2026-12-21-night-p0/fill-floor.mjs`：入池前的地板行/体检 JSON 只能走量具自己的 `arenaFloorOf + appendFloor`（`--packs=` 只认池成员表 ⇒ 自锁）。
   - 记下两个静默陷阱：`pool-skill-report --stage=1 --candidate=… --bake` **只烘页不测量**（`main()` 在 bake 分支早 return）‖ `measure-point --reuse` **跳过 arena 腿**（要单跑 `arena-eval` 两档剂量）。另：`pool-add --dry` 并不干，会就地刷地板行并追加 6 行 `arenaB-conditions-page`。
 - **实测成本（下一班排产用）**：`ppo-train` 一臂独占 **69–76s**（带竞争 153–240s）‖ `pool-skill-report --stage=1` **20–40s/枚** ‖ `promote-champion --dry` **130–170s** ‖ `promote-champion2p --games=140` **≈15s** ‖ `pool-2p-dist` 全表 **20s**（不是几分钟）‖ `pool-seat-canonical` 两批 ×20 枚 ×200 局/格 **≈8 分钟** ‖ `selftest3` **6–9s**。
-- **已知未完项**：难度阶梯在册账（`tools/diff-ladder-claims.mjs`）因名册换人而签名过期，本班按池形态整批重测后换代（见本节末尾）；`V3-HOLO-P12-P2` 的替代件 `V3-Q1221-M9` 三项都好但 `seatKill=2` ⇒ 需点名，未进；`V3-DIV-LEW-P1` 的重迁移 `M3` 会把 `purify` 洗到 0 手（低频键补不回）⇒ 没顶；`M6/M7/M8` 三枚都栽在 `G4「无一行脚本能以 >60% 击败它」` ⇒ 留候选。
+- **难度阶梯在册账换代**（`tools/diff-ladder-claims.mjs`，门 `D234 ⑮` 因此回到 1/1 绿）：名册一换 `roster=` 签名就过期，本班按 **11 组 × 2 对相邻档 × 8 粒 seed 逐粒分次跑**重测。台阶仍在：`pool:multi` **+6.57 ±0.69 ‖ +4.00 ±0.41**（12-20 是 +6.84 ±0.89 ‖ +4.70 ±0.61）‖ `pool:long` +11.16 ±0.87 ‖ +4.26 ±0.54 ‖ `pool:2p` +5.69 ±0.63 ‖ +5.43 ±0.47。**唯一从"分得开"变成"判并列"的是 `pool8:long` 的 `lv:hard→lv:regular`（+0.74 ±0.39，σ=1.9 < 2）** ⇒ 8 人桌长程那格随名册落进噪声里，按 `rule` 写 `sep:false`，不谎称分得开。`single:*` 的 `hard→regular` 恒等 `0.00 ±0.00` 是定义使然（席位同包）。`humanAnchor` 同批复算仍逐位 **26.5%** ⇒ 尺没换。
+- **顺带修掉一条量具缺陷**：`tools/probe-diff-ladder.mjs:57` 的 `Number(flag('seed', 77000))` 把 `--seed=77000..77007`（在册账 source 里就这么写着）吃成 **NaN**，`mulberry32(NaN)` 不报错 ⇒ 桌照跑、报表照出 σ，只有内容是坏的（同命令单 seed 是 9.0 / 13.5 / 18.6，写成范围成 0.0 / 0.0 / 60.0）。已补 fail-fast，并把整批改写成逐 seed 分次跑 + `ladder-agg.mjs` 聚合（`mean ± SE(ddof=1)/√n`，`sep = |d| ≥ 2·SE`）。**凡照范围语法跑出的旧读数属另一张桌，不与本批混表**（AGENTS §8）。
+- **其余未完项**：`V3-HOLO-P12-P2` 的替代件 `V3-Q1221-M9` 三项都好但 `seatKill=2` ⇒ 需点名，未进；`V3-DIV-LEW-P1` 的重迁移 `M3` 会把 `purify` 洗到 0 手（低频键补不回）⇒ 没顶；`M6/M7/M8` 三枚都栽在 `G4「无一行脚本能以 >60% 击败它」` ⇒ 留候选。
 
 ## v2.4.0 — 12-20（全池迁移 `bagFix=1 + seqOutV2=1` ‖ 新开家族 `29` · 精简至 20 枚 `hard 10 / soft 10` · `30/30` 技能全覆盖 ‖ 缓存戳 `epirus279`）
 
