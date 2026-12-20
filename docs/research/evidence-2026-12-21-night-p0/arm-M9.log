@@ -1,0 +1,22 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：V3-HOLO-P12-s7.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+# selftest3 ‖ V3-HOLO-P12-s7.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.933（逐坐标 19681 里可分辨 8368）‖ 判定 7714 ‖ 不进判定 12530（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 30 对账
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 385 态（一般 100 ‖ 稀缺分布 railgun:33,jinshield:33,tank:33,snipe:33,proto:33,holo:33,shift:33,armor:33）
+# ppo-train ‖ 起点 V3-HOLO-P12-s7.bak ‖ params=19681 (hid2=64) ‖ workers=1 ‖ 局=4500 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=385@0.04 ‖ sp=0.25 pool=0.25 payoff=0.42 ‖ 桌形=2:multi@3,3:multi@3,5:multi@3,5:long@2 ⇒ 2:multi@3,3:multi@3,5:multi@3,5:long@2 [n2 27.3% n3 27.3% n5 45.5%]#11 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ pfsp=1(齐刷 0.25) ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261247
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.380 ‖ critic R²=0.263 loss=0.067 ‖ kl=0.0028 clip=4.1% ‖ 熵 0.708 ‖ 炮/局 0.09 ‖ proto=99 laser=0 miniT=0 tk/am/cn/mn/tn/tr=130/38/1/0/0/13 pay(94/0/34/0/0/0/1/m0/l0/r0) ‖ 牌面出手 ji=6711 reflect=3516 guard=2922 gun=1867 snipe=1185 bagua=749 sword=453 charge=266 ‖ pfsp2pLow=reflectmix:56%,guardgun:60%,beadburst:60% ‖ 齐刷桌 183/960 ‖ 27.9 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.379 ‖ critic R²=0.325 loss=0.066 ‖ kl=0.0015 clip=1.7% ‖ 熵 0.713 ‖ 炮/局 0.08 ‖ proto=281 laser=0 miniT=0 tk/am/cn/mn/tn/tr=288/82/1/0/1/21 pay(207/0/86/0/0/0/3/m0/l0/r0) ‖ 牌面出手 ji=13511 reflect=7523 guard=5121 gun=3683 snipe=2341 bagua=1528 sword=928 charge=534 ‖ pfsp2pLow=beadburst:66%,guardgun:67%,breakdef:75% ‖ 齐刷桌 350/1920 ‖ 28.1 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.386 ‖ critic R²=0.322 loss=0.070 ‖ kl=0.0021 clip=2.5% ‖ 熵 0.718 ‖ 炮/局 0.09 ‖ proto=561 laser=0 miniT=0 tk/am/cn/mn/tn/tr=482/131/1/0/1/24 pay(353/0/170/0/0/0/3/m0/l0/r0) ‖ 牌面出手 ji=20292 reflect=11598 guard=7405 gun=5578 snipe=3381 bagua=2365 sword=1417 charge=743 ‖ pfsp2pLow=defreflectgun:63%,guardgun:78%,reflectmix:80% ‖ 齐刷桌 538/2880 ‖ 28.6 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.388 ‖ critic R²=0.481 loss=0.056 ‖ kl=0.0017 clip=2.3% ‖ 熵 0.719 ‖ 炮/局 0.08 ‖ proto=839 laser=0 miniT=1 tk/am/cn/mn/tn/tr=821/256/1/0/1/26 pay(602/0/240/0/0/0/3/m1/l0/r0) ‖ 牌面出手 ji=27634 reflect=15482 guard=8980 gun=7426 snipe=4454 bagua=2915 sword=1992 charge=933 ‖ pfsp2pLow=mix:70%,guardgun:83%,defreflectgun:86% ‖ 齐刷桌 706/3840 ‖ 28.9 g/s ‖ zip坏 0/3840
+  局 4500 ‖ 步 47 ‖ cond=0/0 ‖ 均净分 0.387 ‖ critic R²=0.422 loss=0.070 ‖ kl=0.0027 clip=4.1% ‖ 熵 0.723 ‖ 炮/局 0.08 ‖ proto=1046 laser=0 miniT=1 tk/am/cn/mn/tn/tr=1152/307/1/0/1/31 pay(855/1/295/0/0/0/4/m1/l0/r0) ‖ 牌面出手 ji=32515 reflect=18085 guard=10130 gun=8685 snipe=4971 bagua=3374 sword=2366 tank=1152 ‖ pfsp2pLow=beadburst:76%,defreflectgun:77%,guardgun:77% ‖ 齐刷桌 829/4500 ‖ 29.0 g/s ‖ zip坏 0/4500
+  ✔ 完成 耗时 155.0s (29.0 g/s) → docs/artifacts/V3-Q1221-M9.bak
