@@ -3,7 +3,7 @@
  *
  * 两级一体（用户 11-18/19 裁定）：
  *   Stage 1 观察层（**进图默认**）＝ 跨环境使用普查：对手矩阵（fixtures.tsv 声明）× 人数 2/3/5/8 × multi/long
- *     → 120 格/包，产出技能并集/每技能环境覆盖率/桶钉换招 JS/镜像失真（机制逐字承 scratch/probes/probe-crossenv-skill.mjs，
+ *     → (fixtures 脚本 + 真包) × 8 格/包，产出技能并集/每技能环境覆盖率/桶钉换招 JS/镜像失真（机制逐字承 scratch/probes/probe-crossenv-skill.mjs，
  *       那把尺 11-16 在册；本文件把它从 scratch 归位并钉现役夹具）。
  *   Stage 2 强度层（**入池触发**）＝ 分层强度 A/B：把 skill-report.mjs 的 INSTR 配方表自动化——
  *     按技能族挑对手场（破防/反制/AoE/反应/辅助/经济），双经济读数（Δ_rich 潜力 / Δ_nat 实际），
@@ -52,20 +52,23 @@ const FIXTURES_TSV = join(ROOT, 'champion-map/data/skill-report/fixtures.tsv');
 function readFixturesSpec() {
   const rows = readFileSync(FIXTURES_TSV, 'utf8').split('\n').map(s => s.replace(/\r/g, '').trim()).filter(s => s && !s.startsWith('#'));
   const kv = {};
+  const scripts = [];
   for (const r of rows) {
     const [k, v] = r.split('\t');
-    if (k && v != null) kv[k] = v.trim();
+    if (k === 'script' && v != null && v.trim()) {
+      scripts.push(v.trim());
+    } else if (k && v != null) {
+      kv[k] = v.trim();
+    }
   }
-  if (!kv.fixtureKey || !kv['real-opponents']) {
-    console.error('⛔ fixtures.tsv 缺 fixtureKey 或 real-opponents 列');
+  if (!kv.fixtureKey || !kv['real-opponents'] || !scripts.length) {
+    console.error('⛔ fixtures.tsv 缺 fixtureKey / real-opponents / script 行');
     process.exit(2);
   }
   const realOpps = kv['real-opponents'].split(',').map(s => s.trim()).filter(Boolean);
-  return { fixtureKey: kv.fixtureKey, realOpps };
+  return { fixtureKey: kv.fixtureKey, realOpps, scripts };
 }
-const { fixtureKey: FIXTURE_KEY, realOpps: DECLARED_REAL_OPPS } = readFixturesSpec();   /* 单一真源在 fixtures.tsv，防池滚动后静默混用旧 fixtureKey（AGENTS §7/§8） */
-/* 观察层脚本对手（承 crossenv 11-16 的 10 名单，全部在 OPP_SPECS） */
-const CENSUS_SCRIPTS = ['gunspam', 'wall', 'baguaspam', 'guardgun', 'heavyfire', 'deepsaver', 'ringspam', 'tankline', 'targeter', 'beadburst'];
+const { fixtureKey: FIXTURE_KEY, realOpps: DECLARED_REAL_OPPS, scripts: CENSUS_SCRIPTS } = readFixturesSpec();   /* 单一真源在 fixtures.tsv，防脚本名单/fixtureKey 漂移（AGENTS §4/§7/§8） */
 /* 真包对手 = 现役池 hard 带前 4 + soft 带前 1（表序；随池滚动，fixtureKey 换代 ⇒ 换列族） */
 const REAL_RULE = 'hard 头 4 + soft 头 1（pool-members.tsv 表序）';
 

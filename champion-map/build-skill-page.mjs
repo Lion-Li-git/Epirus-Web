@@ -243,11 +243,12 @@ export function bake(opts = {}) {
     }
     if (s1.envOnlySkills.length) h += '<div class="envonly">镜像看不见但环境会：' + s1.envOnlySkills.map(k => '<i title="' + esc(keyName[k] || k) + '">' + esc(keyName[k] || k) + '</i>').join('') + '</div>';
     h += '<div class="heat">';
+    const totC = s1.totalCells || 120;
     for (const s of SK30) {
       const cov = s1.coverage[s.key] || 0;
       const uses = s1.totalUses[s.key] || 0;
       const dead = DEAD_CARDS.includes(s.key) && !cov ? ' dead' : '';
-      h += '<span class="cell' + dead + '" style="' + covColor(cov) + '" title="' + esc(s.name) + '（' + s.key + '）· 覆盖 ' + cov + '/120 格 · ' + uses + ' 手' + (dead ? ' · 死卡短名单' : '') + '">' + esc(s.key.slice(0, 5)) + '</span>';
+      h += '<span class="cell' + dead + '" style="' + covColor(cov) + '" title="' + esc(s.name) + '（' + s.key + '）· 覆盖 ' + cov + '/' + totC + ' 格 · ' + uses + ' 手' + (dead ? ' · 死卡短名单' : '') + '">' + esc(s.key.slice(0, 5)) + '</span>';
     }
     h += '</div>';
     h += strengthRows(d, cm);
@@ -286,8 +287,9 @@ export function bake(opts = {}) {
       const a = (0.10 + t * 0.48).toFixed(2);
       return 'background:rgba(45,212,191,' + a + ');color:' + (t > 0.62 ? '#ecfffb' : '#dfe3ec');
     };
+    const maxCells = Math.max(...ordered.map(d => (d.stage1 && d.stage1.totalCells) || 0), 120);
     let h = '<section class="ovsec"><div class="bhead"><h2>技能 × 冠军包使用率总览<span class="bn">' + ordered.length + ' 枚 × ' + SK30.length + ' 技（列按困难/简单分带，点击列名跳至单包卡片）</span></h2>'
-      + '<div class="mtoggle"><button type="button" class="on" data-metric="use">出手占比 (手数/总决策)</button><button type="button" data-metric="cov">环境覆盖率 (≥3手格/120)</button></div></div>';
+      + '<div class="mtoggle"><button type="button" class="on" data-metric="use">出手占比 (手数/总决策)</button><button type="button" data-metric="cov">环境覆盖率 (≥3手格/' + maxCells + ')</button></div></div>';
     h += '<div class="ovwrap"><table class="ovtab" id="ovtab"><thead><tr><th class="sticky">技能</th><th class="sumcol">在用包</th><th class="sumcol">全池均值</th>';
     for (const d of ordered) {
       const b = bandOfDoc(d);
@@ -312,7 +314,7 @@ export function bake(opts = {}) {
       const deadCls = DEAD_CARDS.includes(s.key) && activePacks === 0 ? ' ovdead' : '';
       h += '<tr class="' + deadCls.trim() + '"><td class="sticky skname" title="' + esc(s.name) + ' (' + esc(s.key) + ')"><b>' + esc(s.name) + '</b> <code>' + esc(s.key) + '</code></td>'
         + '<td class="sumcol">' + activePacks + '/' + measuredPacks + '</td>'
-        + '<td class="sumcol mcell" data-utext="' + fmtUse(meanUse) + '" data-ctext="' + fmtCov(meanCov * 120, 120) + '">' + fmtUse(meanUse) + '</td>';
+        + '<td class="sumcol mcell" data-utext="' + fmtUse(meanUse) + '" data-ctext="' + fmtCov(meanCov * maxCells, maxCells) + '">' + fmtUse(meanUse) + '</td>';
       for (const d of ordered) {
         const b = bandOfDoc(d);
         if (!d.stage1) { h += '<td data-tier="' + b + '" class="zero">—</td>'; continue; }
@@ -380,11 +382,12 @@ export function bake(opts = {}) {
     + '<span class="stamp">在池 <b>' + docs.length + '/' + pool.length + '</b> 枚已测</span>'
     + '<span class="stamp">烘焙 <b>' + esc(builtAt.slice(0, 16).replace('T', ' ')) + '</b></span>'
     + '</div>';
-  html += '<div class="filters"><button class="on" data-f="all">全部</button><button data-f="hard">困难带</button><button data-f="soft">简单带</button><span class="sub" style="margin:0 0 0 10px;align-self:center">先看上方 30 技 × ' + docs.length + ' 包总览矩阵（默认出手占比），再看下方逐包热力（≥3 手覆盖 /120 格，虚线框=死卡 0 覆盖）与分层强度</span></div>';
+  const cellCount = Math.max(...docs.map(d => (d.stage1 && d.stage1.totalCells) || 0), 120);
+  html += '<div class="filters"><button class="on" data-f="all">全部</button><button data-f="hard">困难带</button><button data-f="soft">简单带</button><span class="sub" style="margin:0 0 0 10px;align-self:center">先看上方 30 技 × ' + docs.length + ' 包总览矩阵（默认出手占比），再看下方逐包热力（≥3 手覆盖 /' + cellCount + ' 格，虚线框=死卡 0 覆盖）与分层强度</span></div>';
   html += overviewSection(docs);
   html += bandSection('hard', '困难 · 冠军带', bands.hard, agg.hard);
   html += bandSection('soft', '简单 · 陪练带', bands.soft, agg.soft);
-  html += '<footer>口径注记：总览默认出手占比 = Stage 1 观察层各包总出手数/总决策数，也可切换覆盖率（≥3手格/120）；逐包覆盖/并集/换招JS = Stage 1 观察层（fixtures.tsv 声明的对手矩阵 × 2/3/5/8 人 × multi/long × 10 局/格，ε=0.15 冠军自由发挥）；Δ_rich=富裕经济强制/消融配对差（潜力），Δ_nat=原生经济（实际含机会成本）；判语先过 |Δ|&gt;1.96·SE（承 skill-report v1.5.190 Q-9 纪律）。配额行 = 观察层口径的方向读数，验收以 tools/champion-gate.mjs 为准。</footer>';
+  html += '<footer>口径注记：总览默认出手占比 = Stage 1 观察层各包总出手数/总决策数，也可切换覆盖率（≥3手格/' + cellCount + '）；逐包覆盖/并集/换招JS = Stage 1 观察层（fixtures.tsv 声明的对手矩阵 × 2/3/5/8 人 × multi/long × 10 局/格，ε=0.15 冠军自由发挥）；Δ_rich=富裕经济强制/消融配对差（潜力），Δ_nat=原生经济（实际含机会成本）；判语先过 |Δ|&gt;1.96·SE（承 skill-report v1.5.190 Q-9 纪律）。配额行 = 观察层口径的方向读数，验收以 tools/champion-gate.mjs 为准。</footer>';
   html += '<script>(function(){var bs=document.querySelectorAll(".filters button");bs.forEach(function(b){b.onclick=function(){bs.forEach(function(x){x.classList.remove("on")});b.classList.add("on");var f=b.dataset.f;document.querySelectorAll("section[data-band]").forEach(function(s){s.style.display=(f==="all"||s.dataset.band===f)?"":"none"});document.querySelectorAll("#ovtab [data-tier]").forEach(function(c){c.style.display=(f==="all"||c.dataset.tier===f)?"":"none"});};});var ms=document.querySelectorAll(".mtoggle button");ms.forEach(function(b){b.onclick=function(){ms.forEach(function(x){x.classList.remove("on")});b.classList.add("on");var m=b.dataset.metric;document.querySelectorAll("#ovtab .mcell").forEach(function(td){td.textContent=(m==="cov"?td.dataset.ctext:td.dataset.utext);if(td.dataset.cstyle!=null){td.setAttribute("style",m==="cov"?td.dataset.cstyle:td.dataset.ustyle);var z=(td.textContent==="—");td.classList.toggle("zero",z);}var s=document.querySelector(".filters button.on");if(s&&s.dataset.f!=="all"&&td.dataset.tier&&td.dataset.tier!==s.dataset.f)td.style.display="none";});};});})();</script>';
   html += '</body></html>';
   const out = join(ROOT, 'champion-map/skill-report.html');
