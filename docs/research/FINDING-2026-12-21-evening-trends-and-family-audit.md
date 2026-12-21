@@ -49,5 +49,3 @@
 - 计划 `family-compact-plan.tsv`（286行）按原顺序整体压紧：**21→20（并入后的 MX/协同/DR-R3E 族，68枚）、24→21、25→22、26→23、27→24、28→25（ppo-zpen 26枚）、29→26（ppo-eff2p 21枚）、30→27（迁移线29枚）**；0–19 不动。
 - 最终全 registry 家族号 **0,1,…,27 连续无空位**（28 个号；活跃 obs6 15族最终为 fam19/20/21/22/23/24/25/26/27；原obs3b/obs5的13–18不动）。
 - 该映射保持原本的时间序（原号升序），所以 §E466 页内自检仍通过。完整 rebuild-map **105 PASS / 0 FAIL**；registry/lineage/unified 逐 id fam/fam_label 0 mismatch。
-
-> 18:38 更新：用户随后指出 obs3b/obs5 家族仍偏多；已再合并 fam15+16+17→15 并再次压紧编号（18→16…27→25），最终 registry fam 0–25 连续、活跃2.0家族13。最新口径见 `FINDING-2026-12-21-oldfamilies-param-merge.md`。
