@@ -376,6 +376,17 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
     ok(mutDiff >= 1, '⑩e 合成正对照：把 skill-report.html 任一卡的 data-tier 翻带，必须被抓出差异（实测 diff=' + mutDiff + '）');
   }
 
+  /* ⑩g trends.html 必须与 unified 同代（12-21 下午补：rebuild-map 曾漏调 build-trends；池到 27 枚后趋势仍停在 02:11 的 1099 枚，当前应 1112 枚）。 */
+  {
+    const U = readFileSync('champion-map/data/unified.tsv', 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+    const uh = U[0].split('\t'); const ui = uh.indexOf('id'), us = uh.indexOf('reg_status');
+    const trendRows = U.slice(1).filter((l) => { const c = l.split('\t'); return c[ui] && c[us] !== 'archived'; }).length;
+    const trHtml = readFileSync('champion-map/trends.html', 'utf8');
+    const tm = trHtml.match(/数据 data\/unified\.tsv（(\d+) 枚）/);
+    eq(tm ? Number(tm[1]) : -1, trendRows, '⑩g trends.html 枚数必须与当前 unified 非 archived 行数一致（页内 ' + (tm && tm[1]) + ' vs ' + trendRows + '）⇒ 跑 node champion-map/pipeline/build-trends.mjs');
+    ok(/pipeline\/build-trends\.mjs/.test(readFileSync('champion-map/rebuild-map.mjs', 'utf8')), '⑩g rebuild-map 必须自带 build-trends 步骤，否则下次池更新趋势又会停在旧版');
+  }
+
   /* ⑩f 池成员的 skill-report 读数必须与**当前规则指纹 + 在册夹具同代**（12-10 补）：
    *   病（同一族犯过两次）：v2.3.2 改 `resolve.js` ⇒ 指纹 4306d1be，skill-report 25/26 枚停在 91d52371，
    *   12-09 才发现并全量重扫；v2.3.9 改 `play.js` ⇒ 指纹 e28d9ad2，26 枚又全停在 4306d1be。
