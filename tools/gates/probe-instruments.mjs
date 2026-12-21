@@ -947,7 +947,7 @@ t('D196 可分性量具的窗口与判据不许自骗（v1.5.290 · §E134）：
   ok(!/U_sep: sep/.test(src), '④ 探针里不许留第二份 U_sep 的实现');
 });
 
-t('D199 eval-5p 必须决定论、逐桌子账必须与它自己印的读数对得上（v1.5.295 · §E140 的免费自检升级成门）', function () {
+t('D199 eval-5p 必须决定论、逐桌子账必须与它自己印的读数对得上（v1.5.295 · §E140 的免费自检升级成门）＋ --swap/--every 默认关与参数契约（原 D197 并入）', function () {
   /* 为什么钉这道：§E140 之所以能当"新旗标没动口径"的证据，全靠**同 seed 重跑逐字相同**这一件事。
    * 而这条此前**没有任何门守着** ⇒ 任何一次重构（换随机流消费顺序、把 ε 探索改成共享、把 dump 挪到统计之后）
    * 都会让今晚所有"同 seed 复现"式的论证一夜之间失效。四段 spawn 各约 1~2 秒，成本可忽略。 */
@@ -1023,6 +1023,80 @@ t('D199 eval-5p 必须决定论、逐桌子账必须与它自己印的读数对�
     /#every=1/.test(r1.dump) && /#field=farmerwall/.test(r1.dump),
     '⑥ 落盘头部必须带 `seed/games/pool/every/field`（缺一个，配对校验就会把不同批桌子放行）');
   try { rmSync(dir, { recursive: true, force: true }); } catch (e) { /* 同上 */ }
+  /* ===== 原 D197 全门并入（2026-12-21）：eval-5p 的 --swap 默认关/late-swap 等价/非法写法拒绝/--every 采样与非法值 ===== */
+  {
+  /* 为什么钉这道：§E136 往**产品口径的量具**（eval-5p）里加了一条"第 R 回合换权重"的分支。
+   * 这条一旦悄悄生效，历史上所有 eval-5p 读数就换了尺 —— 所以门的重点是"默认关"而不是"能用"：
+   *   ① 用同一个场跑 三臂：不换 / 换包点写在终局之后 / 换包点写在第 1 回合。
+   *      **第一臂与第二臂必须逐字相同（只有标签不同），第三臂必须不同** ⇒ 一正一负，"没生效"和"总在生效"都跑不掉。
+   *   ② 含糊的写法（没有 @、第 0 回合、路径不存在、和第二粒包与主包同一个、抢主体席的组合）必须 exit 2，
+   *     不许降级成"当没写"。 */
+  const A = 'docs/artifacts/kept/e78-out__G08-71.bak';
+  const B = 'docs/artifacts/eval-out/win-Ldemo.bak';
+  ok(existsSync(A) && existsSync(B), '⓪ 两粒入库包必须在（门要用它们做"换包 vs 不换包"的对照）：A=' +
+    existsSync(A) + ' B=' + existsSync(B));
+  const run = function (extra) {
+    const r = spawnSync(process.execPath, ['tools/eval-5p.mjs', '4', '5', '77000', A, '--field=mix4'].concat(extra),
+      { cwd: process.cwd(), encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24 });
+    return { code: r.status, out: String(r.stdout || '') + String(r.stderr || '') };
+  };
+  const base = run([]);
+  const far = run(['--swap=' + B + '@9999']);
+  const early = run(['--swap=' + B + '@1']);
+  ok(base.code === 0 && far.code === 0 && early.code === 0, '① 三臂都要跑得完（实测 ' + base.code + '/' + far.code + '/' + early.code + '）');
+  const rate = function (o) { const m = o.match(/\[[^\]]*\] 1st=([0-9.]+)% 严胜=([0-9.]+)%/); return m ? m[1] + '/' + m[2] : null; };
+  /* `耗时 0.1s` 那行本来就随机器抖动 ⇒ 先抹掉它，再要求"其余逐字相同"。
+   * ⚠ 这里**不能只比 1st 那一行**：换包分支若泄漏，最先变的可能是回合数/经济行为，只看胜率会放过它。 */
+  const norm = function (o) { return String(o).replace(/冠军→第 \d+ 回合换 [A-Za-z0-9_.\-]+/g, '冠军').replace(/耗时 [0-9.]+s/g, '耗时 抹掉'); };
+  const firstDiff = function (a, b) {
+    const la = a.split('\n'), lb = b.split('\n');
+    for (let i = 0; i < Math.max(la.length, lb.length); i++) {
+      if (la[i] !== lb[i]) return '第 ' + (i + 1) + ' 行 [' + String(la[i] || '').slice(0, 66) + '] vs [' + String(lb[i] || '').slice(0, 66) + ']';
+    }
+    return null;
+  };
+  const fd = norm(far.out) === norm(base.out) ? null : firstDiff(norm(far.out), norm(base.out));
+  ok(fd === null,
+    '② **不带 --swap 与"换包点在终局之后"必须逐字相同**（实测差异：' + (fd || '') + '）⇒ 产品口径的量具不许多一条会悄悄生效的分支');
+  ok(rate(base.out) != null && rate(early.out) != null && norm(early.out) !== norm(base.out),
+    '②′ 反过来：换包点写在第 1 回合时读数**必须变**（不换=' + rate(base.out) + ' ‖ 第1回合换=' + rate(early.out) +
+    '，输出差异=' + (norm(early.out) === norm(base.out) ? '无' : '有') + '）⇒ 两臂相同就意味着这条分支是死代码');
+  /* ③ 拒绝口径：每一类含糊写法都要 exit 2，不许"当没写"继续出读数 */
+  const bad = [
+    ['--swap=' + B, '没有 @'],
+    ['--swap=' + B + '@0', '第 0 回合'],
+    ['--swap=' + B + '@2.5', '非整数回合'],
+    ['--swap=nope-not-here.bak@5', '路径不存在'],
+    ['--swap=' + A + '@5', '第二粒包与主包同一个文件'],
+    ['--swap=' + B + '@5', '与 --subject 同时给（抢主体席）', '--subject=aggro'],
+  ];
+  for (const c of bad) {
+    const argv = ['tools/eval-5p.mjs', '1', '5', '77000', A].concat([c[0]]).concat(c.slice(2));
+    const r = spawnSync(process.execPath, argv, { cwd: process.cwd(), encoding: 'utf8', timeout: 600000 });
+    ok(r.status === 2, '③ ' + c[1] + ' ⇒ 必须 exit 2 拒绝（实测 exit=' + r.status + '，' + String(r.stderr || '').slice(0, 40).replace(/\n/g, ' ') + '）');
+  }
+  /* ④ 接线：默认那条主体分支必须走 subjectPolicy()（否则上面的"逐字相同"只是没接上） */
+  const src = readFileSync('tools/eval-5p.mjs', 'utf8');
+  ok(/:\s*function \(\) \{ return subjectPolicy\(\); \}\)/.test(src),
+    '④ 主体席的默认分支必须调 `subjectPolicy()`（写死 `T.policyChooserN(params, 0.15)` 就等于把开关焊死在半开）');
+  ok(/function subjectPolicy\(\)[\s\S]{0,320}state\.round >= SWAP_ROUND \? b : a/.test(src),
+    '④ `subjectPolicy` 必须按 `state.round >= SWAP_ROUND` 选 a/b（换成别的判据就不是"按阶段换打法"了）');
+  ok(!/FLAG\.field\s*\)\s*\{[\s\S]{0,120}--swap 只能单独用/.test(src),
+    '④ `--field` 不许进"与 --swap 互斥"的名单：它只换对手场、不抢主体席，而它是唯一能把一臂压到"1 组 × 几局"的便宜口径（本门就靠它）');
+  /* ⑤ --every 采样：默认必须逐位不变，采样后组合数要按 ceil(N/step) 掉、且非法值要拒 */
+  const d1 = spawnSync(process.execPath, ['tools/eval-5p.mjs', '1', '5', '77000'], { cwd: process.cwd(), encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24 });
+  const d2 = spawnSync(process.execPath, ['tools/eval-5p.mjs', '1', '5', '77000', '--every=1'], { cwd: process.cwd(), encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24 });
+  const d5 = spawnSync(process.execPath, ['tools/eval-5p.mjs', '1', '5', '77000', '--every=5'], { cwd: process.cwd(), encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24 });
+  const nOf = function (o) { const m = String(o).match(/全部 (\d+) 组合/); return m ? Number(m[1]) : null; };
+  const n1 = nOf(d1.stdout), n5 = nOf(d5.stdout);
+  ok(norm(d2.stdout) === norm(d1.stdout), '⑤ `--every=1` 与不写必须**逐字相同**（默认口径不许被采样代码动过；实测差异：' +
+    (norm(d2.stdout) === norm(d1.stdout) ? '' : firstDiff(norm(d2.stdout), norm(d1.stdout))) + '）');
+  ok(n1 === 35 && n5 === 7, '⑤ core 池 C(7,4)=35 组 ⇒ `--every=5` 要剩 ceil(35/5)=7 组（实测 默认=' + n1 + ' ‖ every=5 → ' + n5 + '）');
+  for (const v of ['0', '2.5', 'abc', '-3']) {
+    const r = spawnSync(process.execPath, ['tools/eval-5p.mjs', '1', '5', '77000', '--every=' + v], { cwd: process.cwd(), encoding: 'utf8', timeout: 600000 });
+    ok(r.status === 2, '⑤ --every=' + v + ' ⇒ 必须 exit 2（实测 exit=' + r.status + '）');
+  }
+  }
 });
 
 t('D212 破平票三件套（explain-champion-decision 第⑤节）：只记录 · 自检有牙 · 反转反事实与属性判别都在（v1.5.307 · 接千问 §E180）', function () {

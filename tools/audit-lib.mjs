@@ -1142,7 +1142,6 @@ export function aggressionProfile(W, params, GAMES, opts) {
           return { key: R.SK.JI };
         }
         : function () { return { key: R.SK.JI }; };
-      let shrinkStarted = false;   // v1.5.66: 清场判据的分界（收缩开始后的死者不算清场）
       const raw = seatAct ? seatAct : T.policyChooserN(params, 0.15);   // v1.5.158：seatAct 钩子换主角
       const champ = (doForceAttack || doForceTurtle) ? function (s2, pid, lg) {
         let r = raw(s2, pid, lg);
@@ -1185,7 +1184,6 @@ export function aggressionProfile(W, params, GAMES, opts) {
            * **不能再用 `source == null`** —— 地雷伤害按规则就是无来源（N20 第 6 条），
            * 天火刚被裁定为无目标伤害（R57）也是 `null` ⇒ 旧哨兵会把"收缩前第一颗雷/第一发天火"
            * 误判成收缩开始 ⇒ **场B 清场被系统性少读**（而它正是这一夜的拦路门）。 */
-          if (e.reason === '终局收缩') shrinkStarted = true;
           if (e.source === me) dealt += e.amt;
           if (e.to === me) {
             taken += e.amt;
@@ -1193,10 +1191,9 @@ export function aggressionProfile(W, params, GAMES, opts) {
              * 否则"场 B 里冠军不该挨打"会被收缩的伤打破（实测 3.00/局 = 3 血全掉）。 */
             if (e.source != null) takenOpp += e.amt;
           }
-        } else if (e.type === 'death' && !shrinkStarted) {
-          cleared++;
         }
       }
+      cleared += preShrinkDeathCount(st.events);
       /* **生效的转移伤害**（用户 12-19 点名要计入还手）：`resolve.js:486` 是"先发事件、后落地"，
        *   所以"这一下转出去有没有真砸到 `dest`"必须回看后面的伤害事件——只认 `to === me`
        *   （我是那个把打我的伤害转走的人）且随后 `dest` 确实掉了 ≥ 转移量的血。
@@ -1252,6 +1249,17 @@ export function curseOrphanStats(events, seat, R) {
     }
   }
   return { attempts, paid, orphan: attempts - paid };
+}
+
+/* 可独立测试的清场哨兵：只认 damage.reason === '终局收缩' 作分界；地雷/天火 source==null 不提前停表。
+ * aggressionProfile 直接调用这份实现（D98 的行为版）；返回收缩开始前的 death 数。 */
+export function preShrinkDeathCount(events) {
+  let shrinkStarted = false, n = 0;
+  for (const e of (events || [])) {
+    if (e.type === 'damage' && e.reason === '终局收缩') shrinkStarted = true;
+    else if (e.type === 'death' && !shrinkStarted) n++;
+  }
+  return n;
 }
 
 export function preShrinkClearStats(events, seat, actionCount) {

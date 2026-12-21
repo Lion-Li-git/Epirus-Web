@@ -1057,3 +1057,9 @@ ok(readFileSync('server/opp-champs.mjs', 'utf8').true, '冠军对手必须走 po
 - **D169 整删 + 死实验清掉**：`isClosedShaped` 无任何调用者且注释明确“实测反例否掉，不要采用”；唯一还要保留的“旧 `isClosed` 对 Lctl 判 ✘”实测反例已并入 **D234**。`pool-frontier-lib.mjs` 中 `isClosedShaped` 与 `CARD_BUDGET` 删除；`probe-pool-frontier` 使用的旧 `isClosed` 保留。
 - **验证（定向）**：`spec-run` 123/123；np `--part=engine-rules` 53/53；`--part=engine-fuzz` 11/11；`--part=ship-feas` 8/8；`--part=meta-repo` 12/12；`--only="D63 "`、`--only="D67 "`、`--only="D234 "` 各1/1；`gate-parts-check` 152/152；`gate-audit-vacuous` 152门一致且 A0/A1/B/C=0；`training/train.mjs --selftest`通过。未跑整轮。
 - **仍留待后续**：D197→D199 的合并本身可做，但会把 `ship-artifact` 唯一门搬空，必须同时撤部分并从路径归属表重配 docs/artifacts 规则，本轮没动；D98 的源码哨兵钉没有等价可直接调用的导出函数，硬删会真丢测量口径守卫，改成行为腿再做。
+
+## 2026-12-21 第四批：剩余两项收尾（152 → 150，12 → 11 部分）
+
+- **D197 → D199**：D197 的完整测试体（--swap 默认关/late-swap 逐字相同/early swap 必变/六类非法写法 exit2/--every 默认与非法值）原样移入 D199 末尾的嵌套块；D199 标题补上 `--swap/--every` 契约。`ship-artifact` 原来只有这一条门，搬走后成为空部分 ⇒ 同笔从 `tools/np-test.mjs` 删除 import `PART10`、PARTS 条目、PART_GROUPS.ship 成员、GRP 的 D197 键及三条产物路径 MAP_RULES；`tools/gates/ship-artifact.mjs` 整体挪到仓外 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-21-gates\ship-artifact.mjs`。当前 **11 个部分、150 条门**，`gate-parts-check` ①–④ 全过（归属表也一致）。
+- **D98 行为化后删门**：`tools/audit-lib.mjs` 抽出可导出的 `preShrinkDeathCount(events)`（只认 `damage.reason === '终局收缩'` 为分界；地雷/天火 source=null 不提前停表），`aggressionProfile` 改为调用它。`engine-fuzz` 的 D19 末尾加入合成事件行为夹具：地雷无来源伤害后的死亡仍计入（AUDIT 返回 2），收缩后死亡不计；`T.countClears(clearEv,0) === 1` 验证 evo 侧只把 seat0 的枪杀计入。D98 原源码哨兵钉整门删除，不再保留纯文本 pin；覆盖改为真调两边导出函数。
+- **验证（定向，未跑整轮）**：`spec-run` 123/123；`np-test --only="D199 "` 1/1（含移来的 D197 全部 spawn）；`--part=engine-fuzz` 10/10；`--only="D19 "` 1/1；`training/train.mjs --selftest` 通过；`gate-parts-check` 11 部分并集150/150；`gate-audit-vacuous` 150一致（A0/A1/B/C=0）；`gate-sentinel` 150门。

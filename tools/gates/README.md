@@ -8,7 +8,7 @@
 >
 > **机械确认（2026-12-21 加）**：上面三种整轮（`np-test` 无筛选/`--group=engine`、`gate-all --np`、`gate-all --auto` 退化整轮、`gate-par` 无子集）入口会先打印“全量门禁开跑前检查”三条清单并 **exit 2、不启动任何门**；只有①用户明确点名 ②改门禁注册/路由/runner 面确需复核全部 ③发布认证，才在同一命令加 `--full-reason="<成立的一条 + 依据>"`。`--plan` / `--dry-run` / `--list-*` 不起门，不受影响；CI 的 `--part` 子集也不受影响。规则源在 `tools/full-gate-guard.mjs`，自检 `node tools/full-gate-guard.mjs --selftest`（CI 聚合作业跑）。
 >
-> **2026-12-21 下午门禁清理**：三批清理删/并 18 条重复或死代码门（首两批 N2/N3/N3b/N4b/D93/D94/D60/D118/N12b/N15/D1/D31/D96；第三批 L6/D190/D18/D21/D169），运行时总门数 **152**（engine-rules 53；170→164→157→152）。本文 §4 的逐条清单与硬编码计数是旧快照（早已漂移），**现行一律用 `--list-parts --json` / `--list-order` / `--list-groups` 现读**；清理对照与未删候选见 `docs/GATE-SHIFTS.md` 同日节。
+> **2026-12-21 下午门禁清理**：四批清理删/并 20 条重复或死代码门（前三批 N2/N3/N3b/N4b/D93/D94/D60/D118/N12b/N15/D1/D31/D96/L6/D190/D18/D21/D169；第四批 D197→D199、D98 行为化后删），并退役只有一条门的 `ship-artifact` 部分。运行时 **11 个部分、150 条门**（engine-rules 53；170→164→157→152→150）。本文 §4 的逐条清单与硬编码计数是旧快照（早已漂移），**现行一律用 `--list-parts --json` / `--list-order` / `--list-groups` 现读**；清理对照与未删候选见 `docs/GATE-SHIFTS.md` 同日节。
 
 ---
 

@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/engine-fuzz.mjs","part":"engine-fuzz","group":"engine","ranges":[[272,284],[515,538],[2296,2342],[2382,2403],[2720,2749],[2822,2853],[3030,3121],[3171,3193],[5695,5714],[6414,6455]],"gates":[272,515,530,2296,2316,2382,2720,2822,3055,5695,6414],"patched":[]}
+{"file":"tools/gates/engine-fuzz.mjs","part":"engine-fuzz","group":"engine","ranges":[[272,284],[515,538],[2296,2342],[2382,2403],[2720,2749],[2822,2853],[3030,3121],[3171,3193],[5695,5714],[6414,6455]],"gates":[272,515,530,2296,2316,2382,2720,2822,3055,6414],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [272, 515, 530, 2296, 2316, 2382, 2720, 2822, 3055, 5695, 6414];
+export const ords = [272, 515, 530, 2296, 2316, 2382, 2720, 2822, 3055, 6414];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N10c 回合上限：血量最高者胜；并列平局', function () {
@@ -309,42 +309,17 @@ t('D19 终局收缩是**全局规则**：第 100 回合起每回合末全员 −
    * 而上面那次 opts 覆盖是 5 ⇒ 若发生污染，这里就会变成 5（污染检查的效力不变）。 */
   eq(R.MODES.multi.suddenDeath, 45, 'opts 覆盖不得污染全局 MODES（全局仍是模式自身的 45）');
   eq(R.SUDDEN_DEATH_DMG, 1, '全局默认每回合扣 1 血');
-});
-
-t('D98 "终局收缩"的哨兵必须是它自己的标记（不许再用 source==null —— 地雷/天火按规则就是无来源）', function () {
-  /* 病：`场B 清场` 的判据用 `damage.source == null` 当"收缩开始"的哨兵，可是
-   * **地雷伤害按规则就是无来源**（N20 第 6 条）· **天火被用户裁定为无目标伤害**（R57，也是 null）
-   * ⇒ 收缩前第一颗雷/第一发天火会被误判成收缩开始 ⇒ **场B 清场被系统性少读**。 */
-  const al = readFileSync('tools/audit-lib.mjs', 'utf8');
-  ok(al.indexOf("if (e.reason === '终局收缩') shrinkStarted = true;") >= 0,
-    '量具必须用 `reason === \'终局收缩\'` 当哨兵');
-  ok(al.indexOf('if (e.source == null) shrinkStarted = true;') < 0,
-    '旧的 `source == null` 哨兵**不得**回来');
-  const ev = readFileSync('js/train/evo.js', 'utf8');
-  ok(ev.indexOf("if (e.reason === '终局收缩') shrink = true;") >= 0,
-    '训练侧 `countClears`（清场奖励）必须与门禁**同口径**（否则奖励与判据量的是两件事）');
-  ok(ev.indexOf('if (e.source == null) shrink = true;') < 0, '训练侧旧哨兵不得回来');
-  /* 反向证据：**行为级**（原先这两条钉的是 resolve.js 的源码字符串，其中第二条还带 `||` ——
-   * `noMine: true` 在 resolve.js 里出现 5 处且与本条主张无关 ⇒ 那条腿恒真、没有牙）。 */
-  const mkShrink = S.createState('multi', { next: mulberry32(7) }, 3);
-  mkShrink.round = mkShrink.mode.suddenDeath - 1;
-  X.startTurn(mkShrink);
-  for (let si = 0; si < 3; si++) S.attemptAction(mkShrink, si, R.SK.JI, {});
-  mkShrink.events = [];
-  X.resolveActions(mkShrink); X.endTurn(mkShrink);
-  const shrinkEv = mkShrink.events.filter(function (e) { return e.type === 'damage' && e.reason === '终局收缩'; });
-  ok(shrinkEv.length === 3, '引擎的收缩伤害必须带 `reason: \'终局收缩\'`（哨兵的真源）· 实得 ' + shrinkEv.length + ' 条');
-  const mkMine = S.createState('multi', { next: mulberry32(7) }, 3);
-  mkMine.p[0].ep = mkMine.p[1].ep = mkMine.p[2].ep = 9;
-  X.startTurn(mkMine);
-  S.attemptAction(mkMine, 0, R.SK.MINE, {});
-  S.attemptAction(mkMine, 1, R.SK.GUN, { target: 0 });
-  S.attemptAction(mkMine, 2, R.SK.JI, {});
-  mkMine.events = [];
-  X.resolveActions(mkMine); X.endTurn(mkMine);
-  const mineEv = mkMine.events.filter(function (e) { return e.type === 'damage' && e.via === 'mine'; });
-  ok(mineEv.length === 2 && mineEv.every(function (e) { return e.source == null; }),
-    '地雷伤害必须无来源（N20 第 6 条）—— 这正是旧哨兵 `source == null` 会误判的原因 · 实得 ' + mineEv.length + ' 条 / source=' + JSON.stringify(mineEv.map(function (e) { return e.source; })));
+  /* 原 D98 的行为版（2026-12-21 并入）：地雷无来源伤害不应被误当收缩开始；收缩后的死亡不算清场。 */
+  const clearEv = [
+    { type: 'damage', to: 1, amt: 1, source: 0, reason: '枪' },
+    { type: 'damage', to: 2, amt: 1, source: null, via: 'mine' },
+    { type: 'death', pid: 1 },
+    { type: 'death', pid: 2 },
+    { type: 'damage', to: 3, amt: 1, source: null, reason: '终局收缩' },
+    { type: 'death', pid: 3 }
+  ];
+  eq(AUDIT.preShrinkDeathCount(clearEv), 2, '清场哨兵：地雷 source=null 后、收缩前的两名死亡都计入，收缩后不计（原 D98 的行为版）');
+  eq(T.countClears(clearEv, 0), 1, 'evo.countClears：只把 seat0 的枪杀计入；无来源地雷不算给它，收缩后的死亡不计（原 D98 的行为版）');
 });
 
 t('D126 R48「回魂复活回合」只免**花费**、不免**条件**（v1.5.166 · 用户报的摄魂 bug 追到的三处短路）', function () {
