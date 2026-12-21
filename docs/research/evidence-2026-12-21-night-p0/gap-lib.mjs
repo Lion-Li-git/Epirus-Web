@@ -2,6 +2,7 @@
 // 被 gap-effect-table.mjs（在册 20 枚分带表）与 cand-screen-report.mjs（候选体检）共用，防第二份口径（AGENTS §3）
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { rulesFingerprint } from '../../../tools/rules-fingerprint.mjs';
 
 export const T1 = ['ji', 'gun', 'sword', 'snipe', 'guard', 'reflect', 'bagua'];
 export const T2 = ['ring', 'bigT', 'railgun', 'tank'];
@@ -58,21 +59,31 @@ export function probe(st, k) {
   return { cov, uses, kind: R.kind, val, txt: String(val), pass: val != null && val >= R.bar && dose };
 }
 
+export function currentFixtureKey(ROOT) {
+  const fxPath = join(ROOT, 'champion-map', 'data', 'skill-report', 'fixtures.tsv');
+  if (!existsSync(fxPath)) return '';
+  const txt = readFileSync(fxPath, 'utf8');
+  const m = txt.match(/fixtureKey[^\t\n]*\t([^\t\r\n]+)/) || txt.match(/\b(fx-[a-z0-9-]+)\b/i);
+  return m ? m[1].trim() : '';
+}
+
 export function loadPool(ROOT, poolRel, needFixtures) {
   const lines = readFileSync(join(ROOT, poolRel || 'champion-map/data/page/pool-members.tsv'), 'utf8').replace(/\r/g, '').split('\n').filter(x => x.trim() && !x.startsWith('#'));
   const hd = Object.fromEntries(lines[0].split('\t').map((c, i) => [c, i]));
   const members = lines.slice(1).map(l => { const c = l.split('\t'); return { id: c[hd.id], tier: c[hd.tier] }; });
   const bands = { hard: members.filter(m => m.tier === 'hard'), soft: members.filter(m => m.tier === 'soft') };
   const DIR = join(ROOT, 'champion-map', 'data', 'skill-report');
+  const wantFx = needFixtures || currentFixtureKey(ROOT);
+  const wantFp = rulesFingerprint();
   const docs = {};
   const stale = [];
   for (const m of members) {
     const p = join(DIR, m.id + '.json');
     if (!existsSync(p)) { stale.push(m.id + '（无报告）'); continue; }
     const j = JSON.parse(readFileSync(p, 'utf8'));
-    if (j.fixtureKey !== 'fx-pool1220v3e' || j.rulesFingerprint !== 'a44c0862') stale.push(m.id + ' ' + j.fixtureKey);
+    if ((wantFx && j.fixtureKey !== wantFx) || j.rulesFingerprint !== wantFp) stale.push(m.id + ' ' + j.fixtureKey + '/' + j.rulesFingerprint);
     docs[m.id] = j.stage1;
   }
-  if (stale.length) { console.error('⛔ 代次不齐：' + stale.join(', ')); process.exit(2); }
-  return { members, bands, docs, DIR };
+  if (stale.length) { console.error('⛔ 代次不齐（want ' + wantFx + '/' + wantFp + '）：' + stale.join(', ')); process.exit(2); }
+  return { members, bands, docs, DIR, fixtureKey: wantFx, rulesFingerprint: wantFp };
 }

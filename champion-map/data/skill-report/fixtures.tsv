@@ -1,7 +1,7 @@
 # pool-skill-report 对手夹具声明（fixtures 唯一登记处；PLAN-2026-11-18-late §1.4）
 # 规矩：夹具换内容 ⇒ fixtureKey 换代 ⇒ 新读数批次换列族（AGENTS §7「不同夹具的读数不混表」）。
 # 旧普查（11-16，crossenv）的夹具 = E9/P4/P9/MSB15R/WSEL9 五真包（已退役出池）⇒ 与本表不可混表。
-fixtureKey	fx-pool1221a
+fixtureKey	fx-pool1221b
 rulesFingerprint	(生成时由 tools/rules-fingerprint.mjs 现算，随 raw JSON 逐份带)
 # 观察层脚本对手（10；承 crossenv 11-16 名单，全部在 training/server/opp-pool.mjs OPP_SPECS）
 script	gunspam
@@ -15,6 +15,7 @@ script	tankline
 script	targeter
 script	beadburst
 # 12-21 规则修复轮：v2.4.3 扩池（20→24，hard 头四名换成 D1221-CMN2,D1221-MX8,DIV-H6-P2,DIV-LES-P2；soft 头一仍 CMB-9101）后旧 key fx-pool1220v3e 的对手表已不存在 ⇒ **fx-pool1221a**，全池按新规则重扫。
+# 12-21 v2.4.5 换代：池 24→26（退 T8-HLSOUP/CMB-9101，入 CS-DG/EFF3/CS-CMB/P4CH）⇒ hard[:4]+soft[:1] 变为 V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-MX8,V3-COMBO5K-M ⇒ **fx-pool1221b**，全池按 b49c0ee9 重扫。
 # 真包对手：现役池 hard 头 4 + soft 头 1（pool-members.tsv 表序；随池滚动 ⇒ 池换代时 bump fixtureKey）
 real-rule	hard[:4] + soft[:1]（表序）
 #   12-20 夜班 v2.4.0 换带（seatKill 换代 27→24→25→20 + 三枚反弹退池）后 hard[:4] 变了但没滚本表 ⇒ 21:0x 起 `--stage=1` 一直 exit 2 拒跑。fx-pool1220v3c → **fx-pool1220v3e**：hard[:4] + soft[:1] 变为 V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2,V3-HP-ARM-SOUP,V3-CMB-9101；全池 20 枚重扫。d 位留给 12-20 白天候选票（`fx-pool1220v3d` 未在本表登记过，属 R1220 六枚的一次性夹具，保留在档案里不与在册票混表）。
@@ -26,7 +27,7 @@ real-rule	hard[:4] + soft[:1]（表序）
 #   12-12 v2.3.13 一换一（CLEAN4→CMB-9101）：soft 头变成 CMB-9101 ⇒ fixtureKey fx-pool1209a → fx-pool1212a，全池 Stage-1 重扫。
 #   12-09 v2.3.4 换代 fx-pool1206c → fx-pool1209a：DG-PG2-ECO-A6→H6-ARMFS-HRD、V2-MINE-ARM-PPO→H5-MINEARM-SNAP、COMBO2P-TRANS-PPO→S2-T2E-MULTI，
 #   窗口随之变成 hard[:4] `A6W64-MINE-PPO,COMBO5K-MULTI-PPO,H5-MINEARM-SNAP,H6-ARMFS-HRD` + soft[:1] `LEW64-BEAM-C2-PPO`（AGENTS §7/§8 换代并全池重扫 26 枚）。
-real-opponents	V3-D1221-CMN2,V3-D1221-MX8,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-CMB-9101
+real-opponents	V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-MX8,V3-COMBO5K-M
 # Stage 2 分层格（强度对手场；名字都是 OPP_SPECS 脚本名；每组 4 席 = 1 冠军席 + 4 对手）
 stratum	break	wall,baguaspam,protowall,guardspam | guardgun,reflectspam,tankline,protowall
 stratum	counter	ringspam,beadburst,deepsaver,farmer | ringspam,gunfocus,snipespam,heavyfire

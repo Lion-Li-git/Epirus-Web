@@ -6,7 +6,7 @@ import { RULER, T1, T2, T4, probe, loadPool } from './gap-lib.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const { members, bands, docs } = loadPool(ROOT, arg('pool', 'champion-map/data/page/pool-members.tsv'));
+const { members, bands, docs, fixtureKey, rulesFingerprint } = loadPool(ROOT, arg('pool', 'champion-map/data/page/pool-members.tsv'));
 
 const allKeys = new Set();
 for (const id in docs) {
@@ -16,7 +16,7 @@ for (const id in docs) {
 const T3 = [...allKeys].filter(k => !T1.includes(k) && !T2.includes(k) && !T4.includes(k)).sort();
 const qt = (v, p) => (v.length ? v[Math.min(v.length - 1, Math.floor(p * v.length))] : null);
 
-console.log('池 ' + members.length + ' 枚（hard ' + bands.hard.length + ' / soft ' + bands.soft.length + '） ‖ fixture=fx-pool1220v3e fp=a44c0862');
+console.log('池 ' + members.length + ' 枚（hard ' + bands.hard.length + ' / soft ' + bands.soft.length + '） ‖ fixture=' + fixtureKey + ' fp=' + rulesFingerprint);
 console.log('有效票 = coverage>0 且 totalUses>=20 且该键主尺>=门槛（gap-lib.mjs）；kind=rel 不出票，kind=none 无尺');
 console.log('');
 console.log(['级', '键', '尺度', '门槛', 'hard会用', 'hard有效', 'soft会用', 'soft有效', 'hard读数P10/中位/P90', 'soft读数P10/中位/P90', '每带需(比例)', '判定'].join('\t'));
