@@ -41,6 +41,13 @@ t('D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权
   ok(!!aLine, '① `pool-add --audit` 必须吐出机器可读那一行（stdout 尾部：' + String(AU.stdout || AU.stderr || '').slice(-220) + '）');
   const A = JSON.parse(aLine);
   ok(existsSync(TS), '① 池真源表不在：' + TS + ' ⇒ 池机制被引用了但根本没接');
+  /* ⑯ 可训练性边界（2026-12-21 用户裁定；同日四轮全量事故后的防混淆钉）：
+   *   池供对局：可训练性不是资格、不是体检项、不是留痕列。`pool-add` 不得在入池或 audit 路径调用训练预检；
+   *   它的唯一消费者是梯度训练入口自己的预检。误把 selftest3 红读成「池红」曾反复让 AI 建议顶替/冻结候选。 */
+  ok(!/selftest3|trainCheck|training\/proto2/.test(readFileSync('tools/pool-add.mjs', 'utf8')),
+    '⑯ 池入口不得含训练梯度预检：pool-add 不调用 selftest3/训练量具（训练资格只在 ppo/pg/supfit 开臂预检里判）');
+  ok(!Object.keys(A).some(k => /train|selftest/i.test(k)),
+    '⑯ `pool-add --audit` 不得输出可训练性字段：池审计的 pass/fail 只看行为/人席/题面；实测键 ' + Object.keys(A).join(','));
   eq(A.untracked, 0, '① 有 ' + A.untracked + ' 枚成员的文件不在 git 里 ⇒ CI 里这枚不存在（最坏几处：' + JSON.stringify(A.bad) +
     '）⇒ 跑 `git add -f <那几枚>` 再重烘 bundle');
   eq(A.dupWid, 0, '① 同一粒权重占了 ' + A.dupWid + ' 个成员 ⇒ "池里有 N 枚"会虚高，而抽签会连着抽到同一颗（§E589：1443 文件 = 1130 粒）');

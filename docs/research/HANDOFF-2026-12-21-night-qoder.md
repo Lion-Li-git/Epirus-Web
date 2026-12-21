@@ -1,5 +1,7 @@
 # HANDOFF · 12-21 夜班（Qoder）· 23:30 → 05:4x 交班
 
+> ⛔ **2026-12-21 后续政策覆盖（v2.4.4，优先于本文）**：用户明确裁定「可训练性不是池资格，进池是用来对局的」。本文中把 selftest3 红称为“池缺陷 / 不可训问题件”、建议给它补 D234 / 入池闸、或把“可训性”列为候选池优劣/留痕的动作与结论，**全部已作废、不得执行**。`pool-add` 已不调用 selftest3；梯度预检只在 `ppo-train`/`pg-train`/`supfit-gd` 开臂入口，红了只拒绝该次训练。现行规则见 `AGENTS.md` 可训练性边界 §32–33 与 `docs/POOL-CONTRACT.md` 附录。下文 selftest3 事实仅是训练侧诊断。
+
 > 计划 [`PLAN-2026-12-20-night-qoder.md`](PLAN-2026-12-20-night-qoder.md)（用户 23:3x 四条口径 + 00:0x 的"占比高的排前面/做到七点/两带各算/不许纯覆盖"）‖
 > 本班实测账 [`FINDING-2026-12-21-night-v3e-and-candidates.md`](FINDING-2026-12-21-night-v3e-and-candidates.md)（§一–§二十九；§二十四起是 02:2x 之后的续班）‖
 > 上一班 [`FINDING-2026-12-20-v240-gap-audit.md`](FINDING-2026-12-20-v240-gap-audit.md)
@@ -16,7 +18,7 @@
 
 - 退役件的 `skill-report` raw **整体挪仓外** `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-21-retire\`（AGENTS §24，不物理抹除；权重 `.bak` 仍留仓内供母子对照）。
 - `pool-add --audit` 终态：`members 20 ‖ tiers hard10/soft10 ‖ untracked 0 ‖ dupWid 0 ‖ blockedAuto 0 ‖ untestedAuto 0 ‖ seatKilledAuto 0 ‖ seatUnknown 0 ‖ arenaUnknown 0 ‖ bad []`。
-- 现役不可训 **5/20 → 3/20**（剩 `V3-HOLO-P12-P2` ‖ `V3-DIV-LEW-P1` ‖ `V3-HL-P18HP-s7`）；`invited=1` **3 → 2**（剩 `V3-HOLO-P12-P2` ‖ `V3-COMBO5K-M`）。
+- **训练侧诊断（不是池缺陷票；旧“现役不可训/池问题件”解读已作废）**：梯度预检不通过的成员旧记 5/20 → 3/20（剩 `V3-HOLO-P12-P2` ‖ `V3-DIV-LEW-P1` ‖ `V3-HL-P18HP-s7`；只说明不能直接从该权重做梯度更新，不参与池资格、排名、顶替）；`invited=1` **3 → 2**（剩 `V3-HOLO-P12-P2` ‖ `V3-COMBO5K-M`）。
 - **夹具没有换代**：`hard[:4]+soft[:1]` 与 `fixtures.tsv` 逐字相等 ⇒ 仍是 `fx-pool1220v3e`，旧读数继续属现行尺（不需要全池重扫）。
 
 ## 二、本班量到的成本账（下一班排产直接用，别重测）
@@ -30,7 +32,7 @@
 | `measure-point --bake` 单枚（含 add-point + rebuild-map） | **≈ 2 分钟** | ⚠ 别用 `--reuse`：它会跳过 arena 腿 |
 | `promote-champion --dry` | **130–170s/枚** | 与在册账一致 |
 | `promote-champion2p --games=140` | **≈ 15s/枚** | ⚠ 40 局只出 `UNJUDGED`（分母 <80 局/格） |
-| `selftest3` 全扫 | **6–9s/枚** | 便宜到该进门（现役 5 枚就是这么抓出来的） |
+| `selftest3` 全扫 | **6–9s/枚** | ⛔ 旧“便宜到该进门”已作废：只作训练起点预检，不入池门（2026-12-21 用户裁定）。 |
 | `probe-diff-ladder --n=5 --games=1000` 单 seed | **≈ 20s** | ⚠ `--seed` 只吃单个整数（写范围 = NaN 静默退化，本班已补 fail-fast） |
 
 ## 三、本班没做成的事与原因（不要读成"以后也别做"）
@@ -47,14 +49,14 @@
 1. **把 `M9` 或等价件的人席杀刀打掉再入池**（`V3-HOLO-P12-P2` 现在是"不可训 + invited=1"双重问题件）；杀刀在 `重火力+反弹`/`只攒不打` 那两格，参照是**本带同伴**（`--ref=band`）。要么给它配 `pfsp + 重枪桌`（12-17 治同类杀刀已证有效），要么逐枚向用户拿 `--invite`。
 2. **给 `E3B` 那条 hard 线补"留破口"的臂**（`M6` 已证明还手能修到 41.9%，挂在 G4/G5 与 `E 无威胁摆架势 75%`）⇒ 动法见 §三.2，别复用 §十五之二 的原配方。
 3. **`purify` / `dualGun` / `mirror` 三个单点票**只能靠注入面：`--rareOnly=<键> --teacher2=pack:<载体> --teacher2keys=<键> --rareFrac`，且必须先记住"不带 `rareOnly` 时键道几乎采不到标签"（实测 10/4000）。
-4. ~~`selftest3` 腿C 并进门（`D234` 一条子句，别新开门）~~ ⇒ **本班已做，但落点改在入池当刻**：`tools/pool-add.mjs` 第⑥道留痕（红腿=软闸、跑不成=硬闸、不追溯现役；双向牙见 FINDING §二十二）。**剩下的可选面**：要不要让 `D234` 也为现役 3 枚红腿件判红（那需要门里重扫 20×6–12s 或在表里加 `untrainable` 列并让门只查账不重测）——这是"新尺该不该追判在册成员"的取向问题，留给用户点名。
+4. ⛔ **已作废（2026-12-21 用户裁定：可训练性不是池资格）**：原“把 selftest3 并进 D234 或入池当刻留痕”的提案已撤出 `pool-add`；**不要再给池门补可训练性腿、不要加 `untrainable` 列、不要给 D234 判红**。梯度预检只留在训练入口。原夜班施工见 FINDING §二十二（只作历史诊断留档）。
 5. **`invited=1` 与"表里 pass 但 promote.tsv 是 block"这两笔账**：`V3-V2-E3B-F60-W2` 已随退役消失；剩的一格本班**已复算并对齐到留痕**——`V3-HL-P18HP-s7` 的现跑真值是 **block 1 条：`G(long) 2.58 < 3`**（场A 27.2%、穿墙 93、珠经济闭环都好，只有长程牌型坍缩；另有一条"只记录"的反退化 `long 非ジ单卡 ring 69.3%`，量具自己写着"若升阻断会被拒（等用户裁）"）。账与两条出路（`--refresh` 对齐⇒门 ③ 正确的红 ‖ `--invite` 点名留池⇒`invited` 2→3）都在 FINDING §二十三；**两个开关都不该由夜班按**，用户点头任一即可。
 
 ## 五、待用户裁（本班没动，也不该我动）
 
 1. 人席第 7 格（`重火力+反弹`）计不计票：账在 [`PROPOSAL-2026-12-20-seat-7th-cell.md`](PROPOSAL-2026-12-20-seat-7th-cell.md)，本班给它补了牙（`tools/check-canonical-seat.mjs` 现印"11/80 行同值 ⇒ 末格已是独立一维"）。
 2. 剩下的 `invited=1` 两枚（`V3-HOLO-P12-P2` 不可训、`V3-COMBO5K-M` 人席否决 1 格）要不要继续留池。
-3. 是否给"成员可训性"补门（见四.4）。
+3. ~~是否给"成员可训性"补门~~ ⇒ ⛔ **已裁：不补**（2026-12-21 用户裁定，可训练性不是池资格；见 AGENTS §32–33）。
 4. `V3-HL-P18HP-s7`：它给 soft 带供着 `dualGun` 与 `ring` 两张票（留一法：摘它同时破 `T2:ring` 和 `T4:dualGun`），但自身不可训 + 体检真值 block ⇒ 要动它必须先造一张"既 fit soft 又带 dualGun 有效票"的替代件。
 
 ## 六、交班后补记（03:3x–03:4x，账在 FINDING §十九/二十/二十一）

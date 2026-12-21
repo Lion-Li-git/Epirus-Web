@@ -18,7 +18,7 @@
 
 7. **判定必须 A/B/C 三列同看**（D-33 主尺 C=(A+B)/2）。只看 A = 考卷刷分（obs5 冠军链实测：A +0.29 而 B −0.27）；只看 B = 噪声。B 轴夹具随现役冠军滚动，读数行 `champ=` 戳必带，批量表必须落 champ 列——不同夹具的读数不许混进一张表。
 8. **新尺 = 新列族**（§E597）：换考卷/换夹具/换剂量都换列名，同名列会让"这格是哪把尺"不可查。
-9. **不跑整轮门禁**（`--group=engine` 就是整轮）。按改动面挑：`node tools/gate-all.mjs --auto`；token/注释级改动骑上一遍绿。
+9. **不跑整轮门禁**（`np-test` 无筛选 / `--group=engine`、`gate-all --np` 或 `--auto` 退到 engine、`gate-par` 无子集都是整轮）。先 `node tools/gate-all.mjs --auto --plan`，按改动面跑 `--auto` / `--group=` / `--part=` / `--only=`。**真的要点整轮时入口会先拦下并要求 `--full-reason="<成立的必要性 + 依据>"`**；只有三种：①用户明确点名；②改的是门禁注册/路由/runner 面且需复核全部；③发布/合并认证。`--auto` 判到 engine 兜底**不是**免检理由（2026-12-21 同日四轮全量事故）；无理由 exit 2、一条门都不起。定向绿不得写成“整轮全绿”。
 10. **不可逆面先提案**（git rm 大目录、物理删代码、改在册夹具与锚），用户点头再动。
 
 ## 流程
@@ -50,3 +50,8 @@
 29. **池名册签名包含 tier，改档是连锁操作**：`poolSeatSignature` 读 id|wid|path|tier；改一枚 tier 就使 poolSig、pool-2p-dist、canonical 人席表、sigOf 阶梯签名全部过期。改档后要重跑 pool-2p-dist → pool-seat-canonical → pool-add --refresh → rebuild-map → 阶梯与 claims → 定向门；改档途中不要用 `--seat=` 绕过（先补齐代次）。
 30. **门禁按改动面跑定向腿，不拿 gate-all 当确认仪式**：`gate-all --auto` 这次约 6 分钟，主因 `np/probe` 345–379s；回退/小改先跑 `node tools/np-test.mjs --part=…` 的相关腿（ship-pool、ship-promote、ui-contract、probe-instruments 等），不要一改就开全组，更不要用 sleep 轮询等它。
 31. **回退用 stash 存档，抽回时别忘权重**：`git stash push -u -m …` 后 worktree=HEAD；用户要「拿回权重和相关参数」时，从 stash 只 restore `docs/artifacts/<id>.bak` 并复制同名 `.bak.meta.json`（参数在 meta 里），不要把坏的 pool/registry/claims 状态一起 pop 回来。事故记录见 `docs/research/FINDING-2026-12-20-r1220-pool-add-rollback.md`。
+
+## 可训练性边界（2026-12-21 用户令：同日反复混淆，写进硬规矩）
+
+32. **可训练性不是池资格，也不是池数据列**：`training/proto2/selftest3` 只回答“这枚权重能不能从当前参数继续做梯度训练”。唯一消费者是 `ppo-train` / `pg-train` / `supfit-gd` 开臂入口的预检；红了只拒绝该次梯度启动（换干净底座或冻结推理），**绝不否决、降级、摘除、顶替或重排任何供对局的池成员**。
+33. **池侧禁令（工具+文档+汇报同时适用）**：`tools/pool-add.mjs`、D234、`pool-members.tsv`、体检/2P/人席/Arena 门槛不得调用、输出、记录或展示 `selftest3` / `trainable` / `untrainable`；`pool-add` 不跑 selftest3（2026-12-21 已撤，D234 ⑯ 守）。池报告不写“不可训=池缺陷 / 待补池门 / 需顶替”；训练报告要筛起点时另列，并在标题写“训练侧诊断，不构成池判断”。任何“给池门补可训练性一条腿”的旧提案（HANDOFF/FINDING 里的 12-21 夜班早期版本）均已被用户裁定覆盖，引用前先看本条。

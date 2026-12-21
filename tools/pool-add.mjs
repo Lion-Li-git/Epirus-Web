@@ -30,10 +30,9 @@
  *      （3 批 E[极差]≈1.69σ ‖ 6 批≈2.33σ），拿 6 批的极差当 σ 会把尺子**看粗一倍**——
  *      本班第一版就是这么写的，改回来了；表里仍存极差只作留痕，判读由逐粒值现算。
  *      成本账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s，只在 `--add` 现场跑；`--audit` 只 join 不重算（门不许十几分钟）。
- *   ⑥ **可训性留痕（12-21 夜班 · 同日白班改为纯记录）**：入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，6–12s）。
- *      **只打印留痕、不阻断入池**（2026-12-21 用户裁定：进池用于对局而非继续训练，红腿或读不到都不进 `soft`/`hard` 闸）。
- *      保留这行输出只为给后续训练线排产提个醒（哪些成员不能直接当 `ppo-train` 起点）。
- *      实测成本 11.9s（M9，六腿全绿）⇒ 只占入池链 ~2 分钟体检的十分之一，`--audit` 仍不跑它。
+ *   ⑥ **（已撤出）可训练性不属于本工具的任何判据**：入池靠行为、人席与题面，靠对局强度供产品池。
+ *      梯度训练能否从某个权重续训，只由训练入口自己的预检负责（training/）；`pool-add` 不探测、
+ *      不打印、不记录、不影响 `--add` / `--audit` / D234。边界见 AGENTS「可训练性边界」与 POOL-CONTRACT 附录。
  *
  * 用法：
  *   node tools/pool-add.mjs --id=E3 --pack=docs/artifacts/e234-out/E3.js --tier=hard [--note="困难档自动成员"]
@@ -531,28 +530,6 @@ if (arg('id', '') && arg('tier', '') && !arg('pack', '')) {
   process.exit(0);
 }
 
-/* 可训性读数（第六道留痕用的判据）：跑引擎自己那份 `training/proto2/selftest3.mjs`，逐腿读红绿。
- *   同一份实现，不另写孪生账（AGENTS §4）。返回 `{ redLegs, params, ms }`，拿不到读数返回 `{ error }`。 */
-function trainCheck(absPack) {
-  const t0 = Date.now();
-  const r = spawnSync(process.execPath, [join(ROOT, 'training', 'proto2', 'selftest3.mjs'), absPack],
-    { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, timeout: 240000 });
-  if (r.error) return { error: r.error.message };
-  const out = String(r.stdout || '');
-  if (!out.includes('# selftest3')) {
-    const last = String(r.stderr || '').split('\n').filter(Boolean).slice(-1)[0] || '(无 stderr)';
-    return { error: '输出里没有 selftest3 的判定行（exit ' + r.status + '）⇒ ' + last };
-  }
-  const redLegs = [];
-  for (const leg of ['A', 'B', 'C', 'D', 'E', 'F']) {
-    const line = out.split('\n').find(l => l.trim().startsWith('腿' + leg + ' '));
-    if (!line) return { error: '读不出腿' + leg + ' 的判定行（不许把"读不出"当"过"）' };
-    if (line.includes('✘')) redLegs.push('腿' + leg);
-  }
-  if (!redLegs.length && r.status !== 0) return { error: '六腿都绿但 selftest3 退出码 ' + r.status + ' ⇒ 判定与退出码不一致，不猜' };
-  return { redLegs, params: (out.match(/参数 (\d+)/) || [0, '?'])[1], ms: Date.now() - t0 };
-}
-
 /* ---------- 加入 ---------- */
 const ID = arg('id', ''), PACK = arg('pack', ''), TIER = arg('tier', '');
 if (!ID || !PACK || !TIERS.includes(TIER)) {
@@ -576,19 +553,7 @@ const PI = poolVerdictOf(ID, PACK, has('run-promote')) || { verdict: 'untested',
 const PV = PI.verdict;
 /* 每条 blocker 自带"点名能不能越过"的标记 ⇒ 能不能越过是**判据的属性**，不是调用时的口味 */
 const hard = [], soft = [];
-/* 12-21 可训性留痕（**纯记录不阻断**）：用户 2026-12-21 裁定「可训性不影响进池，我们进池是用来对局的又不是用来训练的」；
- *   保留 `training/proto2/selftest3.mjs` 现场打印只为给训练侧提示哪些成员不能直接当 `ppo-train` 起点，不进 `hard`/`soft`。 */
-{
-  const ST = join(ROOT, 'training', 'proto2', 'selftest3.mjs');
-  if (!existsSync(ST)) {
-    console.warn('⚠ 可训性量具不在盘上（' + relative(ROOT, ST) + '）⇒ 跳过记录（不阻断入池）');
-  } else {
-    const st = trainCheck(ABS);
-    if (st.error) console.warn('⚠ 可训性读数未取到（selftest3 跑不成：' + st.error.slice(0, 120) + '）⇒ 仅记录，不阻断入池');
-    else if (st.redLegs.length) console.log('⚠ 可训性 selftest3 ' + st.redLegs.join('/') + ' 红（' + st.ms + 'ms ‖ 参数 ' + st.params + '）⇒ 仅记录，不影响进池');
-    else console.log('可训性 selftest3 ✔ 全绿（六腿 ' + st.ms + 'ms ‖ 参数 ' + st.params + '）');
-  }
-}
+/* 可训练性不属于池准入：这里不调任何训练量具；梯度入口在开臂时自己预检。 */
 const SK = seatKillOf(WID, arg('seat', 'pool-seat-90210.tsv,pool-seat-90211.tsv').split(','), TIER, { mode: 'add', wid: WID, tier: TIER });
 if (!TR.has(PACK)) hard.push('包文件不在 git 里 ⇒ CI 与干净克隆看不见这枚 ⇒ 先跑：git add -f ' + PACK);
 if (PV === 'block') { const c = classifyBlock(PI.blocks); (c.kind === 'hard' ? hard : soft).push(c.why); }

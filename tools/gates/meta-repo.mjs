@@ -494,14 +494,21 @@ t('D205 门号纪律（DS 清单 B8 · 09-30 夜班）：D 号不许撞车，且
      *   "声称门 D1200 在册" ⇒ 假红；而"为了变绿不在账里点名产物"又正好违反 D82（24h 内落盘的 .bak 必须被点名）
      *   ⇒ 两条规矩互相打架，错的只能是抽取器。判据改成：先摘掉**看起来是文件名/包名**的代码 span 再扫门号 ——
      *   ① 带扩展名（.bak/.js/.tsv/.mjs/.json/.txt/.html）② 带本仓包名的种子后缀（-s<数字>）。
-     * 门号自己的写法（`D234` ‖ `D205⑤` ‖ `--only=D234 `）两样都不带 ⇒ 覆盖面不减。 */
+     * 门号自己的写法（`D234` ‖ `D205⑤` ‖ `--only=D234 `）两样都不带 ⇒ 覆盖面不减。
+     * ⚠ 2026-12-21（同族第三次）：V3-D1221-CMN2 / D1221-MX8 这类**连字符包名**既没扩展名也不是 -s 后缀，
+     *   仍被读成门 D1221 ⇒ 记 v2.4.4 时再次假红。改判：D 数字后紧跟 `-字母/数字` 视为包名的一部分，不抽。
+     *   真正的门引用（D205、D234⑤、--only=D205、D99999）都不带这种后缀 ⇒ 真幽灵仍会红。 */
     const stripped = String(text)
       .replace(/`[^`]*\.(bak|js|tsv|mjs|json|txt|html)`/g, ' ')
       .replace(/`[^`]*-s[0-9]+[^`]*`/g, ' ');
     for (const line of stripped.split(/\r?\n/)) {
       if (/删|移除/.test(line)) continue;
       const mappedSrc = new Set([...line.matchAll(/\bD([0-9]+)\s*→/g)].map(m => 'D' + m[1]));
-      for (const m of line.matchAll(/\bD([0-9]+)(?![0-9])/g)) { const id = 'D' + m[1]; if (!mappedSrc.has(id)) out.add(id); }
+      for (const m of line.matchAll(/\bD([0-9]+)(?![0-9])/g)) {
+        const id = 'D' + m[1]; if (mappedSrc.has(id)) continue;
+        if (/^-[A-Za-z][A-Za-z0-9_-]*/.test(line.slice(m.index + id.length))) continue;   /* V3-D1221-CMN2 / D1200-s13 等包名 */
+        out.add(id);
+      }
     }
     return [...out];
   };
@@ -514,6 +521,8 @@ t('D205 门号纪律（DS 清单 B8 · 09-30 夜班）：D 号不许撞车，且
     (ghost.length ? '，其中 ' + ghost.join(' / ') + ' 在 np-test 里**没有注册**' : ''));
   ok(claimOf('新增门 D99999 与 D205').filter(c => !idSet.has(c)).join() === 'D99999',
     '⑥ 合成正对照：给判据一段"声称有 D99999"的文本，它必须把 D99999 抓出来（抓不到 ⇒ ⑤ 是假的）');
+  const packagedOnly = claimOf('本轮点名补上 V3-D1221-CMN2、D1221-MX8 与 D1200-s13 这三个包名');
+  ok(packagedOnly.length === 0, '⑦ 合成对照：连字符包名 V3-D1221-CMN2 / D1221-MX8 / D1200-s13 不得被读成门号（实测 ' + packagedOnly.join(',') + '）');
 });
 
 /* ===== §E357（10-06 用户「重新整理一下仓库」那批的第三件）：文档指针不许落空 =====

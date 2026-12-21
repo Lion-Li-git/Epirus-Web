@@ -35,11 +35,12 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { requireFullGateReason } from './full-gate-guard.mjs';
 import { gateBodyText, BOUNDARY, partFiles } from './gate-src.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['jobs', 'part', 'dry-run', 'self-test', 'timing', 'json', 'help', 'changed'], 'gate-par');
+rejectUnknownFlags(argv, ['jobs', 'part', 'dry-run', 'self-test', 'timing', 'json', 'help', 'changed', 'full-reason'], 'gate-par');
 
 const DASH = '--';
 function arg(name, dflt) {
@@ -158,7 +159,7 @@ const TOTAL = LIST.total;
  *   保守方向三条：① 改到「全体共享面」或引擎/UI 面 ⇒ 整轮；② 认不出的路径 ⇒ 整轮；③ 一处都查不到 ⇒ 整轮。
  *   ⚠ 静态引用 ≠ 数据流：门体 spawn 出去的工具读了什么，这里看不出来 ⇒ `--changed` 只是「**不会少跑**」的近似，
  *     要「整轮认证」这句话成立仍然得跑满 全部部分（或交给 CI）。 */
-const SHARED = ['tools/np-test.mjs', 'tools/gate-all.mjs', 'tools/gate-par.mjs', 'tools/gate-src.mjs',
+const SHARED = ['tools/np-test.mjs', 'tools/gate-all.mjs', 'tools/gate-par.mjs', 'tools/full-gate-guard.mjs', 'tools/gate-src.mjs',
   'tools/np-cache.mjs', 'tools/np-parallel.mjs', 'tools/spec-run.mjs', 'tools/gates/_ctx.mjs'];
 const norm = function (p) { return String(p).replace(/\\\\/g, '/'); };
 const base = function (p) { return norm(p).split('/').pop(); };
@@ -224,6 +225,18 @@ if (only.length) {
     process.exit(2);
   }
   picked = ALL.filter(function (p) { return only.indexOf(p.part) >= 0; });
+}
+
+/* 2026-12-21：无 --part / --changed 或它展开到全部分 ⇒ 真跑是整轮，开跑前必须确认必要性；--dry-run 只印计划，不拦也不起门。 */
+const FULL_RUN = picked.length === ALL.length;
+if (FULL_RUN && !has('dry-run')) {
+  requireFullGateReason({
+    tool: 'gate-par.mjs',
+    trigger: 'np 全部门并行跑（' + (only.length === 0 ? '未给 --part / --changed' : '--changed / --part 选中了全部 ' + ALL.length + ' 个部分') + '）',
+    alternatives: '指定部分：node tools/gate-par.mjs --part=engine-rules,ship-pool；或单条 node tools/np-test.mjs --only=<门号>；先看 --changed 会选哪些'
+  });
+} else if (FULL_RUN) {
+  console.error('ℹ️ 当前计划是 np 全部门；--dry-run 只印计划不起门。真跑去掉 --dry-run 后必须加 --full-reason="<成立的必要性 + 依据>"。');
 }
 
 const plan = buildPlan(picked, TOTAL, only.length === 0);

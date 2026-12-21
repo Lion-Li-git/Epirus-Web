@@ -6,6 +6,11 @@
 
 ## v2.4.4 — 12-21（规则边界修复：2P 同相位 · 回合末违约同相位 · 原型反伤不递归 · 镜面蓄能可选珠 ‖ fp b49c0ee9 · epirus284）
 
+- **全量门禁开跑前必须确认（2026-12-21 后续）**：新增共享守卫 `tools/full-gate-guard.mjs`，接入 `np-test`（无筛选 / `--group=engine`）、`gate-all --np` / `--auto` 退到 engine、`gate-par` 无子集或 `--changed` 展开全部。启动任何门前先印三条必要性清单；没有 `--full-reason="<成立的一条+依据>"` 就 **exit 2、零门启动**；`--plan`/`--dry-run`/`--list-*` 与 CI 的 `--part` 子集不受影响。`AGENTS.md` §9/§30、根 README、`tools/gates/README.md` 同步；CI 聚合作业增加守卫自检。
+- **可训练性不是池资格（用户裁定落地）**：`tools/pool-add.mjs` 删除 `trainCheck` 与入池第⑥道 selftest3 探测/打印；D234 新增 ⑯ 断言：池入口源码不得含 `selftest3`/`trainCheck`/`training/proto2`，`--audit` JSON 不得含 train/selftest 字段。`AGENTS.md` 新增 §32–33；`docs/POOL-CONTRACT.md` 附录、`docs/METHODOLOGY.md` §148.7、`training/README.md` §五对齐为“只由 ppo-train/pg-train/supfit-gd 开臂预检消费”；旧夜班 HANDOFF/FINDING/LIVE-LINES 中“可训练性入池/补 D234”提案逐处标作废并保留为训练侧诊断。分析见 `docs/research/FINDING-2026-12-21-gate-guard-and-trainability-boundary.md`。
+- **D205 门号抽取假红修复**：`V3-D1221-CMN2`、裸写 `D1221-MX8`、`D1200-s13` 等连字符包名不再被当成门号（此前把包名里的厂商数字读成未注册门）；新增合成对照，真正不存在的门号仍会被抓。
+- **本轮定向验证（不引用全量）**：`node tools/full-gate-guard.mjs --selftest` 全绿（无理由整轮 exit2 / 定向不误伤 / `--plan` 不起门）；`node tools/np-test.mjs --only=D234` 1/1、`--only=D205` 1/1；`node tools/pool-add.mjs --audit` 正常、无训练字段。
+
 - **2P 结算相位去掉固定偏置**：`turnOrder` 不再对 `n<=2` 永远返回 `[0,1]`；有盐（页面每局、训练每局都有；含盐值 0）时与多人同式按本局相位轮换，回合末多项挑衅违约也改走 `turnOrder`。修掉“双方违约+双方铁索固定 0 号座胜”与“同层过载炮/天火+铁索固定 pid0 多掉一血”；铁索仍是一次性，先有效触发的一份消耗连边。只有**未设盐**的旧夹具保留 `[0,1]` 兼容。规则同步 RULES-2P R56/R65b、RULES-NP N2/N9。
 - **原型制御反伤不递归**：`protoReflectAll` 只对进入决算时已记账的快照算总额；反伤带 `protoReflect` 标记，打到另一面原型/全息屏障直接穿透且不再回写该盾的待反清单。修掉血量随 `_proto` 键/记账顺序变化（同一案例反序时旧实现为 3/3/3、正序为 3/0/3；现两者均 3/0/3）。规则同步 RULES-2P R24。
 - **人类镜面复制蓄能可选珠**：点镜面反射先弹“若复制到蓄能，存电珠还是爆珠”，该选择贯穿两段目标选择并进入 `attemptAction.opt.bead`；AI 仍由候选 `bead`。修掉人类路径恒传 null → 引擎回落电珠、与 AI 按 `BeadChoice` 选缺珠不一致。规则同步 RULES-NP N14。

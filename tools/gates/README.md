@@ -5,6 +5,8 @@
 > 挑门这件事**已经有自动化**（`node tools/gate-all.mjs --auto` / CI 的 `--part` 矩阵），
 > 所以「不知道跑哪组」不是跑整轮的理由 —— 先看 §3 的判定表，再不行就问用户。
 > 用户 2026-11-06 原话：「我们有很好的自动跑门禁系统，可以自动检测哪些门禁要跑……**禁止随意跑整轮**」。
+>
+> **机械确认（2026-12-21 加）**：上面三种整轮（`np-test` 无筛选/`--group=engine`、`gate-all --np`、`gate-all --auto` 退化整轮、`gate-par` 无子集）入口会先打印“全量门禁开跑前检查”三条清单并 **exit 2、不启动任何门**；只有①用户明确点名 ②改门禁注册/路由/runner 面确需复核全部 ③发布认证，才在同一命令加 `--full-reason="<成立的一条 + 依据>"`。`--plan` / `--dry-run` / `--list-*` 不起门，不受影响；CI 的 `--part` 子集也不受影响。规则源在 `tools/full-gate-guard.mjs`，自检 `node tools/full-gate-guard.mjs --selftest`（CI 聚合作业跑）。
 
 ---
 
@@ -70,7 +72,7 @@ gate-parts-check.mjs  并集守卫：11 个部分拼回来必须正好等于全�
 
 | 改动路径 | 判到 | 实际跑 |
 |---|---|---|
-| `js/core/**`、`tests/**`、`index.html`、`server/**`、`tools/np-test.mjs`、`tools/gate-all.mjs`、`tools/gate-surface.mjs`、`tools/spec-run.mjs`、`tools/gates/_ctx.mjs` | engine | ⚠ **整轮**（保守方向：宁可多跑） |
+| `js/core/**`、`tests/**`、`index.html`、`server/**`、`tools/np-test.mjs`、`tools/gate-all.mjs`、`tools/gate-par.mjs`、`tools/gate-surface.mjs`、`tools/full-gate-guard.mjs`、`tools/spec-run.mjs`、`tools/gates/_ctx.mjs` | engine | ⚠ **整轮**（保守方向：宁可多跑） |
 | 未跟踪的**新目录** | 先就地 `git status -uall -- <目录>` 展开成真实文件名逐个判组（12-16 修：`path.relative` 会把目录末尾的 `/` 吃掉 ⇒ 老判据在 Windows 上从没响过，新目录一律掉进兜底 `meta` = **少跑**）；展开为空或数量异常才按 engine 保守 | 展开后的那些组 |
 | `tools/gates/<前缀>-*.mjs` | 按前缀映射到 engine / ship / probe / meta / ui | 那一组 |
 | `js/ui/**`、`tools/smoke.mjs`、`tools/battle-test.mjs` | ui | `--group=ui`（62） ‖ ⚠ `engine-rules:1091/2070` 只读 ui.js 的**源码文本**下判词，浅判是有意的（理由写在 `gate-surface.mjs` 的 `ROUTING_EXEMPT`） |

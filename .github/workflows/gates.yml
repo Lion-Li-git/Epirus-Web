@@ -142,6 +142,8 @@ jobs:
           fi
       - name: 并集守卫（全部部分的并集必须 = 整轮；少跑一条就红。条数由脚本现读 ⇒ 这里不写死）
         run: node tools/gate-parts-check.mjs
+      - name: 全量门禁必要性守卫自检（无理由整轮 exit2 不启动门 / 定向不误伤 / --plan 不起门）
+        run: node tools/full-gate-guard.mjs --selftest
       - name: spec（2 人引擎用例；条数现读不写死，历史沿革见 tests/RESULT.txt）
         run: node tools/spec-run.mjs
       # §2026-10-10（Claude 整改建议 §门禁规矩 1）：**门禁只许测行为**的机械检查。

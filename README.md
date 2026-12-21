@@ -120,7 +120,7 @@ Epirus-Web/
 
 ```bash
 node tools/gate-all.mjs --group=ui   # 独立工作树：按改动面选择定向组
-node tools/gate-all.mjs --np          # 用户点名或 CI 复现：整轮五道认证
+node tools/gate-all.mjs --np --full-reason="用户点名：<依据>"   # 整轮五道认证：开跑前必须过必要性确认
 node tools/np-test.mjs --list-parts --json   # 列出全部门禁分区
 node tools/np-test.mjs --only=D193           # 按名称子串复跑单条门
 node tools/spec-run.mjs                      # 核心规则用例与 fuzz
@@ -129,6 +129,8 @@ node training/train.mjs --selftest             # 训练栈手动自查；pg/supf
 ```
 
 `--group=` / `--part=` / `--only=` 用于局部排查，输出会注明覆盖范围；CI 的 part 矩阵与聚合作业负责整轮判定。共享工作树按改动面手动选组。
+
+**全量门禁不是默认确认仪式（2026-12-21）。** `np-test` 无筛选/`--group=engine`、`gate-all --np`、`gate-all --auto` 退到 engine 兜底、`gate-par` 无子集，都会在启动任何一道门前先拦住并打印三条必要性清单（用户明确点名 / 改的是门禁注册·路由·runner 面确需复核全部 / 发布认证）。只有任一条真的成立，才在同一命令写 `--full-reason="<成立的那一条 + 依据>"`；不写或太短 ⇒ exit 2，零门启动。定向绿不得写成“整轮全绿”；CI 本来就按 `--part` 矩阵跑，不受影响。
 
 ## 训练
 

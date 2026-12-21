@@ -17,7 +17,7 @@ export function classifySurface(p) {
    *   保守方向必须整轮。gate-all 的 `--auto` 现在会先就地展开目录（`expandUntrackedDirs`），
    *   只有展开不出来（空目录 / git 跑不动）才会走到这一行。 */
   if (/\/$/.test(p)) return 'engine';
-  if (/^(tools\/(np-test|gate-all|np-cache|spec-run|gate-surface)\.mjs$|tools\/gates\/_ctx\.mjs$|tests\/|js\/core\/|server\/|index\.html$)/.test(p)) return 'engine';
+  if (/^(tools\/(np-test|gate-all|gate-par|np-cache|spec-run|gate-surface|full-gate-guard)\.mjs$|tools\/gates\/_ctx\.mjs$|tests\/|js\/core\/|server\/|index\.html$)/.test(p)) return 'engine';
   const pm = /^tools\/gates\/([a-z]+)-[^/]*\.mjs$/.exec(p);
   if (pm) return PART2GRP[pm[1]] || 'engine';       // 认不出的部分 ⇒ 保守：整轮（宁可多跑）
   if (/^(js\/ui\/|tools\/(smoke|battle-test)\.mjs$)/.test(p)) return 'ui';

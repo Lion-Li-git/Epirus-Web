@@ -134,7 +134,7 @@
 
 - 产品 CI 跑 np 矩阵、spec 与浏览器三档；训练侧旋钮册和训练栈自检**不进 CI**（v2.1.63 删除 `training.yml`），本地按需跑 `node training/knobs.mjs --check` 与 `node training/train.mjs --selftest`。
 - 旋钮册防腐烂：改了 env 读取 ⇒ `node training/knobs.mjs` 重生成册并随改动提交（**生成器就是 knobs.mjs 本身**）。改旗标/旋钮先看 AGENTS 铁律（同笔注解、加一删二、≤40）。
-- 梯度训练启动门：`pg-train` / `supfit-gd` 对实际装载的上游参数自动执行 `selftest3`；红则不开训。冻结推理包的产品验收不消费这门。数值梯度使用 `ε=1e-5` 避开 `ulp(logπ)/ε` 舍入假红；键级导数跳过最大值并列的不可导点，其余格仍逐位对账。
+- 梯度训练启动门：`ppo-train` / `pg-train` / `supfit-gd` 对实际装载的上游参数自动执行 `selftest3`；红则只拒绝本次梯度开臂。冻结推理包的产品验收不消费这门；**池准入/池体检/池审计也不消费**（可训练性不是池资格，`pool-add` 不调用它，2026-12-21 用户裁定，见 AGENTS §32–33）。数值梯度使用 `ε=1e-5` 避开 `ulp(logπ)/ε` 舍入假红；键级导数跳过最大值并列的不可导点，其余格仍逐位对账。
 - 训练侧手动自查：`node training/train.mjs --selftest`（涵盖 `selftest2` + `selftest3` + `browser-parity`）。
 
 ## 六、常用验尸（30 秒判断产物血统）

@@ -348,9 +348,10 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 
 > ⚠ 2026-12-20 R1220 补：`pool-add` 在写表前就检查缺信息——体检 `untested`、`seatKill=-1`、缺在册读数表（用 `audit-register-coverage` 预检）、arena 缺行 / `--arena=0` / `--seat=` 空或不成对，全部**硬 exit 2，`--invite` 也越不过**。先 `measure-point --bake` 补齐再 `pool-add`。
 >
-> ⚠ 2026-12-21 调整（第⑥道留痕＝**可训性，仅记录不阻断**）：入池当场跑 `training/proto2/selftest3.mjs`（实测 6–12s/枚）。
-> 按用户裁定「进池用于对局，不用于继续训练」，有红腿或未取到读数均**只打印告警、不进 `soft`/`hard` 闸**，不影响入池。
-> `--audit` 与 `D234` 同样不因此判红。
+> ⚠ 2026-12-21 用户裁定（v2.4.4 收严）：**可训练性不是池资格，也不是入池留痕**。进池用于对局，不用于继续训练。
+> `tools/pool-add.mjs` 不调用 `training/proto2/selftest3.mjs`、不打印也不写任何 `trainable/untrainable`；`--audit` 与 `D234` 无此类字段（D234 ⑯ 守）。
+> 梯度预检只属于 `ppo-train` / `pg-train` / `supfit-gd` 的开臂入口：红了只拒绝该次梯度更新，不能否决任何池成员或影响池排名；要筛训练起点另开训练侧报告。
+> 同日上午曾短暂把「第⑥道留痕（仅记录不阻断）」写进本契约与 `pool-add` —— 当日晚间已按用户令撤出；旧交接/发现稿里的池资格解读一并作废。
 
 新成员写进 `pool-members.tsv` 之后，下面这些**必须跑到同一次代次**，否则门红或留下假绿：
 

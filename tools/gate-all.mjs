@@ -26,12 +26,13 @@ import { writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'path';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { RANK, classifySurface as cls, auditSurfaceRouting } from './gate-surface.mjs';
+import { requireFullGateReason } from './full-gate-guard.mjs';
 /* v1.7.69：仓规「不认识的 `--` 参数必须**响亮失败**」—— 本工具此前没有消毒层，拼错的旗标被**静默忽略**
  *   （正是「静默忽略 = 假读数」那条规矩要防的事；`gate-sentinel` 一族一直在报告这个缺口）。 */
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("gate-all.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['auto', 'group', 'hash', 'no-browser', 'np', 'only', 'part', 'plan'], "gate-all");
+  rejectUnknownFlags(process.argv.slice(2), ['auto', 'group', 'hash', 'no-browser', 'np', 'only', 'part', 'plan', 'full-reason'], "gate-all");
 }
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -152,6 +153,13 @@ if (process.argv.includes('--auto')) {
     if (PLAN) { console.log('--plan：判据已打印，**一条门都没起**（要真跑去掉 --plan）'); process.exit(0); }
   }
 }
+const WANTS_FULL_NP = (process.argv.includes('--np') || process.argv.includes('--auto')) && !GRPA;
+/* 2026-12-21：全量必须过同一个必要性检查（gate-all / np-test / gate-par 共用 full-gate-guard）。--auto 落到 engine 兜底不是免检理由。 */
+const FULL_NP_REASON = WANTS_FULL_NP && !PLAN ? requireFullGateReason({
+  tool: 'gate-all.mjs',
+  trigger: 'np 整轮（' + (process.argv.includes('--auto') ? '--auto 改动面落到 engine 兜底' : '显式 --np 且没有 --group 定向') + '）',
+  alternatives: '先 node tools/gate-all.mjs --auto --plan 看路由；只验核心语义用 node tools/np-test.mjs --part=engine-rules；组用 --group=ship|ui|probe|meta'
+}) : '';
 if (process.argv.includes('--np') || process.argv.includes('--auto')) {
   /* ⚑ 总结行要把 np 自己印的**跳过数**接住（§E576）：此前这里的 `want` 只抓两个数字
    *   ⇒ 「· 跳过 N（不算通过也不算失败）」那半段被整段丢掉，274/275 与"275 条全跑过"在总结论里长得一模一样。
@@ -161,7 +169,7 @@ if (process.argv.includes('--np') || process.argv.includes('--auto')) {
     jobs.unshift({ name: 'np/engine-fuzz', argv: ['node', 'tools/np-test.mjs', '--part=engine-fuzz'],
       want: /通过 (\d+) \/ (\d+)(?: · 跳过 (\d+))?/ });
   }
-  jobs.unshift({ name: GRPA ? 'np/' + GRPA : 'np', argv: ['node', 'tools/np-test.mjs'].concat(GRPA ? ['--group=' + GRPA] : []),
+  jobs.unshift({ name: GRPA ? 'np/' + GRPA : 'np', argv: ['node', 'tools/np-test.mjs'].concat(GRPA ? ['--group=' + GRPA] : (FULL_NP_REASON ? ['--full-reason=' + FULL_NP_REASON] : [])),
     want: /通过 (\d+) \/ (\d+)(?: · 跳过 (\d+))?/ });
 }
 

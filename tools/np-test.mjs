@@ -22,6 +22,7 @@ import { existsSync, readFileSync, readdirSync, statSync, mkdtempSync, mkdirSync
 /* 共享前导（原 L1..L205）：沙箱 / 断言助手 / 库 / 常量 —— 全在这一个文件里装载（ESM 单实例）。 */
 import { makeCtx, NP_GATE_FILES } from './gates/_ctx.mjs';
 import { rejectUnknownFlags } from './audit-lib.mjs';
+import { requireFullGateReason, isFullNpInvocation } from './full-gate-guard.mjs';
 import * as PART0 from './gates/engine-rules.mjs';
 import * as PART1 from './gates/engine-fuzz.mjs';
 /* ===== 2026-10-27（用户裁定）：**训练组整组移出产品门禁** =====
@@ -293,7 +294,7 @@ if (PART && GROUP) {
  * 触发场景不是我猜的：10-30 有人把 `--groups`（少个 `list-` 前缀、多个 s）当列组命令传进来 ⇒ 旧版**静默忽略**，
  * 于是"我想列一下分组"变成"把整轮（172 条）开跑"，280 秒后才被 kill（`--help` 那一族在册，这是它的兄弟）。
  * 名单 = 全仓实际用过的旗标（`--only/--part/--group/--list-parts/--list-groups/--list-order/--json/--explain=`）。 */
-rejectUnknownFlags(process.argv.slice(2), ['list-parts', 'list-order', 'list-groups', 'explain', 'only', 'group', 'part', 'json'], 'np-test');
+rejectUnknownFlags(process.argv.slice(2), ['list-parts', 'list-order', 'list-groups', 'explain', 'only', 'group', 'part', 'json', 'full-reason'], 'np-test');
 const STRAY = process.argv.slice(2).filter(function (a) { return a[0] !== '-'; });
 if (STRAY.length) {
   console.error('⛔ 不认识裸参数：' + STRAY.join(' ') + ' ⇒ 本工具只认 `--flag=值`。' +
@@ -399,6 +400,15 @@ __STEPS.push([10490, "raw", "__np-time-block", __npTimeStep]);
 __STEPS.sort(function (a, b) { return a[0] - b[0]; });
 if (ARG_LIST_ORDER) { for (const st of __STEPS) console.log(String(st[0]).padStart(6) + "\t" + st[2]); process.exit(0); }
 /*#np-keep 204-205*/
+/* 2026-12-21：整轮/N 组 engine 兜底在规则清单与 --list-* 出口之后、第一道门之前停下问必要性。
+ * 不是禁止全量：写明理由（--full-reason）就继续；无理由 exit 2 且零条门运行。 */
+if (isFullNpInvocation(process.argv.slice(2))) {
+  requireFullGateReason({
+    tool: 'np-test.mjs',
+    trigger: 'N 人门禁整轮（无筛选或 --group=engine）',
+    alternatives: 'node tools/np-test.mjs --only=<门号> ｜ --part=engine-rules ｜ --group=meta|ship|ui|probe'
+  });
+}
 console.log('== N 人引擎测试 ==');
 
 /*#np-keep-end*/

@@ -1,5 +1,7 @@
 # 活线登记（谁在哪条线上做什么）· 单一来源
 
+> ⚠ 2026-12-21 后续（v2.4.4）：本快照里的“不可训 X/20 / selftest3 留痕”只是训练侧旧标注，已被用户裁定从池评估撤出（可训练性不是池资格；`pool-add` 不调用 selftest3）。现行见 AGENTS §32–33；本文件是旧快照，不是当前池口径。
+
 > **快照：2026-12-21 05:3x（v2.4.2 ‖ 规则指纹 `a44c0862` ‖ `epirus282` ‖ 池 **20 枚**（hard 10 ‖ soft 10，四枚同带顶替 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2/V3-STYL-MX8CN → V3-Q1221-M1B/M2C/M4/W2`）‖ Stage-1 夹具仍 **`fx-pool1220v3e`** 与名册同代（`hard[:4]+soft[:1]` 逐字相等，不需重扫）‖ 按带双门槛（会用+有效）：soft 带本班新达标 4 格（`ring` 会用 5→6 ‖ `drain` 有效 2→3 ‖ `taunt` 会用+有效 2→3 ‖ `transfer` 有效 2→3），新回吐 1 格（`cannon` 会用 3→2，跌破该带 T3 线 3）；hard 侧仍整段偏薄（`cannon/firestorm/laserEye/mine/miniT/taunt/transfer` 全 SHORT）‖ **不可训 2/20**（`V3-HOLO-P12-P2` ‖ `V3-HL-P18HP-s7`）‖ `invited=1` **2**（`V3-HOLO-P12-P2` ‖ `V3-COMBO5K-M`）‖ 难度阶梯在册账已第二次换代完成（11 组 × 2 对 × 8 粒 seed，`pool8:long` 回到分得开 +1.14 ±0.29）**
 >
 > 2026-10-27 的旧全表（344 KB）已归档：[archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md](archive/2026-12-02-doc-sweep/LIVE-LINES-2026-10-27.md)。
