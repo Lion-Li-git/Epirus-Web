@@ -348,10 +348,9 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 
 > ⚠ 2026-12-20 R1220 补：`pool-add` 在写表前就检查缺信息——体检 `untested`、`seatKill=-1`、缺在册读数表（用 `audit-register-coverage` 预检）、arena 缺行 / `--arena=0` / `--seat=` 空或不成对，全部**硬 exit 2，`--invite` 也越不过**。先 `measure-point --bake` 补齐再 `pool-add`。
 >
-> ⚠ 2026-12-21 夜班补（第⑥道留痕＝**可训性**）：入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，实测 6–12s/枚）。
-> 有红腿 ⇒ **软闸**（`--invite` 可越过，越过的原话进 `note`）；跑不成或量具不在 ⇒ **硬闸**。
-> 补的是"前向一切门都放行、进池后 `ppo-train` 却拒绝开臂"那个洞（`FINDING-2026-12-21` §十一/§二十二：`V3-S2-T2E-MULTI` 体检 `exit=0 PASS` 而腿C 报 7081 个参数错位）。
-> **不追溯**在册成员：现役 3 枚红腿件仍按 §十二 的账本承担，`--audit` 与 `D234` 都不因此判红。
+> ⚠ 2026-12-21 调整（第⑥道留痕＝**可训性，仅记录不阻断**）：入池当场跑 `training/proto2/selftest3.mjs`（实测 6–12s/枚）。
+> 按用户裁定「进池用于对局，不用于继续训练」，有红腿或未取到读数均**只打印告警、不进 `soft`/`hard` 闸**，不影响入池。
+> `--audit` 与 `D234` 同样不因此判红。
 
 新成员写进 `pool-members.tsv` 之后，下面这些**必须跑到同一次代次**，否则门红或留下假绿：
 

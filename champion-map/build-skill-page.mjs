@@ -59,14 +59,20 @@ export function bake(opts = {}) {
 
   const docs = [];
   const missing = [];
+  const missingStage2 = [];
   for (const m of pool) {
     const f = join(DATA_DIR, m.id + '.json');
     if (!existsSync(f)) { missing.push(m.id); continue; }
     const d = JSON.parse(readFileSync(f, 'utf8'));
     d.tier = m.tier;   /* 单一真源：以 pool-members.tsv 最新带位为准，避免下放/调带后沿用旧 JSON 里的 tier */
+    if (!d.stage2) missingStage2.push(m.id);
     docs.push(d);
   }
   if (missing.length) console.error('⚠ 无 skill-report JSON（页里显示"未测"）：' + missing.join(', '));
+  if (missingStage2.length) {
+    console.error('⚠ 缺强度层 Stage 2（页里显示"强度层未测"）：' + missingStage2.length + '/' + docs.length + ' 枚 → ' +
+      missingStage2.join(', ') + ' ⇒ 补跑：node tools/pool-skill-report.mjs --stage=2 --packs=' + missingStage2.join(',') + ' --jobs=8 && node tools/pool-skill-report.mjs --bake');
+  }
   const fps = [...new Set(docs.map(d => d.rulesFingerprint).filter(Boolean))];
   const fxKeys = [...new Set(docs.map(d => d.fixtureKey).filter(Boolean))];
   if (fxKeys.length > 1) console.error('⚠ skill-report 存在多代 fixtureKey 混表：' + fxKeys.join(', ') + ' ⇒ 应执行 pool-skill-report --stage=1 --all-pool 统一');
@@ -383,8 +389,8 @@ export function bake(opts = {}) {
   html += '</body></html>';
   const out = join(ROOT, 'champion-map/skill-report.html');
   writeFileSync(out, html, 'utf8');
-  if (!quiet) console.log('skill-report 页已烘焙 → ' + out + '（' + html.length + ' 字节，' + docs.length + ' 枚，missing=' + missing.length + '）');
-  return { out, docs: docs.length, missing: missing.length };
+  if (!quiet) console.log('skill-report 页已烘焙 → ' + out + '（' + html.length + ' 字节，' + docs.length + ' 枚，missing=' + missing.length + '，stage2Missing=' + missingStage2.length + '）');
+  return { out, docs: docs.length, missing: missing.length, stage2Missing: missingStage2.length };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('build-skill-page.mjs')) {

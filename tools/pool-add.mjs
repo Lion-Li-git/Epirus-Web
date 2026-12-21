@@ -30,12 +30,9 @@
  *      （3 批 E[极差]≈1.69σ ‖ 6 批≈2.33σ），拿 6 批的极差当 σ 会把尺子**看粗一倍**——
  *      本班第一版就是这么写的，改回来了；表里仍存极差只作留痕，判读由逐粒值现算。
  *      成本账：单枚单 seed ≈ 4s ⇒ 6 粒 ≈ 24s，只在 `--add` 现场跑；`--audit` 只 join 不重算（门不许十几分钟）。
- *   ⑥ **可训性留痕（12-21 夜班）**：入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，6–12s）。
- *      红腿 ⇒ **软闸**（`--invite` 可越过并写进 note）；跑不成/量具不在 ⇒ **硬闸**。
- *      为什么现在才加：`promote --dry`、2P、人席、地板全都只跑**前向**，所以一枚解析梯度与数值梯度对不上的权重
- *      能一路通过在册一切门（`FINDING-2026-12-21` §十一：`V3-S2-T2E-MULTI` 体检 `exit=0 PASS`，腿C 却报 7081 个参数
- *      错位 rel 1.5e-1）；而 `ppo-train` 的上游预检会拒绝在它上面开臂（§十二 现役 5 枚就是这么抓出来的）
- *      ⇒ **进了池就永远修不动**。在册那 3 枚红腿成员不动（AGENTS §10 追认不在本笔里做），本闸**不追溯**。
+ *   ⑥ **可训性留痕（12-21 夜班 · 同日白班改为纯记录）**：入池当场跑 `training/proto2/selftest3.mjs`（引擎自己的六腿对账，6–12s）。
+ *      **只打印留痕、不阻断入池**（2026-12-21 用户裁定：进池用于对局而非继续训练，红腿或读不到都不进 `soft`/`hard` 闸）。
+ *      保留这行输出只为给后续训练线排产提个醒（哪些成员不能直接当 `ppo-train` 起点）。
  *      实测成本 11.9s（M9，六腿全绿）⇒ 只占入池链 ~2 分钟体检的十分之一，`--audit` 仍不跑它。
  *
  * 用法：
@@ -579,22 +576,16 @@ const PI = poolVerdictOf(ID, PACK, has('run-promote')) || { verdict: 'untested',
 const PV = PI.verdict;
 /* 每条 blocker 自带"点名能不能越过"的标记 ⇒ 能不能越过是**判据的属性**，不是调用时的口味 */
 const hard = [], soft = [];
-/* 12-21 夜班新增第六道留痕（**可训性**）：`promote --dry` 与 2P/人席全都只跑前向，一枚**解析梯度与数值梯度
- *   对不上**的权重可以一路通过在册一切门（`FINDING-2026-12-21` §十一实测：`V3-S2-T2E-MULTI` 的体检是 `exit=0 PASS`，
- *   而 `selftest3` 腿C 报 7081 个参数错位、rel 1.5e-1）。它进池以后 `ppo-train` 会直接
- *   `⛔ 上游梯度预检未过 ⇒ 不启动`（§十二 实测拦下 5 枚现役件）⇒ **这枚永远修不动**，只能退役。
- *   判据用引擎自己那份 `training/proto2/selftest3.mjs`（不另写一份实现，AGENTS §4）：
- *   跑不成 = 缺信息 = **硬闸**（`--invite` 也不能越过，§3 反静默兜底）；跑通但有红腿 = **软闸**，
- *   点名可越过（"我知道它修不动、就是要它这一票"是合法取舍，但要留痕）。
- *   ⚠ 排在 `seatKillOf` 之前：人席表代次那道闸是 `process.exit(2)`，放在它后面就永远看不到这一行。 */
+/* 12-21 可训性留痕（**纯记录不阻断**）：用户 2026-12-21 裁定「可训性不影响进池，我们进池是用来对局的又不是用来训练的」；
+ *   保留 `training/proto2/selftest3.mjs` 现场打印只为给训练侧提示哪些成员不能直接当 `ppo-train` 起点，不进 `hard`/`soft`。 */
 {
   const ST = join(ROOT, 'training', 'proto2', 'selftest3.mjs');
   if (!existsSync(ST)) {
-    hard.push('可训性量具不在盘上（' + relative(ROOT, ST) + '）⇒ 判不了，缺信息不许入池，--invite 也不能越过');
+    console.warn('⚠ 可训性量具不在盘上（' + relative(ROOT, ST) + '）⇒ 跳过记录（不阻断入池）');
   } else {
     const st = trainCheck(ABS);
-    if (st.error) hard.push('可训性读数拿不到（selftest3 跑不成：' + st.error.slice(0, 120) + '）⇒ 缺信息不许入池，--invite 也不能越过');
-    else if (st.redLegs.length) { console.log('可训性 selftest3 ✘ ' + st.redLegs.join('/') + ' 红（' + st.ms + 'ms ‖ 参数 ' + st.params + '）'); soft.push('不可训（selftest3 ' + st.redLegs.join('/') + ' 红 ⇒ `ppo-train` 会拒绝在这枚上继续训练，入池后任何修复臂都开不了）'); }
+    if (st.error) console.warn('⚠ 可训性读数未取到（selftest3 跑不成：' + st.error.slice(0, 120) + '）⇒ 仅记录，不阻断入池');
+    else if (st.redLegs.length) console.log('⚠ 可训性 selftest3 ' + st.redLegs.join('/') + ' 红（' + st.ms + 'ms ‖ 参数 ' + st.params + '）⇒ 仅记录，不影响进池');
     else console.log('可训性 selftest3 ✔ 全绿（六腿 ' + st.ms + 'ms ‖ 参数 ' + st.params + '）');
   }
 }
