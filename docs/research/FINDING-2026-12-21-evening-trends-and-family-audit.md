@@ -14,4 +14,30 @@
 - 8 个下午新包（`V3-D1221-{CS-DG,EFF3,CS-CMB,P4CH,HP12,BEAM}`、`V3-MIN2`、`V3-PRO2`）在 `registry.tsv`、`page/lineage.tsv`、`unified.tsv` 三处 fam/fam_label 逐行完全一致，无表间漂移；`reclassify-family.mjs --ids=<8 ids>` 干跑 8/8 给出与在册相同的 fam，均为 matched（距离 0.083–0.203 < 0.32），所以不是 12-21 落表或漏跑 reclassify 的问题。
 - 真正可疑的是历史分类语义：fam28 标签为 `2.0 obs6 PPO 强化→技能提效与2P多风格 PPO 行为分支（12-14→16）`，但按 `regimeOf(meta)`（12-16 v2.3.20 引入）其 34 个有特征成员里 **18 个 ppo-eff2p + 16 个 ppo-zpen**（16 个 zpen 中 7 个是下午新包，另 9 个是之前已有的 CMN2/MX8/EFF2 等）。下午新包都是 `zeroThreatDefPen=0.10–0.12`、`placeW=0`、`holoPen=0` ⇒ regime=ppo-zpen；标签却仍写“技能提效与2P多风格”。这是 v2.3.20 为减家族数把 12-14→16 混装的 Fam25/26 并进 Fam28 后留下的历史混族，regimeOf 拆分上线时未重分类/改名。
 - `V3-D1221-HP12` 归 **fam25**（label `2.0 obs6 Clipped PPO 产线（12-01→06）`，48 人：45 个 ppo-base + 3 个 ppo-eff2p）是因父本 `HOLO-P12-s7` 在该族且同 regime；它不是按下午的迁移线 fam29（`bagFix=1+seqOutV2=1`）归，和其“由旧 HOLO-P12-s7 出发”的源记录一致。
-- 结论/建议：现有自动分类输出与在册值一致，**不是落库 bug**；但旧混族让“标签/regime 不一致”的观感成立。要根治需要一次显式的家族重整决定（二选一：①全 fam28 改成包容两范式的真实标签，仅更名不改 fam 号；②把 fam28 的 16 个 ppo-zpen 拆到新族并同法处理 fam25 的 3 个 eff2p，再跑 reclassify/rebuild-map）。这会改历史图颜色/家族号，本轮只诊断未擅动；本轮已做的是趋势刷新修复，不动分类数据。
+- 18:26 用户已授权执行拆族，并按“别让家族太多”要求清点合并候选；实际执行见 §3。
+
+## 3. 18:26 后执行：ppo regime 三分 + 有证据的旧族合并
+
+### 3.1 拆分（先全池统一，不只拆下午新包）
+- 先实测“只移 fam28 的 16 个 ppo-zpen”会被 auto-classifier 按 transition/method-label 分回 fam29（含 T1B2/W2）或 fam27（含 T8 等），因为那些族里也有 ppo-zpen；所以把 **全 registry 全部 26 个 ppo-zpen**（fam27 8 + fam28 16 + fam29 2）统一移入独立新族。
+- 三个 ppo-eff2p 从 fam25 移入 eff2p 族：`HOLO-P12-s7`、`HL-P18HP-s7`、`V3-D1221-HP12`；fam25 剩 45 枚全 ppo-base。
+- 拆分后：ppo-zpen 26 全一族，ppo-eff2p 21（原18+3）一族，fam25 45 全 base。
+- 计划文件（按顺序应用）：`docs/research/evidence-2026-12-21-families/family-plan.tsv`（29行）。
+
+### 3.2 旧族合并（只做高证据的，保留方法界线）
+- 用与 `family-classifier.rankVectors` 相同的 feature 标准化计算质心/最近成员距离（obs6 2.0 有特征成员）：旧族19–24中最相似候选：21–22 centroid=0.077 / min=0.103；23–24=0.100/0.049；22–23=0.114/0.077；21–23=0.144/0.103；19–20=0.159/0.000；22–24=0.160/0.068。
+- **合并1**：fam20（V3/EQ路由底座22枚）并入 fam19（冷启/v7蒸馏底座21枚）→ **fam19 43枚**，新标签 `2.0 obs6 冷启/V3·EQ路由底座（11-14→18）`。证据：父本19→20有5条，同为11-14→18早期obs6底座，质心0.159在旧族对中排前五（min=0，存在近重复特征 OBS6E9/BASE-E9-MB5）。
+- **合并2**：fam22（协同与单技补洞34枚）+ fam23（DR-R3E15枚）并入 fam21（MX/早融合19枚）→ **fam21 68枚**，新标签 `2.0 obs6.5 MX/协同/DR-R3E 蒸馏线（11-16→26）`。证据：父本流20→21、20/21→22、22→23；21–22最相似(0.077)，22–23(0.114)，21–23(0.144)；都是 obs6.5 的 supfit/pg早期蒸馏线。
+- **保留** fam24（33枚 PG 珠闭环载体线）：与23行为最近(0.100/0.049)且父本23→24有11条，但方法构成 pg-ridge17+pg-mean11+supfit4 与纯 supfit 的23不同；属于方法界线，本轮不并，留作候选。
+- **不动** obs3b/obs5 旧族13–18（自动归族只支持 obs6，无同尺特征），以及 25/26/27/29/30 的剩余非 zpen 成员（各自范式/PFSP/迁移线标签不同，强并会再次混标签）。
+- 计划文件：`family-merge-plan.tsv`（111行：19/20→19，21/22/23→21）。
+
+### 3.3 重编号（页内 §E466 强约束）
+- 第一次全 rebuild 页内自检抓到：numeric fam 顺序必须与“该行真显示成员最早 ts”同向。新 zpen 族最早 12-13 早于原 eff2p族 12-15、迁移线12-20 ⇒ 编号30放末尾违规（104 PASS/1 FAIL）。
+- 按时间序重排：**ppo-zpen族→28（12-13→21）**、原ppo-eff2p族→29（并把标签日期延为12-14→21）、v3迁移线→30（12-20→）。`family-renumber-plan.tsv` 76行（三族循环换号）；`family-relabel-plan.tsv` 21行（fam29 标签日期）。
+- 重跑完整 `node champion-map/rebuild-map.mjs`：**105 PASS / 0 FAIL**（35s）。
+
+### 3.4 最终口径（registry 全量）
+- 2.0/obs6 家谱从 **17→15 个活跃家族**（新增 ppo-zpen 族；fam20、22、23 三个号退役；新族重编号为28、原28→29、原29→30）。
+- 最终：fam19=43，fam21=68，fam24=33，fam25=45(base)，fam26=46，fam27=18，fam28=26(zpen)，fam29=21(eff2p)，fam30=29(迁移线)；obs3b/obs5的13–18不动。
+- 验证：registry/lineage/unified 全量逐 id fam+fam_label 0 mismatch；全库无旧标签残留；rebuild-map 全 pass。

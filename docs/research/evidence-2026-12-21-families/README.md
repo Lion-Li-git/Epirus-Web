@@ -1,0 +1,14 @@
+# 2026-12-21 家族重整证据
+
+起点：`d5d8bdfa`（已含 AB 趋势修复；此时活跃 obs6 家族17个）。由用户 18:26 授权拆族并检查旧族合并候选。
+
+## 按顺序应用的计划（reclassify-family.mjs --plan=<...> --write）
+1. `family-plan.tsv`（29行）：全库26个 `ppo-zpen` 从 fam27/28/29 汇总移入新 fam30（开始无合适号）；fam25 的3个 `ppo-eff2p` HOLO-P12-s7、HL-P18HP-s7、V3-D1221-HP12 移入 eff2p 族。
+2. `family-merge-plan.tsv`（111行）：fam20→fam19（合并，新标签 2.0 obs6 冷启/V3·EQ路由底座（11-14→18））；fam22+fam23→fam21（合并，新标签 2.0 obs6.5 MX/协同/DR-R3E 蒸馏线（11-16→26））；fam20/22/23 从此无成员。
+3. `family-renumber-plan.tsv`（76行）：满足 viewer §E466（fam号↑必须最早ts↑）——临时 fam30(zpen,最早12-13) 改为 **28**；原 fam28(eff2p,最早12-15) 改为 **29**；原 fam29(迁移线,最早12-20) 改为 **30**。
+4. `family-relabel-plan.tsv`（21行）：fam29 标签日期 `12-14→16` 更新为 `12-14→21`（新并入3枚 eff2p 中最新的 HP12 为12-21）。
+
+最终：活跃 obs6 家族 **17→15**（fam19=43, fam21=68, fam24=33, fam25=45, fam26=46, fam27=18, fam28=26 all zpen, fam29=21 all eff2p, fam30=29 migration）。
+
+证据与距离：`docs/research/FINDING-2026-12-21-evening-trends-and-family-audit.md` §3。
+验证：node champion-map/rebuild-map.mjs 全部（shot 105 PASS / 0 FAIL）；D234 1/1；registry/lineage/unified 逐 id fam+fam_label 0 mismatch。
