@@ -97,8 +97,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=10#0e170e6f5af5;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=20#19d25e7fb0b4;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=10#e8701b112f74',
-  source: '12-21 夜班 v2.4.2 四次同带顶替后的整批重测（`rulesFingerprint=a44c0862`，池 **20 枚 hard 10 ‖ soft 10**，名册 `V3-PFSP-C1-CANM/V3-V2-MINE-ARM/V3-V2-E3B-F60-W2/V3-STYL-MX8CN → V3-Q1221-M1B/M2C/M4/W2`）。命令：`node tools/probe-diff-ladder.mjs --pool=1 --pairs=1 --games=1000 --n=<5|6|7|8|2> --mode=<multi|long> --seed=<77000…77007 逐粒分次跑>`，聚合脚本 `docs/research/evidence-2026-12-21-night-p0/ladder-agg.mjs`（`LADDER_DIR=ladder-w3`，`d = 人类席夺冠率(to) − 夺冠率(from)`，**表内 = 逐 seed 配对差的均值 ± SE**，SE = 标准差(ddof=1)/√8）。⚠ 本批换代的真因之一：`--seed` 只吃**单个整数**，写成 `--seed=77000..77007` 会被 `Number()` 变成 NaN，`mulberry32(NaN)` 静默退化成恒定序列桌（同命令单 seed 是 9.0/13.5/18.6，写成范围成 0.0/0.0/60.0）；`tools/probe-diff-ladder.mjs` 已补 fail-fast。**凡用范围语法跑出的读数属另一张桌，不与本批混表**（AGENTS §8）。`humanAnchor` 同批复算仍逐位 26.5% ⇒ 尺没换。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=12#af5c2f2b16ce;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=24#1cdf8f766143;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=12#3f0a11ffdcbd',
+  source: '2026-12-21 v2.4.3 扩池至 **24 枚**（`hard 12 ‖ soft 12`，新增 `V3-D1221-CMN2/MX8/EFF2/T1B2` 四枚零例外通道自动成员），同一把 `makeRuleHuman`，**8 粒 seed 77000..77007 × 1000 局/档 · 逐局配对 · 差 ±SE(跨 seed)**（`scratch/ladder-batch-v243.mjs` ‖ `scratch/logs/ladder-batch-v243-summary.json`）。按用户要求跳过 6P/7P（已自 `modes` 移出，不留旧代次读数），实测 **8 组 64 格**（在册 5 组）：2P multi 4.65±0.65（7.11σ）‖ 7.08±1.1（6.42σ）；5P multi 5.33±0.74（7.22σ）‖ 8.31±0.58（14.31σ）；5P long 6.63±0.43（15.57σ）‖ 13.73±0.44（31.17σ）；8P multi 3.02±0.43（6.97σ）‖ 4.09±0.54（7.59σ）；8P long 2.17±0.23（9.34σ）‖ 6.01±0.33（18.03σ）。旁证同批量到：2P long 7.94±0.7（11.39σ）‖ 8.74±1.06（8.25σ）；3P multi 8.41±1.01（8.31σ）‖ 9.19±0.68（13.46σ）；3P long 11.15±0.78（14.24σ）‖ 13.3±0.66（20.08σ）。`humanAnchor` 仍为 26.5%。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-21',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -246,22 +246,6 @@ export const LADDER_CLAIM = {
     "pool:long": [
       { from: "lv:regular", to: "lv:sparring", d: 12.47, se: 0.93, sep: true },
       { from: "lv:hard", to: "lv:regular", d: 5.11, se: 0.53, sep: true }
-    ],
-    "pool6:multi": [
-      { from: "lv:regular", to: "lv:sparring", d: 5.09, se: 0.59, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.76, se: 0.49, sep: true }
-    ],
-    "pool6:long": [
-      { from: "lv:regular", to: "lv:sparring", d: 9.46, se: 0.29, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 2.81, se: 0.3, sep: true }
-    ],
-    "pool7:multi": [
-      { from: "lv:regular", to: "lv:sparring", d: 5.42, se: 0.43, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 2.19, se: 0.38, sep: true }
-    ],
-    "pool7:long": [
-      { from: "lv:regular", to: "lv:sparring", d: 6.98, se: 0.39, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 2.02, se: 0.15, sep: true }
     ],
     "pool8:multi": [
       { from: "lv:regular", to: "lv:sparring", d: 3.24, se: 0.42, sep: true },

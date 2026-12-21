@@ -19,11 +19,16 @@ const qt = (v, p) => (v.length ? v[Math.min(v.length - 1, Math.floor(p * v.lengt
 console.log('池 ' + members.length + ' 枚（hard ' + bands.hard.length + ' / soft ' + bands.soft.length + '） ‖ fixture=fx-pool1220v3e fp=a44c0862');
 console.log('有效票 = coverage>0 且 totalUses>=20 且该键主尺>=门槛（gap-lib.mjs）；kind=rel 不出票，kind=none 无尺');
 console.log('');
-console.log(['级', '键', '尺度', '门槛', 'hard会用', 'hard有效', 'soft会用', 'soft有效', 'hard读数P10/中位/P90', 'soft读数P10/中位/P90', '每带需', '判定'].join('\t'));
+console.log(['级', '键', '尺度', '门槛', 'hard会用', 'hard有效', 'soft会用', 'soft有效', 'hard读数P10/中位/P90', 'soft读数P10/中位/P90', '每带需(比例)', '判定'].join('\t'));
+
+const RATIO = { T1: 2 / 3, T2: 1 / 2, T3: 1 / 4 };
+const needFor = (tier, n) => (tier === 'T4' ? 1 : Math.max(1, Math.ceil(RATIO[tier] * n)));
 
 const rows = [];
 for (const [tier, keys] of [['T1', T1], ['T2', T2], ['T3', T3], ['T4', T4]]) {
-  const target = tier === 'T4' ? 1 : tier === 'T1' ? 7 : tier === 'T2' ? 5 : 3;
+  const nH = bands.hard.length, nS = bands.soft.length;
+  const needH = needFor(tier, nH), needS = needFor(tier, nS);
+  const needLbl = nH === nS ? String(needH) : (needH + '/' + needS);
   for (const k of keys) {
     const R = RULER[k] || { kind: 'none' };
     const cell = {};
@@ -33,15 +38,15 @@ for (const [tier, keys] of [['T1', T1], ['T2', T2], ['T3', T3], ['T4', T4]]) {
       const vals = users.map(x => x.val).filter(v => typeof v === 'number' && Number.isFinite(v)).sort((a, c) => a - c);
       cell[b] = { use: users.length, eff: users.filter(x => x.pass === true).length, dist: vals.length ? qt(vals, 0.1) + '/' + qt(vals, 0.5) + '/' + qt(vals, 0.9) : '—' };
     }
-    const okUse = cell.hard.use >= target && cell.soft.use >= target;
-    const okEff = cell.hard.eff >= target && cell.soft.eff >= target;
+    const okUse = cell.hard.use >= needH && cell.soft.use >= needS;
+    const okEff = cell.hard.eff >= needH && cell.soft.eff >= needS;
     let verdict;
     if (R.kind === 'none') verdict = okUse ? 'OK（无按次尺，只判覆盖）' : 'SHORT（无按次尺）';
     else if (R.kind === 'rel') verdict = okUse ? '覆盖OK·效率仅记录' : 'SHORT（效率仅记录）';
     else verdict = okEff ? 'OK' : (okUse ? '只覆盖不有效' : 'SHORT');
     rows.push([tier, k, R.kind, R.kind === 'abs' ? (k === 'ring' ? '断≤50且长≥1.5且链≥5' : R.f + '≥' + R.bar) : (R.kind === 'rel' ? 'rel' : '无'),
-      cell.hard.use + '/10', cell.hard.eff + '/10', cell.soft.use + '/10', cell.soft.eff + '/10',
-      cell.hard.dist, cell.soft.dist, String(target), verdict].join('\t'));
+      cell.hard.use + '/' + nH, cell.hard.eff + '/' + nH, cell.soft.use + '/' + nS, cell.soft.eff + '/' + nS,
+      cell.hard.dist, cell.soft.dist, needLbl, verdict].join('\t'));
   }
 }
 rows.forEach(r => console.log(r));
