@@ -18,6 +18,8 @@
 
 ## 3. 18:26 后执行：ppo regime 三分 + 有证据的旧族合并
 
+> 编号说明：本节 3.1–3.4 提到的是压紧前的中间编号；18:34 用户要求去掉合并后的空位后，最终编号已整体压紧为连续 0–27，映射见 §3.5。标签/成员关系不变。
+
 ### 3.1 拆分（先全池统一，不只拆下午新包）
 - 先实测“只移 fam28 的 16 个 ppo-zpen”会被 auto-classifier 按 transition/method-label 分回 fam29（含 T1B2/W2）或 fam27（含 T8 等），因为那些族里也有 ppo-zpen；所以把 **全 registry 全部 26 个 ppo-zpen**（fam27 8 + fam28 16 + fam29 2）统一移入独立新族。
 - 三个 ppo-eff2p 从 fam25 移入 eff2p 族：`HOLO-P12-s7`、`HL-P18HP-s7`、`V3-D1221-HP12`；fam25 剩 45 枚全 ppo-base。
@@ -41,3 +43,9 @@
 - 2.0/obs6 家谱从 **17→15 个活跃家族**（新增 ppo-zpen 族；fam20、22、23 三个号退役；新族重编号为28、原28→29、原29→30）。
 - 最终：fam19=43，fam21=68，fam24=33，fam25=45(base)，fam26=46，fam27=18，fam28=26(zpen)，fam29=21(eff2p)，fam30=29(迁移线)；obs3b/obs5的13–18不动。
 - 验证：registry/lineage/unified 全量逐 id fam+fam_label 0 mismatch；全库无旧标签残留；rebuild-map 全 pass。
+
+### 3.5 18:34 用户令：压紧编号，去掉空位
+- 合并后 registry distinct fam 为 `0..19,21,24..30`，中间缺20/22/23。用户令取消空位。
+- 计划 `family-compact-plan.tsv`（286行）按原顺序整体压紧：**21→20（并入后的 MX/协同/DR-R3E 族，68枚）、24→21、25→22、26→23、27→24、28→25（ppo-zpen 26枚）、29→26（ppo-eff2p 21枚）、30→27（迁移线29枚）**；0–19 不动。
+- 最终全 registry 家族号 **0,1,…,27 连续无空位**（28 个号；活跃 obs6 15族最终为 fam19/20/21/22/23/24/25/26/27；原obs3b/obs5的13–18不动）。
+- 该映射保持原本的时间序（原号升序），所以 §E466 页内自检仍通过。完整 rebuild-map **105 PASS / 0 FAIL**；registry/lineage/unified 逐 id fam/fam_label 0 mismatch。

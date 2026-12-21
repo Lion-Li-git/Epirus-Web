@@ -12,3 +12,6 @@
 
 证据与距离：`docs/research/FINDING-2026-12-21-evening-trends-and-family-audit.md` §3。
 验证：node champion-map/rebuild-map.mjs 全部（shot 105 PASS / 0 FAIL）；D234 1/1；registry/lineage/unified 逐 id fam+fam_label 0 mismatch。
+
+## 18:34 连续编号
+5. `family-compact-plan.tsv`（286行，用户18:34要求去掉合并后的空位）：21→20、24→21、25→22、26→23、27→24、28→25、29→26、30→27；0–19不动。最终 registry distinct fam **0–27 连续**（28个号）；上面第1–4步的 28/29/30 属压紧前编号，最终分别为 **25/26/27**。活跃 obs6 15族最终为19,20,21,22,23,24,25,26,27。
