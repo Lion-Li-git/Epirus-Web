@@ -1027,4 +1027,23 @@ ok(readFileSync('server/opp-champs.mjs', 'utf8').true, '冠军对手必须走 po
 - **同步账**：engine-rules 头部 `ords` 从 64 条删对应 6 个序号；`header.gates` 同步过滤（原就比 ords 少两条，未假装修全）；runner 以 ords 与 `^t(` 位置一一配对，`gate-parts-check` ①–④ 通过（12 部分、并集 164）。被删门中的独有字段断言已搬家进 `tests/spec.js`，不是只删不补。
 - **验证（定向，不是整轮）**：`node tools/gate-parts-check.mjs` 164/164；`node tools/spec-run.mjs` 123/123；`node tools/np-test.mjs --part=engine-rules` 58/58；`--part=meta-repo` 13/13；清理后 `gate-audit-vacuous` A0/A1/B/C 仍全 0，`gate-sentinel` 仍数 164 门。**未跑整轮**。
 - **留着但可进下一轮合并/审批的候选（本轮未动）**：D169 只守已被实测否掉且无调用者的 `isClosedShaped` 死实验（需保留旧 isClosed 的 Lctl 读数再删）；D60 可并入 D61（先搬 notes 精确一条与 fieldB 两字段）；D118 全是源码串、核心调用已由 D153 钉住；L6 可并入 D63（先搬 pickDeepSaver 三腿）；D190 可并入 D67（保留去重断言）；D197 可并入 D199（保留默认关/late swap 与非法参数拒绝）。这些要么删了会少独有腿、要么需搬代码，**不当成已删成绩**。
-- **疑似已死但未删（风险留给 owner）**：D18/D21 只守旧训练奖励的 `setFightReward` 死支（全仓无调用者）；D98 前四腿是源码哨兵串、行为已由 D19/N20c 覆盖；D1/N15/N12b 等小边界多数已被 spec 覆盖但仍有单个独有字段或截面。先留绿灯，避免为减数做新洞。
+- **第一轮时暂留（D1/N15/N12b 已在下一节搬完；其余仍留）**：D18/D21 只守旧训练奖励的 `setFightReward` 死支（全仓无调用者）；D98 前四腿是源码哨兵串、行为已由 D19④/N20c 覆盖。先留绿灯，避免为减数做新洞。
+
+## 2026-12-21 下午续：第二批合并且删（164 → 157）
+
+- **结果**：继首批六条之后又删 7 门，总门数 **164 → 157**；engine-rules 58→53、ship-feas 10→9、ship-promote 19→18。没加新门、没删 tests/spec 用例（spec 仍 123 条，只把断言补进现用例）。
+- **整门并入既有门（先搬独有腿，再删）**：
+
+| 删除的门 | 原判什么 / 为何可删 | 搬到哪里（独有腿未丢） |
+|---|---|---|
+| D60 场B 判据只认清场数 | 与 D61 调同一 `feasibilityOf`；清场/胜率/还手率主体已被 D61 真调覆盖 | D61 补：清场0+胜率100%仍不阻断、notes 恰好一条且不含“胜率”、fieldBWinRate/fieldBClears 照实记录 |
+| D118 产品代理栏 | 五条全是 promote 源码字串；核心 `fieldProfile(params, 0.2, 'soft')` 已由 D153 钉 | D153 补：产品代理栏字样、behavior-profile import、只记录不阻断说明、EPIRUS_NO_PROXY 阀、behavior-profile 导出 fieldProfile 且有 RUN_AS_MAIN 守卫 |
+| N12b 每回合重置行动槽 | 第二半（死人退目标、多人卡禁用、日志槽保留）已由 R62b 逐条覆盖；独有只是 startTurn 清槽 | spec R62b 末尾补 `X.startTurn(st); st.actions[2]===null` |
+| N15 反复横跳 | 行为已由 N15b 的 6P 成环用例覆盖；独有是 hidden 事件名 | spec N15b 补发 `hidden/反复横跳` 事件断言 |
+| D1 多人摄魂门槛 | 2P 已被 R25/26 覆盖；独有是 5P 与常量 | spec R25/26 补 `R.MODES.multi.drainHpMax===1` 与 5P hp=1可用 / hp=2禁用 |
+| D31 复制避雷针 | 场景一/三已由 R70b/R31b 与 D23 覆盖；独有是免雷窗口挡电磁炮 | spec R31 补 3P：rodGuard=4 时 RAILGUN 被挡、动作 voided、rodBlock(by=RAILGUN) |
+| D96 净化两条路径 | 正式路径已被 R60 逐字段覆盖；独有是镜面复制净化路径与“复制者/被复制者同时全清” | spec R60 补镜像局：0 净化、1 镜面复制 0；要求 mirrorCopySelf 真触发且 P0/P1 的藤甲/地雷/避雷针/梦魇/挑衅/冷却/符咒全部清空 |
+
+- **删门的同步账**：每文件只删除对应 `ords` 项并过滤 `header.gates` 同值项；`gate-parts-check` 12 部分并集 **157**。
+- **验证（均为定向）**：`spec-run` 123/123；`np-test --part=engine-rules` 53/53；`--part=ship-feas` 9/9；`--only="D61 "` 1/1；`--only="D153 "` 1/1；`gate-parts-check` 157/157。未跑整轮。
+- **再下一轮仍需 owner/设计先裁的候选**：D169（只守死 helper isClosedShaped，需先移走旧 isClosed 的 Lctl 读数）；L6→D63（先搬 pickDeepSaver 三条）；D190→D67（共用 gate-drafts 输出）；D197→D199（先保默认关/late-swap/非法参数）；D98（源码哨兵钉，需重写成行为腿）；D18/D21（旧训练奖励死代码，删门要同笔清死支）。

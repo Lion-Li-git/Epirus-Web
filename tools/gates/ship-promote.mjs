@@ -39,7 +39,7 @@ const {
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。
  * 10-23 夜班：删掉 D219（整门，冠军经济行为 ⇒ 归入池侧）⇒ 首位的 `1184` 同批移除，数量与 t() 调用数对齐。 */
-export const ords = [60, 86, 123, 167, 264, 342, 380, 504, 523, 625, 677, 723, 771, 795, 818, 844, 933, 1012, 1051];  /* 2026-11-19：D116 随 train-best 2P 切片线删除 */
+export const ords = [60, 86, 123, 167, 264, 342, 380, 523, 625, 677, 723, 771, 795, 818, 844, 933, 1012, 1051];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 /* §删（10-23 夜班 · 用户 10-22/23 裁定「冠军有什么表现该在入池时判；上线后的门只测引擎是否正常工作」）：
@@ -187,6 +187,18 @@ t('D61 地板门槛是单一真源：落盘处与出厂换包都必须走 feasib
     eq(r.fails.length, 0, '场B 清场 0 已不阻断（实测 fails=' + JSON.stringify(r.fails) + '）');
     ok((r.notes || []).some(function (l) { return /场B 清场/.test(l) && /尺，不阻断/.test(l); }),
       '场B 必须落进 notes 且自报"尺，不阻断"（实测 notes=' + JSON.stringify(r.notes) + '）');
+  })();
+  /* 原 D60 的独有读数腿（2026-12-21 并入）：清场 0 但胜率 100% ⇒ 不阻断、notes 恰好一条且只说清场不说胜率、两个记录字段照实填。 */
+  (function () {
+    const windfall = JSON.parse(JSON.stringify(base));
+    windfall.aggr.fieldB = { clearedPerGame: 0.0, winRate: 1.0 };
+    const bad = feas(windfall);
+    eq(bad.fails.length, 0, 'D60 并入：场B 清场 0、胜率 100% 仍不阻断（胜率是规则红利）');
+    const nB = (bad.notes || []).filter(function (x) { return /场B 清场/.test(x); });
+    eq(nB.length, 1, 'D60 并入：场B 读数仍进 notes 且恰好一条（只记录也要印）——实测 ' + JSON.stringify(bad.notes));
+    ok(nB[0].indexOf('清场') >= 0 && nB[0].indexOf('胜率') < 0, 'D60 并入：记录文案必须说清场、不得说胜率——' + nB[0]);
+    eq(bad.fieldBWinRate, 1, 'D60 并入：fieldBWinRate 必须照实记录');
+    eq(bad.fieldBClears, 0, 'D60 并入：fieldBClears 必须照实记录');
   })();
   mut(function (o) { o.G.effSkills = 2.5; }, /G/, 'G < 3 必须红');
   mut(function (o) { o.seat.verdict = 'biased'; o.seat.pct = [60, 20, 20]; }, /座位偏座/, '座位偏座必须红');
@@ -530,25 +542,6 @@ t('D103 「珠爆发」线必须同时在册（2P 考卷 + G4 克制表），且
 
 /* 〔撤编 2026-11-19〕原 D116 2P 切片强参照（v1.5.150）—— 主语 train-best 2P 切片线已删（v7 线整体退役），见 docs/GATE-SHIFTS.md */
 
-t('D118 体检必须并报"产品代理栏"（真桌 1+4 · ε=0.2 soft）—— **只记录不阻断**（v1.5.152 · 用户裁定）', function () {
-  /* 病（DS 09-22 §7 实测 · 用户追问"ε=0 下防御 0% 也不是很对吧"）：同一包同一 **ε=0**，
-   *   **镜像**装配（5 席同包 · 门禁/体检用的就是它）电磁炮 4.30/局，**真桌**（1 冠 + 4 脚本）只有 0.10/局
-   *   ⇒ **装配单独值 43 倍、ε 只值 2 倍** ⇒ 体检打印的贵卡数字是**镜像局特有**的，却被当成"这个包的能力"
-   *   （千问 §23 的"4 倍口径差"也是把 ε 与装配混算的结果 ✗）。
-   * 用户裁定：把"真桌 + ε=0.2"接进体检，**只记录不阻断**（在它有判别力之前不拦人）。
-   * 本条钉四件事：那一栏必须打印 · 必须借 `behavior-profile` 的实现（**单一来源**，不抄第二份）·
-   * 必须写明"只记录不阻断"· 可关掉（`EPIRUS_NO_PROXY`）；并守住 `behavior-profile` 的导出/守卫。 */
-  const pc = readFileSync('tools/promote-champion.mjs', 'utf8');
-  ok(pc.indexOf('产品代理栏') >= 0 && pc.indexOf("fieldProfile(params, 0.2, 'soft'") >= 0,
-    '体检必须并报产品代理栏（真桌装配 · ε=0.2 soft）');
-  ok(pc.indexOf("from './behavior-profile.mjs'") >= 0, '必须借 behavior-profile 的实现（单一来源 —— 本仓"同一份名单抄两遍"栽过三次）');
-  ok(pc.indexOf('只记录不阻断') >= 0, '必须写明只记录不阻断（否则读者会以为它参与判定）');
-  ok(pc.indexOf('EPIRUS_NO_PROXY') >= 0, '必须能关掉（省时间；也留一条"不装它也能跑"的活路）');
-  const bp = readFileSync('tools/behavior-profile.mjs', 'utf8');
-  ok(bp.indexOf('export function fieldProfile') >= 0 && bp.indexOf('RUN_AS_MAIN') >= 0,
-    'behavior-profile 必须导出 fieldProfile、且**被 import 时不跑 main**（否则体检一 import 就把整个剖面跑一遍）');
-});
-
 t('D153 产品的探索口径必须钉住（temp0.15 + 档位表给的 ε/epsK/epsMode，默认档那条回合斜坡逐字 0→.05→.1，形状在 bots.js:tierEps、全仓只许有一份）——本夜全部"口径"结论都挂在这一行代码 + DIFF_TIERS 上', function () {
   /* 为什么单独立一条：§H-6/H-10/H-12/H-13 的整串"评测口径 ≠ 产品口径"结论，**唯一的凭据就是 `ui.js` 里那一次调用**；
    *   而那行没有任何门钉着（D111/D118 钉的是探索规则与代理栏存在，不钉这四个值）。⇒ 有人调了它，全夜的读数就失去所指。
@@ -557,6 +550,14 @@ t('D153 产品的探索口径必须钉住（temp0.15 + 档位表给的 ε/epsK/e
    *   为什么第 1 回合那个 `0` 值得单独一条断言：§E145 量到首手防御 14.91%±0.18 **全部**来自 ε（ε=0 ⇒ 0.00%，
    *   近贪心 ⇒ 0.00%，只压温度 ⇒ 与现役逐字同局），而那一回合**结构性地不可能挡到任何东西**
    *   （攻击卡 ≥1 ジ 而人人 ep=0；架势只活本回合）⇒ 那个 0 是"首手不白站架势"的唯一防线。 */
+  /* 原 D118 的独有纯文本腿（2026-12-21 并入）：代理栏接线/开关/说明 + behavior-profile 的导出与 main 守卫。 */
+  const promoteD118 = readFileSync('tools/promote-champion.mjs', 'utf8');
+  ok(promoteD118.includes('产品代理栏'), 'D118 并入：体检并报产品代理栏');
+  ok(promoteD118.includes("from './behavior-profile.mjs'"), 'D118 并入：借 behavior-profile 单一来源');
+  ok(promoteD118.includes('只记录不阻断'), 'D118 并入：必须写明只记录不阻断');
+  ok(promoteD118.includes('EPIRUS_NO_PROXY'), 'D118 并入：必须能用 EPIRUS_NO_PROXY 关掉');
+  const bpD118 = readFileSync('tools/behavior-profile.mjs', 'utf8');
+  ok(bpD118.includes('export function fieldProfile') && bpD118.includes('RUN_AS_MAIN'), 'D118 并入：behavior-profile 导出 fieldProfile 且被 import 时不跑 main');
   const ui = readFileSync('js/ui/ui.js', 'utf8');
   ok(/Trainer\.pickChampion\(state, pid, legalForAI, c, 0\.15, epsForTier, tier\.epsK, tier\.epsMode\)/.test(ui),
     '冠军路径必须是 temp0.15 + **取自档位表**的 (eps, epsK, epsMode) ⇒ 这是本仓唯一一份"玩家实际看到的探索口径"。' +

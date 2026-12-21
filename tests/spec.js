@@ -229,6 +229,10 @@
     const st2 = game(); setEp(st2, 5, 0); st2.p[0].hp = 2;
     const r = S.attemptAction(st2, 0, SK.DRAIN);
     eq(r.outcome, 'invalid', 'HP>1 不可用');
+    eq(R.MODES.multi.drainHpMax, 1, 'multi 摄魂上限仍为 1（原 D1 断言并入）');
+    const st3 = S.createState('multi', noJudge(), 5);
+    st3.p[0].hp = 1; ok(S.computeCost(st3, 0, SK.DRAIN).ok, '5P 的 multi HP=1 可用（原 D1 断言并入）');
+    st3.p[0].hp = 2; ok(!S.computeCost(st3, 0, SK.DRAIN).ok, '5P 的 multi HP=2 禁用（原 D1 断言并入）');
   });
 
   t('R45 互勾=铁索连环：双1血互勾后均存活且连环', function () {
@@ -786,6 +790,8 @@
     const legal = Play.legalActions(st, 0).map(function (l) { return l.key; });
     ok(R.MULTI_ONLY.every(function (k) { return legal.indexOf(k) < 0; }), '实际只剩两人时多人专用卡必须立即禁用');
     ok(st.actions[2] && st.actions[2].key === SK.JI, '行动槽仍供日志与复盘展示');
+    X.startTurn(st);
+    ok(st.actions[2] === null, '下回合开始行动槽已清空，死者不沿用上回合行动（原 N12b 断言并入）');
   });
   t('R23c 转移伤害**不得**干扰狙击（用户裁定 09-20 深夜：可干扰的是激光眼等带攻击效果技能）', function () {
     /* v1.5.13 把旧口径里的 `|| ta.key===SK.TRANSFER` 收窄成"指向狙击手的转移才干扰"——但**转移本就不该
@@ -820,6 +826,18 @@
     const st2 = game(); setEp(st2, 4, 0);
     play(st2, SK.ROD, SK.JI);
     eq(st2.p[0].rodGuard, 3, '情形B守卫3回合');
+    /* 原 D31 场景二并入：免雷窗口必须挡电磁炮（不能只挡小雷）。 */
+    const guard = S.createState('multi', noJudge(), 3);
+    for (const p of guard.p) { p.ep = 9; p.hp = 5; }
+    guard.p[2].elec = 1;
+    X.startTurn(guard);
+    guard.p[0].rodGuard = 4;
+    S.attemptAction(guard, 2, SK.RAILGUN, { target: 0 });
+    S.attemptAction(guard, 0, SK.JI, {}); S.attemptAction(guard, 1, SK.JI, {});
+    X.resolveActions(guard);
+    eq(guard.p[0].hp, 5, '避雷针免雷窗口必须挡下电磁炮（原 D31 断言并入）');
+    ok(guard.actions[2].voided, '被挡的电磁炮行动作废（原 D31 断言并入）');
+    ok(guard.events.some(e => e.type === 'rodBlock' && e.by === R.SK.RAILGUN), '必须出现 rodBlock(电磁炮)（原 D31 断言并入）');
   });
 
   t('R42/43 过载炮三阶段', function () {
@@ -1103,6 +1121,26 @@
     play(st2, SK.PURIFY, SK.JI);
     eq(st2.p[0].stickers.length, 0, '符咒被清');
     eq(st2.p[0].hp, 3, '两枚符咒 ⇒ 回 1 血（n-1 规则）');
+    // C) 镜面复制净化：复制者与被复制者的持续状态都必须清干净（原 D96 的镜面臂并入）
+    const m = S.createState('multi', noJudge(), 3);
+    for (const p of m.p) { p.ep = 99; p.hp = 8; }
+    X.startTurn(m);
+    for (const pid of [0, 1]) {
+      const p = m.p[pid];
+      p.fireWeakNow = true; p.fireWeakNext = true; p.mineArmed = true; p.mineTurns = 3;
+      p.rodGuard = 2; p.nightmare = true; p.tauntPending = true; p.cooldown = { anyKey: 1 };
+      p.stickers.push({ owner: 2, age: 0 });
+    }
+    S.attemptAction(m, 0, SK.PURIFY, {});
+    S.attemptAction(m, 1, SK.MIRROR, { target: 0 });
+    S.attemptAction(m, 2, SK.JI, {});
+    X.resolveActions(m);
+    ok(m.events.some(e => e.type === 'mirrorCopySelf'), '镜面复制净化必须真的触发 mirrorCopySelf（原 D96 断言并入）');
+    for (const pid of [0, 1]) {
+      const p = m.p[pid];
+      ok(!p.fireWeakNow && !p.fireWeakNext && !p.mineArmed && p.mineTurns === 0 && p.rodGuard === 0 && !p.nightmare && !p.tauntPending && Object.keys(p.cooldown || {}).length === 0 && p.stickers.length === 0,
+        '镜面净化路径：P' + pid + ' 的藤甲/地雷/避雷针/梦魇/挑衅/大雷禁用/符咒必须全清（原 D96 断言并入）');
+    }
   });
 
   t('R60b 净化清除无极变速次轮八卦（用户裁定 2026-12-01）', function () {
@@ -2145,6 +2183,7 @@
     eq(st.p[1].hp, 2, '成环镜面 P1 受反复横跳 1 伤');
     eq(st.p[2].hp, 3, '未入环的 P2 不受反复横跳伤害');
     eq(st.p[3].hp, 2, '未入环的 P2 正常复制 P5 的枪打中 P3');
+    ok(st.events.some(e => e.type === 'hidden' && e.name === '反复横跳'), '成环必须发「反复横跳」hidden 事件（原 N15 断言并入）');
   });
 
   t('R29c 大雷命中豁免技能不发 ban 事件；0 号死后仍发终局收缩事件；互挑同死各自保留回魂', function () {

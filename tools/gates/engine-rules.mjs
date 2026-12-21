@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/engine-rules.mjs","part":"engine-rules","group":"engine","ranges":[[206,271],[285,514],[539,660],[705,796],[2289,2295],[2343,2362],[2626,2719],[3122,3170],[3194,3436],[4045,4200],[4228,4238],[4291,4323],[4412,4453],[5357,5425],[5549,5679],[5860,5887],[6077,6108],[7306,7434]],"gates":[216,246,258,265,285,314,327,341,355,369,383,396,404,415,438,450,458,471,485,497,505,539,552,573,591,606,620,642,705,730,749,762,781,2289,2343,2626,2653,2682,3122,3194,3218,3292,4045,4107,4149,4228,4291,4412,5357,5376,5549,5598,5661,5860,6077,7306],"patched":[]}
+{"file":"tools/gates/engine-rules.mjs","part":"engine-rules","group":"engine","ranges":[[206,271],[285,514],[539,660],[705,796],[2289,2295],[2343,2362],[2626,2719],[3122,3170],[3194,3436],[4045,4200],[4228,4238],[4291,4323],[4412,4453],[5357,5425],[5549,5679],[5860,5887],[6077,6108],[7306,7434]],"gates":[216,246,258,265,285,314,327,341,369,383,396,404,415,438,450,471,485,497,505,539,552,573,591,606,620,642,705,730,749,762,781,2343,2626,2653,2682,3122,3194,3218,3292,4045,4107,4228,4291,4412,5357,5376,5549,5598,5860,6077,7306],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [88, 216, 246, 258, 265, 285, 314, 327, 341, 355, 369, 383, 396, 404, 415, 438, 450, 458, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2289, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4149, 4228, 4291, 4412, 5357, 5376, 5549, 5598, 5661, 5860, 6077, 7306, 7307];
+export const ords = [88, 216, 246, 258, 265, 285, 314, 327, 341, 369, 383, 396, 404, 415, 438, 450, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4228, 4291, 4412, 5357, 5376, 5549, 5598, 5860, 6077, 7306, 7307];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function () {
@@ -177,20 +177,6 @@ t('N14b 镜面反射：复制双枪只算一枪；镜面链可传递复制，无
   eq(st.p[3].hp, 3, 'P3 未受伤');
 });
 
-t('N15 反复横跳：镜面边成环 → 所有使用者受 1 点光&火', function () {
-  const st = S.createState('multi', { next: mulberry32(33) }, 3);
-  for (const p of st.p) p.ep = 5;
-  X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.MIRROR, { target: 1, target2: 2 });   // 1->2
-  S.attemptAction(st, 1, R.SK.MIRROR, { target: 2, target2: 0 });   // 2->0
-  S.attemptAction(st, 2, R.SK.MIRROR, { target: 0, target2: 1 });   // 0->1
-  X.resolveActions(st);
-  eq(st.p[0].hp, 2, 'P0 受 1 点光&火');
-  eq(st.p[1].hp, 2, 'P1 受 1 点光&火');
-  eq(st.p[2].hp, 2, 'P2 受 1 点光&火');
-  ok(st.events.some(function (e) { return e.type === 'hidden' && e.name === '反复横跳'; }), '反复横跳事件');
-});
-
 t('N16 聚光炮：互镜且输出同一人 → 该人受 1 点光&火', function () {
   const st = S.createState('multi', { next: mulberry32(34) }, 3);
   for (const p of st.p) p.ep = 5;
@@ -267,31 +253,6 @@ t('N12 已淘汰玩家不能行动', function () {
   const r = S.attemptAction(st, 1, R.SK.GUN, { target: 0 });
   eq(r.outcome, 'invalid', '被拒绝');
   ok(st.actions[1].voided, '行动作废');
-});
-
-t('N12b 每回合重置行动槽：死人不会沿用上回合行动', function () {
-  const st = S.createState('multi', { next: mulberry32(45) }, 3);
-  st.p[0].ep = st.p[1].ep = st.p[2].ep = 5;
-  X.startTurn(st);
-  S.attemptAction(st, 1, R.SK.GUN, { target: 0 });
-  S.attemptAction(st, 2, R.SK.JI, {});
-  S.attemptAction(st, 0, R.SK.JI, {});
-  X.resolveActions(st); X.endTurn(st);
-  st.p[1].hp = 0;
-  X.startTurn(st);
-  ok(st.actions[1] === null, '行动槽已清空');
-
-  const kill = S.createState('multi', { next: mulberry32(46) }, 3);
-  for (const p of kill.p) p.ep = 5;
-  kill.p[2].hp = 1;
-  X.startTurn(kill);
-  S.attemptAction(kill, 0, R.SK.GUN, { target: 2 });
-  S.attemptAction(kill, 1, R.SK.JI, {});
-  S.attemptAction(kill, 2, R.SK.JI, {});
-  X.resolveActions(kill); X.endTurn(kill);
-  eq(JSON.stringify(S.opponentsOf(kill, 0)), '[1]', 'endTurn 后死者必须立即退出目标列表');
-  ok(Play.legalActions(kill, 0).every(function (l) { return R.MULTI_ONLY.indexOf(l.key) < 0; }), '实际两人时多人专用卡立即禁用');
-  ok(kill.actions[2] && kill.actions[2].key === R.SK.JI, '行动槽仍保留供日志/复盘');
 });
 
 t('N6 大雷连带：攻击被雷劈中者 → 攻击者受 2 电伤且攻击作废', function () {
@@ -592,13 +553,6 @@ t('N23 单个激光眼即失效原型制御（一发破一层；2026-12-13 现�
   /* 不写"应产生失效事件"——`setVoid` 并不发 type:'void' 的事件（我一度这么断言，直接失败）。
    * 判据只保留下面那条**可被反证**的 laserNoEffect 计数。 */
 });
-t('D1 drain gate in multi stays HP<=1 (R25 unchanged)', function () {
-  eq(R.MODES.multi.drainHpMax, 1, 'multi.drainHpMax');
-  const st = S.createState('multi', { next: mulberry32(71) }, 5);
-  st.p[0].hp = 1; ok(S.computeCost(st, 0, R.SK.DRAIN).ok, 'multi HP=1 usable');
-  st.p[0].hp = 2; ok(!S.computeCost(st, 0, R.SK.DRAIN).ok, 'multi HP=2 must be banned');
-});
-
 t('D4 opponent rotation must not depend on individual index (pairing)', function () {
   const src = readFileSync('js/train/evo.js', 'utf8');
   const all = [];
@@ -1344,57 +1298,6 @@ t('D30 铁索连环一次性（真实摄魂路径）+ 合二为一 >=2（3 人�
   eq(st3.p[3].hp, 8, '被作用者只额外吃 1 点电伤（不是 2 点）');
 });
 
-t('D31 复制避雷针的"挡本回合的雷"与免雷窗口的真实口径（v1.5.18 用户裁定 / 第三方复核 §6 R2）', function () {
-  /* 背景：R2 提议把"复制到避雷针"那一支从 ④b **提前到 ② 之前**，好让它挡本回合在飞的雷。
-   * 当前口径：镜面避雷针与真实避雷针一起进入 ① 层；情形 A 同时参与废雷与能量均分，不再额外设置情形 B 窗口。
-   * 若将来有人把 ① 收窄成"只无效化指向避雷针使用者的雷"，下面第一条立刻红。 */
-
-  /* 场景一：a 用镜面反射复制 b 的【避雷针】，c 用【大雷】打 a ⇒ a 安全，且原因是 ① 的全场无效化。 */
-  const st = S.createState('multi', { next: mulberry32(131) }, 3);
-  for (const q of st.p) { q.ep = 9; q.hp = 5; }
-  X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.MIRROR, { target: 1, target2: 2 });
-  S.attemptAction(st, 1, R.SK.ROD, {});
-  S.attemptAction(st, 2, R.SK.BIG_T, { target: 0 });
-  X.resolveActions(st);
-  eq(st.p[0].hp, 5, 'a 不该吃到大雷的 2 点（这就是用户要的结果）');
-  ok(st.actions[2].voided, '那个大雷必须被无效化 —— 由 t1 的**真**避雷针在 ① 层全场无效化（不是复制体）');
-  ok(st.events.some(function (e) { return e.type === 'rod' && e.mode === 'A' && e.pids.length === 2; }), '必须走 ① 的情形 A，且真实与镜面避雷针共同参与');
-  eq(st.p[0].ep, 8.5, '镜面避雷针获得均分回馈：9 - 3(镜面费) + 2.5');
-  eq(st.p[1].ep, 7.5, '真实避雷针获得均分回馈：9 - 4(避雷针费) + 2.5');
-  eq(st.p[0].rodGuard, 0, '情形 A 的镜面避雷针不再额外设置免雷窗口');
-  eq(st.p[1].rodGuard, 0, '情形 A 的真实避雷针不再额外设置免雷窗口');
-  ok(st.events.some(function (e) { return e.type === 'mirrorCopySelf' && e.key === R.SK.ROD; }), '复制本身照常发生');
-
-  /* 场景二：免雷窗口（R31 情形B）必须能挡【电磁炮】—— v1.5.18 修的**真实偏差**
-   *（电磁炮在 `R.LIGHTNING` 里，但它的投递原先从不查 `rodGuard`）。反证：删掉 ④ 的 `case SK.RAILGUN`
-   * 里那段 rodGuard 检查 ⇒ 本场景两条立刻红。 */
-  const st2 = S.createState('multi', { next: mulberry32(137) }, 3);
-  for (const q of st2.p) { q.ep = 9; q.hp = 5; }
-  st2.p[2].elec = 1;                    // 电磁炮需要 1 电珠
-  X.startTurn(st2);
-  st2.p[0].rodGuard = 4;                // 上一回合避雷针留下的窗口（本回合没人用避雷针 ⇒ ① 不介入）
-  S.attemptAction(st2, 2, R.SK.RAILGUN, { target: 0 });
-  S.attemptAction(st2, 0, R.SK.JI, {});
-  S.attemptAction(st2, 1, R.SK.JI, {});
-  X.resolveActions(st2);
-  eq(st2.p[0].hp, 5, '电磁炮必须被避雷针的免雷窗口挡下（v1.5.18 之前这里是坏的）');
-  ok(st2.actions[2].voided, '电磁炮那次行动必须被无效化');
-  ok(st2.events.some(function (e) { return e.type === 'rodBlock' && e.by === R.SK.RAILGUN; }), '应当出现 rodBlock(电磁炮)');
-
-  /* 场景三（**回归 v1.5.17**）：复制的是**防御架势**时，大雷照旧把镜面反射废掉 ⇒ 证明本节的结论
-   * 没有影响"大雷 pri4 先于镜面反射 pri3"这条裁定。 */
-  const st3 = S.createState('multi', { next: mulberry32(139) }, 3);
-  for (const q of st3.p) { q.ep = 9; q.hp = 5; }
-  X.startTurn(st3);
-  S.attemptAction(st3, 0, R.SK.MIRROR, { target: 1, target2: 2 });
-  S.attemptAction(st3, 1, R.SK.REFLECT, {});
-  S.attemptAction(st3, 2, R.SK.BIG_T, { target: 0 });
-  X.resolveActions(st3);
-  ok(st3.actions[0].voided, 'v1.5.17 裁定仍成立：复制防御架势时大雷(pri4)先作废镜面反射');
-  eq(st3.p[0].hp, 3, 'a 必须实打实挨那 2 点（复制的反弹挡不住先前结算的大雷）');
-});
-
 t('D46 终局平局口径：全活但血量有差 = 按血量的胜局（只有血量也相同才算平局）', function () {
   /* 规则原文（rules.js:134）：到上限"按血最多者胜" ⇒ 游戏本身按血量排名次。
    * 此前体检把"全员存活"一律当平局 ⇒ 农夫场出现"0% 胜 / 100% 和"的假象（复核两轮都提到）。 */
@@ -1720,63 +1623,6 @@ t('D95 R59 地雷 3 回合时效（用户裁定，取代 R38「持续直到被�
   /* §删（2026-10-16 · v1.7.69 · gate-sentinel 分诊）：上面那句 2026-10-09 已经摘成 `… < 0 || true` ——
    *   那是个**恒真表达式**（`A || 字符串`），但 `readFileSync('docs/RULES-2P.md')` **还在执行** ⇒
    *   白白让这条门被判成「读 .md 的门」（gate-sentinel ①）。死代码连同那次读一起摘掉，注释留着。 */
-  });
-
-t('D96 R60 净化清除"自身全部持续状态"（含增益）—— 正式与镜面两条路径都要清干净', function () {
-  /* 用户裁定："藤甲与地雷既然成了 buff，就一并会被净化掉（还有避雷针、符咒、大雷禁用、梦魇）"。
-   * 旧实现只清 stickers/nightmare/tauntPending，且**两个 case 各写一遍**（环/地雷同族隐患）。 */
-  /* §改（2026-10-22 千问，用户指令「门禁目标是功能实现而不是判文本」）：原来 7 条全在钉 `resolve.js` 的行
-   *   （purgeSelf 的定义、五条赋值语句、两个调用点、旧写法不许回来）⇒ 判的是代码长什么样，
-   *   而裁定说的是**净化之后这个人身上不该再有持续状态**。现在两条路径各跑一局：
-   *   ① 正式路径（自己出净化）‖ ② 镜面复制路径（别人镜面复制我的净化）——
-   *   后者正是原来那句结构钉要防的东西：两份实现一漂移，两条路径的残留清单就不一样，跑出来当场红。
-   *   ⚠ 覆盖边界（写清不藏）：残留是按下面这张字段表数的 ⇒ 新增的持续状态字段没进表就判不到
-   *   （旧的文字钉同样判不到新字段，而且它还判不到漂移）。 */
-  const FIELDS = ['fireWeakNow', 'fireWeakNext', 'mineArmed', 'mineTurns', 'rodGuard', 'nightmare', 'tauntPending'];
-  const arm = function (p) {
-    p.fireWeakNow = true; p.fireWeakNext = true; p.mineArmed = true; p.mineTurns = 3;
-    p.rodGuard = 2; p.nightmare = true; p.tauntPending = true; p.cooldown = { anyKey: 1 };
-    p.stickers.push({ owner: 2, age: 0 });
-  };
-  const leftover = function (p) {
-    const out = [];
-    for (const k of FIELDS) { const v = p[k]; if (v === true || (typeof v === 'number' && v !== 0)) out.push(k + '=' + JSON.stringify(v)); }
-    if (p.cooldown && Object.keys(p.cooldown).length) out.push('cooldown=' + Object.keys(p.cooldown).length);
-    if (p.stickers && p.stickers.length) out.push('stickers=' + p.stickers.length);
-    return out;
-  };
-  /* ① 正式路径 */
-  const stA = S.createState('multi', { next: mulberry32(9001) }, 3);
-  for (const p of stA.p) { p.ep = 99; p.hp = 8; }
-  X.startTurn(stA);
-  arm(stA.p[0]);
-  const armedA = leftover(stA.p[0]);
-  ok(armedA.length >= FIELDS.length + 2, '① 前置：夹具必须真的把持续状态挂上（实测挂上 ' + armedA.length + ' 条 ‖ ' + armedA.join(' ') +
-    '）⇒ 挂不满说明引擎改了字段名，这条门要看的新字段就得同步进 FIELDS');
-  S.attemptAction(stA, 0, R.SK.PURIFY, {});
-  S.attemptAction(stA, 1, R.SK.JI, {}); S.attemptAction(stA, 2, R.SK.JI, {});
-  X.resolveActions(stA);
-  eq(leftover(stA.p[0]).join(' '), '', '① R60：自己出净化之后，' + FIELDS.join('/') + ' 加 cooldown/stickers 必须**全部回到默认**' +
-    '（实测残留：' + (leftover(stA.p[0]).join(' ') || '(无)') + '）');
-  /* ② 镜面复制路径（0 号净化、1 号镜面复制 0 号 ⇒ 1 号也该被清干净） */
-  const stB = S.createState('multi', { next: mulberry32(555) }, 3);
-  for (const p of stB.p) { p.ep = 99; p.hp = 8; }
-  X.startTurn(stB);
-  arm(stB.p[0]); arm(stB.p[1]);
-  S.attemptAction(stB, 0, R.SK.PURIFY, {});
-  S.attemptAction(stB, 1, R.SK.MIRROR, { target: 0 });
-  S.attemptAction(stB, 2, R.SK.JI, {});
-  X.resolveActions(stB);
-  ok(stB.events.some(function (e) { return e.type === 'mirrorCopySelf'; }),
-    '② 前置：镜面复制这条路径必须真的触发（实测事件里' + (stB.events.some(function (e) { return e.type === 'mirrorCopySelf'; }) ? '有' : '**没有**') +
-    ' mirrorCopySelf）⇒ 没触发就说明下面那条等式压根没走到复制路径');
-  eq(leftover(stB.p[1]).join(' '), '', '② 镜面复制路径也必须清全部（实测 1 号残留：' + (leftover(stB.p[1]).join(' ') || '(无)') +
-    '）—— 两份实现漂移时红的就是这里（原来靠钉"两个 case 都调 purgeSelf"判，但改写法就红、真漂移却不一定红）');
-  ok(leftover(stB.p[0]).length === 0 && leftover(stB.p[1]).length === 0,
-    '③ 两条路径必须**同为干净**（0 号残留 ' + (leftover(stB.p[0]).join(' ') || '无') + ' ‖ 1 号残留 ' + (leftover(stB.p[1]).join(' ') || '无') + '）');
-  /* §删（2026-10-08 起）：正向钉文档措辞已摘（违反 METHODOLOGY 第 89 条）；教训留在 METHODOLOGY/CHANGELOG。 */
-  /* （原来还钉"rules.js 的卡面描述必须写着『清除自身全部持续状态』"那句整话 —— v1.6.12 删除：
-   *   那是**措辞在册**，改一次文案就红，而真正防得住的是上面那条"两处各写一遍不得回来"的结构钉。） */
   });
 
 t('D71 蓄能经济门槛：ep<2 不许蓄能（v7 口径），legacy 保持旧口径（用户裁定 v1.5.82）', function () {

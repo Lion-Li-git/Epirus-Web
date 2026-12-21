@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/ship-feas.mjs","part":"ship-feas","group":"ship","ranges":[[3697,3730],[3971,3992],[4278,4290],[4324,4346],[4362,4362],[4388,4411],[4781,4796],[5888,5946],[6293,6413],[7206,7234],[8175,8192],[8272,8291],[8767,8809],[11526,11643]],"gates":[3697,3971,4278,4324,4388,4781,5888,6293,6344,7206,8175,8272,8767,11526],"patched":[6367,11620]}
+{"file":"tools/gates/ship-feas.mjs","part":"ship-feas","group":"ship","ranges":[[3697,3730],[3971,3992],[4278,4290],[4324,4346],[4362,4362],[4388,4411],[4781,4796],[5888,5946],[6293,6413],[7206,7234],[8175,8192],[8272,8291],[8767,8809],[11526,11643]],"gates":[3697,3971,4278,4388,4781,5888,6293,6344,7206,8175,8272,8767,11526],"patched":[6367,11620]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [3697, 3971, 4278, 4324, 4388, 7206, 8175, 8272, 8767, 11526];  /* 2026-11-19：D73/D124/D125/D121 随 v7 训练器删除（见 GATE-SHIFTS） */
+export const ords = [3697, 3971, 4278, 4388, 7206, 8175, 8272, 8767, 11526];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('D35 训练侧"自对局健康门槛"必须存在、默认开、且与体检共用同一实现', function () {
@@ -141,40 +141,6 @@ t('D49 探索期不得被健康门槛惩罚（否则强迫会堵死整条提升�
   ok(evo.indexOf('const mh = (HEALTH.on && !IN_EXPLORE) ? mirrorHealth') >= 0, '选择过滤在探索期内也必须不评健康');
   ok(evo.indexOf('const hf = healthFails(mh);') >= 0, '窗口外的健康判定链必须完整保留（healthFails(mh)）');
   ok(evo.indexOf('mirrorHealth(cand.params') >= 0, '非探索期的提升健康判定必须仍在');
-});
-
-
-t('D60 场B 判据只认清场数，胜率是规则红利（复核 §2-1）', function () {
-  /* 背景：v1.5.65 的 multi 终局收缩 + 全灭按累计伤害判胜 ⇒ "打 1 点就赢"。线上包场B 严格胜率
-   * 100%，而清场 0.00/局、伤害 1.0/局 ⇒ 用胜率当门槛等于白送。 */
-  const base = {
-    seat: { verdict: 'ok', spread: 10, decisiveRate: 0.6, pct: [22, 20, 19, 21, 18] },
-    G: { effSkills: 4.0, distinctKeys: 11 }, wall: { dmgPerGame: 3.0, pierceLand: 100 },
-    aggr: { fieldA: { atk: 0.3, retort: 0.3, dealtPerGame: 5 }, fieldB: { clearedPerGame: 1.0, winRate: 0.0 } }
-  };
-  /* ① 反向反证：真的在清场（清场 1.0/局）即使胜率 0% 也必须**过** —— 证明判据不是胜率。 */
-  const okCase = feasibilityOf(base);
-  ok(okCase.fails.length === 0, '清场 1.0/局、胜率 0% 必须判可行（实测 fails=' + JSON.stringify(okCase.fails) + '）');
-  /* ② 正向反证：胜率 100% + 清场 0 ⇒ 必须**拒**，且文案说的是清场、不能出现"胜率"。 */
-  const windfall = JSON.parse(JSON.stringify(base));
-  windfall.aggr.fieldB = { clearedPerGame: 0.0, winRate: 1.0 };
-  const bad = feasibilityOf(windfall);
-  /* 12-19 用户裁定：场B 从地板**降级为尺** ⇒ 这一段换判的对象，但**病没变**：判据只能认清场数，
-   *   永远不许拿胜率说事。现在要成立的是三件事：
-   *   ① 清场 0 不再进 fails（它不拦人）；② 它必须进 notes 且文案是"清场"不是"胜率"；
-   *   ③ 反过来，还手率 retort 崩掉必须进 fails —— 否则"降级"会变成"整个 feasibilityOf 谁都不拦"。 */
-  eq(bad.fails.length, 0, '场B 已降级为尺：清场 0 不该再产生阻断（实测 ' + JSON.stringify(bad.fails) + '）');
-  const nB = (bad.notes || []).filter((x) => /场B 清场/.test(x));
-  eq(nB.length, 1, '场B 读数必须仍进 notes（一条）——只记录不等于不印（实测 notes=' + JSON.stringify(bad.notes) + '）');
-  ok(nB[0].indexOf('清场') >= 0 && nB[0].indexOf('胜率') < 0, '场B 的记录文案必须是"清场"、不得出现"胜率"（那是规则红利）：' + nB[0]);
-  const noRetort = feasibilityOf(JSON.parse(JSON.stringify(Object.assign({}, base, { aggr: { fieldA: { atk: 0.3 }, fieldB: base.aggr.fieldB } }))));
-  ok(noRetort.fails.some((x) => /场A 还手率读不到/.test(x)),
-    '缺 retort 字段必须判"读不到 ⇒ 未过"，**不许回退成旧尺 atk**（假红比假绿难查）：实测 ' + JSON.stringify(noRetort.fails));
-  const lowRetort = JSON.parse(JSON.stringify(base)); lowRetort.aggr.fieldA.retort = 0.05;
-  ok(feasibilityOf(lowRetort).fails.some((x) => /^场A 还手 /.test(x)), '还手率 5% 必须被 feasibilityOf 拦住（判据没被降级顺手削掉）');
-  /* ③ 胜率仍然**记录**（可查），但不参与判定 */
-  eq(bad.fieldBWinRate, 1, 'fieldBWinRate 必须照实记录');
-  eq(bad.fieldBClears, 0, 'fieldBClears 必须照实记录');
 });
 
 

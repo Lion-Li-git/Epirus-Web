@@ -7,6 +7,7 @@
 ## v2.4.4 — 12-21（规则边界修复：2P 同相位 · 回合末违约同相位 · 原型反伤不递归 · 镜面蓄能可选珠 ‖ fp b49c0ee9 · epirus284）
 
 - **门禁清理（2026-12-21 下午，170 → 164）**：删掉六条已被规则 spec 精确覆盖的重复门——N2、N3、N3b、N4b、D93、D94（`tools/gates/engine-rules.mjs` 64→58）。删除前先把原本门里独有的精确断言（action.voided／canUseSkillInMode／天火 legalActions 与事件 source／藤甲 endTurn 字段态）并入 `tests/spec.js` 对应 R62/R27/R3/R37/R58，原有 D95 内嵌 spec suite 未动，所以不是丢覆盖换条数。`ords`/`header.gates` 同批更新；`gate-parts-check` 12 部分并集 164，`spec-run` 123/123，`np-test --part=engine-rules` 58/58。分析、逐门等价表与未删候选见 `docs/GATE-SHIFTS.md` 的 12-21 白班节。
+- **门禁清理第二批（2026-12-21 下午续，164 → 157）**：再删 7 门。D60→并入 D61；D118→并入 D153；N12b→spec R62b；N15→spec N15b；D1→spec R25/26；D31→spec R31；D96→spec R60 镜像净化。先补独有字段/事件断言再删，不减少 spec 123 条。engine-rules 58→53、ship-feas 10→9、ship-promote 19→18；`gate-parts-check` 并集157，`spec-run`123/123，`np-test --part=engine-rules`53/53，`--part=ship-feas`9/9，`--only="D61 "`/`--only="D153 "`各1/1；未跑整轮。逐门对照见 `docs/GATE-SHIFTS.md` 同日‘下午续’节。
 - **清理审计口径**：`gate-audit-vacuous` 170 门时 A0/A1/B/C 全 0、D 4；`gate-sentinel` 候选 38/全 pin 无行为腿 9（待读0、过期2、已判留7）；没有把静态候选当废门批量删。D60/D118/D169/D190/D197/L6 等仍需搬独有腿或有风险，只列为下一轮候选，本轮未动。
 
 - **全量门禁开跑前必须确认（2026-12-21 后续）**：新增共享守卫 `tools/full-gate-guard.mjs`，接入 `np-test`（无筛选 / `--group=engine`）、`gate-all --np` / `--auto` 退到 engine、`gate-par` 无子集或 `--changed` 展开全部。启动任何门前先印三条必要性清单；没有 `--full-reason="<成立的一条+依据>"` 就 **exit 2、零门启动**；`--plan`/`--dry-run`/`--list-*` 与 CI 的 `--part` 子集不受影响。`AGENTS.md` §9/§30、根 README、`tools/gates/README.md` 同步；CI 聚合作业增加守卫自检。
