@@ -31,7 +31,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [36, 94, 115, 142, 169, 201, 237, 254, 262, 337, 357, 430, 495];
+export const ords = [36, 94, 115, 142, 201, 237, 254, 262, 337, 357, 430, 495];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('REPRO 训练路径不得出现裸 Math.random / Date.now（白名单见下）', function () {
@@ -174,38 +174,6 @@ t('L7 rankOf 不得有座位偏置（并列时不许按 pid 升序）', function
   ok(a.join(',') === b.join(','), 'rankOf 必须幂等：同局同 seed 问两次结果要一致（不要消耗 st.rng）');
   const uniq = {}; for (const r of a) uniq[r] = 1;
   eq(Object.keys(uniq).length, 5, 'rankOf 必须返回 1..N 的严格排列（调用方按整数比较名次）');
-});
-
-t('L6 考卷完整性：深经济对手必须在池子里 + wrapBotN 必须保留脚本自己选的目标', function () {
-  /* 两个都在 v1.3.55 被发现，且都是"没人发现的静默退化"：
-   * (a) pickDeepSaver（"会攒 + 会还手"）在 v1.3.27 加入、v1.3.30 被**静默删除**，
-   *     CHANGELOG 只字未提，24 个版本没人发现，而 REVIEW §1-D 把它记成"对手池去重（卫生）"。
-   *     后果：现有池里 pickFarmer 只攒不还手、pickHeavyFire 会还不攒（ep<=2 贵技能分支永不触发）
-   *     => "不攒钱"在考卷里**没有任何惩罚来源**。这正是 P3.5 说的"考卷未改"。
-   * (b) wrapBotN 无条件用 pickTargetN 重算目标，把返回 {key,target} 的脚本（protomine /
-   *     prototransfer / focusfire / deepsaver）的目标整个丢掉 => "会还手"的脚本被剥掉瞄准。 */
-  ok(typeof Bots.pickDeepSaver === 'function', 'pickDeepSaver 必须在 EpirusBots 里（别再被静默删掉）');
-
-  // (b) 显式目标必须被保留
-  const st1 = S.createState('multi', { next: mulberry32(93) }, 3);
-  st1.p[0].ep = 9;
-  X.startTurn(st1);
-  const legal1 = Play.legalActions(st1, 0);
-  const wrapped = T.wrapBotN(function () { return { key: R.SK.GUN, target: 2 }; });
-  const got = wrapped(st1, 0, legal1);
-  eq(got.key, R.SK.GUN, 'wrapBotN 应保留脚本选的技能');
-  eq(got.target, 2, 'wrapBotN 必须保留脚本显式返回的 target（否则被剥掉瞄准）');
-
-  // (c) 行为反证：ep=5 时它必须真的把大雷打出去（"会攒 + 会还手"）
-  const st2 = S.createState('multi', { next: mulberry32(94) }, 3);
-  for (let i2 = 0; i2 < 3; i2++) { st2.p[i2].ep = 0; }
-  st2.p[0].ep = 5;
-  X.startTurn(st2);
-  const legal2 = Play.legalActions(st2, 0);
-  const bigAff = legal2.filter(function (l) { return l.key === R.SK.BIG_T && l.affordable; });
-  ok(bigAff.length === 1, 'ep=5 时真正的落雷(5 ジ)必须可负担（前置条件，先验证再断言）');
-  const act = T.wrapBotN(Bots.pickDeepSaver)(st2, 0, legal2);
-  eq(act.key, R.SK.BIG_T, 'pickDeepSaver 攒够 5 ジ 后必须打出大雷（否则它就不惩罚"不攒钱"了）');
 });
 
 t('L5 测试跑不得给 shipped 文件留残留（会随 git add -A 提交）', function () {

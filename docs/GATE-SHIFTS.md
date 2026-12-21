@@ -1047,3 +1047,13 @@ ok(readFileSync('server/opp-champs.mjs', 'utf8').true, '冠军对手必须走 po
 - **删门的同步账**：每文件只删除对应 `ords` 项并过滤 `header.gates` 同值项；`gate-parts-check` 12 部分并集 **157**。
 - **验证（均为定向）**：`spec-run` 123/123；`np-test --part=engine-rules` 53/53；`--part=ship-feas` 9/9；`--only="D61 "` 1/1；`--only="D153 "` 1/1；`gate-parts-check` 157/157。未跑整轮。
 - **再下一轮仍需 owner/设计先裁的候选**：D169（只守死 helper isClosedShaped，需先移走旧 isClosed 的 Lctl 读数）；L6→D63（先搬 pickDeepSaver 三条）；D190→D67（共用 gate-drafts 输出）；D197→D199（先保默认关/late-swap/非法参数）；D98（源码哨兵钉，需重写成行为腿）；D18/D21（旧训练奖励死代码，删门要同笔清死支）。
+
+## 2026-12-21 第三批：按独有腿深清理（157 → 152）
+
+- **结果**：删 5 门，总门数 **157 → 152**；engine-fuzz 13→11、ship-feas 9→8、ship-promote 18→17、meta-repo 13→12，其余不变。没有新增门。
+- **L6 → D63（engine-rules）**：`pickDeepSaver` 必须在 EpirusBots、ep=5 真打大雷两腿并入 D63；`wrapBotN` 保留目标那半原已由 D63 用真实 `pickTargeter` 真跑覆盖。
+- **D190 → D67（ship-promote）**：不再另起第二次 `gate-drafts`（原 GATE4_GAMES=20）；直接复用 D67 已跑的 `out` 检查判据行每个格名恰好一次、汇总前缀仍在，并把 promote 的 blocking/recorded/UNRUN 去重接线源码钉并入。删掉一条只守“注释里必须写 gate-drafts 自己重复打印”的文案钉。
+- **D18、D21 整删 + 死支清掉**：两条只测旧训练奖励开关（`WHISTLE_PEN/FIRST_W/setFightReward/firstBloodSeat`）；全仓代码无调用者。本次同笔删 evo.js 的哨声/先手分支、setter/firstBloodSeat 导出与公式里的 `firstBonus`；`rankCredit` 的现行默认路径与 `DEAL_W=0.01` 保留。引擎规则、训练栈自检均过。
+- **D169 整删 + 死实验清掉**：`isClosedShaped` 无任何调用者且注释明确“实测反例否掉，不要采用”；唯一还要保留的“旧 `isClosed` 对 Lctl 判 ✘”实测反例已并入 **D234**。`pool-frontier-lib.mjs` 中 `isClosedShaped` 与 `CARD_BUDGET` 删除；`probe-pool-frontier` 使用的旧 `isClosed` 保留。
+- **验证（定向）**：`spec-run` 123/123；np `--part=engine-rules` 53/53；`--part=engine-fuzz` 11/11；`--part=ship-feas` 8/8；`--part=meta-repo` 12/12；`--only="D63 "`、`--only="D67 "`、`--only="D234 "` 各1/1；`gate-parts-check` 152/152；`gate-audit-vacuous` 152门一致且 A0/A1/B/C=0；`training/train.mjs --selftest`通过。未跑整轮。
+- **仍留待后续**：D197→D199 的合并本身可做，但会把 `ship-artifact` 唯一门搬空，必须同时撤部分并从路径归属表重配 docs/artifacts 规则，本轮没动；D98 的源码哨兵钉没有等价可直接调用的导出函数，硬删会真丢测量口径守卫，改成行为腿再做。

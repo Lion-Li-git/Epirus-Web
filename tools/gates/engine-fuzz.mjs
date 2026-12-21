@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/engine-fuzz.mjs","part":"engine-fuzz","group":"engine","ranges":[[272,284],[515,538],[2296,2342],[2382,2403],[2720,2749],[2822,2853],[3030,3121],[3171,3193],[5695,5714],[6414,6455]],"gates":[272,515,530,2296,2316,2382,2720,2822,3030,3055,3171,5695,6414],"patched":[]}
+{"file":"tools/gates/engine-fuzz.mjs","part":"engine-fuzz","group":"engine","ranges":[[272,284],[515,538],[2296,2342],[2382,2403],[2720,2749],[2822,2853],[3030,3121],[3171,3193],[5695,5714],[6414,6455]],"gates":[272,515,530,2296,2316,2382,2720,2822,3055,5695,6414],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [272, 515, 530, 2296, 2316, 2382, 2720, 2822, 3030, 3055, 3171, 5695, 6414];
+export const ords = [272, 515, 530, 2296, 2316, 2382, 2720, 2822, 3055, 5695, 6414];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N10c 回合上限：血量最高者胜；并列平局', function () {
@@ -244,36 +244,6 @@ t('D57 multi 的收缩必须落进回合上限内，且"全灭"必须按伤害�
   eq(cap, 0, '不该再有打满上限的局（实测 ' + cap + '/12）');
 });
 
-t('D18 哨声惩罚：熬到回合上限的胜利必须打折（反摆烂）', function () {
-  /* v1.5.8：多人局允许"熬到上限比血量"，而考卷看不出"熬"与"打" ⇒ 必须让"熬出来的胜利"不那么值钱。
-   * 实测动因（tools/champ-audit.mjs，5 座同一冠军自对局）：long-33 考卷 45.3%、自对局 20/20 局零伤害。 */
-  const C = T.rankCredit;
-  const TM0 = T.trainMode();          // 出场要复位它（见下面那行）：以前这条腿把沙箱留在 'multi'
-  ok(typeof C === 'function', 'T.rankCredit 必须存在（纯函数，便于钉语义）');
-  T.setFightReward({ whistlePen: 0 });                    // 旧行为
-  eq(C(1, 1), 1.0, 'whistlePen=0 时头名仍是 1.0（KO 胜）');
-  eq(C(1, 3), 1.0, 'whistlePen=0 时哨声局不打折（保持既有路径逐位不变）');
-  T.setFightReward({ whistlePen: 0.5 });
-  eq(C(1, 1), 1.0, '打出 KO 的胜利必须全额（实测 ' + C(1, 1) + '）');
-  ok(Math.abs(C(1, 3) - 0.5) < 1e-9, '还有 3 人活着 ⇒ 哨声局头名只算 0.5（实测 ' + C(1, 3) + '）');
-  ok(C(2, 3) < C(2, 1), '哨声局的第二名同样要低于 KO 局的第二名');
-  T.setFightReward({ dealW: 0.05 });
-  eq(T.fightReward().dealW, 0.05, '出手权重可调（实测 ' + T.fightReward().dealW + '）');
-  T.setFightReward({ reset: true });                      // 复位
-  eq(T.fightReward().whistlePen, 0, 'reset 后回到 0（默认关）');
-  eq(T.fightReward().dealW, 0.01, 'reset 后出手权重回到 0.01');
-  /* v1.5.12：**取消**"长程自动 0.5"。实测（lngC vs lngD，6 seed）产出逐字节相同 ⇒ 长程里是空操作
-   * （长程局几乎总以淘汰结束 ⇒ 哨兵局≈0%）。惩罚只在多人 3 血有意义，用 env 显式开。 */
-  T.setTrainMode('multi'); eq(T.fightReward().whistlePen, 0, 'multi 默认关');
-  T.setTrainMode('long'); eq(T.fightReward().whistlePen, 0, 'long 默认也关（v1.5.12 回滚了自动 0.5）');
-  T.setFightReward({ whistlePen: 0.5 }); eq(T.fightReward().whistlePen, 0.5, '仍可显式开（env / setFightReward）');
-  T.setFightReward({ reset: true }); T.setTrainMode(TM0);
-  /* ⚑ 这里原本硬编码 `setTrainMode('multi')` 当收尾 ⇒ 本条腿**离开时把共享沙箱留在 multi**，
-   *   同进程后面的腿读到的就不是出厂机器 —— D178「①″ 旋钮不在出厂位」当场把它抓红（11-04 实测：
-   *   `--group=engine` 里 D178 红、单跑绿 ⇒ 正是这种跨腿污染）。修法是按在册规矩**改造成因的腿**（复位成进来的值），
-   *   不是放宽 D178。 */
-});
-
 t('D19 终局收缩是**全局规则**：第 100 回合起每回合末全员 −1 血（不可格挡、不计来源）', function () {
   /* v1.5.10（用户裁定）："把 100 回合之后扣血的机制直接做到正常对战规则里面，反正一般也打不了那么久"。
    * 它原本只挂在 long 模式的 `suddenDeath` 字段上 ⇒ standard/multi 完全没有这条规则。
@@ -339,29 +309,6 @@ t('D19 终局收缩是**全局规则**：第 100 回合起每回合末全员 −
    * 而上面那次 opts 覆盖是 5 ⇒ 若发生污染，这里就会变成 5（污染检查的效力不变）。 */
   eq(R.MODES.multi.suddenDeath, 45, 'opts 覆盖不得污染全局 MODES（全局仍是模式自身的 45）');
   eq(R.SUDDEN_DEATH_DMG, 1, '全局默认每回合扣 1 血');
-});
-
-t('D21 先手激励（v1.5.14 选项 A）：默认关，且"首伤方"的判定只看带 source 的伤害', function () {
-  /* 动机（REVIEW §12）：多人局三张架势牌费用为 0 ⇒ 互戒均衡；`deal` 只有 0.01、`proact` 是相对
-   * 全场均值的（全场 0 伤害时恒 0）⇒ 对称局面下没有梯度先出手。**首伤奖励是区分名次的项**
-   * （每局只有一个席位拿到），这是它可能有效的关键；而统一加在所有人身上的项（如哨声惩罚）无效。 */
-  eq(T.fightReward().firstW, 0, '默认必须关（不猜默认值，先用对照臂证明）');
-  eq(T.fightReward().dealW, 0.01, 'deal 默认仍是 0.01');
-  T.setFightReward({ firstW: 0.08, dealW: 0.05 });
-  eq(T.fightReward().firstW, 0.08, '可显式打开先手奖励');
-  eq(T.fightReward().dealW, 0.05, '可显式抬高出手权重');
-  const F = T.firstBloodSeat;
-  ok(typeof F === 'function', 'T.firstBloodSeat 必须存在（纯函数，便于钉语义）');
-  eq(F([]), null, '没有事件 ⇒ 无先手');
-  eq(F([{ type: 'ep', pid: 1, delta: 1 }]), null, '只有攒钱事件 ⇒ 无先手');
-  /* 关键：终局收缩是 source:null 的场地伤害，不能算任何人的先手 */
-  eq(F([{ type: 'damage', to: 3, amt: 1, reason: '终局收缩', source: null }]), null, '终局收缩不算先手');
-  /* 有人真的打中了 ⇒ 那才是先手；后续伤害不改变"第一" */
-  eq(F([{ type: 'damage', to: 2, amt: 1, reason: '枪', source: 4 },
-        { type: 'damage', to: 1, amt: 2, reason: '激光剑', source: 0 }]), 4, '第一个造成伤害的席位才算先手');
-  T.setFightReward({ reset: true });
-  eq(T.fightReward().firstW, 0, 'reset 回到关');
-  eq(T.fightReward().dealW, 0.01, 'reset 回到 0.01');
 });
 
 t('D98 "终局收缩"的哨兵必须是它自己的标记（不许再用 source==null —— 地雷/天火按规则就是无来源）', function () {

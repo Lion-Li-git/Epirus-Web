@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/ship-feas.mjs","part":"ship-feas","group":"ship","ranges":[[3697,3730],[3971,3992],[4278,4290],[4324,4346],[4362,4362],[4388,4411],[4781,4796],[5888,5946],[6293,6413],[7206,7234],[8175,8192],[8272,8291],[8767,8809],[11526,11643]],"gates":[3697,3971,4278,4388,4781,5888,6293,6344,7206,8175,8272,8767,11526],"patched":[6367,11620]}
+{"file":"tools/gates/ship-feas.mjs","part":"ship-feas","group":"ship","ranges":[[3697,3730],[3971,3992],[4278,4290],[4324,4346],[4362,4362],[4388,4411],[4781,4796],[5888,5946],[6293,6413],[7206,7234],[8175,8192],[8272,8291],[8767,8809],[11526,11643]],"gates":[3697,3971,4278,4388,4781,5888,6293,6344,7206,8175,8272,11526],"patched":[6367,11620]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [3697, 3971, 4278, 4388, 7206, 8175, 8272, 8767, 11526];
+export const ords = [3697, 3971, 4278, 4388, 7206, 8175, 8272, 11526];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('D35 训练侧"自对局健康门槛"必须存在、默认开、且与体检共用同一实现', function () {
@@ -319,52 +319,6 @@ t('D145 座位极差线必须随 n 标定（v1.5.202）：固定 30pt 线在 n=4
   ok(11.6 < line100 && 6.5 < line400, '历史参照 v7cmin4-31（n=100 读 11.6、n=400 读 6.5）必须有约 2 倍余量地通过');
   const al = readFileSync('tools/audit-lib.mjs', 'utf8');
   ok(al.indexOf('spread >= 30') < 0 && al.indexOf('spreadLine') >= 0, '极差判定必须走 spreadLine（不许回到裸的 30）');
-});
-
-t('D169 闭环判据的**分形态版**必须只在"贵卡真出手且余珠不多"时才算闭环，且**默认不启用**（v1.5.256 · §15 实测）', function () {
-  /* 病（5 种子实测 · 日志 §15）：`isClosed`（得珠≥100 且 花珠率≥0.5）把两种**不同病因**判成同一个 ✗ ——
-   *   ① 攒着不花（seed31：得珠 402、花珠率 9.2%）② 根本没有经济（seed71/191：得珠 0）；
-   * 而"大雷>0"与"花珠率≥0.5"两点集不相交，skill report 又说大雷值 +4.9~7.7pt
-   *   ⇒ 旧线在惩罚"会用贵卡"。分形态版以"**钱有没有出口**"为实质。
-   * 本门两侧都钉：**该收的形态必须收**、**不该收的假对冲必须拒**，并且**默认路径不许被换掉**。 */
-  const rows = {
-    hoardWithBig: { gained: 402, spentRate: 0.092, bigCardPerGame: 2.92, leftoverPerGame: 5.0 },   // seed31 形状 ⇒ 该收
-    noEconomy: { gained: 0, spentRate: 0, bigCardPerGame: 1.7, leftoverPerGame: 0 },               // 没经济 ⇒ 拒
-    spender: { gained: 290, spentRate: 0.886, bigCardPerGame: 2.5, leftoverPerGame: 1 },           // 花得动 ⇒ 收
-    fakeHedge: { gained: 402, spentRate: 0.09, bigCardPerGame: 0.3, leftoverPerGame: 30 }          // 攒着且贵卡不出 ⇒ 拒
-  };
-  ok(AUDIT && PF_FRONT.isClosedShaped, '`isClosedShaped` 必须从 pool-frontier-lib 导出');
-  eq(PF_FRONT.isClosed(rows.hoardWithBig, 0.5, 100), false, '（前提自检）旧判据对"攒着不花"确实判 ✘ —— 这条门才有意义');
-  eq(PF_FRONT.isClosedShaped(rows.hoardWithBig, 0.5, 100), true,
-    '攒着但**贵卡真出手**且余珠不多 ⇒ 分形态版必须判闭环（这正是被旧线误杀的形态）');
-  eq(PF_FRONT.isClosedShaped(rows.spender, 0.5, 100), true, '花得动 ⇒ 两种判据都要收（不许把旧的正确判定弄丢）');
-  eq(PF_FRONT.isClosedShaped(rows.noEconomy, 0.5, 100), false, '得珠 0（根本没经济）⇒ 拒（"挣到"这条是前提）');
-  eq(PF_FRONT.isClosedShaped(rows.fakeHedge, 0.5, 100), false,
-    '攒着不花且贵卡也不出手 ⇒ 必须拒（余珠门槛就是防"假对冲"把这条线刷松）');
-  eq(PF_FRONT.isClosedShaped({ gained: 402, spentRate: 0.09, bigCardPerGame: NaN, leftoverPerGame: NaN }, 0.5, 100), false,
-    '【fail-closed】读数缺失 ⇒ 判**不闭环**（不许因为读不到就当通过，与 `isRobust` 同规矩）');
-  ok(Number.isFinite(PF_FRONT.CARD_BUDGET.bigCardMin) && Number.isFinite(PF_FRONT.CARD_BUDGET.leftoverMax),
-    '阈值必须是**具名单一来源**（`CARD_BUDGET`），不许散在调用点里');
-  /* 【默认不启用】当前调用路径必须仍是旧判据 —— 判据变更属用户裁定，不许代码偷偷换 */
-  const pfSrc = readFileSync('tools/probe-pool-frontier.mjs', 'utf8');
-  ok(!/isClosedShaped/.test(pfSrc), 'probe-pool-frontier **不许**已经改用分形态版：切换要用户点头、并留痕（本门就是那句"留痕"）');
-  ok(/isClosed\(m, BEAD, GAINED\)/.test(pfSrc), 'probe-pool-frontier 当前必须仍走 `isClosed`');
-  /* ===== 【本条是"先量再切"的产物】分形态版**被实测反例否掉**，所以不能照那个设计切 =====
-   * 用户裁定"切、用占位阈值"之后，我在**切之前**把两个新读数在真包上量了一遍（5 粒 · 同一把尺 · 40 局账）：
-   *   · 得珠/局：现役 6.8 · 713 2.5 · Ldemo 4.2 · **Lctl(seed31) 10.1** · s111 7.3
-   *   · **过期/局**：现役 0.9 · 713 0.4 · Ldemo 1.6 · **Lctl 9.1** · s111 0.7   ← Lctl 的珠子是**过期烂掉**，不是花掉
-   *   · **贵卡/局**：现役 3.81 · 713 3.55 · Ldemo 4.20 · Lctl 5.58 · s111 4.46  ← 全落在 3.55~5.58 ⇒ **没有判别力**
-   * ⇒ 照分形态版：`Lctl`（花珠率 9.2% · 过期 9.1/局）会被判 **✔** —— 等于把"珠子经济烂掉"的粒**洗白**。
-   * ⇒ 正确读法：这不是"闭环在惩罚正确行为"，而是**两套货币各自崩**（贵卡/大雷花的是 ep；珠子是另一种资源）。
-   * ⇒ 处置：**不切**（保留 `isClosed`），把这条反例钉在这里：以后谁要切，必须先面对这组数。 */
-  const LCTL = { gained: 404, spentRate: 0.092, bigCardPerGame: 5.58, leftoverPerGame: 0.05 };
-  eq(PF_FRONT.isClosed(LCTL, 0.5, 100), false,
-    '【实测反例】Lctl 的珠子经济（花珠率 9.2% · 过期 9.1/局）必须被判 ✘ —— 旧判据在这件事上是对的');
-  /* §删（10-23 夜班）：原来这里还有一条 `ok(/洗白/.test(readFileSync('tools/pool-frontier-lib.mjs','utf8')), '文档必须留痕这条反例')`
-   *   —— 它钉的是**另一份文件里的注释用词**，属 DS 自己在 v1.7.162 立的规矩里明令禁止的那一族
-   *   （"以后理由写在文档/CHANGELOG，不许再靠门钉注释"；反文案钉同禁）。
-   *   留痕本身还在（`tools/pool-frontier-lib.mjs:53` 那句"把烂的洗白"），只是不再由门守——
-   *   真正判住这个决定的上一条腿（`Lctl` 必须判 ✘ 的实测反例）没动。 */
 });
 
 t('D228 §E322 当选键的多评估种子（v1.6.7）：步长不许让两粒 base 的局 seed 重叠 · 单粒必须逐字等于旧算式 · 非法粒数要响亮 · 分差 vs 噪声必须印出来（而 `=1` 那一档不许自证清白）· 两条入口都真在用它', function () {

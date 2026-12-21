@@ -35,40 +35,6 @@ export function isClosed(m, beadLine, gainedLine) {
     m.spentRate >= beadLine && m.gained >= gainedLine;
 }
 
-/** v1.5.256（DS · 证据见 `docs/research/logs/RESEARCH-LOG-2026-09-27-ds.md` §15）：闭环判据的**分形态版**。
- *
- * 病（5 种子实测）：`isClosed`（`得珠 ≥100 且 花珠率 ≥0.5`）把**两种不同病因**判成同一个 ✗：
- *   ① **攒着不花**（seed31：得珠 **402**、花珠率 **9.2%**）—— 而这一形态恰恰是"为 5ep 的大雷攒钱"；
- *   ② **根本没有经济**（seed71/191：得珠 **0**）。
- * 且实测"大雷 > 0"与"花珠率 ≥0.5"两点集**不相交**，而 skill report 独立地说大雷值 **+4.9~7.7pt**
- *   ⇒ **现有那条线在惩罚"会用贵卡"这条产品目标**。
- *
- * 新形态以"**钱有没有出口**"为实质，而不是"花掉的**比例**"：
- *   `得珠 ≥ gainedLine` **且** （`花珠率 ≥ spendRateLine` **或** （`贵卡出手/局 ≥ bigCardMin` **且** `终局余珠/局 ≤ leftoverMax`））。
- *
- * ⚠️ **本函数已被实测反例否掉，不要采用（保留在库里只为留痕）** —— 用户曾裁定"切、用占位阈值"，
- *    我在切之前把两个新读数在真包上量了一遍（5 粒 · 同一把尺 · 40 局账），结果是：
- *      · **过期/局**：现役 0.9 · 713 0.4 · Ldemo 1.6 · **Lctl(seed31) 9.1** · s111 0.7
- *        ⇒ `Lctl` 的珠子根本不是"花掉"，而是**过期烂掉**（得珠 10.1/局里 9.1/局过期、花掉只 0.9）
- *        ⇒ 分形态版会把**珠子经济烂掉**的粒判成闭环 **（把烂的洗白）**。
- *      · **贵卡/局**：现役 3.81 · 713 3.55 · Ldemo 4.20 · Lctl 5.58 · s111 4.46
- *        ⇒ 全落在 3.55~5.58 **没有判别力**，拿它当判据等于没判。
- *    ⇒ 正确读法：这不是"闭环在惩罚正确行为"，而是**两套货币各自崩** —— 贵卡/大雷花的是 **ep**，
- *      珠子是**另一种资源**；`Lctl` 的 ep 侧很活（贵卡 5.58/局 · 大雷 1.49/局）而珠子侧烂掉。
- *      **旧判据判它 ✘ 是对的。** ⇒ 处置：**不切**（`probe-pool-frontier` 仍走 `isClosed`），
- *      `np-test` 的 D169 已把这条反例与两组数钉住：以后谁要切，必须先面对这组数。 */
-export const CARD_BUDGET = { bigCardMin: 1.0, leftoverMax: 8.0 };
-
-export function isClosedShaped(m, beadLine, gainedLine, opt) {
-  const o = opt || CARD_BUDGET;
-  if (!Number.isFinite(m.gained) || m.gained < gainedLine) return false;      // 先要"挣到"
-  if (Number.isFinite(m.spentRate) && m.spentRate >= beadLine) return true;   // 花得动 ⇒ 出口在
-  /* 花不动：看是不是"为了贵卡攒着"这一形态 —— 贵卡真出手**且**余珠不多（不是攒了不用） */
-  const big = m.bigCardPerGame, left = m.leftoverPerGame;
-  if (!Number.isFinite(big) || !Number.isFinite(left)) return false;          // 读数缺失 ⇒ 判不闭环（fail-closed，与 isRobust 同规矩）
-  return big >= o.bigCardMin && left <= o.leftoverMax;
-}
-
 export function isRobust(g4, inc) {
   if (!g4) return false;                                  // 没量到 ≠ 过了
   const L = g4.long, M = g4.multi;

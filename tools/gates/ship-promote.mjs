@@ -39,7 +39,7 @@ const {
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。
  * 10-23 夜班：删掉 D219（整门，冠军经济行为 ⇒ 归入池侧）⇒ 首位的 `1184` 同批移除，数量与 t() 调用数对齐。 */
-export const ords = [60, 86, 123, 167, 264, 342, 380, 523, 625, 677, 723, 771, 795, 818, 844, 933, 1012, 1051];
+export const ords = [60, 86, 123, 167, 264, 342, 380, 523, 625, 677, 723, 771, 795, 818, 844, 933, 1051];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 /* §删（10-23 夜班 · 用户 10-22/23 裁定「冠军有什么表现该在入池时判；上线后的门只测引擎是否正常工作」）：
@@ -324,6 +324,17 @@ t('D67 G4/G5 行为门：量具可跑 + 只有 G4/G5 进阻断 + 退出码契约
    *   `promote-champion` 出厂时 G5 本就是阻断项。G5 的**机制**判据不在这里，在 `D155`（防席持续性栏真输出腿）与 `gate-drafts` 自己的元测试。 */
   const anyFail = /^\s*FAIL\s+/m.test(out);
   eq(r.status, anyFail ? 1 : 0, '退出码必须与"是否存在 FAIL"一致（CI/promote 靠它判定）');
+  /* 原 D190 的独有腿（2026-12-21 并入）：同一份 gate-drafts 输出直接判每个格名只印一次；
+   * promote 的 blocking/recorded/UNRUN 去重接线仍由源码钉守（旧注释措辞钉不再保留）。 */
+  const cellNames = (out.match(/^\s*(?:PASS|FAIL|UNRUN)\s+(G[3-6][^\n]*)$/gm) || [])
+    .map(s => s.replace(/^\s*(?:PASS|FAIL|UNRUN)\s+/, '').trim());
+  ok(cellNames.length > 0, 'D190 并入：至少要扫到判据行（扫到 0 行 => 恒真）');
+  eq(cellNames.filter((v, i) => cellNames.indexOf(v) !== i).length, 0, 'D190 并入：gate-drafts 判据行不许重复出现（否则 promote 会把同一格数两遍）');
+  ok(/汇总│\s/.test(out), 'D190 并入：汇总段必须还在且前缀不可解析');
+  ok(/if \(gateDrafts\.blocking\.indexOf\(nm\) < 0\)/.test(pc), 'D190 并入：G4/G5 阻断按格名去重后再 push');
+  ok(/gateDrafts\.recorded\.indexOf\('FAIL ' \+ nm\) < 0/.test(pc), 'D190 并入：recorded 一族同样要去重');
+  ok(/if \(uD\.blocking && gateDrafts\.blocking\.indexOf\(uName\) < 0\)/.test(pc), 'D190 并入：UNRUN 分支阻断 push 也要去重');
+  ok(/gateDrafts\.unrun\.indexOf\(uLine\) < 0/.test(pc), 'D190 并入：UNRUN 账目行不许重复记');
 });
 
 
@@ -1061,45 +1072,6 @@ t('D170 出手形状的两条记录读数（目标死磕 / ジ⇄枪交替）必
     '昂贵层那一行的措辞必须把三个数都印出来（探针与体检共用同一串）');
   ok(/defense-quality/.test(lib) && /白防/.test(lib),
     '头注必须指向**已有的白防口径**（用户 09-26 裁定 + 千问已列）—— 不许在别处另立一套"空防御"');
-});
-
-t('D190 promote 的阻断计数**不许被重复打印翻倍**（Qoder §F-1 点名 · v1.5.283）', function () {
-  /* 病（Qoder 09-28 §F 交给 DS）：`gate-drafts` 会把同一格 `G4[…]` 印**两遍**（实测：stdout 8 行 / 唯一格名 5 个，
-   * stderr 0 行 ⇒ 是工具自己重复打印，不是 stdout+stderr 拼接）⇒ 旧代码每遇一行就 push 一次 ⇒
-   * 「⛔ 体检未过（N 项阻断）」的 N **翻倍**（判定不受影响，但读数字的人会被误导）。
-   * 本门钉 promote 侧的去重（按格名），并留一条"工具侧待修"的说明。 */
-  const PM = readFileSync('tools/promote-champion.mjs', 'utf8');
-  ok(/if \(gateDrafts\.blocking\.indexOf\(nm\) < 0\)/.test(PM),
-    'G4/G5 阻断必须**按格名去重**后再 push（同一格被印两遍时不许数两遍）');
-  ok(/gateDrafts\.recorded\.indexOf\('FAIL ' \+ nm\) < 0/.test(PM), 'recorded 一族同样要去重');
-  ok(/gate-drafts 自己重复打印/.test(PM),
-    '必须把根因（工具自己重复打印）留档 —— 免得后人以为已修而删掉去重（工具侧那条还没修）');
-  /* ===== v1.5.284（Qoder §20-2/§20-3）：把这条门从"纯文本钉"升级成**行为判据** =====
-   * 上面三条都是 `readFileSync(promote)` 的源码匹配 ⇒ 谁把去重提成 `pushUniq()` helper 就会为**非 bug** 变红，
-   * 而真正的漏口（UNRUN 分支）反而抓不到。这族病本班刚红过一次（D4 被 `oppSeatIndex` 重构架空，见 §E125 补充）。
-   * ① 行为判根因：`gate-drafts` 自己的输出里**每个格名必须恰好出现一次**（汇总段再复述也不许长得像判据行）。
-   *    ⇒ 它按**格式**数，所以 FAIL / UNRUN 两种状态一起覆盖，不靠数状态名。 */
-  const rgd = spawnSync(process.execPath, ['tools/gate-drafts.mjs'], {
-    cwd: process.cwd(), encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 24,
-    env: Object.assign({}, process.env, { GATE3_GAMES: '20', GATE4_GAMES: '20', GATE6_GAMES: '4' })
-  });
-  const gout = String(rgd.stdout || '') + String(rgd.stderr || '');
-  /* ⚠ 归因必须先于判据：这条门曾红过一次，报的是"汇总段前缀没了"，而**真实原因是那次 spawn 没跑到汇总**
-   * （09-29 复跑同一命令 ⇒ 前缀在、重复 0 ⇒ 绿）。把"没跑完"和"格式回退"混报是本仓反复写的
-   * "读不出 ≠ 没接线"同族病 ⇒ 先把 status/长度 断掉，再谈格式。 */
-  ok(!!rgd.stdout && rgd.stdout.length > 800, '① 前置：gate-drafts 必须真跑出正文（stdout 长度 ' +
-    String(rgd.stdout || '').length + '，status=' + rgd.status + '，error=' + (rgd.error ? rgd.error.message : '无') +
-    '）——**没跑完不许被读成"格式回退了"**');
-  const cellNames = (gout.match(/^\s*(?:PASS|FAIL|UNRUN)\s+(G[3-6][^\n]*)$/gm) || [])
-    .map(s => s.replace(/^\s*(?:PASS|FAIL|UNRUN)\s+/, '').trim());
-  ok(cellNames.length > 0, '① 至少要扫到判据行（扫到 0 行 ⇒ 这条门自己退化成恒真，本仓最怕的形状）');
-  const dupCell = cellNames.filter((v, i) => cellNames.indexOf(v) !== i);
-  eq(dupCell.length, 0, '① 判据行不许重复出现（重复 ⇒ promote 会把同一格数两遍）：实测重复 ' + dupCell.length + ' 处');
-  ok(/汇总│\s/.test(gout), '① 汇总段必须还在、且带**不可解析的前缀** `汇总│ `（删掉汇总 = 丢人的读数；改回旧格式 = 丢这道网）');
-  /* ② 行为判漏口：promote 的 UNRUN 分支也必须去重（DS v1.5.283 只修了 FAIL 那一支） */
-  ok(/if \(uD\.blocking && gateDrafts\.blocking\.indexOf\(uName\) < 0\)/.test(PM),
-    '② UNRUN 分支的阻断 push 必须去重（`statusOf` 会产出 `UNRUN:缺`，同样可解析）');
-  ok(/gateDrafts\.unrun\.indexOf\(uLine\) < 0/.test(PM), '② UNRUN 的账目行同样不许重复记（meta 里翻倍会误导事后复核）');
 });
 
 t('D210 §E169 的第 4 剂药有牙（`setBeliefBead` / `setBeliefRingPrice`，**两个默认 0 ⇒ 出厂形状逐字不变**）：旋钮必须真的改判决，且珠的三条去路只许数一份', function () {

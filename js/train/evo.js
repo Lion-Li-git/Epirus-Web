@@ -2244,15 +2244,9 @@ let WALL_GAMES = 3;
       at3: economyTargets(3, 'multi'), at5long: economyTargets(5, 'long') };
   }
 
-  /* ===== 反摆烂：哨声惩罚 + 出手权重（v1.5.8）=====
-   * 为什么必须加：多人局的胜利条件允许"**熬到回合上限比血量**"，而考卷（1st 率）**看不出**
-   * "熬"与"打"的区别。实测（`tools/champ-audit.mjs`，5 座全是同一个冠军的自对局）：
-   *   long-33（v1.5.7 我曾换上线）→ 考卷 **45.3%**，但自对局 **20/20 局零伤害、60 回合全平局**；
-   *   long-34                        → 考卷 32.9%，自对局 **19.7 伤害/局**（全是 cost≥3 重击）、28.7 回合。
-   * ⇒ 光看考卷会把"摆烂"当成强度（千问体检 §5-4 早就点过："能量出'赢'还是'熬'"）。
-   * 这里给"熬出来的胜利"打折：终局时**还有 ≥2 人活着**（没人被淘汰）⇒ 判为哨声局。
-   * 反证（np-test D18）：把 rankCredit 里的哨声判断删掉，D18 立刻红。 */
-  let WHISTLE_PEN = 0;      // 0 = 关（默认）；数字 = 显式覆盖（v1.5.12 起不再有"长程自动 0.5"）
+  /* ===== 出手权重 DEAL_W（v1.5.8）=====
+   * 2026-12-21：旧“哨声惩罚”与 v1.5.14“先手奖励”全仓无调用者，已连同 D18/D21 门、setter 与 firstBloodSeat 死支删除；
+   * 现行只保留 DEAL_W=0.01 的出手奖励与 FIT_CAL_EXCESS 的 rankCredit。 */
   /* v1.5.299（DS · 用户裁定「fit 可以按你的意思做」）：**胜率项的口径对齐**（默认关 · `EPIRUS_FIT_CAL=1`）。
    * 病：`rankCredit` 的绝对刻度（1 名 1.0 / 2 名 0.3）**与桌子人数无关**，而随机基线 = rank/N
    *   （3 人桌 1 名 33%、5 人桌 20%）⇒ 同一个 1.0 在不同桌上含义不同；产品考卷是 5P，
@@ -2264,54 +2258,17 @@ let WALL_GAMES = 3;
    *   两条都不是这个旋钮的凭据；见 np-test D201 的头注与 CHANGELOG v1.5.300）。 */
   let FIT_CAL_EXCESS = false;
   let DEAL_W = 0.01;        // 出手奖励权重（原值写死 0.01）
-  /* v1.5.14（用户裁定 **选项 A**：训练侧加"先手/首次伤害"激励）：**默认关**，靠
-   * `EPIRUS_FIGHT_DEAL` / `EPIRUS_FIGHT_FIRST` 打开 —— 沿用 v1.5.12 的教训：不猜默认值，
-   * 先用对照臂证明它有效，再由用户决定是否改成默认。
-   * 动机（REVIEW §12）：多人局里 `防御/反弹/八卦阵` **费用都是 0** ⇒ 摆架势是免费的免伤，
-   * 而进攻要花 1~2 ep 还把自己变成靶子 ⇒ 学出"互戒均衡"（人类不出手时 AI 架势率 75~96%）。
-   * 适应度现有两项都不足以破局：`deal` 只有 0.01；`proact` 是**相对全场均值**的，
-   * 全场 0 伤害时它恒等于 0 ⇒ 对称局面下没有梯度去当先出手的人。
-   * 关键区别：**首伤奖励是"区分名次"的项**（每局只有一个席位拿到），而统一加在所有人身上的项
-   * （如哨声惩罚）在对称局面里不改变排序 ⇒ 这是它可能有效的原因。 */
-  let FIRST_W = 0;          // 0 = 关；>0 = 本局第一个造成伤害的席位拿这么多
-  /* v1.5.12 回滚 v1.5.11 的"长程默认 0.5"——**实测证明它在长程是空操作**。
-   * 证据（`lngC` = 长程·自动 0.5 vs `lngD` = 长程·显式 0，其余全同，6 seed；见 REVIEW §11.8）：
-   * 两份产物**逐字节相同**，而 meta 分别正确记着 `whistlePen:0.5/override:null` 与 `0/override:0`
-   * ⇒ 接线没问题，是**这条规则在长程从不触发**：终局收缩 + 5 血 ⇒ 长程局几乎总以"有人被淘汰"结束，
-   * `aliveEnd >= 2` 的哨兵局 ≈ 0%。
-   * 惩罚真正有用的是**多人 3 血**（上限 60、收缩不触发 ⇒ 哨兵局常见，v1.5.9 实测有效）——
-   * 那个场景用 `EPIRUS_FIGHT_WHISTLE` 显式开即可，不要用"按模式猜"的默认值。 */
-  function whistlePenNow() { return WHISTLE_PEN; }
-  function rankCredit(rank, aliveEnd, nSeats) {
+  /* 旧先手/哨声奖励（含 v1.5.12 回滚记录与 v1.5.14 选项 A）已按 2026-12-21 清理删除；
+   * DEAL_W 的现行 0.01 默认未改。 */
+  function rankCredit(rank, nSeats) {
     let base = rank === 1 ? 1.0 : (rank === 2 ? 0.3 : 0.0);
     if (FIT_CAL_EXCESS) {
       const NS = Number(nSeats) > 1 ? Number(nSeats) : 3;   // 缺省按现役 3 人桌（只在开了对齐时才用到）
       const bl = Math.min(0.99, rank / NS);                  // 随机基线：rank/N
       base = Math.max(0, (base - bl) / (1 - bl));
     }
-    const pen = whistlePenNow();
-    return (pen > 0 && aliveEnd >= 2) ? base * (1 - pen) : base;
+    return base;
   }
-  function setFightReward(o) {
-    o = o || {};
-    if (o.whistlePen != null) WHISTLE_PEN = Math.max(0, Math.min(1, Number(o.whistlePen)));
-    if (o.dealW != null) DEAL_W = Math.max(0, Number(o.dealW));
-    if (o.firstW != null) FIRST_W = Math.max(0, Number(o.firstW));
-    if (o.reset) { WHISTLE_PEN = 0; DEAL_W = 0.01; FIRST_W = 0; }
-    return fightReward();
-  }
-  function fightReward() { return { whistlePen: whistlePenNow(), override: WHISTLE_PEN, dealW: DEAL_W, firstW: FIRST_W }; }
-  /* v1.5.14：本局**第一个造成伤害**的席位（= 先手方）。只看带 source 的 damage 事件 ——
-   * 终局收缩的伤害是 source:null（场地效果），不算任何人的先手。抽成纯函数是为了能钉语义（np-test D21）。 */
-  function firstBloodSeat(evs) {
-    if (!evs) return null;
-    for (let i = 0; i < evs.length; i++) {
-      const e = evs[i];
-      if (e.type === 'damage' && e.source != null) return e.source;
-    }
-    return null;
-  }
-
   /* ===== 技能覆盖熵（v1.5.8：**只统计非ジ动作**，用户裁定）=====
    * 为什么要排除ジ：熵是按**动作分布**算的，而"攒钱/等待"就是反复出ジ ⇒ 攒钱会把熵压到极低
    * ⇒ 熵奖励其实在**惩罚攒钱**，与 ep 攒钱奖励（stock 项）互相打架。
@@ -2560,16 +2517,12 @@ let WALL_GAMES = 3;
        *   —— 第一版我把这条挂在 `econ.rec.imit` 非空上 ⇒ 窗口后整段没有读数，量具自己把要测的那半砍掉了。 */
       if (econ && IMIT_OVERRIDE) tagImitActions(r.state.events, (econ.rec && econ.rec.imit) || {}, seat, { subsidy: subThisGame });
       const rank = rankOf(r.state, seat, seed);
-      /* v1.5.8：终局还活着的人数 ⇒ 判断"这局是打出来的还是熬出来的"（≥2 人活着 = 哨声局） */
-      const aliveEnd = r.state.p.filter(function (q) { return q.hp > 0; }).length;
-      const base = rankCredit(rank, aliveEnd, r.state.p.length);   // N19：3 人局里第二名也算输；v1.5.8 起哨声局打折（v1.5.299 起带上人数：口径对齐要用它）
+      const base = rankCredit(rank, r.state.p.length);   // N19：3 人局里第二名也算输；v1.5.299 起带上人数做 FIT_CAL_EXCESS 对齐
       const others = r.dmg.reduce(function (a, b) { return a + b; }, 0) - r.dmg[seat];
       const diff = r.dmg[seat] - others / Math.max(1, nG - 1);
       // "立刻出手"的权重下调（原来在惩罚攒钱）；腾出的权重给经济两项
       const proact = 0.02 * Math.max(-1, Math.min(1, diff / 6));
       const deal = DEAL_W * Math.min(1, r.dmg[seat] / 4);
-      /* v1.5.14：**先手激励** —— 本局第一个造成伤害的席位拿 FIRST_W（默认 0 = 关）。 */
-      const firstBonus = (FIRST_W > 0 && firstBloodSeat(r.state.events) === seat) ? FIRST_W : 0;
       const slow = 0.03 * Math.min(1, r.rounds / R.MAX_ROUNDS);
       // 攒得住：本局达到过的最高 ep（0/1/2/3 → 0/0.33/0.67/1）
       /* 分段 shaping（用户设计）：
@@ -2714,7 +2667,7 @@ let WALL_GAMES = 3;
       /* ⚠ 标度是**量出来的**（v1.5.79 修正）：威胁命中的真实频率只有 0.30 次/局（线上包实测），
        * 用 /2 封顶时几乎每局都落在 0~0.15 ⇒ 奖励退化成常数级微扰、没有梯度。
        * 改成 /1：0 次得 0、1 次即吃满 ⇒ 约三成的局吃满，**方差大 = 真的有梯度**。 */
-      const gFit = Math.max(-0.3, Math.min(1.8, base + proact + deal + firstBonus + stock + conv - slow + imitB * imit + ringBonus + pressBonus + pierceBonus + beadBonus + beadBoomBonus + tgtBonus + laserBonus + voidBonus + voidIdealBonus + focusBonus + retalBonus + clearBonus + blockBonus + widthBonus + widthLandBonus + wallBreakBonus + reflectBonus + guardHitBonus + defAdaptBonus + drainHealBonus - defIdlePenalty - beadWastePenalty + bigBonus + costlyBonus + chainBonus));
+      const gFit = Math.max(-0.3, Math.min(1.8, base + proact + deal + stock + conv - slow + imitB * imit + ringBonus + pressBonus + pierceBonus + beadBonus + beadBoomBonus + tgtBonus + laserBonus + voidBonus + voidIdealBonus + focusBonus + retalBonus + clearBonus + blockBonus + widthBonus + widthLandBonus + wallBreakBonus + reflectBonus + guardHitBonus + defAdaptBonus + drainHealBonus - defIdlePenalty - beadWastePenalty + bigBonus + costlyBonus + chainBonus));
       if (commitGame) {
         /* 承诺局只记账，不进 fit：它们是 h 基因的存活依据 + 终局门槛的输入。 */
         if (rank === 1) commitFirst++;
@@ -4319,7 +4272,7 @@ function countVariety(events, seat) {
 
   global.EpirusTrainer = {
     makeTrainer, step, finishStep, scoreMember, buildOpps, oneGame, correctedWinRate, champVsBaseline, mulberry32, seedChampion, pickChampionByWinRate, champEntropy, setRegenTotal, regenForGen, makeCommitChooser, evalEconProbe, evalSubsidyProbe, costOfKey, setImitUntil, imitBetaForGen, setImitTeacher, imitTeacher, makeAntiRingTeacher, setAntiRingTeacher, setImitTeacherByName, setImitOverride, teacherFull, setImitPlan, setImitPlanByName, imitTeacherForGen, setImitOnly, imitOnlyForGen, setImitSubOnly, setSubBead, subBeadOn, setBeadSeed, beadSeedOn, setRegenSlice, regenSlice, countImitInject, resetImitStat, tagImitActions, imitAttribution, resetImitAttribution, sliceHit, isCommitGame, regenForGame, setChargeMinEp, chargeMinEpOn, setWrTol, setTrainMode, trainMode, setStyleSlice, styleSlice, seatGames, setSeatGames,
-  setEconomyReward, economyReward, economyTargets, economyStock, coverageEntropy, setFightReward, fightReward, rankCredit, firstBloodSeat, roleOf,
+  setEconomyReward, economyReward, economyTargets, economyStock, coverageEntropy, rankCredit, roleOf,
     mirrorHealth, setHealthGate, healthGate, healthFails, setMirrorGames, mirrorGames,
     setRingReward, ringReward, countRingBreaks, setRingRamp, ringWeightAt,
     setPressReward, pressReward, countPressRounds,

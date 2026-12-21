@@ -1388,6 +1388,15 @@ t('D63 会瞄人的对手（targeter）：指威胁 + 目标不被引擎剥掉�
   st.p[2].ringStreak = 1; st.p[0].hp = 1; st.p[0].ep = 3;
   const w4 = T.wrapBotN(Bots.pickTargeter)(st, 0, Play.legalActions(st, 0));
   eq(w4.key, R.SK.GUARD, '1 血且买得起盾时必须先保命（实测 ' + w4.key + '）');
+  /* 原 L6 的独有腿（2026-12-21 并入）：深经济对手不能再次被静默删除，且攒够 5 ジ 真打大雷。 */
+  ok(typeof Bots.pickDeepSaver === 'function', 'pickDeepSaver 必须在 EpirusBots 里（L6 并入）');
+  const ds = S.createState('multi', { next: mulberry32(94) }, 3);
+  for (const p of ds.p) p.ep = 0;
+  ds.p[0].ep = 5;
+  X.startTurn(ds);
+  const dsLegal = Play.legalActions(ds, 0);
+  ok(dsLegal.filter(function (l) { return l.key === R.SK.BIG_T && l.affordable; }).length === 1, 'ep=5 时大雷可负担（L6 并入前置）');
+  eq(T.wrapBotN(Bots.pickDeepSaver)(ds, 0, dsLegal).key, R.SK.BIG_T, 'pickDeepSaver 攒够 5 ジ 后必须打大雷（L6 并入）');
 });
 
 

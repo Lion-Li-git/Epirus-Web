@@ -819,6 +819,10 @@ ok(/--elected 认不出来/.test(String(electBad.stderr || '')), '⑥c-2 拒绝�
       }
     }
   }
+  /* 原 D169 的唯一保留腿（2026-12-21 并入 D234）：旧 isClosed 对 Lctl 的实测反例。
+   * 已否掉的 isClosedShaped 死实验已从 pool-frontier-lib 删除；别再让它复活。 */
+  const lctl = { gained: 404, spentRate: 0.092, bigCardPerGame: 5.58, leftoverPerGame: 0.05 };
+  eq(PF_FRONT.isClosed(lctl, 0.5, 100), false, 'Lctl 的珠子经济（花珠率 9.2% · 过期 9.1/局）必须被判 ✘ —— 旧判据在这件事上是对的（原 D169 断言并入）');
 });
 }
 
