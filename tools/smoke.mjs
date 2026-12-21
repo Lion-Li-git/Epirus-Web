@@ -174,6 +174,18 @@ async function main() {
   await shot(join(tmpdir(), 'screenshot-battle.png'));
   console.log('screenshot-battle saved');
 
+  // --- 镜面反射复制蓄能：人类可预选珠种（2026-12-21 修） ---
+  await evalJS(`(()=>{const U=window.EpirusUI,p=document.getElementById('sel-players'),h=document.getElementById('sel-hp');p.value='3';p.dispatchEvent(new Event('change'));h.value='3';h.dispatchEvent(new Event('change'));document.getElementById('btn-newgame').click();return U.B.state.p.length===3;})()`);
+  await waitFor(`window.EpirusUI.B.state.p.length===3 && window.EpirusUI.B.packsReady!==false`, '3 人镜面测试建局', 10000);
+  const mirrorPrompt = await evalJS(`(()=>{const U=window.EpirusUI,st=U.B.state;st.p[0].ep=20;U.refresh();const b=[...document.querySelectorAll('.skillbtn')].find(x=>x.querySelector('.nm')?.textContent==='镜面反射');if(!b||b.disabled)return '';b.click();return document.getElementById('modal-card').textContent;})()`);
+  check('镜面反射：先问复制到蓄能时选电珠还是爆珠', mirrorPrompt.includes('若复制到「蓄能」') && mirrorPrompt.includes('爆破能'));
+  const mirrorPick = await evalJS(`(()=>{const btn=[...document.querySelectorAll('#modal-card .mbtn')].find(b=>b.textContent.includes('爆破能（若复制到蓄能）'));if(!btn)return null;btn.click();return {title:document.getElementById('modal-card').textContent,bead:window.EpirusUI.B.picking&&window.EpirusUI.B.picking.bead};})()`);
+  check('镜面反射：预选爆珠后进入复制对象选择且选择被保留', !!mirrorPick && mirrorPick.title.includes('选择复制对象') && mirrorPick.bead==='boom');
+  const mirrorTargets = await evalJS(`(()=>{const c=()=>document.querySelectorAll('#modal-card .mbtn');if(!c().length)return null;c()[0].click();const second={title:document.getElementById('modal-card').textContent,bead:window.EpirusUI.B.picking&&window.EpirusUI.B.picking.bead};c()[0].click();return second;})()`);
+  check('镜面反射：第二目标阶段仍带着爆珠选择', mirrorTargets && mirrorTargets.title.includes('选择输出对象') && mirrorTargets.bead==='boom');
+  await waitFor(`window.EpirusUI.B.state.round===1 && window.EpirusUI.B.locked===false`, '镜面测试回合结算', 8000);
+  check('镜面反射：人类动作实际把预选爆珠送进引擎选项', await evalJS(`(()=>{const a=window.EpirusUI.B.state.actions[0];return !!(a&&a.key==='mirror'&&a.opt&&a.opt.bead==='boom');})()`));
+
   // --- 对局区导入绑定 + 2.0 训练场：远程 Node 服务流程 ---
   check('导入冠军包控件在位且已绑定点击事件', await evalJS(`!!document.getElementById('btn-import') && !!document.getElementById('file-import') && typeof document.getElementById('btn-import').onclick === 'function'`));
   await evalJS(`document.getElementById('tab-train').click()`);

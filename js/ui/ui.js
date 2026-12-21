@@ -687,6 +687,19 @@ function toast(msg, ms) {
       hint('请选择要存的能量珠种类（Esc 或「取消」可放弃）。');
       return;
     }
+    /* 2026-12-21：镜面复制到蓄能时，珠种由**使用者**选；此前人类这条路永远传 null（引擎回落电珠），
+     * 明明手里已有电珠也复制成电珠 = 空过；AI 则经 BeadChoice 会选缺的那类，人机结果不同。
+     * 出招时还不知道复制对象本回合出什么（同时暗选），所以先预选：若没复制到蓄能则这个值不用。 */
+    if (key === R.SK.MIRROR) {
+      B.picking = { key: key, bead: null };
+      openModal('<h3>镜面反射：若复制到「蓄能」，存哪种珠？</h3>', [
+        { label: '⚡ 电能（若复制到蓄能）', fn: function () { B.picking = null; closeModal(); doPickMulti(key, 'elec'); } },
+        { label: '💥 爆破能（若复制到蓄能）', fn: function () { B.picking = null; closeModal(); doPickMulti(key, 'boom'); } },
+        { label: '↩ 取消', fn: function () { cancelPick(); } }
+      ]);
+      hint('请先预选：若本手镜面复制到「蓄能」要存哪种珠（没复制到则不使用这个选择；Esc 或「取消」可放弃）。');
+      return;
+    }
     doPickMulti(key, null);
   }
 

@@ -2403,6 +2403,61 @@
     eq(st.p[1].hp, 5, '两层各耗一发，激光本身不造成光伤');
   });
 
+  /* ===== 2026-12-21 规则边界修复：座位相位 / 原型反伤不回灌 ===== */
+  t('R65c 2P 双方挑衅违约 + 铁索按本局相位结算，不再固定先手胜', function () {
+    function run(salt) {
+      const st = S.createState('multi', noJudge(), 2);
+      st.slotSalt = salt;
+      for (const p of st.p) { p.hp = 2; p.ep = 0; }
+      st.p[0].tauntActive = true; st.p[0].tauntBy = [1]; st.p[0].chains = [1];
+      st.p[1].tauntActive = true; st.p[1].tauntBy = [0]; st.p[1].chains = [0];
+      st.events = []; X.startTurn(st);
+      S.attemptAction(st, 0, SK.JI, {}); S.attemptAction(st, 1, SK.JI, {});
+      X.resolveActions(st); X.endTurn(st);
+      return st;
+    }
+    const a = run(1), b = run(2);
+    eq(a.p.map(p => p.hp).join('/'), '0/1', 'salt=1：1 号先违约，1 号吃铁索反噬后 0 号的违约金由 0 号自付');
+    eq(a.winner, 1, 'salt=1：1 号胜');
+    eq(b.p.map(p => p.hp).join('/'), '1/0', 'salt=2：0 号先违约，双方对调结果');
+    eq(b.winner, 0, 'salt=2：0 号胜');
+    ok(a.winner !== b.winner, '同一对称局面换相位后胜者必须对调，不得固定由 pid 0 获胜');
+  });
+
+  t('R56b 同层过载炮/天火 + 铁索：先手由本局相位决定，不固定 pid0 多掉血', function () {
+    function run(salt) {
+      const st = S.createState('multi', noJudge(), 2);
+      st.slotSalt = salt;
+      for (const p of st.p) { p.hp = 4; p.ep = 5; }
+      st.p[0].chains = [1]; st.p[1].chains = [0];
+      st.p[0].stickers.push({ owner: 1, age: 1 });
+      st.events = []; X.startTurn(st);
+      S.attemptAction(st, 0, SK.CANNON, { target: 1 });
+      S.attemptAction(st, 1, SK.FIRESTORM, {});
+      X.resolveActions(st); X.endTurn(st);
+      return st;
+    }
+    eq(run(1).p.map(p => p.hp).join('/'), '3/2', 'salt=1（1 号先结算）：1 号承担铁索反噬，0 号只掉 1');
+    eq(run(2).p.map(p => p.hp).join('/'), '2/3', 'salt=2（0 号先结算）：0 号承担铁索反噬；不得恒为 0 号吃亏');
+  });
+
+  t('R24b 原型反伤只决算快照：反伤撞到另一面原型盾不回灌、结果不随记账顺序变', function () {
+    const mk = function (key) { return { key: key, voided: false, outcome: 'ok', opt: null, target: null }; };
+    function run(first) {
+      const st = S.createState('multi', noJudge(), 3);
+      st.actions = [mk(SK.PROTO), mk(SK.PROTO), mk(SK.JI)];
+      const a = first === 0 ? [0, 1] : [1, 0];
+      for (const to of a) {
+        if (to === 0) X.protoNote(st, 0, 1, 3, R.DMG.NORMAL, SK.GUN);
+        else X.protoNote(st, 1, 0, 2, R.DMG.NORMAL, SK.GUN);
+      }
+      X.protoReflectAll(st);
+      return st.p.map(p => p.hp).join('/');
+    }
+    eq(run(0), '3/0/3', '先记 0 号的 3 点：0 号把 3 点反给 1 号；1 号不再被自己的原型再次反伤');
+    eq(run(1), '3/0/3', '反序记账必须同结果；旧实现这里会是 3/3/3（丢弃后记的反伤账）');
+  });
+
   /* ============ 输出 ============ */
   const pass = results.filter(r => r.ok).length;
   const html = '<div class="sum">通过 ' + pass + ' / ' + results.length + '</div><ol>' +

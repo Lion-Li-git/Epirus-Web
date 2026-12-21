@@ -139,11 +139,13 @@
   /* N2 修正（座位偏置）：同优先级内若一律按座位号升序结算，先结算者会把后者作废，
    * 低 pid 在“同归于尽”局面里系统性占便宜（实测 3x 同一策略可达 73.5/14.5/0.0）。
    * 故按回合轮换结算起点，把系统性优势摊平到各座位。
-   * 2 人局保持恒等顺序（成对相抵本质对称，且 v1.0 已冻结）。 */
+   * 2026-12-21：**2 人也走同一相位**。旧的“2 人恒 [0,1]”让同回合双挑衅违约 + 铁索固定先手胜
+   * （同层过载炮/天火 + 铁索也固定让 0 号座多掉一血）；成对攻击相抵仍然对称，但不能覆盖连环。
+   * 无盐（`slotSalt==0`）是独立脚本/旧夹具的兼容口径，仍保持旧行为；页面与训练每局都给非零盐。 */
   function turnOrder(state) {
     const n = playerCount(state);
     const out = [];
-    if (n <= 2) { for (let i = 0; i < n; i++) out.push(i); return out; }
+    if (n <= 2 && state.slotSalt == null) { for (let i = 0; i < n; i++) out.push(i); return out; }
     /* v1.5.53：**每局随机相位**。原实现 `start = (round-1) % n` 是一个**确定性映射**
      * ⇒ 第 1 回合**永远**从 0 号座开始；而强策略下对局往往前几回合就定局 ⇒ 0 号座白拿"首发优势"。
      * 实测（5 个同一冠军坐满 5 座，60 局/候选）：修掉槽位焦点后变成 **0 号座夺冠 37~54%、死亡最少（31~40/60）**
@@ -344,7 +346,10 @@
     });
   }
   function protoReflectAll(state) {
+    /* 2026-12-21：决算式只结算“进入本次决算前已经记账”的份额。先把本回合累计表摘下来，
+     * 反伤新记的账（若另一面原型/全息盾没有跳过）不得回灌这个循环 ⇒ 结果不再随对象键/pid 顺序变。 */
     const bag = state._proto || {};
+    state._proto = {};
     for (const k of Object.keys(bag)) {
       const to = Number(k), list = bag[to] || [];
       let total = 0;
@@ -355,7 +360,7 @@
           const src = it.source;
           if (!state.p[src] || !isAliveInRound(state, src)) continue;
           ev(state, { type: 'reflect', to: to, from: src, amt: it.amt, via: it.via, by: 'proto' });
-          deliverDamage(state, { amt: it.amt, type: it.type, source: to, reflected: true, noMine: true },
+          deliverDamage(state, { amt: it.amt, type: it.type, source: to, reflected: true, protoReflect: true, noMine: true },
             src, { reason: '原型制御·转移' });
         }
       }
@@ -620,7 +625,7 @@
          *    把自己那份转给造成它的人）。⚠️ 边界：地雷（`via==='mine'`）与转移伤害（`dmg.redirected`）
          *    本来就不阻挡 ⇒ 也不转移；天火自己另有一处判定（见 `case SK.FIRESTORM` 的注释）。
          * ⚠️ 反弹出去的那一份**不再触发本分支**（`totalAmt: null` ⇒ 按自身 amt 判，通常 <3）。 */
-        if (via === 'mine' || dmg.redirected) { /* 不挡 */ }
+        if (via === 'mine' || dmg.redirected || dmg.protoReflect) { /* 不挡（原型反伤本身也在此列，2026-12-21） */ }
         else {
           /* ===== v1.5.117（**用户口径**）：判定要看**本回合全部可挡伤害之后**才做 =====
            * 原版 `README.md:257`：「…若伤害总数大于等于3则将伤害各自转移给作用者」。
@@ -662,7 +667,7 @@
       }
     }
     // 自身架势被穿透或八卦判定失败时，外挂的全息屏障（原型制御）仍兜底生效
-    if (!dmg.bypassGuards && via !== 'mine' && !dmg.redirected && (!guard || guard.kind !== 'proto') && holoShieldFrom(state, to) != null) {
+    if (!dmg.bypassGuards && via !== 'mine' && !dmg.redirected && !dmg.protoReflect && (!guard || guard.kind !== 'proto') && holoShieldFrom(state, to) != null) {
       protoNote(state, to, dmg.source, dmg.amt, dmg.type, via);
       ev(state, { type: 'blocked', to, by: '原型制御', amt: dmg.amt, via });
       return { result: 'blocked', by: 'proto' };
@@ -1623,7 +1628,8 @@
       if (state._tauntAlive) return !!state._tauntAlive[c];
       return state.p[c] && state.p[c].hp > 0;
     };
-    for (let i = 0; i < playerCount(state); i++) {
+    /* 回合末多项违约也走同一相位，不能再按 pid 升序（2026-12-21）：否则 2 人同违约+铁索固定先手先消耗连边。 */
+    for (const i of turnOrder(state)) {
       const p = state.p[i];
       if (p.tauntActive) {
         const a = acts[i];

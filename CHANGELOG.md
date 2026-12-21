@@ -4,6 +4,16 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.4 — 12-21（规则边界修复：2P 同相位 · 回合末违约同相位 · 原型反伤不递归 · 镜面蓄能可选珠 ‖ fp b49c0ee9 · epirus284）
+
+- **2P 结算相位去掉固定偏置**：`turnOrder` 不再对 `n<=2` 永远返回 `[0,1]`；有盐（页面每局、训练每局都有；含盐值 0）时与多人同式按本局相位轮换，回合末多项挑衅违约也改走 `turnOrder`。修掉“双方违约+双方铁索固定 0 号座胜”与“同层过载炮/天火+铁索固定 pid0 多掉一血”；铁索仍是一次性，先有效触发的一份消耗连边。只有**未设盐**的旧夹具保留 `[0,1]` 兼容。规则同步 RULES-2P R56/R65b、RULES-NP N2/N9。
+- **原型制御反伤不递归**：`protoReflectAll` 只对进入决算时已记账的快照算总额；反伤带 `protoReflect` 标记，打到另一面原型/全息屏障直接穿透且不再回写该盾的待反清单。修掉血量随 `_proto` 键/记账顺序变化（同一案例反序时旧实现为 3/3/3、正序为 3/0/3；现两者均 3/0/3）。规则同步 RULES-2P R24。
+- **人类镜面复制蓄能可选珠**：点镜面反射先弹“若复制到蓄能，存电珠还是爆珠”，该选择贯穿两段目标选择并进入 `attemptAction.opt.bead`；AI 仍由候选 `bead`。修掉人类路径恒传 null → 引擎回落电珠、与 AI 按 `BeadChoice` 选缺珠不一致。规则同步 RULES-NP N14。
+- **文案对齐**：RULES-NP N23 的归因句改为与最终口径一致（破层 `byPids` 与光伤 `sourceShares` 都按全体施放者均分，不按发次/座位分配）；`state.js` 的免费回合费用注释改为实际 R48（能量前置在回魂免费回合也豁免）。
+- **验证**：`tools/spec-run.mjs` **123/123**（新增 R65c 2P 违约+铁索换相位胜者对调、R56b 炮/天火+铁索换相位掉血对调、R24b 原型反伤反序记账同结果）；真实 Chrome `smoke.mjs --http` 全过、无 JS errors，新增 4 条镜面选珠真人路径断言；`audit-register-coverage` 全绿。
+- **规则换代重测（权重逐字节未动）**：规则指纹 `a44c0862` → 最终 **`b49c0ee9`**。2P 线上包 20×40 考卷平均 **98.75%**/最差 **80.00%**；3P 线上包 eval-5p 40 局×35 组合 seed 77000：1st **53.9%** / 严胜 **53.2%** / top2 **76.2%**（`examScoreAtBuild=0.532`）。全池技能报告 **24/24**、两阶段 `fail=0`，真包夹具换代 `fx-pool1220v3e → fx-pool1221a`（补上 v2.4.3 扩池后 hard 头四名换成 CMN2、MX8、DIV-H6-P2、DIV-LES-P2 四枚新进、soft 头仍 CMB-9101 的失配）；`pool-2p-dist` 20 格×24 枚×80 局重生成；canonical 人席表 90210/90211 各 50 行重测（`fp=b49c0ee9 · poolSig=ea0942556216`）；Arena 噪声地板 24 枚×6 粒 seed 重测并写新 `fp`（极差 min 11.55 / 中位 24.11 / max 40.73 pt）。
+- **发布同步**：README/CHANGELOG/index 程序版本 `v2.4.4`；缓存戳与池清单/分片 `epirus283 → epirus284`。全量 `np-test.mjs` **170/170**。
+
 ## v2.4.3 — 12-21（白班净增扩池 `20 → 24` · `hard 12 / soft 12` ‖ 复制 `W2` 配方四枚零例外通道自动成员 ‖ 缓存戳 `epirus283`）
 
 - **按用户口径只扩不裁**：以已验证的 `W2` 配方（`v2` 原件重迁移 + `bagFix=1 seqOutV2=1` + 20 格考卷桌形 + `--crossFireW=0.20 --zeroThreatDefPen=0.12`）跑 11 臂，筛出 **4 枚全绿自动成员**净增入池（`invited=0 / promoteVerdict=pass / seatKill=0`，按 6 粒聚合 `shortR ± SE` 严格单调定档）：
