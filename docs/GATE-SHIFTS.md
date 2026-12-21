@@ -1007,3 +1007,24 @@ ok(readFileSync('server/opp-champs.mjs', 'utf8').true, '冠军对手必须走 po
 - **踩到的坑（写下来免得再来一次）**：把 `可行性〔地板：…〕` 这类**含全角冒号的标签**写进打印机行，会破掉 `gate-landscape`/`D88` 的 `split('：')` 截断锚 ⇒ 表现为"陷阱没装填"红。这不是门坏，是门**抓到了**我改的文案破坏了解析契约；改法是标签内不用冒号。
 - **验证**：`node tools/gate-parts-check.mjs` ①②③④ 全过（12 部分并集 = 170 条）‖ `--only=D230` 1/1 ‖ `--only=D233` 1/1 ‖ 整轮与 map 自检数见 CHANGELOG 同批条目。
 - **做完了的与还欠的**：① **分母仍是该席总出手数**——"出手密度差 4.5 倍时这一栏奖励少出手"这条**没修**，属待裁项；② `data/feasibility.tsv` 全库归口**本班做完**：1062 枚可达权重 × 三档桌形现跑（`feas.mjs` 单一真源），并回 `coords/display/feasibility` 三表并打口径戳 `feas-1219@c25e7c6f`——旧表里只因场B 一条就判未过的 **短环 126 ‖ 长环 192 枚**，新口径 **286 次改判为过**；混合桌翻绿 86 ‖ 翻红 13（13 枚全是 `feas-legacy` 的 vintage，理由都是 G/反弹墙/座位这类地板腿）；权重不在盘上的 33 行一律置"没量"而不是留旧口径的"未过"；③ 历史 901 行无 `Z` 的 lineage ts 仍不平移（`long-33` 是同形状第二例，要一起收须单独点头）。
+
+## 2026-12-21 白班：门禁普查与首轮删重复（170 → 164）
+
+- **要求**：用户「研究一下我们的门禁都有什么东西，哪些是可以删掉的，做一下门禁清理」。起跑 13:32，基于 a38a9653 干净树。
+- **两面机械普查（只报候选，不代替逐门判）**：`tools/gate-audit-vacuous.mjs` 170 门，A0 无断言 0 ‖ A1 辅助 0 ‖ B 恒真 0 ‖ C 正向钉 md 散文 0 ‖ D 正向钉源码 4；`tools/gate-sentinel.mjs` 170 门，读 md 4 ‖ 源码正则 47 ‖ 日志措辞 10 ‖ 候选 38 ‖ 全 pin 无行为腿 9（待读 0 ‖ 过期 2 = L5/D79 ‖ 已判留 7）；`tools/gate-live-fixtures.mjs` 读活槽 7 门（战术型 D153/D111/D234，其余解析/提及）。哨兵的 47 是上界、不是 47 条废门；9 条全 pin 也不是自动删单。
+- **阈值没变，也不拿条数当删理由**：12-19 的‘没有垃圾门可删’在当时证据上仍成立；本轮只认新找到的、在 spec 已有同粒度行为覆盖的重复门。未加新门、未删脚本体、未碰在册夹具与池。
+- **删的六条（engine-rules 64 → 58，整轮 170 → 164）**：
+
+| 删除的门（原范围） | 原判什么 | 规格等价覆盖（同一行为在 np 的运行时入口仍是 **D95 内嵌 spec suite**，未动） |
+|---|---|---|
+| N2 多人专用卡（47–54） | 3+ 人双枪/镜面可用，2 人不可用 | `tests/spec.js` R62 已判 4→3→2 存活时 legalActions 动态变化；本轮把 `S.canUseSkillInMode` 的直接真/假断言并入 R62 |
+| N3 小雷逐边（65–75） | 小雷使目标枪作废、自身成立 | R27 已判 MINI_T vs GUN 结果；本轮把 `!actions[0].voided && actions[1].voided` 精确断言并入 R27 |
+| N3b 小雷互雷成环（77–87） | 双方作废 + thunderRing 事件 | R27 互雷用例已判 hp=3 与 thunderRing；本轮把双方 `voided` 精确断言并入 |
+| N4b 互为目标仍相抵（285–294） | 2 人互枪都不掉血 | R3 双枪相抵已判 hp=3/3；本轮把双方 `voided` 精确断言并入 R3 |
+| D93 R57 天火（1674–1726） | 不用目标、全场按己方符咒枚数、source=null、符咒仍在 | R37 判 target=self / 无 target 可出 / 按枚数；R1b 判 firestorm 事件 source=null；本轮把 legalActions 含天火、firestorm 事件全 source=null、引爆后符咒仍在并入 R37 |
+| D94 R58 藤甲火弱覆盖（1731–1776） | 当回合即 Now+Next、回合末清 Now、部分/全部作废时保持/回滚 | R58 已用三回合真实坦克伤害判当回合/下回合/第三回合；R58×N23/R58×N23b 已判作废与回滚；本轮把 endTurn 后 `fireWeakNow=false/fireWeakNext=true` 的字段态并入 R58 |
+
+- **同步账**：engine-rules 头部 `ords` 从 64 条删对应 6 个序号；`header.gates` 同步过滤（原就比 ords 少两条，未假装修全）；runner 以 ords 与 `^t(` 位置一一配对，`gate-parts-check` ①–④ 通过（12 部分、并集 164）。被删门中的独有字段断言已搬家进 `tests/spec.js`，不是只删不补。
+- **验证（定向，不是整轮）**：`node tools/gate-parts-check.mjs` 164/164；`node tools/spec-run.mjs` 123/123；`node tools/np-test.mjs --part=engine-rules` 58/58；`--part=meta-repo` 13/13；清理后 `gate-audit-vacuous` A0/A1/B/C 仍全 0，`gate-sentinel` 仍数 164 门。**未跑整轮**。
+- **留着但可进下一轮合并/审批的候选（本轮未动）**：D169 只守已被实测否掉且无调用者的 `isClosedShaped` 死实验（需保留旧 isClosed 的 Lctl 读数再删）；D60 可并入 D61（先搬 notes 精确一条与 fieldB 两字段）；D118 全是源码串、核心调用已由 D153 钉住；L6 可并入 D63（先搬 pickDeepSaver 三腿）；D190 可并入 D67（保留去重断言）；D197 可并入 D199（保留默认关/late swap 与非法参数拒绝）。这些要么删了会少独有腿、要么需搬代码，**不当成已删成绩**。
+- **疑似已死但未删（风险留给 owner）**：D18/D21 只守旧训练奖励的 `setFightReward` 死支（全仓无调用者）；D98 前四腿是源码哨兵串、行为已由 D19/N20c 覆盖；D1/N15/N12b 等小边界多数已被 spec 覆盖但仍有单个独有字段或截面。先留绿灯，避免为减数做新洞。

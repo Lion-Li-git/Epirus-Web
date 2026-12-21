@@ -1,5 +1,5 @@
 /*#np-part-header
-{"file":"tools/gates/engine-rules.mjs","part":"engine-rules","group":"engine","ranges":[[206,271],[285,514],[539,660],[705,796],[2289,2295],[2343,2362],[2626,2719],[3122,3170],[3194,3436],[4045,4200],[4228,4238],[4291,4323],[4412,4453],[5357,5425],[5549,5679],[5860,5887],[6077,6108],[7306,7434]],"gates":[206,216,225,234,246,258,265,285,314,327,341,355,369,383,396,404,415,427,438,450,458,471,485,497,505,539,552,573,591,606,620,642,705,730,749,762,781,2289,2343,2626,2653,2682,3122,3194,3218,3292,4045,4107,4149,4228,4291,4412,5357,5376,5549,5563,5585,5598,5661,5860,6077,7306],"patched":[]}
+{"file":"tools/gates/engine-rules.mjs","part":"engine-rules","group":"engine","ranges":[[206,271],[285,514],[539,660],[705,796],[2289,2295],[2343,2362],[2626,2719],[3122,3170],[3194,3436],[4045,4200],[4228,4238],[4291,4323],[4412,4453],[5357,5425],[5549,5679],[5860,5887],[6077,6108],[7306,7434]],"gates":[216,246,258,265,285,314,327,341,355,369,383,396,404,415,438,450,458,471,485,497,505,539,552,573,591,606,620,642,705,730,749,762,781,2289,2343,2626,2653,2682,3122,3194,3218,3292,4045,4107,4149,4228,4291,4412,5357,5376,5549,5598,5661,5860,6077,7306],"patched":[]}
 #np-part-header-end*/
 import { makeCtx, NP_GATE_FILES, npSourceAll } from './_ctx.mjs';
 /* 前导里的全部具名绑定原样接回（自由变量照原样解析 ⇒ 门体零改动）。 */
@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [88, 206, 216, 225, 234, 246, 258, 265, 285, 314, 327, 341, 355, 369, 383, 396, 404, 415, 427, 438, 450, 458, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2289, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4149, 4228, 4291, 4412, 5357, 5376, 5549, 5563, 5585, 5598, 5661, 5860, 6077, 7306, 7307];
+export const ords = [88, 216, 246, 258, 265, 285, 314, 327, 341, 355, 369, 383, 396, 404, 415, 438, 450, 458, 471, 485, 497, 505, 539, 552, 573, 591, 606, 620, 642, 705, 730, 749, 762, 781, 2289, 2343, 2626, 2653, 2682, 3122, 3194, 3218, 3292, 4045, 4107, 4149, 4228, 4291, 4412, 5357, 5376, 5549, 5598, 5661, 5860, 6077, 7306, 7307];
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
 t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function () {
@@ -44,15 +44,6 @@ t('N1 人数：createState 默认 2 人；multi 模式可 3/4/5 人', function (
   eq(S.createState('multi', { next: mulberry32(9) }, Infinity).p.length, 2, 'Infinity 按非法人数回退为 2');
 });
 
-t('N2 多人模式含全部多人专用技能（双枪 + 镜面）', function () {
-  const st = S.createState('multi', { next: mulberry32(1) }, 3);
-  ok(S.canUseSkillInMode(st, R.SK.DUAL_GUN), '双枪可用');
-  ok(S.canUseSkillInMode(st, R.SK.MIRROR), '镜面可用');
-  const st2 = S.createState('multi', { next: mulberry32(1) }, 2);
-  ok(!S.canUseSkillInMode(st2, R.SK.DUAL_GUN), '标准模式双枪不可用');
-  ok(!S.canUseSkillInMode(st2, R.SK.MIRROR), '标准模式镜面不可用');
-});
-
 t('目标：attemptAction 记录 action.target，resolveTarget 兜底第一个存活对手', function () {
   const st = S.createState('multi', { next: mulberry32(7) }, 3);
   st.p[0].ep = 5;
@@ -60,30 +51,6 @@ t('目标：attemptAction 记录 action.target，resolveTarget 兜底第一个�
   eq(st.actions[0].target, 2, '显式目标');
   S.attemptAction(st, 1, R.SK.GUN, {});
   ok(st.actions[1].target !== null && st.actions[1].target !== 1, '兜底目标≠自己');
-});
-
-t('N3 小雷逐边：A→B 使 B 作废（B 未反击 A）', function () {
-  const st = S.createState('multi', { next: mulberry32(11) }, 3);
-  st.p[0].ep = st.p[1].ep = st.p[2].ep = 5;
-  X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.MINI_T, { target: 1 });
-  S.attemptAction(st, 1, R.SK.GUN, { target: 2 });
-  S.attemptAction(st, 2, R.SK.JI, {});
-  X.resolveActions(st);
-  ok(st.actions[1].voided, 'B 的枪被小雷作废');
-  ok(!st.actions[0].voided, 'A 的小雷成立');
-});
-
-t('N3b 小雷互雷成环（2 人边）：双方作废', function () {
-  const st = S.createState('multi', { next: mulberry32(12) }, 3);
-  st.p[0].ep = st.p[1].ep = st.p[2].ep = 5;
-  X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.MINI_T, { target: 1 });
-  S.attemptAction(st, 1, R.SK.MINI_T, { target: 0 });
-  S.attemptAction(st, 2, R.SK.JI, {});
-  X.resolveActions(st);
-  ok(st.actions[0].voided && st.actions[1].voided, '互雷成环双方作废');
-  ok(st.events.some(function (e) { return e.type === 'thunderRing'; }), 'thunderRing 事件');
 });
 
 t('N3c N5 小雷开链 A→B→C 从链头 A 结算（turnOrder 从 B 开始也不许先结 B）', function () {
@@ -280,17 +247,6 @@ t('N4 相抵必须“互为目标”：两家同打第三人 → 各中一枪', 
   X.resolveActions(st);
   eq(st.p[0].hp, 1, 'P0 中两枪');
   ok(!st.actions[1].voided && !st.actions[2].voided, '两枪都没被相抵');
-});
-
-t('N4b 互为目标仍相抵（2 人回归）', function () {
-  const st = S.createState('multi', { next: mulberry32(42) }, 2);
-  st.p[0].ep = st.p[1].ep = 5;
-  X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.GUN, { target: 1 });
-  S.attemptAction(st, 1, R.SK.GUN, { target: 0 });
-  X.resolveActions(st);
-  ok(st.actions[0].voided && st.actions[1].voided, '互枪相抵');
-  eq(st.p[0].hp, 3, '无人受伤');
 });
 
 t('N4c 高优先级打第三人，不作废别人对同一目标的攻击', function () {
@@ -1670,110 +1626,6 @@ t('D92 R56 同层内资源型先结算（用户裁定：过载炮的清除须含
   /* §删（2026-10-08，用户转 Claude 复核 + METHODOLOGY 第 89 条）：这里原来钉的是「文档必须出现 R56」——
    *   那正是第 89 条禁止的**正向**钉法：删掉文档里那行字游戏照常跑，门却会红 ⇒ 门测的是记事本措辞，不是行为。
   /* §删（2026-10-09 DS 空转审计）：正向钉文档措辞（删掉那行字游戏照跑、门却会红）⇒ 违反 METHODOLOGY 第 89 条。¶ 原断言：*   教训仍然保留在 docs/METHODOLOGY.md 与 CHANGELOG 里（记忆归记忆、门归行为）。¶  */
-
-t('D93 R57 天火不需要目标（卡面声明 + 引擎全场 + 文档三条必须一致）', function () {
-  /* 用户报的 UI bug：用天火时会弹目标选择 —— 根因是**卡面声明成 `target: 'enemy'`**
-   * （UI 与 AI 都从声明推导），而引擎也只在选中的那一个目标上引爆。
-   * 权威口径：README「你贴出的符咒引爆」·`RULES-2P:240`「**每个目标**每枚符咒受 1 火伤害」·
-   * `RULES-NP:322` 列它进「仅空指」。 */
-  /* §改（2026-10-22 千问，用户指令「门禁目标是功能实现而不是判文本」）：原来五条全在钉源码 ——
-   *   `mk(SK.FIRESTORM, '天火', CAT.SPECIAL, 2, 3, 'self',` 这串字面量在不在、`'enemy'` 那串不许出现、
-   *   `for (let v = 0; v < playerCount(state); v++)` 在不在、`rawDamage(state, v, 1, …)` 那行在不在、
-   *   `{ type: R.DMG.FIRE, source: i }` 不许出现 ⇒ **卡面把 cost/名字/顺序挪一个字符它就红，
-   *   而"天火又只能打到一个人身上了"这件真事它判不到**（判不到是因为它没打过一局）。
-   *   现在摆状态跑一局，直接判 R57 那三句可观测的话：①不需要目标就能出 ②我贴给谁的各按枚数吃到火伤
-   *   （**全场遍历**）③伤害事件不许带 `source`（⇒ 不参与大雷连带传导）。
-   *   "符咒引爆后仍在""原型制御可挡"那两件事 `tests/spec.js` 的 R36/37 用例已经在判（2 人桌），不在这儿重做。 */
-  const mkFire = function (seed) {
-    const st = S.createState('multi', { next: mulberry32(seed) }, 3);
-    for (const p of st.p) { p.ep = 99; p.hp = 8; }
-    st.p[1].stickers.push({ owner: 0, age: 0 });
-    st.p[1].stickers.push({ owner: 0, age: 1 });      // 我给 1 号贴了两枚 ⇒ 该吃 2 点
-    st.p[2].stickers.push({ owner: 0, age: 0 });      // 给 2 号贴一枚 ⇒ 该吃 1 点
-    st.p[0].stickers.push({ owner: 2, age: 0 });      // 别人贴我的 ⇒ 我的天火不许引爆它
-    X.startTurn(st);
-    return st;
-  };
-  const st = mkFire(11);
-  /* ① 页面的"要不要弹目标选择"读的是**卡面声明的 `target` 字段**（`js/ui/ui.js:676` 的 `def.target === 'self'`
-   *   与 `:877` 的 `def.target !== 'self' && opps.length > 1` 是同一条判据）⇒ 这里照那条判据算一遍，
-   *   而不是去 grep 源码。实测教训：先版这里只判"不带 target 也出得来"，把卡面改回 `'enemy'` **门照样绿**
-   *   （state.js 有兜底目标），所以判据必须落在页面真正消费的那个值上。 */
-  const oppsAlive = st.p.filter(function (p, i) { return i !== 0 && p.hp > 0; }).length;
-  const wouldPickTarget = function (key) { const d = R.byKey[key]; return !!d && d.target !== 'self' && oppsAlive > 1; };
-  const defF = R.byKey[R.SK.FIRESTORM];
-  ok(!wouldPickTarget(R.SK.FIRESTORM), '① R57：按页面的判据，天火必须算出**不弹目标选择**（实测声明 target=' +
-    JSON.stringify(defF && defF.target) + ' ‖ 存活对手 ' + oppsAlive + ' 个）—— 用户报的 bug 就是弹了选择框');
-  ok(wouldPickTarget(R.SK.GUN), '① 正对照：同一把判据必须判出"枪要弹目标"（实测 ' + wouldPickTarget(R.SK.GUN) +
-    '）⇒ 判不出说明上面那条是恒真，没有判别力');
-  const legal = Play.legalActions(st, 0).filter(function (l) { return l.key === R.SK.FIRESTORM; })[0] || null;
-  ok(!!legal, '①b 前置：这一回合天火必须出得来（实测 legal 里' + (legal ? '有' : '**没有**') + '）');
-  const av = S.attemptAction(st, 0, R.SK.FIRESTORM, {});          /* 故意**不给** target */
-  ok(av && av.outcome === 'ok', '①b 引擎侧：天火不带 target 也必须出得来（实测 ' + JSON.stringify(av) + '）');
-  S.attemptAction(st, 1, R.SK.JI, {}); S.attemptAction(st, 2, R.SK.JI, {});
-  X.resolveActions(st);
-  const fire = st.events.filter(function (e) { return e.type === 'damage' && e.via === 'firestorm'; });
-  const hurt = {};
-  for (const e of fire) { hurt[e.pid == null ? e.to : e.pid] = (hurt[e.pid == null ? e.to : e.pid] || 0) + e.amt; }
-  eq((hurt[1] || 0) + '/' + (hurt[2] || 0) + '/' + (hurt[0] || 0), '2/1/0',
-    '② R57 全场遍历：我贴 1 号两枚、2 号一枚 ⇒ 只许 1 号吃 2 点、2 号吃 1 点、我自己 0 点' +
-    '（实测 ' + (hurt[1] || 0) + '/' + (hurt[2] || 0) + '/' + (hurt[0] || 0) + ' ‖ 全部火焰事件 ' + fire.length + ' 条）');
-  eq(fire.filter(function (e) { return e.source != null; }).length, 0,
-    '③ R57 的天火伤害不许带 `source` ⇒ 不参与大雷连带传导（用户裁定：无目标伤害没有"出手者"可传）‖ 实测带 source 的 ' +
-    fire.filter(function (e) { return e.source != null; }).length + ' 条');
-  ok(st.p[1].stickers.length > 0 || st.p[2].stickers.length > 0,
-    '④ 前置自证：引爆后符咒**仍在**（在册口径）⇒ 若这里读到 0 枚，说明上面 ② 的火伤是从别的路径来的，等式就不是 R57 的证据');
-  });
-  /* §删（2026-10-08，用户转 Claude 复核 + METHODOLOGY 第 89 条）：这里原来钉的是「文档必须出现 R57」——
-   *   那正是第 89 条禁止的**正向**钉法：删掉文档里那行字游戏照常跑，门却会红 ⇒ 门测的是记事本措辞，不是行为。
-  /* §删（2026-10-09 DS 空转审计）：正向钉文档措辞（删掉那行字游戏照跑、门却会红）⇒ 违反 METHODOLOGY 第 89 条。¶ 原断言：*   教训仍然保留在 docs/METHODOLOGY.md 与 CHANGELOG 里（记忆归记忆、门归行为）。¶  */
-
-t('D94 R58 藤甲火弱覆盖当回合（用户裁定：贴上即生效、到下回合结束）', function () {
-  /* 旧文 R22「仅在下回合内有效」= 纯预置 debuff；用户 2026-09-18 要求多覆盖一回合。 */
-  /* 旧文 R22「仅在下回合内有效」= 纯预置 debuff；用户 2026-09-18 要求多覆盖一回合。
-   * v1.7.66 改判（用户 2026-10-16 裁定「藤甲被作废时火弱应该是挂不上的」）：本条原来钉的是 `resolve.js` 里
-   *   **那一整行源码字面量**（`if (a.key === SK.ARMOR) { you.fireWeakNext = true; you.fireWeakNow = true; }`）
-   *   ⇒ 任何人**合法地**在那一行旁边加一句快照就红，而它声称要判的是「贴上即生效」这个**行为**。
-   *   与本文件 :1301-1303 那两处 §删 同族（METHODOLOGY 第 89 条：门只许测行为）⇒ 改成真跑一局判状态。
-   * ⚠ 藤甲是 `target` 为 enemy（rules.js:59「贴在对手身上」）⇒ 火弱落在**被贴的那个人**身上，判据也判他。 */
-  const st = S.createState('multi', { next: function () { return 0.9; } });
-  st.p[0].ep = 9; st.p[1].ep = 9;
-  st.events = []; X.startTurn(st);
-  S.attemptAction(st, 0, R.SK.ARMOR, null);      // 贴对手
-  S.attemptAction(st, 1, R.SK.JI, null);
-  X.resolveActions(st);
-  ok(!st.p[0].fireWeakNow && !st.p[0].fireWeakNext, '火弱**不在施放者**身上（藤甲是贴对手的）');
-  eq(st.p[1].fireWeakNow, true, '贴上**当回合**就生效：被贴的人 Now 必须亮（只挂 Next = 旧的 R22 口径，当回合白贴）');
-  eq(st.p[1].fireWeakNext, true, '并且下回合继续：Next 也要亮（R58 覆盖到下回合结束）');
-  X.endTurn(st);
-  eq(st.p[1].fireWeakNow, false, '回合末清 Now（到期由既有机制完成）');
-  eq(st.p[1].fireWeakNext, true, 'Next 要留到下一回合开始被提升为 Now ⇒ 第三回合起失效');
-
-  const runArmor = function (breakSecond) {
-    const s = S.createState('multi', { next: mulberry32(61) }, 4);
-    for (const p of s.p) p.ep = 9;
-    s.p[2].boom = 1; s.p[3].boom = 1;
-    X.startTurn(s);
-    S.attemptAction(s, 0, R.SK.ARMOR, { target: 3 });
-    S.attemptAction(s, 1, R.SK.ARMOR, { target: 3 });
-    S.attemptAction(s, 2, R.SK.LASER_EYE, { target: 0 });
-    S.attemptAction(s, 3, breakSecond ? R.SK.LASER_EYE : R.SK.JI, breakSecond ? { target: 1 } : {});
-    X.resolveActions(s);
-    return s;
-  };
-  const partArmor = runArmor(false);
-  ok(partArmor.actions[0].voided && !partArmor.actions[1].voided, '前置：只应破第一张藤甲');
-  ok(partArmor.actions[1].outcome === 'ok' && partArmor.p[3].fireWeakNext, '仍有有效藤甲时火弱保持');
-  const allArmor = runArmor(true);
-  ok(allArmor.actions[0].voided && allArmor.actions[1].voided, '两张藤甲都应被作废');
-  ok(!allArmor.p[3].fireWeakNow && !allArmor.p[3].fireWeakNext, '全部作废后不得重新挂回火弱');
-  /* §删（2026-10-16 · v1.7.69 · gate-sentinel 分诊）：这里原有三条**钉文本**的腿 ——
-   *   ① `resolve.js` 里不许出现「只挂 Next」那一行**字面量**；② `docs/RULES-2P.md` 必须出现 `R58`；
-   *   ③ 旧文「仅在下回合内有效」必须被标注成已被取代。三条都属 METHODOLOGY 第 89 条禁的
-   *   「删掉那行字/那句话，游戏照跑、门却会红」⇒ 测的是记事本措辞，不是行为（本文件 :1301-1303 两处 §删 同族）。
-   *   ⚠ 上面那三条**行为**断言已经把「只挂 Next」与「挂到施放者」两种错法都咬住了（两种改法实测都红）
-   *   ⇒ 这三条一条牙口都没少。 */
-  });
 
 t('D95 R59 地雷 3 回合时效（用户裁定，取代 R38「持续直到被触发」）—— 数第几回合卸下，不数代码行', function () {
   /* 旧 R38 = 永久 ⇒ 实测"身上有雷还再敲"占 68%(多)/81%(长)（≈21/50 ジ每局纯浪费）；

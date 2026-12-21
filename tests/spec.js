@@ -102,6 +102,7 @@
     const st = game(); setEp(st, 5, 5); st.p[0].hp = st.p[1].hp = 3;
     play(st, SK.GUN, SK.GUN);
     eq(st.p[0].hp, 3); eq(st.p[1].hp, 3);
+    ok(st.actions[0].voided && st.actions[1].voided, '互为目标的两枪均作废（原 N4b 断言并入）');
   });
 
   t('R3 高优先级阻止低：电磁炮(3) vs 枪(2)', function () {
@@ -150,6 +151,7 @@
     const st = game(); setEp(st, 5, 5);
     play(st, SK.MINI_T, SK.GUN);
     eq(st.p[1].hp, 3, '枪被小雷废掉');
+    ok(!st.actions[0].voided && st.actions[1].voided, '小雷成立、被指到的枪作废（原 N3 断言并入）');
     const st2 = game(); setEp(st2, 5, 5);
     play(st2, SK.MINI_T, SK.GUARD);
     eq(st2.p[1].hp, 3);
@@ -159,6 +161,7 @@
     const st = game(); setEp(st, 5, 5);
     play(st, SK.MINI_T, SK.MINI_T);
     eq(st.p[0].hp, 3); eq(st.p[1].hp, 3);
+    ok(st.actions[0].voided && st.actions[1].voided, '互雷成环双方动作均作废（原 N3b 断言并入）');
     ok(st.events.some(e => e.type === 'thunderRing'));
   });
 
@@ -755,11 +758,13 @@
     for (let i = 0; i < 4; i++) st.p[i].ep = 9;
     ok(has(st, SK.HOLO), '4 人存活：全息屏障必须在菜单里');
     ok(has(st, SK.DUAL_GUN) && has(st, SK.MIRROR), '4 人存活：双枪/镜面必须在菜单里');
+    ok(S.canUseSkillInMode(st, SK.DUAL_GUN) && S.canUseSkillInMode(st, SK.MIRROR), '3+ 人：canUseSkillInMode 直接判为可用（原 N2 断言并入）');
     st.p[2].hp = 0;
     ok(has(st, SK.HOLO), '3 人存活：全息仍须可用（阈值是 ≤2，不是 <3 人开局）');
     st.p[3].hp = 0;                                     // 只剩 0/1 两人
     ok(!has(st, SK.HOLO), '残局 2 人 ⇒ 全息屏障不得再出现在菜单（旧实现：一直可用 ⇒ 93 残局浪费 1ジ）');
     ok(!has(st, SK.DUAL_GUN) && !has(st, SK.MIRROR), '残局 2 人 ⇒ 双枪/镜面同样禁用');
+    ok(!S.canUseSkillInMode(st, SK.DUAL_GUN) && !S.canUseSkillInMode(st, SK.MIRROR), '残局 2 人：canUseSkillInMode 直接判为禁用（原 N2 断言并入）');
     const r = S.attemptAction(st, 0, SK.HOLO, { target: 1 });
     ok(r && r.outcome !== 'ok', '硬闯也要被拒（attemptAction 不返回 ok）');
     st.p[2].hp = 1;                                     // 回到 3 人存活
@@ -841,10 +846,15 @@
     st.p[2].stickers = [{ owner: 0, age: 1 }, { owner: 2, age: 0 }];   // 1 枚是我的 + 1 枚不是我的
     st.p[0].ep = 2;
     X.startTurn(st);
-    S.attemptAction(st, 0, R.SK.FIRESTORM);
-    S.attemptAction(st, 1, R.SK.JI);
-    S.attemptAction(st, 2, R.SK.JI);
-    X.resolveActions(st); X.endTurn(st);
+    ok(window.EpirusPlay.legalActions(st, 0).some(l => l.key === R.SK.FIRESTORM), '天火不带 target 也在合法动作表里（原 D93 断言并入）');
+    S.attemptAction(st, 0, R.SK.FIRESTORM, {});
+    S.attemptAction(st, 1, R.SK.JI, {});
+    S.attemptAction(st, 2, R.SK.JI, {});
+    X.resolveActions(st);
+    const fEvs = st.events.filter(e => e.type === 'damage' && e.via === 'firestorm');
+    ok(fEvs.length > 0 && fEvs.every(e => e.source == null), '天火伤害事件不带 source（原 D93 断言并入）');
+    ok(st.p[1].stickers.length > 0 || st.p[2].stickers.length > 0, '引爆后符咒仍在（原 D93 前置自证并入）');
+    X.endTurn(st);
     eq(st.p[1].hp, 2, '受害者 1：我贴的 1 枚 ⇒ 1 点火伤');
     eq(st.p[2].hp, 2, '受害者 2：我贴的 1 枚 ⇒ 1 点火伤（**别人贴的那枚不算**）');
     eq(R.byKey[R.SK.FIRESTORM].target, 'self', '卡面声明必须是"不需要目标"⇒ UI 不再弹目标选择');
@@ -982,6 +992,8 @@
     // 回合1：0 号把藤甲贴到 2 号（pri3），1 号**当回合**就用坦克（火）打 2 号 ⇒ 应吃 +1
     turn(R.SK.ARMOR, R.SK.TANK, { target: 2 }, { target: 2 });
     eq(st.p[2].hp, 4, '当回合：坦克 1 + 藤甲 1 = 2 点（旧实现只挂下回合 ⇒ 这里会是 5）');
+    eq(st.p[2].fireWeakNow, false, '回合末清 Now（原 D94 断言并入）');
+    eq(st.p[2].fireWeakNext, true, 'Next 留到下回合开始（原 D94 断言并入）');
     st.p[0].ep = 9; st.p[1].ep = 9;
     turn(R.SK.JI, R.SK.TANK, null, { target: 2 });
     eq(st.p[2].hp, 2, '下回合：仍然 2 点（Next 被提升为 Now）');
