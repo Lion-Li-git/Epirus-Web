@@ -4,6 +4,23 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.7 — 12-22（Wave 10–11 · `hard` 同带 2 换 2 `DIV-H6-P2/TAR9-FIX → V3-H6B/V3-DUAL2` ‖ `ppo-worker` 补 `rod/purify` 状态门控精奖 ‖ `V3-CMB3` 首现真实 `rod A=3/B中=10` 待裁 ‖ `epirus287`）
+
+- **训练器精准补洞（零新增 env 旋钮 / CLI 旗标，默认路径逐位不变）**：
+  - `training/proto2/ppo-worker.mjs` 与 `ppo-train.mjs`：为 `UNLOCK_OPT` 与 `payoffHits` 增补 **`rod`** 与 **`purify`**——严格按「不追使用率，只奖对应环境有效出手」门控：`rod` 仅在对手 `ep≥3` 时开放探索，`modeA` 奖 `+1.4×`、`modeB` 真阻挡奖净 `+1.0×`、空过期轻罚 `-0.15×`；`purify` 仅在有真实减益时开放探索，真解控按人数/层数奖 `+0.9×`、空净化罚 `-0.4×`。**仅在传入 `--unlock=rod` / `--unlock=purify` 时生效**。
+  - **同 seed 回归自证（AGENTS §17）**：未传 `--unlock=rod/purify` 时补丁前后 `V3-D1221-EFF3`（`seed=20261777, games=96`）产物 **`wid` 逐位相等**（`23f38406f2877a60 === 23f38406f2877a60`）。
+- **Wave 10–11 训练与同带 2 换 2（池保持 `27` 枚，`hard 14 / soft 13`，零例外通道）**：
+  - **退役 2 枚**：`V3-DIV-H6-P2`（hard，相对 2P 落后 4 格、`86.38%/13.75%`）、`V3-TAR9-FIX`（hard）；raw JSON 挪至仓外隔离目录 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-22-retire-v247\`。
+  - **入池 2 枚真外岛**（均同时过 `promote-champion.mjs`、`measure-point --audit` 与 `seatKill=0`）：
+    - `V3-H6B.bak`（Wave 10 `--entW=0.007 --crossFireW=0.22`，源 `DIV-H6-P2`）：地板 `38.24pt` / `arenaB 0.535` / **`2P 97.75% / 82.50%`**（最差格比旧件 **`+68.75pt`**！）/ `G4 3.7%/4.3%` / 人席 `m(0%/31.5%) l(8%/17.5%)` / 4N 最近邻 `0.0378`。
+    - `V3-DUAL2.bak`（Wave 10 `--entW=0.007 --pierceW=0.10`，源 `PFSP-B1-DUAL`）：地板 `57.91pt`（极差 `11.83pt`）/ `arenaB 0.615` / **`2P 98.94% / 82.50%`**（全池第 2 高！）/ `u=21/30` / `bigT=62.5 + ring + drain + sword` / 4N 最近邻 `0.0263`。
+  - **实验留档未入池（诚实记录 `rod` 突破）**：
+    - `V3-CMB3.bak`（Wave 11 `ringspam×2 + --unlock=armor,tank,taunt`，源 `V3-COMBO5K-M`）：官方 `promote --dry` **`rc=0`**（`G4 41.3%/53.7%`、`G5 0%`、`穿墙命中 1`）、`2P PASS`、人席极干净 `90210: m(5.5%/0%) l(14%/1%)` / `90211: m(9.5%/0%) l(19%/0%)`、地板 `23.78pt`（极差 **`6.54pt`**）、**且首次在 Stage 1 实现真实 `rod(u=59, A=3, B中=10, 过=5, 22%)`（13 次真实防雷/反噬！）**；但 `measure-point --audit` 的 20 局 `feasibilityOf` 反弹墙均值 `0.05/局`（≤0.5）写入了 `promote.tsv: block reflect-wall` ⇒ 按 AGENTS §25 **暂未入池**，留待用户裁定。
+    - `V3-CMB4.bak` 亦复现 `rod(u=15, A=1, B中=6, 过=2, 46.7%)`（`rc=6`）；`V3-CMIR3.bak` 打破反弹墙并达 `mirror=90.4% (u=94) / holo=+6.2% (sv=7)`（`rc=6`）；`V3-ROD2.bak` / `V3-PUR3.bak` 分别获 `payoffHits.rod=14 / purify=6` 但低剂量 `0.04` 未能拉起评估覆盖。
+- **技能覆盖（`fx-pool1221d / fp=b49c0ee9`，`T1=10/9, T2=7/7, T3=4/4, T4=1/1`）与多样性**：`skill-report.html` 重烘 **27/27**（`535,640` 字节，`missing=0 / stage2Missing=0`）；**`hard ring` `7→8`（`OK`）、`hard bigT` `4→5`、`hard drain` `6→7`（`OK`）、`hard proto` 保持 `OK`**、`hard laserEye` 会用 `1→2`、`hard armor` 会用 `6→7`。4N JSD（351 对）：`P10 0.0569 / 中位 0.1312 / P90 0.2123`（最远 `0.2633`）。
+- **难度阶梯（`diff-ladder-claims.mjs`，64 格，跳过 `6P/7P`）**：**全部 16 个相邻对正序且 ≥4.63σ**——`2P multi` `7.26±0.41 (17.69σ) ‖ 4.13±0.42 (9.88σ)`、`2P long` `6.60±0.63 (10.51σ) ‖ 4.50±0.97 (4.63σ)`、`3P multi` `5.30±0.46 (11.56σ) ‖ 7.84±0.83 (9.49σ)`、`3P long` `6.75±0.62 (10.83σ) ‖ 11.99±0.66 (18.07σ)`、`5P multi` `6.61±0.61 (10.77σ) ‖ 6.74±0.89 (7.58σ)`、`5P long` `8.70±0.65 (13.34σ) ‖ 10.30±0.45 (23.07σ)`、`8P multi` `1.71±0.19 (8.78σ) ‖ 3.15±0.49 (6.49σ)`、**`8P long` `2.24±0.19 (11.73σ) ‖ 4.05±0.43 (9.39σ)`**（`8P long` 与 `2P multi` 创历史最稳分离）。
+- **产物同步**：`pool-2p-dist.tsv`（20×27，`poolSig=a999df086351`）、`js/pool-manifest.js`（27 片，`10624 KB`）、`js/bundled-champion-pool.js`（`10620 KB`）、投影 `unified.tsv / projections.tsv`（1139 行）、`champion-map/trends.html`（`777.8 KB`，1115 枚非 archived）、`champion-map/index.html`（`2686 KB`，`rebuild-map 105 PASS / 0 FAIL`）、`index.html` 缓存戳 `epirus286 → epirus287`、`程序 v2.4.6 → v2.4.7`。
+
 ## v2.4.6 — 12-21（Wave 8–9 · 池 `26 → 27` · `hard 14 / soft 13` ‖ 退 `HOLO-P12-P2` 等 3 件，`invited=1` 降至 `1` ‖ `fx-pool1221d` · `epirus286`）
 
 - **退旧入新（零例外通道，`invited=0 / promoteVerdict=pass / seatKill=0`，Wave 9 起启用精简命名 `V3-*`）**：
