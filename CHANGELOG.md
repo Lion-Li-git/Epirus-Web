@@ -20,6 +20,7 @@
   - 全池真正第 1 近的孪生对为同带 `V3-MIN2 ↔ V3-Q1221-M4`（`JSD=0.0039, zL2=0.312, d2=0.0020`），`M4` 的 6 张有效票为 `MIN2`（8 张，含 `hard` 唯一 `miniT=0.4`）的严格子集。
 - **难度阶梯（`diff-ladder-claims.mjs`，64 格，跳过 `6P/7P`，`seed 78000..78007`）**：**全部 16 个相邻对正序且 ≥4.35σ**——`2P multi` `6.13±0.78 (7.88σ) ‖ 5.41±1.00 (5.39σ)`、`2P long` `6.80±1.13 (6.01σ) ‖ 5.81±0.63 (9.18σ)`、`3P multi` `4.47±0.53 (8.42σ) ‖ 9.00±0.55 (16.41σ)`、`3P long` `7.24±0.87 (8.28σ) ‖ 10.04±0.62 (16.19σ)`、`5P multi` `5.94±0.46 (12.78σ) ‖ 6.04±0.40 (15.25σ)`、`5P long` `7.14±0.58 (12.37σ) ‖ 10.57±0.97 (10.91σ)`、`8P multi` `1.80±0.37 (4.83σ) ‖ 2.24±0.48 (4.64σ)`、`8P long` `1.68±0.39 (4.35σ) ‖ 3.53±0.59 (6.02σ)`。
 - **产物同步**：`pool-2p-dist.tsv`（20×28，`poolSig=ca966ee4aaf2`）、`js/pool-manifest.js`（28 片，`11024 KB`）、`js/bundled-champion-pool.js`（`11020 KB`）、`champion-map/trends.html`（`777.8 KB`）、`champion-map/index.html`（`2686 KB`，`rebuild-map 105 PASS / 0 FAIL`）、`index.html` 缓存戳 `epirus287 → epirus288`、`程序 v2.4.7 → v2.4.8`。
+- **完整结果与后续建议**：见 [ANALYSIS-2026-12-22-v248-close-pairs-and-next-steps.md](docs/research/ANALYSIS-2026-12-22-v248-close-pairs-and-next-steps.md)。
 
 ## v2.4.7 — 12-22（Wave 10–11 · `hard` 同带 2 换 2 `DIV-H6-P2/TAR9-FIX → V3-H6B/V3-DUAL2` ‖ `ppo-worker` 补 `rod/purify` 状态门控精奖 ‖ `V3-CMB3` 首现真实 `rod A=3/B中=10` 待裁 ‖ `epirus287`）
 
