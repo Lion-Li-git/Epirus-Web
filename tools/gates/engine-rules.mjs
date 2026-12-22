@@ -1705,7 +1705,8 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
   const FIELDS = [
     ['stickers', [{ owner: 0, age: 1 }]], ['nightmare', true], ['tauntPending', true],
     ['tauntByPending', [2]], ['fireWeakNow', true], ['fireWeakNext', true],
-    ['mineArmed', true], ['mineTurns', 2], ['rodGuard', 1], ['cooldown', { bigT: 1 }]
+    ['mineArmed', true], ['mineTurns', 2], ['rodGuard', 1], ['cooldown', { bigT: 1 }],
+    ['baguaExtra', true], ['guardNext', true], ['vampire', true], ['vampHeal', 2]
   ];
   for (const f of FIELDS) {
     const p = {}; p[f[0]] = f[1];
@@ -1732,7 +1733,8 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
     ok(acted, f[0] + '：净化必须真落地（被合法表/费用挡下 ⇒ 这条对账是假的）');
     eq(T.hasPurgeable(st.p[0]), false, f[0] + '：净化之后判据必须认为"已无可清"（引擎没清干净 = 清单漂了）');
     if (f[1] === null) {
-      eq(acted.curses, 0, '空净化在引擎侧的读数必须就是 curses===0（用户看到的那行字）');
+      eq(acted.curses, 0, '空净化在引擎侧的读数必须就是 curses===0（符咒数）');
+      eq(acted.buffs, 0, '空净化的总状态数 buffs===0（新口径下没有可清状态）');
       eq(st.p[0].hp, (R.MODES.multi || {}).hp || 3, '空净化不许顺带回血（n-1 规则里 n=0 ⇒ 不该有 heal）');
       ok(!st.events.some(function (e) { return e.type === 'heal' && e.pid === 0; }), '空净化那一手不得产生 heal 事件');
     }
@@ -1766,7 +1768,7 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
           return pu ? { key: R.SK.PURIFY, target: null } : { key: R.SK.JI, target: null };
         });
         const r = T.oneGameN(ch, seed, 3, { mode: 'multi' });
-        for (const e of r.state.events) if (e.type === 'purify') { purify++; if (!e.curses) emptyPurify++; }
+        for (const e of r.state.events) if (e.type === 'purify') { purify++; if (!(e.buffs != null ? e.buffs : e.curses)) emptyPurify++; }
       }
       return { purify: purify, empty: emptyPurify };
     };

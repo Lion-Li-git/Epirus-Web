@@ -268,7 +268,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
             } else if (e.type === 'transfer' && e.to === seat && e.dest != null && (e.amt || 0) > 0) {
               paid.add(R.SK.TRANSFER);
             } else if (e.type === 'purify' && e.pid === seat) {
-              if ((e.curses || 0) > 0) paid.add(R.SK.PURIFY);
+              if ((e.buffs != null ? e.buffs : (e.curses || 0)) > 0) paid.add(R.SK.PURIFY);
             } else if ((e.type === 'blocked' || e.type === 'reflect') && (e.amt || 0) > 0) {
               const by = e.by;
               if ((by === '原型制御' || by === 'proto') && holoTargets.has(e.to)) paid.add(R.SK.HOLO);

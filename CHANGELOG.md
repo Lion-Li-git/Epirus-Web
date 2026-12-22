@@ -5,6 +5,11 @@
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
 ## v2.4.8 — 12-22（用户明示批准 `--invite` 入池 `V3-CMB3` · 池 `27 → 28` `hard 14 / soft 14` ‖ `fx-pool1222a` 全量重扫 · `rod` 首现 `23%` ‖ `epirus288`）
+- **12-22 傍晚 · 净化加强（用户裁定，3ジ不变；按用户要求不重测强度）**：
+  - `purgeSelf` 把**吸血鬼公爵**纳入清除（`vampire/vampHeal` 清零；尚未触发的 vampHeal 进度也算1项）。
+  - 回血改为按本次清除的**总状态数 n 回 n−1**：每枚符咒单独算1；其余按技能合算1（藤甲火弱 Now/Next、地雷 Armed/Turns、避雷针、无极变速 Extra/Next、吸血鬼、挑衅 pending、梦魇），大雷禁用按仍生效的禁用技能条目逐项计。事件 `purify.curses` 仍是符咒数，新增 `purify.buffs`=总数。
+  - `hasPurgeable` 补 baguaExtra/guardNext/vampire/vampHeal（cooldown 只认>0 的有效键）；UI/卡片/规则文档、skill-value-lib、空转探针、R60c spec、D142 对账同步。
+  - **规则指纹 `b49c0ee9 → 80efc17a`**。按用户 18:48「不用重测强度」，本轮未重跑 champion/pool/2P 等强度读数，也不手动重标旧成绩；旧数据仍是 `b49c0ee9`，依赖当前指纹的 `D16`/技能报告/2P 表尚未换代（已知，不当作绿）。只有规则层验证：spec 124/124、D142 1/1、D148 1/1、training/train `--selftest`、skill-value-lib `--selftest`。
 
 - **入池 `V3-CMB3`（`soft`, `invited=1`, `promoteVerdict=block`, `seatKill=0`）**：
   - 按用户 12-22 明示批准（`那你invite吧`）走点名通道入池；`promoteVerdict=block` 如实对齐 `champion-map/data/page/promote.tsv:503`（`measure-point --audit` 20 局 `feasibilityOf` `reflect-wall=0.05/局 ≤ 0.5`），官方 `promote-champion.mjs --dry` 实测 `rc=0 PASS`（穿墙命中=1，G4 `41.3%/53.7%`，G5 `0%/0%`）。

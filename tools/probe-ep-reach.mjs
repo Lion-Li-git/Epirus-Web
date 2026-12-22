@@ -239,7 +239,7 @@ for (const cost of [5, 3, 2]) {
  *   一次蓄完就过期的空蓄能，**都算一张有效卡**。v1.5.199 挡掉空净化后 `cbs1s2-band2` 的 G 从 3.83 掉到 2.95（跨过广度门），
  *   说明"广度里含多少空转"不是小数 —— 但总效应不等于归因，这里**按事件逐条剔掉空转**再算一遍，才能分清
  *   "计数上少一张卡"与"行为真的变窄"。
- * 空转的判据一律**来自事件**（不写卡名清单）：净化看 `purify.curses===0`、天火看该回合有没有 `reason==='天火'` 的伤害、
+ * 空转的判据一律**来自事件**（不写卡名清单）：净化看 `purify.buffs===0`（旧事件回退 `curses===0`）、天火看该回合有没有 `reason==='天火'` 的伤害、
  *   蓄能看 `beadExpire`（珠只活到下一回合，过期即从未被用）。 */
 function breadthAudit(games) {
   const bs = T.policyChooserN(params, 0.15);
@@ -257,7 +257,7 @@ function breadthAudit(games) {
       if (e.type === 'action' && e.outcome === 'ok' && e.key !== R.SK.JI) {
         casts[e.key] = (casts[e.key] || 0) + 1;
         (seatCasts[e.pid] = seatCasts[e.pid] || {})[e.key] = ((seatCasts[e.pid] || {})[e.key] || 0) + 1;
-      } else if (e.type === 'purify' && !e.curses) wasted.净化++;
+      } else if (e.type === 'purify' && !(e.buffs != null ? e.buffs : e.curses)) wasted.净化++;
       else if (e.type === 'beadExpire') wasted.蓄能 += (e.n || 1);
     }
     /* 天火：出手了但那回合没有任何"天火"伤害 ⇒ 空爆（v1.5.139 的菜单闸应当已挡住 ⇒ 这里也是那道闸的回归哨） */

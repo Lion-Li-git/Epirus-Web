@@ -102,7 +102,19 @@
    * ⚠️ 副作用（用户口径的自然结果，记录在案）：**增益也一起被清** ⇒ 净化会对"自己挂着地雷/避雷针"
    *    的局面造成自损 ⇒ 它不再是"纯赚"的牌。这是裁定的一部分，不是 bug。 */
   function purgeSelf(state, me, pid) {
-    const n = me.stickers.length;
+    /* v2.4.9（2026-12-22 用户裁定）：回血不再只数符咒，按本次实际清除的「状态」总项数 n 回 n−1。
+     * 每枚符咒各计 1；其余技能成组的字段合算 1（藤甲 Now/Next、地雷 Armed/Turns、无极变速 Extra/Next、
+     * 吸血鬼 vampire/vampHeal）；大雷禁用按仍生效的禁用条目逐项计。n 与事件 buffs 同源，curses 仍=符咒数。 */
+    const stickers = me.stickers.length;
+    let n = stickers;
+    if (me.nightmare) n++;
+    if (me.tauntPending || (me.tauntByPending || []).length > 0) n++;
+    if (me.fireWeakNow || me.fireWeakNext) n++;
+    if (me.mineArmed || (me.mineTurns || 0) > 0) n++;
+    if ((me.rodGuard || 0) > 0) n++;
+    if (me.cooldown) for (const k of Object.keys(me.cooldown)) if (me.cooldown[k] > 0) n++;
+    if (me.baguaExtra || me.guardNext) n++;
+    if (me.vampire || (me.vampHeal || 0) > 0) n++;
     me.stickers = [];
     me.nightmare = false;
     me.tauntPending = false;
@@ -113,8 +125,9 @@
     me.cooldown = {};                                      // 大雷禁用（R29）
     me.baguaExtra = false;                                 // 无极变速次轮八卦（R21；用户裁定 2026-12-01：净化可以清）
     me.guardNext = false;                                  // 次轮八卦的调度位一并清（否则下回合还会再立一次）
+    me.vampire = false; me.vampHeal = 0;                   // 吸血鬼公爵（R47；2026-12-22 用户裁定：净化可以清，进度清零）
     if (n >= 1) { me.hp += n - 1; ev(state, { type: 'heal', pid: pid, amt: n - 1, reason: '净化' }); }
-    ev(state, { type: 'purify', pid: pid, curses: n });
+    ev(state, { type: 'purify', pid: pid, curses: stickers, buffs: n });
   }
 
   /* ---------- N 人通用：人数/目标 ---------- */

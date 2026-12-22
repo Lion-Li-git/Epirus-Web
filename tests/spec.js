@@ -393,7 +393,7 @@
     st.p[1].nightmare = true; st.p[1].hp = 3;
     play(st, SK.JI, SK.PURIFY);
     eq(st.p[1].stickers.length, 0);
-    eq(st.p[1].hp, 3.5, '回合初梦魇-0.5 + n=2净化+1');
+    eq(st.p[1].hp, 4.5, '回合初梦魇-0.5 + n=3(2符咒+梦魇)净化回2');
     ok(!st.p[1].nightmare);
   });
 
@@ -1141,6 +1141,36 @@
       ok(!p.fireWeakNow && !p.fireWeakNext && !p.mineArmed && p.mineTurns === 0 && p.rodGuard === 0 && !p.nightmare && !p.tauntPending && Object.keys(p.cooldown || {}).length === 0 && p.stickers.length === 0,
         '镜面净化路径：P' + pid + ' 的藤甲/地雷/避雷针/梦魇/挑衅/大雷禁用/符咒必须全清（原 D96 断言并入）');
     }
+  });
+
+  t('R60c 净化按清除的全部状态总数 n 回 n−1（2026-12-22 用户裁定）：每枚符咒单独算、同技能合算1、吸血鬼可清', function () {
+    const st = game(); setEp(st, 9, 9); st.p[0].hp = 2;
+    st.p[0].stickers = [{ owner: 1, age: 0 }, { owner: 1, age: 1 }];      // 2（逐枚）
+    st.p[0].nightmare = true;                                            // +1
+    st.p[0].tauntPending = true;                                         // +1
+    st.p[0].fireWeakNow = true; st.p[0].fireWeakNext = true;             // +1（合算）
+    st.p[0].mineArmed = true; st.p[0].mineTurns = 3;                      // +1
+    st.p[0].rodGuard = 2;                                                // +1
+    st.p[0].baguaExtra = true; st.p[0].guardNext = true;                 // +1（同一无极变速）
+    st.p[0].cooldown = { bigT: 2, gun: 1, stale: 0 };                     // +2（0 值的过期键不算）
+    st.p[0].vampire = true; st.p[0].vampHeal = 3;                         // +1
+    play(st, SK.PURIFY, SK.JI);
+    const pe = st.events.filter(function (e) { return e.type === 'purify'; })[0];
+    eq(pe && pe.curses, 2, '事件 curses 仍只报符咒枚数（兼容旧读数）');
+    eq(pe && pe.buffs, 11, '总状态数 n = 2符咒 + 7个合算状态 + 2条有效禁用 = 11');
+    eq(st.p[0].hp, 11.5, '回合初梦魇-0.5 后 1.5，n=11 回 10 ⇒ 11.5');
+    ok(st.events.some(function (e) { return e.type === 'heal' && e.pid === 0 && e.amt === 10; }), 'heal 事件金额 n−1=10');
+    ok(!st.p[0].vampire && st.p[0].vampHeal === 0, '吸血鬼公爵连同累计进度一起清');
+    // 单独 1 符咒 + 1 地雷：旧规则只按符咒 n=1 回 0；新规则 n=2 回 1。
+    const st2 = game(); setEp(st2, 9, 9); st2.p[0].hp = 2;
+    st2.p[0].stickers = [{ owner: 1, age: 0 }]; st2.p[0].mineArmed = true; st2.p[0].mineTurns = 2;
+    play(st2, SK.PURIFY, SK.JI);
+    eq(st2.p[0].hp, 3, '1符咒+1地雷 n=2 回1');
+    // 未触发的吸血鬼进度（vampHeal>0）也算一个可清状态，清后 hp 不增（n=1 回0）。
+    const st3 = game(); setEp(st3, 9, 9); st3.p[0].hp = 3; st3.p[0].vampHeal = 2;
+    play(st3, SK.PURIFY, SK.JI);
+    eq(st3.p[0].vampHeal, 0, '净化清除尚未触发的吸血鬼累计');
+    eq(st3.p[0].hp, 3, '单状态 n=1 回0');
   });
 
   t('R60b 净化清除无极变速次轮八卦（用户裁定 2026-12-01）', function () {

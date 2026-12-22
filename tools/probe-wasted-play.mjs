@@ -132,7 +132,7 @@ function run(pack) {
       } else if (d.key === R.SK.PURIFY) {
         purN++;
         const pe = w.filter(e => e.type === 'purify' && e.pid === d.pid);
-        const empty = pe.length === 0 || pe.every(e => !(e.curses > 0));
+        const empty = pe.length === 0 || pe.every(e => !((e.buffs != null ? e.buffs : e.curses) > 0));
         if (empty) purEmpty++;
         eff = !empty;
       } else if (a.skip) { eff = null; }   // 铺垫/延迟手：同窗无证据 ⇒ 不判

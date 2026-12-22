@@ -595,10 +595,10 @@
    * 清单**逐项对齐 `js/core/resolve.js` 的 `purgeSelf`**（R60 / v1.5.110 的清除清单从状态字段推导）：
    *   `stickers`（符咒）· `nightmare`（梦魇 R50）· `tauntPending`/`tauntByPending`（挑衅）·
    *   `fireWeakNow`/`fireWeakNext`（藤甲 R58）· `mineArmed`/`mineTurns`（地雷 R59）· `rodGuard`（避雷针 R31）·
-   *   `cooldown`（大雷禁用 R29）。
+   *   `cooldown`（大雷禁用 R29）· `baguaExtra`/`guardNext`（无极变速 R21）· `vampire`/`vampHeal`（吸血鬼公爵 R47；2026-12-22 加入）。
    * ⚠️ 这是"同一份清单写在两个文件里"——**故意如此**：`resolve.js` 是**规则指纹面**（改它 = 规则换代、
    *   全部历史基线作废），不能为了共享一行代码去动它。漂移风险由门 **D142** 用引擎本身逐字段对账
-   *   （挂上某个状态 ⇒ 引擎真清得动 ⇒ 本函数必须返回 true；全空 ⇒ 引擎 `purify.curses===0` 且状态零变化）。
+   *   （挂上某个状态 ⇒ 引擎真清得动 ⇒ 本函数必须返回 true；全空 ⇒ 引擎 `purify.buffs===0` 且状态零变化）。
    * 判"能不能清"而不是"值不值"：身上挂着地雷/避雷针时净化会**自损增益**（R60 裁定的自然结果），
    *   那属于策略权衡，不归这道门管 —— 这道门只挡"3 ジ 清 0 个"的**恒亏**动作。 */
   function hasPurgeable(p) {
@@ -610,7 +610,9 @@
     if (p.fireWeakNow || p.fireWeakNext) return true;
     if (p.mineArmed || (p.mineTurns || 0) > 0) return true;
     if ((p.rodGuard || 0) > 0) return true;
-    if (p.cooldown && Object.keys(p.cooldown).length > 0) return true;
+    if (p.cooldown && Object.keys(p.cooldown).some(function (k) { return (p.cooldown[k] || 0) > 0; })) return true;
+    if (p.baguaExtra || p.guardNext) return true;
+    if (p.vampire || (p.vampHeal || 0) > 0) return true;
     return false;
   }
 

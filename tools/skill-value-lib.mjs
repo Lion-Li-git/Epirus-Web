@@ -581,17 +581,19 @@ export function scoreGamePerCast(A, R, evs, me, decSnaps, creditShareFn) {
       } else {
         const pe = w.find(e => e.type === 'purify' && e.pid === me);
         const curses = pe ? (pe.curses || 0) : 0;
-        const heal = Math.max(0, curses - 1);
         const cBan = banOnMeUntil >= rd;
         const cFw = fireWeakOnMeUntil >= rd;
         const cTp = sameRdTauntPending;
+        // 2026-12-22：引擎事件带 buffs=总状态数；旧事件回退到 curses+旧的三类判据。
+        const buffs = pe ? (pe.buffs != null ? pe.buffs : (curses + (cBan ? 1 : 0) + (cFw ? 1 : 0) + (cTp ? 1 : 0))) : 0;
+        const heal = w.filter(e => e.type === 'heal' && e.pid === me && e.reason === '净化').reduce((s, e) => s + (e.amt || 0), 0);
         if (curses === 0) A.purify.zeroCurse++;
         A.purify.cursesCleared += curses;
         A.purify.healHp += heal;
         if (cBan) A.purify.clearedBan++;
         if (cFw) A.purify.clearedFireWeak++;
         if (cTp) A.purify.clearedTauntPending++;
-        if (curses > 0 || cBan || cFw || cTp) A.purify.effective++;
+        if (buffs > 0) A.purify.effective++;
         else A.purify.empty++;
         if (mineArmed || rodGuardUntil >= rd) A.purify.selfBuffLost++;
       }

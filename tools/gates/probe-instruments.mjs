@@ -216,9 +216,9 @@ t('D148 E1/E2 量具 `probe-ep-reach.mjs`（09-24 夜 · 交接 §4）：门槛�
   ok(/n=\d+/.test(out), '每个比例必须带 n（交接 §5-5：阈值不写 n 就没有意义）');
   ok(/真放出去|真买了/.test(out), '必须印"真放出去/真买了" —— 只有"买得起 X%"会把"够不着"与"不去"混成一格');
   /* §E 广度含多少空转：判据必须**来自事件**（写卡名清单必然与引擎的清除清单漂 —— 同 D142 的教训） */
-  ok(p.indexOf("e.type === 'purify' && !e.curses") >= 0 && p.indexOf("'beadExpire'") >= 0 &&
+  ok(p.indexOf("e.type === 'purify' && !(e.buffs != null ? e.buffs : e.curses)") >= 0 && p.indexOf("'beadExpire'") >= 0 &&
      p.indexOf("e.reason === '天火'") >= 0,
-    '空转的三类判据必须来自事件（`purify.curses===0` / `beadExpire` / 该回合无 `reason===天火` 的伤害），不许维护第二份卡名清单');
+    '空转的三类判据必须来自事件（`purify.buffs===0`，旧事件回退 curses / `beadExpire` / 该回合无 `reason===天火` 的伤害），不许维护第二份卡名清单');
   const b = spawnSync(process.execPath, ['tools/probe-ep-reach.mjs', '--games=4', '--fields=pool', '--breadth-games=8'],
     { encoding: 'utf8', timeout: 600000 });
   eq(b.status, 0, '§E 要跑得通（' + String(b.stderr || '').slice(0, 160) + '）');
