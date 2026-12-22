@@ -1,7 +1,7 @@
 # pool-skill-report 对手夹具声明（fixtures 唯一登记处；PLAN-2026-11-18-late §1.4）
 # 规矩：夹具换内容 ⇒ fixtureKey 换代 ⇒ 新读数批次换列族（AGENTS §7「不同夹具的读数不混表」）。
 # 旧普查（11-16，crossenv）的夹具 = E9/P4/P9/MSB15R/WSEL9 五真包（已退役出池）⇒ 与本表不可混表。
-fixtureKey	fx-pool1221d
+fixtureKey	fx-pool1222a
 rulesFingerprint	(生成时由 tools/rules-fingerprint.mjs 现算，随 raw JSON 逐份带)
 # 观察层脚本对手（12；承 crossenv 11-16 10 名单 + 12-21 补入 cursestorm / bigtfocus 专精对策环境，全部在 training/server/opp-pool.mjs OPP_SPECS）
 script	gunspam
@@ -16,6 +16,7 @@ script	targeter
 script	beadburst
 script	cursestorm
 script	bigtfocus
+# 12-22 v2.4.8 入池 V3-CMB3（user 明示 --invite，27→28，hard 14 / soft 14）：soft[:1] 由 V3-COMBO5K-M 变为 V3-CMB3 ⇒ **fx-pool1222a**，全池按 b49c0ee9 重扫 Stage 1。
 # 12-21 夹具补环境：Stage 1 增补 cursestorm（净化对策源）与 bigtfocus（避雷针对策源）⇒ 脚本对手 10→12、总格 120→136，fixtureKey fx-pool1221b → **fx-pool1221c**，全池 26 枚按 b49c0ee9 重扫。
 # 12-21 规则修复轮：v2.4.3 扩池（20→24，hard 头四名换成 D1221-CMN2,D1221-MX8,DIV-H6-P2,DIV-LES-P2；soft 头一仍 CMB-9101）后旧 key fx-pool1220v3e 的对手表已不存在 ⇒ **fx-pool1221a**，全池按新规则重扫。
 # 12-21 v2.4.5 换代：池 24→26（退 T8-HLSOUP/CMB-9101，入 CS-DG/EFF3/CS-CMB/P4CH）⇒ hard[:4]+soft[:1] 变为 V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-MX8,V3-COMBO5K-M ⇒ **fx-pool1221b**，全池按 b49c0ee9 重扫。
@@ -30,7 +31,7 @@ real-rule	hard[:4] + soft[:1]（表序）
 #   12-12 v2.3.13 一换一（CLEAN4→CMB-9101）：soft 头变成 CMB-9101 ⇒ fixtureKey fx-pool1209a → fx-pool1212a，全池 Stage-1 重扫。
 #   12-09 v2.3.4 换代 fx-pool1206c → fx-pool1209a：DG-PG2-ECO-A6→H6-ARMFS-HRD、V2-MINE-ARM-PPO→H5-MINEARM-SNAP、COMBO2P-TRANS-PPO→S2-T2E-MULTI，
 #   窗口随之变成 hard[:4] `A6W64-MINE-PPO,COMBO5K-MULTI-PPO,H5-MINEARM-SNAP,H6-ARMFS-HRD` + soft[:1] `LEW64-BEAM-C2-PPO`（AGENTS §7/§8 换代并全池重扫 26 枚）。
-real-opponents	V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-HP12,V3-COMBO5K-M
+real-opponents	V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-HP12,V3-CMB3
 # Stage 2 分层格（强度对手场；名字都是 OPP_SPECS 脚本名；每组 4 席 = 1 冠军席 + 4 对手）
 stratum	break	wall,baguaspam,protowall,guardspam | guardgun,reflectspam,tankline,protowall
 stratum	counter	ringspam,beadburst,deepsaver,farmer | ringspam,gunfocus,snipespam,heavyfire

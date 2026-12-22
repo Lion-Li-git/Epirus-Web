@@ -4,6 +4,23 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.8 — 12-22（用户明示批准 `--invite` 入池 `V3-CMB3` · 池 `27 → 28` `hard 14 / soft 14` ‖ `fx-pool1222a` 全量重扫 · `rod` 首现 `23%` ‖ `epirus288`）
+
+- **入池 `V3-CMB3`（`soft`, `invited=1`, `promoteVerdict=block`, `seatKill=0`）**：
+  - 按用户 12-22 明示批准（`那你invite吧`）走点名通道入池；`promoteVerdict=block` 如实对齐 `champion-map/data/page/promote.tsv:503`（`measure-point --audit` 20 局 `feasibilityOf` `reflect-wall=0.05/局 ≤ 0.5`），官方 `promote-champion.mjs --dry` 实测 `rc=0 PASS`（穿墙命中=1，G4 `41.3%/53.7%`，G5 `0%/0%`）。
+  - `V3-CMB3` 2P `95.66% / 70.00%`、地板 `23.78pt`（极差 `6.54pt`）、`arenaB shortR=0.149`、人席 `90210: m(5.5%/0%) l(14%/1%)` / `90211: m(9.5%/0%) l(19%/0%)`（`seatKill=0`，对现役 27 枚零回归）。
+  - `V3-COMBO5K-M`（`invited=1, seatKill=1`）保留：移除它即使在 `V3-CMB3` 入池后仍会让 `V3-Q1221-W2` `seatKill 0→1`。
+- **夹具换代与技能覆盖（`fx-pool1221d → fx-pool1222a`，`b49c0ee9`）**：
+  - 因 `V3-CMB3 < V3-COMBO5K-M` 字典序改变 `soft[:1]`，`real-opponents` 更新为 `V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-HP12,V3-CMB3`，重跑 Stage 1 **28/28** + Stage 2 `V3-CMB3` + `skill-report.html`（`554,737` 字节，`missing=0 / stage2Missing=0`）。
+  - `V3-CMB3` 在 `fx-pool1222a` 下获 `eff=7`（`railgun=88, taunt=98.8, proto=42.8, tank=89.2, snipe=98, transfer=70.9, ring=断43.5%/长5.39`），且 **`rod` 做到 `23%`（`use=61, modeA=3, modeBTriggered=11, modeBExpired=7`）**——全池首枚 `modeA>0` 且兑现率 >0 的避雷针包。
+  - 动态比例门槛（`T1=10 / T2=7 / T3=4 / T4=1` 每带）：`snipe / ring (8/14, 8/14) / tank (7/14, 7/14) / drain (7/14, 4/14) / proto (4/14, 5/14)` 均 `OK`；`soft` 侧 `taunt` `5→6`、`transfer` `5→6`、`ring` `7→8`、`railgun` `6→7`、`bigT` `4→5`、`holo` `hard` `2→3`。
+- **多样性与池内近邻体检（仅审计不退池）**：
+  - 4N JSD（378 对）：`P10 0.0569 / 中位 0.1346 / P90 0.2164`（最远 `0.2633`：`V3-LEW64-KIT ↔ V3-Q1221-W2`）。
+  - `V3-DIV-LES-P2 ↔ V3-LEW64-KIT` 在 2D t-SNE 上 `d2=0.0038`（全池第 2 近）、3D `d320=0.0482`（第 1 近），但 85 维行为签名 `zL2=0.928`（非真克隆）；`LEW64-KIT` 实际更贴 `V3-D1221-BEAM`（`JSD=0.0147, zL2=0.571`），且 `eff=2` 为 `BEAM`（`eff=5`）子集（若将来退 `LEW64-KIT`，`soft laserEye 3→2` 但零 `seatKill` 回退）。
+  - 全池真正第 1 近的孪生对为同带 `V3-MIN2 ↔ V3-Q1221-M4`（`JSD=0.0039, zL2=0.312, d2=0.0020`），`M4` 的 6 张有效票为 `MIN2`（8 张，含 `hard` 唯一 `miniT=0.4`）的严格子集。
+- **难度阶梯（`diff-ladder-claims.mjs`，64 格，跳过 `6P/7P`，`seed 78000..78007`）**：**全部 16 个相邻对正序且 ≥4.35σ**——`2P multi` `6.13±0.78 (7.88σ) ‖ 5.41±1.00 (5.39σ)`、`2P long` `6.80±1.13 (6.01σ) ‖ 5.81±0.63 (9.18σ)`、`3P multi` `4.47±0.53 (8.42σ) ‖ 9.00±0.55 (16.41σ)`、`3P long` `7.24±0.87 (8.28σ) ‖ 10.04±0.62 (16.19σ)`、`5P multi` `5.94±0.46 (12.78σ) ‖ 6.04±0.40 (15.25σ)`、`5P long` `7.14±0.58 (12.37σ) ‖ 10.57±0.97 (10.91σ)`、`8P multi` `1.80±0.37 (4.83σ) ‖ 2.24±0.48 (4.64σ)`、`8P long` `1.68±0.39 (4.35σ) ‖ 3.53±0.59 (6.02σ)`。
+- **产物同步**：`pool-2p-dist.tsv`（20×28，`poolSig=ca966ee4aaf2`）、`js/pool-manifest.js`（28 片，`11024 KB`）、`js/bundled-champion-pool.js`（`11020 KB`）、`champion-map/trends.html`（`777.8 KB`）、`champion-map/index.html`（`2686 KB`，`rebuild-map 105 PASS / 0 FAIL`）、`index.html` 缓存戳 `epirus287 → epirus288`、`程序 v2.4.7 → v2.4.8`。
+
 ## v2.4.7 — 12-22（Wave 10–11 · `hard` 同带 2 换 2 `DIV-H6-P2/TAR9-FIX → V3-H6B/V3-DUAL2` ‖ `ppo-worker` 补 `rod/purify` 状态门控精奖 ‖ `V3-CMB3` 首现真实 `rod A=3/B中=10` 待裁 ‖ `epirus287`）
 
 - **训练器精准补洞（零新增 env 旋钮 / CLI 旗标，默认路径逐位不变）**：
