@@ -24,6 +24,8 @@
 
 - **12-22 午后 lead 审计更正（不改池）**：见 [`FINDING-2026-12-22-lead-audit-remediation.md`](docs/research/FINDING-2026-12-22-lead-audit-remediation.md)。用 `gap-effect-table` 按退位后 27 枚 per-band 重算：`V3-Q1221-M4` 的票种虽被 MIN2 包含，但 hard proto 有效票 4/14→3/13（需4，OK→只覆盖不有效）；`V3-MINE-H5-P1` 退位会令 soft tank 7/14→6/13（需7，OK→SHORT）——原 P0 两条“免费退位”结论作废，报告已更正。`V3-CMB3` 的 rod 23% 来自 Wave11 other-unlock 臂而非新 rod/purify 奖励（ROD2/PUR3 评估仍 0% / u0）。`METHODOLOGY §155.5` 记录用户授权口径：rod/purify 仅**显式 --unlock 受限探索**（不设覆盖目标），dualGun/mirror 仍不追。新 `training/proto2/purify-shape-lib.mjs` 把 purgeSelf 会清的 mineArmed/rodGuard/baguaExtra/guardNext 计为自增益损失，`selftest2` 增 T22；default 同 seed 96 局 wid 1c0e19f0c88f50ad 修改前后相同，`--unlock=purify` 96 局冒烟 rc0。未改池表/产品 js。
 
+- **12-22 午后 · purify 修正奖励 A/B 一轮（阴性，不入池）**：见 [`FINDING-2026-12-22-purify-ab-wave.md`](docs/research/FINDING-2026-12-22-purify-ab-wave.md)。`V3-PUR3C`(旧 reward) vs `V3-PUR4`(净收益修)同母本 `DIV-LEW-P1.bak` 同 seed=20261604，各实际跑6000局（CLI缺省；两臂同设置）exit0；两臂 `keyCounts.purify=8, payoffHits.purify=7`，权重数组 `wid=2fb975687896c16a` 完全相同（整文件sha差只来自time/arm头）⇒ 本轮轨迹未遇到自增益损失，净收益修正 dormant。PUR4 Stage1 union15/30，purify use=1/effective1(coverage0, uses<20), closure paid0/wasted1；2P 98.31%/77.50% PASS；promote rc6 阻断 `G4[long]` 激光剑连刺65%>60%。**不进池，不改池表**；证据 `docs/research/evidence-2026-12-22-purify-wave/`；同权重的对照件 V3-PUR3C.bak 由 D191 判别名重复后挪到仓外隔离（未删），PUR4 留盘。
+
 ## v2.4.7 — 12-22（Wave 10–11 · `hard` 同带 2 换 2 `DIV-H6-P2/TAR9-FIX → V3-H6B/V3-DUAL2` ‖ `ppo-worker` 补 `rod/purify` 状态门控精奖 ‖ `V3-CMB3` 首现真实 `rod A=3/B中=10` 待裁 ‖ `epirus287`）
 
 - **训练器精准补洞（零新增 env 旋钮 / CLI 旗标，默认路径逐位不变）**：
