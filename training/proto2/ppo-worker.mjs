@@ -507,9 +507,7 @@ export function createRolloutEnv(opts) {
           } else if (c.key === R.SK.ROD && oppMaxEp >= 3 && !(me?.rodGuard > 0)) {
             unlockIdxs.push(i);
           } else if (c.key === R.SK.PURIFY && me) {
-            const ps = purifyStateOf(me);
-            // A self-buff is only worth sacrificing for 2+ stickers (heals stickers-1 HP).
-            if (ps.ready && (!ps.selfBuffCount || ps.stickers >= 2)) unlockIdxs.push(i);
+            if (purifyStateOf(me).ready) unlockIdxs.push(i);
           }
         }
         if (unlockIdxs.length > 0) {
@@ -632,10 +630,6 @@ export function createRolloutEnv(opts) {
         feat16,
         ...(priv12 ? { priv12 } : {}),
         ...(holoPen > 0 ? { targetHp: target ? (target.hp || 0) : 0, ev0: ev0Base } : {}),
-        ...(UNLOCK_KEYS.has(R.SK.PURIFY) && me ? (() => {
-          const ps = purifyStateOf(me);
-          return { purifyReady: ps.ready, purifySelfBuffCount: ps.selfBuffCount };
-        })() : {}),
       });
       return asAct(cands[idx]);
     }
@@ -963,7 +957,7 @@ export function createRolloutEnv(opts) {
             }
           }
           if (purShapeOn && allowPosShape && effPayoffW > 0 && e.type === 'purify' && ai >= 0 && ai < ds.length && !ds[ai].push && ds[ai].key === R.SK.PURIFY) {
-            const pp = purifyPayoffOf({ curses: e.curses || 0, ready: ds[ai].purifyReady, selfBuffCount: ds[ai].purifySelfBuffCount || 0 }, effPayoffW);
+            const pp = purifyPayoffOf({ buffs: e.buffs != null ? e.buffs : (e.curses || 0) }, effPayoffW);
             shape[ai] += pp.delta;
             if (pp.hit) batchStat.payoffHits.purify++;
           }

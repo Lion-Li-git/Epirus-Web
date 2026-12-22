@@ -771,7 +771,7 @@
 ### 155.5 2026-12-22 受限探索例外（rod / purify；lead 审计整改）
 
 - 用户 2026-12-22 13:32 对本轮 Gemini 审计回复「那按照你的意思开工吧」，授权 lead 按审计意见整改。原 `dualGun` / `mirror` 的「不追」继续有效；`rod` / `purify` 只改为**受限探索项**，仍不作为 §155 覆盖硬目标、不设配额、不因数字低判池红或入池阻断。
-- 只在显式 `--unlock=rod` 或 `--unlock=purify` 的行为臂里启用相应 shaping；不传时 default 路径必须同 seed `wid` 不变（§17）。收益按真实事件/净收益记账：`purify` 必须按**技能**扣掉 `purgeSelf` 会清掉的自增益——地雷（mineArmed）、避雷针（rodGuard>0）、无极变速（baguaExtra||guardNext 合并算1类）；`vampire` 不在 purgeSelf 清除表、不算自损。不得以使用次数或 raw coverage 单独报功；这些自增益出现率低，不另立测量任务。
+- 只在显式 `--unlock=rod` 或 `--unlock=purify` 的行为臂里启用相应 shaping；不传时 default 路径必须同 seed `wid` 不变（§17）。收益按真实事件/净收益记账：2026-12-22 18:48/傍晚规则后，净化清除总状态数 n（符咒逐枚、技能成组合算1、铁索每边1、吸血鬼可清）回 n−1；训练 `purifyStateOf` 的 ready 与 `purgeSelf` 同清单（含铁索/吸血鬼），奖励读 `purify` 事件的 `buffs`（总状态数 n），不读旧 `curses`；有效单位=`min(2,max(1,buffs))`，空净化 −0.4×；自增益不再扣，反而计入回血。不得以使用次数或 raw coverage 单独报功；这些自增益出现率低，不另立测量任务。
 - 成功标准仍是可复验的：有效票/净收益在固定 A/B 尺上是否改善、及 2P/promote/seatKill 不退化。`gap-effect-table` 打印的 T4 rod/purify 仅作诊断，不构成 §155.1 的覆盖目标或池门禁。
 - 同次审计更正：换池/退位必须按 `gap-effect-table` 的 per-band 结果重算；一份件覆盖的票种即使被子集包含，也不能推出退它不掉票（门槛数的是出票包数，不是技能并集）。详见 `docs/research/FINDING-2026-12-22-lead-audit-remediation.md`。
 
