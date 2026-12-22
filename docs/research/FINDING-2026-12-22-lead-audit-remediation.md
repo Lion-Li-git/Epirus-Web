@@ -28,7 +28,7 @@
 - 新增 §155.5：用户 12-22 13:32 授权；只在显式 `--unlock=rod` / `--unlock=purify` 的行为臂允许相应 shaping；不设 §155 覆盖目标/不因数字低判缺口；`gap-effect-table` 的 T4 rod/purify 只作诊断；换池必须 per-band 重算。
 
 ### B. purify 净收益修正
-- 新文件 `training/proto2/purify-shape-lib.mjs`：`purifyStateOf(me)` 统一返回 ready/stickers/selfBuffCount；`selfBuffCount` 计入 **mineArmed、rodGuard>0、baguaExtra、guardNext**（全部是 `resolve.js purgeSelf` 会清掉的自增益）。
+- 新文件 `training/proto2/purify-shape-lib.mjs`：`purifyStateOf(me)` 统一返回 ready/stickers/selfBuffCount；`selfBuffCount` 按**技能**计三类：**地雷**（mineArmed）、**避雷针**（rodGuard>0）、**无极变速**（baguaExtra||guardNext；同一技能的调度两字段只算1份；2026-12-22 18:39 用户校正）。`vampire`/`vampHeal` 不在 `purgeSelf` 的清除清单里，不算净化自损项（吸血鬼公爵是混合隐藏状态：摄魂回复+1、受光伤+1）。
 - `ppo-worker` 的 purify 解锁门控改为 `ready && (!selfBuffCount || stickers>=2)`；决策快照新增 `purifySelfBuffCount`；奖励改为 `0.9×effPayoffW×(min(2,max(1,curses))−selfBuffCount)`，空净化保持 −0.4×；仅净单位 >0 才计 `payoffHits.purify`。
 - 保留默认路径：仅 `--unlock=purify` 时启用；没有新增 env/CLI 旋钮。
 - `selftest2.mjs` 加 T22（40 条自证全过）：baguaExtra/guardNext 计入自损、1符+1自增益净0、2符+1自增益仍正、空净化 −0.4×，以及状态快照字段。

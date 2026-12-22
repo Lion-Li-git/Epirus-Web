@@ -679,21 +679,22 @@ const O3 = await import('./obs3.mjs');
 
 {
   /* T22（12-22）：purify 净收益塑形必须把 purgeSelf 会清掉的四个自增益都计为损失。
-   *   已知答案：baguaExtra/guardNext 不能漏；1符咒+1自增益净单位=0；2符咒+1自增益仍正；空净化−0.4×。 */
+   *   已知答案：baguaExtra/guardNext 是同一‘无极变速’技能，只算1份；vampire不在purgeSelf清除表，不算自损；1符咒+1自增益净单位=0；2符咒+1自增益仍正；空净化−0.4×。 */
   const psA = purifyStateOf({ stickers: [1, 2], tauntPending: true, mineArmed: true, rodGuard: 2, baguaExtra: true, guardNext: true });
   const psB = purifyStateOf({ stickers: [], baguaExtra: true });
+  const psV = purifyStateOf({ stickers: [1], vampire: true, vampHeal: 3 });
   const pA = purifyPayoffOf({ curses: 0, ready: true, selfBuffCount: 0 }, 0.42);
   const pB = purifyPayoffOf({ curses: 1, ready: true, selfBuffCount: 1 }, 0.42);
   const pC = purifyPayoffOf({ curses: 2, ready: true, selfBuffCount: 1 }, 0.42);
   const pD = purifyPayoffOf({ curses: 0, ready: false, selfBuffCount: 1 }, 0.42);
   const pE = purifyPayoffOf({ curses: 1, ready: true, selfBuffCount: psB.selfBuffCount }, 0.42);
-  ok(psA.ready && psA.stickers === 2 && psA.selfBuffCount === 4 && psB.selfBuffCount === 1 &&
+  ok(psA.ready && psA.stickers === 2 && psA.selfBuffCount === 3 && psB.selfBuffCount === 1 && psV.selfBuffCount === 0 &&
      Math.abs(pA.delta - 0.378) < 1e-12 && pA.hit === true &&
      Math.abs(pB.delta) < 1e-12 && pB.hit === false &&
      Math.abs(pC.delta - 0.378) < 1e-12 && pC.hit === true &&
      Math.abs(pD.delta + 0.168) < 1e-12 && pD.hit === false &&
      Math.abs(pE.delta) < 1e-12 && pE.hit === false,
-     'T22 purify 净收益账 ‖ baguaExtra/guardNext 计自损 ‖ 1符+1增益净0 ‖ 2符+1增益仍正 ‖ 空净化−0.4× ' +
+     'T22 purify 净收益账 ‖ 无极变速两字段合并1份 ‖ vampire不计净化自损 ‖ 1符+1增益净0 ‖ 2符+1增益仍正 ‖ 空净化−0.4× ' +
      [pA.delta, pB.delta, pC.delta, pD.delta, pE.delta].map((x) => x.toFixed(3)).join(' '));
 }
 

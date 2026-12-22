@@ -22,7 +22,7 @@
 
 ## 四、判决与下一步
 **阴性，不进池；不运行 measure-point/pool-add，不移除任何池成员。** 仅修 reward 还不够：本轮 6000 局只有 8 次 purify 出手，训练里不足以让策略稳定；同时候选还有 G4[long] 65% 行为阻断。
-若继续 purify 线：先量训练分布里 purify 的可用窗口（debuff 状态出现次数）与 `selfBuffCount>0` 出现率，再决定是否增加机会/换母本或换 seed；不要直接基于这一轮扩臂。原 repair 保留（无行为回归），未删除候选权重。
+若继续 purify 线：先量训练分布里 purify 的可用窗口（debuff 状态出现次数），再决定是否增加机会/换母本或换 seed；不要直接基于这一轮扩臂。**2026-12-22 18:39 用户校正**：自增益按技能只有地雷/无极变速/避雷针，且使用率低，vampire 也不在 purgeSelf 清除表；不把 `selfBuffCount>0` 出现率当重点测量任务。原 repair 保留（无行为回归），未删除候选权重。
 
 ## 五、证据文件
 `docs/research/evidence-2026-12-22-purify-wave/`：`stage1.log`, `V3-PUR4.json`, `promote.log`, `p2.log`, `arm-V3-PUR3C.log`, `arm-V3-PUR4.log`, `V3-PUR3C.bak.meta.json`, `V3-PUR4.bak.meta.json`, `purify-ab-result.json`, `weight-proof.json`。权重 `V3-PUR4.bak` 留在 `docs/artifacts/`（gitignored，未提交）；同权重对照 `V3-PUR3C.bak`/meta 已被 D191 查为别名重复，按仓规移到仓外隔离目录 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-22-purify-wave\`（未删除，meta/日志副本仍在 evidence）。
