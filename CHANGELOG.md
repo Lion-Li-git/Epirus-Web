@@ -22,6 +22,8 @@
 - **产物同步**：`pool-2p-dist.tsv`（20×28，`poolSig=ca966ee4aaf2`）、`js/pool-manifest.js`（28 片，`11024 KB`）、`js/bundled-champion-pool.js`（`11020 KB`）、`champion-map/trends.html`（`777.8 KB`）、`champion-map/index.html`（`2686 KB`，`rebuild-map 105 PASS / 0 FAIL`）、`index.html` 缓存戳 `epirus287 → epirus288`、`程序 v2.4.7 → v2.4.8`。
 - **完整结果与后续建议**：见 [ANALYSIS-2026-12-22-v248-close-pairs-and-next-steps.md](docs/research/ANALYSIS-2026-12-22-v248-close-pairs-and-next-steps.md)。
 
+- **12-22 午后 lead 审计更正（不改池）**：见 [`FINDING-2026-12-22-lead-audit-remediation.md`](docs/research/FINDING-2026-12-22-lead-audit-remediation.md)。用 `gap-effect-table` 按退位后 27 枚 per-band 重算：`V3-Q1221-M4` 的票种虽被 MIN2 包含，但 hard proto 有效票 4/14→3/13（需4，OK→只覆盖不有效）；`V3-MINE-H5-P1` 退位会令 soft tank 7/14→6/13（需7，OK→SHORT）——原 P0 两条“免费退位”结论作废，报告已更正。`V3-CMB3` 的 rod 23% 来自 Wave11 other-unlock 臂而非新 rod/purify 奖励（ROD2/PUR3 评估仍 0% / u0）。`METHODOLOGY §155.5` 记录用户授权口径：rod/purify 仅**显式 --unlock 受限探索**（不设覆盖目标），dualGun/mirror 仍不追。新 `training/proto2/purify-shape-lib.mjs` 把 purgeSelf 会清的 mineArmed/rodGuard/baguaExtra/guardNext 计为自增益损失，`selftest2` 增 T22；default 同 seed 96 局 wid 1c0e19f0c88f50ad 修改前后相同，`--unlock=purify` 96 局冒烟 rc0。未改池表/产品 js。
+
 ## v2.4.7 — 12-22（Wave 10–11 · `hard` 同带 2 换 2 `DIV-H6-P2/TAR9-FIX → V3-H6B/V3-DUAL2` ‖ `ppo-worker` 补 `rod/purify` 状态门控精奖 ‖ `V3-CMB3` 首现真实 `rod A=3/B中=10` 待裁 ‖ `epirus287`）
 
 - **训练器精准补洞（零新增 env 旋钮 / CLI 旗标，默认路径逐位不变）**：

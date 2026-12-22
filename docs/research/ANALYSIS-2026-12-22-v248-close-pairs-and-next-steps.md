@@ -115,19 +115,20 @@
 
 > 总原则：池规模维持在 **`20–30`**（当前 `28` 偏上限），**优先做 1 换 1 替换**而非继续净扩池；每新增 1 枚先确认不抬高各带动态门槛且查清 `seatKill` 连锁。
 
-### P0 · 明确可腾的替换槽（下一轮 1 换 1 直接用）
-1. **`hard` 首选退位：`V3-Q1221-M4`** —— 与 `V3-MIN2` 四尺全第 1 近且有效票严格被包含，退它不掉任何 `hard` 票、不回退 `seatKill`。
-2. **`soft` 首选退位：`V3-LEW64-KIT` 或 `V3-MINE-H5-P1`** —— `LEW64-KIT` 是 `BEAM` 严格子集（唯一代价 `soft laserEye 3→2`），`MINE-H5-P1` 无任何稀缺票且人席偏弱（`c7 67%–69%`）。
-3. **长期靶子：`V3-COMBO5K-M`**（唯一 `seatKill=1` 遗留 `invited=1` 件）与 **`V3-DIV-LES-P2`**（`hard` `2P` 最低 `88.1%/35.6%` 且 `floor 极差 40.7pt`）。
+### P0 · 替换槽位（⚠️ 2026-12-22 13:34 lead 审计更正：原第1/2条“无代价退位”结论作废）
+> 更正依据：[`FINDING-2026-12-22-lead-audit-remediation.md`](FINDING-2026-12-22-lead-audit-remediation.md)。票种集合被另一包包含 ≠ 退掉它不掉票：§155 的票数是**出票包数**，且退1枚后同行带门槛按 `ceil(ratio × 新人数)` 重算。
+1. **`hard` `V3-Q1221-M4` 不是免费槽位** —— 与 `V3-MIN2` 四尺全第 1 近、票种被包含是事实，但用 `gap-effect-table` 对“退 M4 后 27 枚”重算：hard 14→13，T3 需 `ceil(13/4)=4`，**hard proto 有效票 4/14→3/13，`proto` 由 `OK` 变“只覆盖不有效”**；snipe/sword/ring/railgun/drain 也各降1（仍在门槛上）。只有 1换1 新件把 hard proto 等缺口补回来才可退，seatKill 不回退不能替代覆盖账。
+2. **soft：`V3-LEW64-KIT` 可作首选候选（仍要补回 laserEye）；`V3-MINE-H5-P1` 不是无稀缺票** —— 退 LEW64-KIT：soft laserEye 有效票 3→2（仍 SHORT，需4），无新增 SHORT 键，但缺口更深；退 MINE-H5-P1：soft 14→13，T2 需 `ceil(13/2)=7`，**soft tank 有效票 7/14→6/13，`tank` 由 OK→SHORT**。不得再把 MINE-H5-P1 当免费槽位。
+3. **长期靶子：`V3-COMBO5K-M`**（唯一 `seatKill=1` 遗留 `invited=1` 件）与 **`V3-DIV-LES-P2`**（`hard` `2P` 最低 `88.1%/35.6%` 且 `floor 极差 40.7pt`）。此条未改。
 
-### P1 · 下一轮定向训练臂（只打真实缺口，重做前先查 `METHODOLOGY` §15）
+### P1 · 下一轮定向训练臂（2026-12-22 lead 更正：只打真实缺口；先查 `METHODOLOGY` §155.5。rod/purify 仅显式受限探索，dualGun/mirror 仍不追，不据本节开臂）
 1. **解除 `V3-COMBO5K-M` 耦合 + 稳固 `rod`（`soft` 优先）**：
    - 从 `V3-CMB3` / `V3-CMB4` 继续探索**低剂量或仅 `modeA` 倾斜**的 `--unlock=rod` 续训（Stage 2 已证实富经济强制开 `rod` 为 `-0.583`），目标：把 `rod` 兑现率从 `23%` 推向 `≥50%`、同时打破 `measure-point` 20 局 `reflect-wall=0.05/局`（达到 `>0.5/局` 即可零 `invited` 取代 `V3-CMB3` 与 `V3-COMBO5K-M`）。
    - 同步补测：能使 `V3-Q1221-W2` 脱离 `COMBO5K-M` 反制依赖的候选入池后，立即退掉最后一枚 `seatKill=1` 旧件。
 2. **`hard` 最硬缺口（替掉 `V3-Q1221-M4`，保 `hard` 不再扩人数）**：
-   - **`dualGun` 仅差 `0.9pt`**：`V3-D1221-CS-DG` 已是 `dualGun=49.1% (u=76)`，检查它是否可由微调分支（`V3-D1221-CMIR3` 已在实验账里测出 `mirror=90.4% / holo=+6.2%`）或轻量化续训直接越过 `50%`，同时巩固 `hard holo`（`3→4` 达标）与 `hard mirror`。
+   - **`dualGun` 仅差 `0.9pt`（只记录，不据此开臂）**：`V3-D1221-CS-DG` 已是 `dualGun=49.1% (u=76)`；`V3-D1221-CMIR3` 实验账里 `mirror=90.4% / holo=+6.2%`。按 §155.5 `dualGun` / `mirror` 仍不追，除非用户另点名，否则不把这两个当训练目标。
    - **`mine` / `cannon` / `laserEye` / `transfer` / `taunt`**：从现有 `V3-D1221-CMN2`、`V3-D1221-MX8`、`V3-D1221-EFF3`、`V3-DIV-LES-P2`（或 `V3-D1221-BEAM` 向上拉进 `hard`）开短程分支；`mine` 注意 `FINDING-2026-12-21-rgmn-recheck-and-can-entw.md` 已记录 `minePayoffOf` 只在 `alive>=4` 给奖，设计新臂前先核对 2P/3P 边界。
-   - **`hard purify`（`0/14`）**：参考 `V3-DIV-LEW-P1`（`soft` `52.9%`），用 `--unlock=purify` 仅在含 `cursestorm` 的环境中做状态门控续训，严禁追使用率。
+   - **`hard purify`（只作 §155.5 受限探索，不设覆盖目标）**：参考 `V3-DIV-LEW-P1`（`soft` `52.9%`），用 `--unlock=purify` 仅在含 `cursestorm` 的环境中做状态门控续训；先按 lead 修复的真实净收益（扣自增益损失）记账，严禁追使用率。
 3. **补 `2P` 低谷短板（次要）**：若做 `V3-DIV-LEW-P1` / `V3-V2-ECO3-MIR-P3` / `V3-D1221-P4CH` 升级，优先检查最差对手是谁，避免盲追均分。
 
 ### P2 · 工具与度量小提醒
