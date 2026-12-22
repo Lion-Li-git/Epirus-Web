@@ -1173,6 +1173,28 @@
     eq(st3.p[0].hp, 3, '单状态 n=1 回0');
   });
 
+  t('R60d 铁索连环可被净化：双向清 chains，每条连边计1项（2026-12-22 用户裁定）', function () {
+    const st = game(); setEp(st, 9, 9); st.p[0].hp = 3;
+    st.p[0].chains = [1]; st.p[1].chains = [0];
+    play(st, SK.PURIFY, SK.JI);
+    eq(st.p[0].chains.length, 0, '净化者自己的 chains 清空');
+    eq(st.p[1].chains.length, 0, '对手 chains 里的净化者 pid 也移除（双向断链）');
+    const pe = st.events.filter(function (e) { return e.type === 'purify'; })[0];
+    eq(pe && pe.buffs, 1, '一条铁索连边算1项');
+    eq(st.p[0].hp, 3, '单条连边 n=1 回0');
+    // 多人：1号、2号各与0号有一条连边；净化应双边清掉，共2条计 n=2 回1
+    const m = S.createState('multi', noJudge(), 3);
+    for (const p of m.p) { p.ep = 99; p.hp = 5; }
+    X.startTurn(m);
+    m.p[0].chains = [1, 2]; m.p[1].chains = [0]; m.p[2].chains = [0];
+    S.attemptAction(m, 0, SK.PURIFY, {}); S.attemptAction(m, 1, SK.JI, {}); S.attemptAction(m, 2, SK.JI, {});
+    X.resolveActions(m);
+    eq(m.p[0].chains.length, 0); eq(m.p[1].chains.length, 0); eq(m.p[2].chains.length, 0);
+    const pe2 = m.events.filter(function (e) { return e.type === 'purify' && e.pid === 0; })[0];
+    eq(pe2 && pe2.buffs, 2, '两条铁索连边各计1');
+    eq(m.p[0].hp, 6, '两条连边 n=2 回1');
+  });
+
   t('R60b 净化清除无极变速次轮八卦（用户裁定 2026-12-01）', function () {
     /* 用户口径：净化可以清无极变速；它是 pri1，清完之后只有同为 pri1 的狙击可能受影响（实际 ⑥a 狙击先于
      * ⑥b 净化，所以本回合的伤害不变，只要求状态被清掉）。旧实现把 baguaExtra/guardNext 留在身上。 */

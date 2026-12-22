@@ -1706,7 +1706,7 @@ t('D142 空净化闸门（v1.5.199 · 用户实机报）必须与引擎 `purgeSe
     ['stickers', [{ owner: 0, age: 1 }]], ['nightmare', true], ['tauntPending', true],
     ['tauntByPending', [2]], ['fireWeakNow', true], ['fireWeakNext', true],
     ['mineArmed', true], ['mineTurns', 2], ['rodGuard', 1], ['cooldown', { bigT: 1 }],
-    ['baguaExtra', true], ['guardNext', true], ['vampire', true], ['vampHeal', 2]
+    ['baguaExtra', true], ['guardNext', true], ['vampire', true], ['vampHeal', 2], ['chains', [1]]
   ];
   for (const f of FIELDS) {
     const p = {}; p[f[0]] = f[1];

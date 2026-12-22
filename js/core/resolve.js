@@ -104,7 +104,8 @@
   function purgeSelf(state, me, pid) {
     /* v2.4.9（2026-12-22 用户裁定）：回血不再只数符咒，按本次实际清除的「状态」总项数 n 回 n−1。
      * 每枚符咒各计 1；其余技能成组的字段合算 1（藤甲 Now/Next、地雷 Armed/Turns、无极变速 Extra/Next、
-     * 吸血鬼 vampire/vampHeal）；大雷禁用按仍生效的禁用条目逐项计。n 与事件 buffs 同源，curses 仍=符咒数。 */
+     * 吸血鬼 vampire/vampHeal）；大雷禁用按仍生效的禁用条目逐项计；铁索连环按连边逐条计。
+     * n 与事件 buffs 同源，curses 仍=符咒数。断链双向：清自己 chains 并移除所有对手 chains 中的本人 pid。 */
     const stickers = me.stickers.length;
     let n = stickers;
     if (me.nightmare) n++;
@@ -115,6 +116,7 @@
     if (me.cooldown) for (const k of Object.keys(me.cooldown)) if (me.cooldown[k] > 0) n++;
     if (me.baguaExtra || me.guardNext) n++;
     if (me.vampire || (me.vampHeal || 0) > 0) n++;
+    if (me.chains && me.chains.length) n += me.chains.length;     // 2026-12-22：每条铁索连边算1项
     me.stickers = [];
     me.nightmare = false;
     me.tauntPending = false;
@@ -126,6 +128,8 @@
     me.baguaExtra = false;                                 // 无极变速次轮八卦（R21；用户裁定 2026-12-01：净化可以清）
     me.guardNext = false;                                  // 次轮八卦的调度位一并清（否则下回合还会再立一次）
     me.vampire = false; me.vampHeal = 0;                   // 吸血鬼公爵（R47；2026-12-22 用户裁定：净化可以清，进度清零）
+    me.chains = [];                                        // 铁索连环（R45；2026-12-22 用户裁定：净化可断链，双向）
+    for (const q of state.p) if (q && q.chains && q.chains.length) q.chains = q.chains.filter(function (x) { return x !== pid; });
     if (n >= 1) { me.hp += n - 1; ev(state, { type: 'heal', pid: pid, amt: n - 1, reason: '净化' }); }
     ev(state, { type: 'purify', pid: pid, curses: stickers, buffs: n });
   }

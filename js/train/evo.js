@@ -595,7 +595,7 @@
    * 清单**逐项对齐 `js/core/resolve.js` 的 `purgeSelf`**（R60 / v1.5.110 的清除清单从状态字段推导）：
    *   `stickers`（符咒）· `nightmare`（梦魇 R50）· `tauntPending`/`tauntByPending`（挑衅）·
    *   `fireWeakNow`/`fireWeakNext`（藤甲 R58）· `mineArmed`/`mineTurns`（地雷 R59）· `rodGuard`（避雷针 R31）·
-   *   `cooldown`（大雷禁用 R29）· `baguaExtra`/`guardNext`（无极变速 R21）· `vampire`/`vampHeal`（吸血鬼公爵 R47；2026-12-22 加入）。
+   *   `cooldown`（大雷禁用 R29）· `baguaExtra`/`guardNext`（无极变速 R21）· `vampire`/`vampHeal`（吸血鬼公爵 R47；2026-12-22 加入）· `chains`（铁索连环 R45；2026-12-22 加入）。
    * ⚠️ 这是"同一份清单写在两个文件里"——**故意如此**：`resolve.js` 是**规则指纹面**（改它 = 规则换代、
    *   全部历史基线作废），不能为了共享一行代码去动它。漂移风险由门 **D142** 用引擎本身逐字段对账
    *   （挂上某个状态 ⇒ 引擎真清得动 ⇒ 本函数必须返回 true；全空 ⇒ 引擎 `purify.buffs===0` 且状态零变化）。
@@ -613,6 +613,7 @@
     if (p.cooldown && Object.keys(p.cooldown).some(function (k) { return (p.cooldown[k] || 0) > 0; })) return true;
     if (p.baguaExtra || p.guardNext) return true;
     if (p.vampire || (p.vampHeal || 0) > 0) return true;
+    if (p.chains && p.chains.length > 0) return true;
     return false;
   }
 
