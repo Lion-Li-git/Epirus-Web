@@ -283,10 +283,11 @@ const COUNTERS = {
   '只狙击': function (st, pid, legal) { return pT(st, pid, aff(legal, R.SK.SNIPE) ? { key: R.SK.SNIPE } : { key: R.SK.JI }); },
   '激光剑连刺': function (st, pid, legal) { return pT(st, pid, aff(legal, R.SK.SWORD) ? { key: R.SK.SWORD } : { key: R.SK.JI }); },
   '坦克线': function (st, pid, legal) { return pT(st, pid, aff(legal, R.SK.TANK) ? { key: R.SK.TANK } : { key: R.SK.JI }); },
-  '滚环流': function (st, pid, legal) {
-    if (aff(legal, R.SK.BIG_T)) return pT(st, pid, { key: R.SK.BIG_T });
-    return st.p[pid].ep >= 3 && aff(legal, R.SK.RING) ? { key: R.SK.RING, target: null } : { key: R.SK.JI, target: null };
-  },
+  /* ===== 2026-12-23 修复：直接复用 `js/train/bots.js` 的 `pickRingSpam`（单一来源，AGENTS §4）=====
+   * 旧内联版漏判 `ringStreak > 0`（`js/core/state.js:157-158`：首次 3 ジ，续环 **0 ジ**），
+   * 退化成 `ji → ji → ring → ji` 挂机伪环（maxRingStreak=1、bigT=0、全 1,920 局 0 伤害，实为"四冠军自相残杀到突然死亡"）。
+   * 详见 `docs/research/FINDING-2026-12-23-g4-ringspam-bug.md`。挂机伪环盲区仍以独立非阻断行 `G4AFK[...]` 留痕。 */
+  '滚环流': B.pickRingSpam,
   '瞄威胁者(1ジ枪)': function (st, pid, legal) {
     if (aff(legal, R.SK.GUN)) {
       for (let q = 0; q < st.p.length; q++) {
@@ -417,6 +418,15 @@ for (const [nm, p] of PACKS) {
       '% 格数=' + cellVals.length + ' 输多赢少(>50%)=' + cellVals.filter(function (v) { return v > 50; }).length + '/' + cellVals.length +
       ' 最克=' + worst[0] + ' ' + worst[1] + '% n=' + N4 +
       '〔**只记录不阻断**：期望损失不是门槛，G4 那条 max 才是〕');
+    /* 2026-12-23（AGENTS §8 新尺=新列族）：旧「滚环流」bug 实际测的是"0 伤害挂机伪环（ji-ji-ring）"造成的
+     * 突然死亡自残盲区。修真滚环流后，把该盲区作为**独立只记录行**保留，不混进 G4 阻断判据。 */
+    const afkFakeRing = function (st, pid, legal) {
+      if (aff(legal, R.SK.BIG_T)) return pT(st, pid, { key: R.SK.BIG_T });
+      return st.p[pid].ep >= 3 && aff(legal, R.SK.RING) ? { key: R.SK.RING, target: null } : { key: R.SK.JI, target: null };
+    };
+    const afkRes = duel(p, afkFakeRing, mode, N4, 90210);
+    console.log('        G4AFK[' + nm + '/' + mode + '] 挂机伪环(ji-ji-ring)=' + afkRes.win + '% n=' + N4 +
+      '〔**只记录不阻断**：测 4 冠军互耗至突然死亡让挂机席白捡，不代表真滚环强度〕');
   }
 }
 
