@@ -17,7 +17,7 @@
 - **12-23 收口**：拆分 `v2.4.9 / epirus289` 缓存戳（`index.html` / `README.md` / `CHANGELOG.md` 四方对齐），清理 `tools/probe-wasted-play.mjs` 两行旧注释，推送 12-22 晚 7 笔提交至 `origin/main`。
 - **12-23 CI 修复（`D237`）与 `CMB` 避雷针破墙实验账（未改池）**：
   - 修复 `gates` run `51225301144` 红在 `D237`（`audit-register-coverage.mjs`）：将 `champion-map/data/arena-noise-floor-1214.tsv` 中 28 枚现役池成员 `fp` 列同步为 `7da4f9a6`（其余 62 条历史非池行未动），`audit-register-coverage` 全绿、`probe-instruments 28/28`。
-  - 跑完 `CMB` 破墙与 `G4` 探索 10 枚（未入池）：`V3-CMB6.bak`、`V3-CMB7.bak`、`V3-ROD3.bak`、`V3-CMB8.bak`、`V3-CMB9.bak`、`V3-CMB10.bak`、`V3-CMB11.bak`、`V3-CMB12.bak`、`V3-CMBF.bak`、`V3-CMBF2.bak`；证实 `rod` 续训 7/7 稳在 `58.8–78.8%`、`payoffW=0.15 + pierceW/dmgW` 将反弹墙从 `0.05 → 16.10/局`（322×），并刻画出 `taunt ↔ G4` 与 `payoffW ↔ 场A` 前沿。详见 [FINDING-2026-12-23-cmb-rod-wall-pareto.md](docs/research/FINDING-2026-12-23-cmb-rod-wall-pareto.md)。
+  - 跑完 `CMB` 破墙与 `G4` 探索 13 枚（未入池）：`V3-CMB6.bak`、`V3-CMB7.bak`、`V3-ROD3.bak`、`V3-CMB8.bak`、`V3-CMB9.bak`、`V3-CMB10.bak`、`V3-CMB11.bak`、`V3-CMB12.bak`、`V3-CMB13.bak`、`V3-CMB14.bak`、`V3-CMBF.bak`、`V3-CMBF2.bak`、`V3-CMBS.bak`；证实 `rod` 续训 10/10 稳在 `58.8–78.8%`、`payoffW=0.15 + pierceW/dmgW` 将反弹墙从 `0.05 → 17.30/局`（346×），`V3-CMB13`/`V3-CMBS` 均拿满 **`10/10` 票零废票（含 `railgun`/`ring`/`rod`/`bigT`/`drain`）**。详见 [FINDING-2026-12-23-cmb-rod-wall-pareto.md](docs/research/FINDING-2026-12-23-cmb-rod-wall-pareto.md)。
 
 ## v2.4.8 — 12-22（用户明示批准 `--invite` 入池 `V3-CMB3` · 池 `27 → 28` `hard 14 / soft 14` ‖ `fx-pool1222a` 全量重扫 · `rod` 首现 `23%` ‖ `epirus288`）
 
