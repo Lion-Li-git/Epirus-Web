@@ -18,6 +18,7 @@
 - **12-23 CI 修复（`D237`）与 `CMB` 避雷针破墙实验账（未改池）**：
   - 修复 `gates` run `51225301144` 红在 `D237`（`audit-register-coverage.mjs`）：将 `champion-map/data/arena-noise-floor-1214.tsv` 中 28 枚现役池成员 `fp` 列同步为 `7da4f9a6`（其余 62 条历史非池行未动），`audit-register-coverage` 全绿、`probe-instruments 28/28`。
   - 跑完 `CMB` 破墙与 `G4` 探索 13 枚（未入池）：`V3-CMB6.bak`、`V3-CMB7.bak`、`V3-ROD3.bak`、`V3-CMB8.bak`、`V3-CMB9.bak`、`V3-CMB10.bak`、`V3-CMB11.bak`、`V3-CMB12.bak`、`V3-CMB13.bak`、`V3-CMB14.bak`、`V3-CMBF.bak`、`V3-CMBF2.bak`、`V3-CMBS.bak`；证实 `rod` 续训 10/10 稳在 `58.8–78.8%`、`payoffW=0.15 + pierceW/dmgW` 将反弹墙从 `0.05 → 17.30/局`（346×），`V3-CMB13`/`V3-CMBS` 均拿满 **`10/10` 票零废票（含 `railgun`/`ring`/`rod`/`bigT`/`drain`）**。详见 [FINDING-2026-12-23-cmb-rod-wall-pareto.md](docs/research/FINDING-2026-12-23-cmb-rod-wall-pareto.md)。
+- **12-23 `G4`「滚环流」根因定位（只读，待用户裁定 `gate-drafts.mjs`）**：见 [FINDING-2026-12-23-g4-ringspam-bug.md](docs/research/FINDING-2026-12-23-g4-ringspam-bug.md)。`tools/gate-drafts.mjs:288` 漏判 `ringStreak > 0`（续环 0 费），导致假「滚环流」永远卡在 `ji-ji-ring`（**`maxRingStreak=1.0`, `bigT=0.0`, 零伤害**），`CMB13/CMBS` 的 `79–89%` 输局 **100% 发生在第 100 回合终局收缩**（冠军互殴放任挂机农民满血活到终局）；改用真正的 `B.pickRingSpam` 后 **`V3-CMBS` 为 `0.0%/0.0%`（240/240 全杀）、`V3-CMB13` 为 `0.0%/2.5%`（240/240 全杀）**，而过假 `G4` 的 `V3-CMB11` 反而漏到 `35.8%/42.5%`。
 
 ## v2.4.8 — 12-22（用户明示批准 `--invite` 入池 `V3-CMB3` · 池 `27 → 28` `hard 14 / soft 14` ‖ `fx-pool1222a` 全量重扫 · `rod` 首现 `23%` ‖ `epirus288`）
 
