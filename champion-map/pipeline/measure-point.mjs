@@ -16,6 +16,7 @@ import vm from 'node:vm';
 import { readTable, writeTable } from '../map-table.mjs';
 import { VERSION_PROJ_COLS } from './build-view.mjs';
 import { createSigAcc, mergeSigAcc, sigHeader, summarizeSig } from '../../tools/behavior-signature-lib.mjs';
+import { widOf } from '../pack-id.mjs';
 
 const execFileP = promisify(execFile);
 const arg = (k, d) => { const a = process.argv.find((x) => x.indexOf('--' + k + '=') === 0); return a ? a.slice(('--' + k + '=').length) : d; };
@@ -46,6 +47,30 @@ if (!PACK || !ID) { console.error('⛔ 需要 --pack= 和 --id='); process.exit(
 if (!existsSync(PACK)) { console.error('⛔ pack 不在：' + PACK); process.exit(2); }
 if (EXT_READINGS && !existsSync(EXT_READINGS)) { console.error('⛔ --readings 不在：' + EXT_READINGS); process.exit(2); }
 if (EXT_DISPLAY && !existsSync(EXT_DISPLAY)) { console.error('⛔ --display 不在：' + EXT_DISPLAY); process.exit(2); }
+/* 12-23：同名重跑的早退/幂等。此前 measure-point 先跑完整测量，最后才被 add-point 的
+ * `batch 已存在：measure-<ID>` / `registry 已有 <ID>` 拒掉；timeout 重试或 --from-staging 先行后
+ * 都可能撞上，白等一整轮还在最后报「重名」。在花测量钱之前就核身份：
+ *  - 已在册且权重 wid 相同 ⇒ 同一件已成功入图，直接幂等成功（不重测、不重复追加任何表）；
+ *  - 只有 ID 或 batch 半边、或同 ID 不同权重 ⇒ 立刻 fail-fast（exit 2），不测量不写表；
+ *  - --no-add 是只测量模式，不应用本 guard。
+ * 这与 add-point 的防重复写入护栏同向：它继续拒绝重复追加；measure-point 不再在花完测量后才撞它。 */
+if (!NO_ADD) {
+  const gr = readTable(join(HERE, 'data/registry.tsv'));
+  const gb = readTable(join(HERE, 'data/batches.tsv'));
+  const row = gr.rows.find((r) => r[gr.ix.pack_id] === ID);
+  const hasBatch = gb.rows.some((r) => r[gb.ix.batch_id] === 'measure-' + ID);
+  if (row || hasBatch) {
+    const rowWid = row ? String(row[gr.ix.wid] || '') : '';
+    const ownWid = String(widOf(readFileSync(PACK, 'utf8')) || '');
+    const sameWid = Boolean(rowWid && ownWid && (rowWid === ownWid || rowWid.startsWith(ownWid) || ownWid.startsWith(rowWid)));
+    if (row && hasBatch && sameWid) {
+      console.log('ℹ ' + ID + ' 已在册且 wid=' + ownWid + '：跳过重复测量/add-point（幂等；没有写任何表）');
+      process.exit(0);
+    }
+    console.error('⛔ 早退：' + ID + ' 已有同名/同 batch 的残缺或冲突记录（registry=' + (row ? 1 : 0) + ' batch=' + (hasBatch ? 1 : 0) + ' 同权重=' + (sameWid ? '是' : '否') + '）⇒ 本次不测量、未写表。先核对既有 registry/batches 行；权重重测请换唯一 ID 或先走正式退点/更新流程。');
+    process.exit(2);
+  }
+}
 const hasFile = (p) => existsSync(p) && statSync(p).size > 0;
 const ST = join(HERE, 'staging');
 if (!DRY) mkdirSync(ST, { recursive: true });
