@@ -5,7 +5,7 @@
  *   ⇒ **没有人量"这一手到底有没有产生效果"**。而"防御免费"（E23）只解释"为什么出得起"，不解释"为什么出了没用还一直出"。
  * 本探针给每一族出手配一个"效果证据"，量出**空手率**：
  *   · 空挡    = 这一回合摆了防御/反弹/八卦阵/金刚盾/藤甲，但整个结算窗里**没有任何一次 `blocked`/`reflect` 落到我头上**
- *   · 空净化  = `purify` 事件带的 `curses` 计数 = 0（⚠️ 该字段只数符咒：还会清地雷/挑衅/大雷禁用等，那些不算进去 ⇒ 这是**上界**）
+ *   · 空净化  = `purify` 事件带的 `buffs` 计数 = 0（旧事件无 `buffs` 时回退 `curses`；清掉的总持续状态数）
  *   · 打空    = 攻击类出手，窗内既没有 `damage.source === 我`、也没有 `blocked.via === 这张卡`
  *   · 废手    = `action.outcome !== 'ok'`（引擎直接判这一手无效：禁用中/资源不足/未知技能…）
  * 口径：产品口径（temp 0.15 · ε=0.2 · k5 · soft）+ **攒钱者装配**（seat0 永远出 ジ ⇒ 与 §E23/§E24 同一张桌子，数字可对着读）
@@ -41,7 +41,7 @@ const q = function (a, p) { const s = a.slice().filter(Number.isFinite).sort((x,
 console.log('# 无效出手率（产品口径 ε=' + EPS + ' k=' + EPSK + ' ' + EPSMODE + ' · temp ' + TEMP + ' · ' + GAMES + ' 局/格 · 装配 = ' +
   (ASM === 'hotseat' ? 'hotseat（seat0 攒钱 + 3 席脚本攻击手 ' + BOTS.join('/') + ' + **seat4 被评包**）' : 'banker（seat0 永远出 ジ + 其余 4 席都是被评包 ⇒ 与 §E23/§E24 同桌子，但四席同包 ⇒ 决策相关）'));
 console.log('# 效果证据一律来自 `state.events`；**窗**= 本回合全部决策之后 → 下一回合第一条决策之前（决策时记 `events.length`）');
-console.log('# ⚠️ 空净化的 `curses` 字段只数符咒 ⇒ 那一列是**上界**（清了地雷也算有效，但读成"空"）。蓄能的浪费另有真源：`audit-lib.chargeProfile`（本表不重复量）\n');
+console.log('# ⚠️ 空净化已对齐 `purify.buffs` 总状态数（旧事件回退 `curses`）。蓄能的浪费另有真源：`audit-lib.chargeProfile`（本表不重复量）\n');
 
 function run(pack) {
   const ctx = build({ on: true, pack: pack, temp: TEMP, eps: EPS, epsK: EPSK, epsMode: EPSMODE });
