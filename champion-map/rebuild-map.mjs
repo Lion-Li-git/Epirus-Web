@@ -28,6 +28,29 @@ if (DRY) { console.log('—— dry：不写盘 ——'); process.exit(0); }
 run([join(HERE, 'pipeline/build-unified.mjs'), '--data=' + DATA], '① build-unified');
 const unified = join(DATA, 'unified.tsv');
 if (!existsSync(unified)) { console.error('⛔ 没有 ' + unified); process.exit(2); }
+/* 12-23：任何向 unified 加行（measure-point/add-point）后，若没有重算版本独立投影，
+ * 页内“版本=2.0”下拉会在 setProj 抛 `版本 2.0 缺投影：…`，页内自检也因只测当前视图而看不见。
+ * 所以唯一重建入口在烘页前先验；缺了自动走版本投影回填（只补数据，不静默沿用全库坐标）。 */
+function missingVersionProj(file) {
+  const lines = readFileSync(file, 'utf8').replace(/\r/g, '').split('\n').filter(Boolean);
+  const h = lines[0].split('\t');
+  const ix = Object.fromEntries(h.map((k, i) => [k, i]));
+  const colsBy = { '1.8': ['xt18','yt18','xt318','yt318','zt318'], '2.0': ['xt20','yt20','xt320','yt320','zt320'] };
+  const bad = [];
+  for (const line of lines.slice(1)) {
+    const c = line.split('\t'); const ver = c[ix.ver];
+    const cs = colsBy[ver]; if (!cs) continue;
+    for (const col of cs) { const v = String(c[ix[col]] ?? '').trim(); if (!v || !Number.isFinite(Number(v))) { bad.push(c[ix.id] + ':' + ver + ':' + col); break; } }
+  }
+  return bad;
+}
+let missingProj = missingVersionProj(unified);
+if (missingProj.length) {
+  console.log('⚠ unified 有 ' + missingProj.length + ' 枚缺版本独立投影（' + missingProj.slice(0, 6).join('、') + (missingProj.length > 6 ? ' …' : '') + '）→ 回填 1.8/2.0 版本投影');
+  run([join(HERE, 'pipeline/rebuild-version-projections.mjs')], '①b 回填版本投影');
+  missingProj = missingVersionProj(unified);
+  if (missingProj.length) { console.error('⛔ 回填后仍缺版本投影：' + missingProj.slice(0, 12).join('、')); process.exit(2); }
+}
 const flagFile = join(HERE, 'bake-flags.txt');
 const flags = (existsSync(flagFile)
   ? readFileSync(flagFile, 'utf8').replace(/\r/g, '').trim().split(/\s+/).filter(Boolean)
