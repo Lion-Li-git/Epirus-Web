@@ -191,17 +191,19 @@ if (STAGE_PACKS && adds.length) {
  *   - 测点缓存戳 scratch/batch-measure/<id>.wid 绑定权重 wid。上次在本阶段失败/中断后重跑同一spec，
  *     自动 --reuse 复用已完成的 exam/ruler/feas/audit 文件，只补缺项；不同权重同名拒绝复用。
  *   - 不在 add-point 做 --bake：逐枚 map/shot 已由第⑨步 rebuild-map 统一做一次（原来末枚 --bake 后第⑨步又做一遍）。
+ *   - measure-point 逐枚都 --skip-proj，全部 add-point 完再调用 project-batch.mjs 做一次全表 t-SNE（原来每枚重复拟合约24s）；版本独立列仍由 rebuild-map 回填。
  */
 mkdirSync(MEASURE_CACHE, { recursive: true });
 for (const a of adds) if (!a.reuse) writeFileSync(a.stampPath, a.wid + '\n', 'utf8');
 for (const a of adds) {
-  const mpArgs = ['champion-map/pipeline/measure-point.mjs', '--pack=' + a.pack, '--id=' + a.id, '--ver=2.0', '--audit'];
+  const mpArgs = ['champion-map/pipeline/measure-point.mjs', '--pack=' + a.pack, '--id=' + a.id, '--ver=2.0', '--audit', '--skip-proj'];
   if (a.fam) mpArgs.push('--fam=' + a.fam);
   if (a.parent) mpArgs.push('--parent=' + a.parent);
   if (SKIP_MX) mpArgs.push('--skip-mx');
   if (a.reuse) mpArgs.push('--reuse');
   run(process.execPath, mpArgs, 'measure-point ' + a.id + (a.reuse ? ' --reuse' : ''));
 }
+if (adds.length) run(process.execPath, ['champion-map/pipeline/project-batch.mjs'], 'project-batch（一批新增只跑一次全表 t-SNE）');
 
 /* ③ 增量 canonical 人席表 + 0 新增回归闸 */
 run(process.execPath, [
