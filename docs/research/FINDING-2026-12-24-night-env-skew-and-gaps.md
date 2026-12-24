@@ -73,3 +73,7 @@ hard 5 枚 100% 孤咒（贴了从不引爆）：AR2/CS-DG/HP12/MX8R2/PRO2；另
 ## 七、事故披露
 
 本夜 23:33 误跑一次**非 --dry** `promote-champion`（AR14F）：真实写入 `js/bundled-champion-3p.js`+`index.html`。2 分钟内发现（日志尾"✅ 已提升"），TaskStop 杀循环 + `git checkout` 复原，`git status` 零残留。教训：`--dry` 不是 promote-champion 的默认，入口白名单里有 `dry` 不代表默认 dry——预检类命令一律显式点名。
+
+## 八、第二笔事故披露（提交完整性，12-21 教训第三次复发）
+
+`git mv gap-lib → tools/` 那笔里，**第一条 `git add` 因混入不存在的 glob（`evidence-2021*.mjs`）整条中止**，随后的 `git mv` 只暂存了改名前的旧内容 ⇒ release 提交 `09665f2f` 带的是**旧 import 的坏 gap-lib**（`../../../tools/…` 在 tools/ 下指错三层，干净克隆 `import('./tools/gap-lib.mjs')` 必炸）。靠"提交后 `git status` 仍显示 `M tools/gap-lib.mjs`"抓回（若无这条脏痕就随它进 main 了），`c134708c` 修正并本地双入口验证。**规矩回扣：每笔 `git add` 后必须 `git show --stat` 数文件；混入被忽略/不存在路径会让整条 add 静默不生效——这是同坑第三犯（12-21、12-24、12-25）。**
