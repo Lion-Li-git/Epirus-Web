@@ -1,0 +1,32 @@
+# HANDOFF · 2026-12-25 早班交接（Qoder 夜班 12-24 23:2x → 12-25 0x:xx）
+
+> 版本：`v2.4.15 / epirus295 / fp=7da4f9a6 / fx-pool1224a` ‖ 池 **26 = hard13/soft13**（本夜 1 换 1：退 `V3-Q1221-M1B`，进 `V3-CMB-9101[soft]`）‖ `poolSig=698da7b91b20` ‖ 全链证据 `evidence-2026-12-24-night/` ‖ 计划账 `PLAN-2026-12-24-night.md` §十/§十一 ‖ 研究账 `FINDING-2026-12-24-night-env-skew-and-gaps.md`。
+
+## 一、本夜做掉的
+
+1. **用户三条口径全部落账**（23:25/23:5x）：净化类环境对策要"训练+测试都给贴符咒的对手"、不追绝对强度只补缺陷、每键带间分布不许偏斜 → PLAN §十 + FINDING §一–§五。
+2. **Wave A 预演**：26 枚 LOO（无"摘不得"）/ 独票图 / 每键偏斜+空贴普查 / 净化机会分母 / 8 枚候选重扫+母女距离否决 / whatif——全部落 `evidence-2026-12-24-night/`。
+3. **Wave B**：`M1B→V3-CMB-9101` 走 `pool-batch-swap` 全链（⑦b ΔOK 0、人席 0 回归、bad=[]、阶梯 fast 已自动 sync claims、bundle+rebuild-map）。
+4. **Wave C**：PU-C 净化咒桌单变量臂（阴性收口，§155.5 口径下不再投 PPO 臂）；TR-I transfer 双教师注入臂（机制阳性/入池否决——proto 翻格）。
+5. **图读数小账清零**（用户点名项）：g2 5 枚回填（P18HP 复算 2.58 与旧账逐字吻合）/ 6 枚中间件进图 + 4 枚 soup 边补齐 / Z0-P38R5 父边错标纠正 / CMN2 promote 行补印 / `pipeline-audit` 池内缺漏 **11→0**。
+6. **量具**：`tools/gap-lib.mjs` 提升进产线（证据目录留垫片）；新 `tools/pool-swap-whatif.mjs` 接进 `pool-batch-swap` **④c**（写表前预演，ΔOK<0 停链）；`pack-fuse`/`pack-soup` 从此两半同落（sidecar）；`pipeline-audit` 假父检查补 `distill-v3` 豁免。
+7. **Gemini 计划 patch 六处复核**（23:0x 全部成立，两处纠我硬错——见 PLAN §九）。
+
+## 二、事故与复原（披露）
+
+- 23:33 误跑**非 --dry** `promote-champion`（AR14F）→ 真实写入 `js/bundled-champion-3p.js` + `index.html`；2 分钟内发现，TaskStop + `git checkout` 复原，`git status` 零残留。**教训：promote-champion 默认就写，`--dry` 必须显式**（FINDING §七）。
+
+## 三、留给白班 / 用户
+
+- **用户点名（在册判据面，§10 先提案）**：① 反应族加咒桌剂量（`fx-pool1225a` 夹具换代）——否则 purify 有效票在考卷上是"窗口上限≈20 卡 uses≥20"的近空门；② P18HP 去留（不追强度口径下它价值=双闭环+抗滚环风格）；③ 人席第 7 格计票；④ `promote.tsv` 代次戳（本夜 CMN2 缺行是第二实例，526 行全裸）。
+- **可续的线（都已预注册，别开重复臂）**：
+  - TR-II：transfer 注入续腿——**多教师保护**（teacher3=proto 载体或 `shapeTeachers`）或换 proto 厚母本；先跑 ④c/whatif 再开臂（本夜 TR-I 留档 `V3-TRI1225.bak` 可作教师/起点）。
+  - hard:taunt 第二载体（现独票 CMBS；AR14F 路线被 whatif 判死在 armor/firestorm 翻格上，别回头重试）。
+  - 空贴 5 枚（AR2/CS-DG/HP12/MX8R2/PRO2）：`firestormOk=0` 零先验 ⇒ §161 死路，只剩"已有天火出口母本+贴/爆监督"一条（D1F1/LES-P2 血统），未预注册。
+- **已关死别再碰**：purify/mirror/dualGun 补覆盖臂（§155.5）；PPO+unlock 造环境对策行为（本夜 PU-C + 12-05 C1 + 12-22 ROD2/PUR3 三度同形）。
+
+## 四、本夜收尾账
+
+- 全量阶梯重跑（8 组 × 2 对 × 8 seed × 1000 局，`--write-claims`）：〔结果回填：____〕
+- 定向腿：ship-pool / meta-repo / ship-feas / probe-instruments：〔回填〕
+- 提交/推送：〔回填〕

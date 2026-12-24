@@ -1,0 +1,16 @@
+rebuild-map: run ‖ data=D:\code\Epirus-Web\champion-map\data
+—— ① build-unified（0.6s）——
+Δε 覆盖: short=1148 / 1172 ‖ long=1148
+当前尺: A=a-v2coop-page-1213 B=b-arena-page-1214 ‖ greedyA=a-v2coop-exam-1118+a-v2coop-exam-1213(同尺两批) ‖ greedyB=b-arena-pl-1214
+池成员: 26 ‖ promote verdict: 422
+—— ② build-trends（3.5s）——
+已写 champion-map/trends.html：796.5 KB
+—— ③ viewer 烘 index.html（0.4s）——
+内联脚本解析自证 ✅ 6955 行 JS 能被引擎收下
+模板转义自证 ✅ 代码/字符串里没有会被模板字面量吃掉反斜杠的写法（白名单：双反斜杠 / 反斜杠$ / 续行；注释不计）
+已写 D:\code\Epirus-Web\champion-map\index.html（2748 KB，自包含、无外部依赖）
+—— ④ shot 页内自检（28.5s）——
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL

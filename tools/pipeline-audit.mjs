@@ -155,10 +155,13 @@ for (const id of ids) {
       /* ③ 时间恒等式：出产 ≤ 注册（registry ts 是注册时刻，合法地晚于出产） */
       if (meta.ts && rr[reg.ix.ts] && tsMs(meta.ts) > tsMs(rr[reg.ix.ts]) + 2000) add(id, 'ts', 'META.ts(' + meta.ts + ') 晚于 registry ts(' + rr[reg.ix.ts] + ') ⇒ 时间倒挂');
       /* ④ 父边检测：与 add-point 同语义——hotstartFrom 与父节点 wid **前缀兼容**，或父是 wid 链爬到的最近图上祖先。
-       *   parentSrc=soup 的行跳过单父比较（融合产物走 META.soup.sources 多父边语义）。 */
+       *   parentSrc=soup 的行跳过单父比较（融合产物走 META.soup.sources 多父边语义）。
+       *   parentSrc=distill-v3 同样豁免（12-25 夜补）：12-20 v3 迁移线的 hotstartFrom 是迁移工具内存中间值，
+       *   distill-v3 实现不在仓内 ⇒ 该 wid 永远不可图上解析，按名父边是这条线的诚实形态；
+       *   此域值在册 20+ 行（sidecar tool=distill-v3），旧版只豁免 soup ⇒ 把在册约定本身报成假父。 */
       const lf = linOf[id];
       const claimedParent = lf ? lf[lin.ix.parent] : '';
-      const isSoup = lf && lf[lin.ix.parentSrc] === 'soup';
+      const isSoup = lf && (lf[lin.ix.parentSrc] === 'soup' || lf[lin.ix.parentSrc] === 'distill-v3');
       if (meta.hotstartFrom && claimedParent && !isSoup) {
         const prow = linOf[claimedParent];
         const pwid = prow ? String(prow[lin.ix.wid] || '') : '';

@@ -1,0 +1,74 @@
+# FINDING · 2026-12-24 夜班：三条口径的账（偏斜普查 ‖ 净化机会分母 ‖ 母女否决）+ 图的 g2 欠账修补
+
+> 基线：`v2.4.14 / epirus294 / fx-pool1224a / 7da4f9a6`，池 26=13/13。计划=本夜 `PLAN-2026-12-24-night.md`（§九复核 Gemini patch、§十用户三条口径）。
+> 用户 23:25/23:5x 三条：①环境对策技能（净化/避雷针）训练与测试都要给足对应环境（贴符咒的对手），"身上没有东西本来就不能净化"；②不追绝对强度（尤其简单带），只补缺陷；③每键带间分布不许偏斜——transfer/laserEye 明显偏软带，硬带许多空贴。
+
+## 一、LOO 与独票图（`loo-votes-1224.txt`，26 枚现读）
+
+- 两带**没有任何"摘掉即跌破门槛"的键**——破门约束只剩 ⑦b ΔOK、Z0 相对 seatKill、去重/多样性。
+- 独票地图：hard＝AR2(miniT)/CMBS(taunt·transfer·rod)/CS-DG(dualGun·mirror)/LES-P2(laserEye)/HP12(holo)；soft＝CMB15(rod)/D1M1F(holo)，其余 11 枚零独票。hard:transfer 有效票全场只有 CMBS 一枚（用户偏斜指认属实：hard 1 vs soft 6，laserEye 1 vs 4）。
+
+## 二、空贴账（`band-skew-1224.md`）
+
+hard 5 枚 100% 孤咒（贴了从不引爆）：AR2/CS-DG/HP12/MX8R2/PRO2；另 DUAL2 贴 37 爆 10。它们的 `firestormOk=0`——**从没长出天火出口**，按 §161 后验 credit 造不出出口，训练面补不动；soft 侧同样形状只有 EFF3/P4CH 小剂量。健康对照：D1F1(524/412)、LES-P2(672/474)、AR15F、BEAM、LEW-P1、P18HP。
+**处置**：记底账不开臂（§15 不重证"credit 造出口已死"）；若要天火闭环臂，母本必须已有 firestorm 出口（D1F1/LES-P2 血统），另排。
+
+## 三、净化机会分母（`purify-opp-LEWP1.txt` ‖ 用户口径一的直接验收）
+
+| 桌型 | 窗口/局 | 选净化率 | 平均清场 n |
+|---|---|---|---|
+| react1（cursestorm+heavyfire+prototransfer+gunspam） | 0.57 | **19/23=83%** | 1.00 |
+| react2 | 0.47 | 16/19=84% | 1.00 |
+| 4×cursestorm | 0.28 | 7/11=64% | 1.86 |
+| 无咒桌（对照） | 0.00 | 0/0 | — |
+
+- LEW-P1 **不弃窗口**（74–83% 取用）——"会用低"是机会分母小，不是策略拒绝。
+- 无咒桌 0 窗口/0 出手自证 v1.5.199 菜单闸门在位（`hasPurgeable`，evo.js:604/636）。
+- 反应族在考卷只有 ~5 格 ×10 局，窗口率 ~0.5/局 ⇒ **整卷 purify 窗口上限 ≈20±，正卡在 `uses≥20` 剂量线上**：现行夹具下 soft:purify 有效票是"够线边缘的门"，即使满取也用不满考卷。**这是考卷侧环境没给足**——修法（反应族加咒桌格数/加剂量=夹具换代 `fx-pool1225a`）属在册判据面，§10 先提案：〔待用户点头〕。
+
+## 四、PU-C 单变量臂：训练面给环境是**阴性**（§18 镜像=C12-22 PUR4）
+
+同母本 `DIV-LEW-P1.bak` 同 seed=20261604 同配方，唯一改动 `--ecoMix=0.4 --ecoPreset=curseChaos`（12-22 PUR4 的 arenaPool 里其实已有 cursestorm×2/18 席——"给过一点≈没给"）。Stage-1 同代对照（`cand-screen/*.json` + 现役 `V3-DIV-LEW-P1.json`）：
+
+| 件 | purify cov/uses | 空净化(zeroCurse) | cursesCleared | 备注 |
+|---|---|---|---|---|
+| DIV-LEW-P1（v2 母本） | 1/5 | 5/5 | 0 | 全是清 cooldown 的空净化 |
+| V3-PUR4（12-22 无咒桌臂） | 0/1 | 1 | 0 | 训练反而丢掉 |
+| **V3-PUC1224（本夜咒桌臂）** | **0/0** | 0 | 0 | **给足训练环境也没练出来** |
+| V3-DIV-LEW-P1（现役，蒸馏血统） | 2/15 | 1 | 21（heal 7） | 全池唯一真净化者 |
+
+**判词**：purify 载体的出生方式是**蒸馏/教师注入**，不是 PPO+探索概率——`--unlock` 语义本就"只在探索期留手，不改收敛策略"（ppo-train:569 在册警告），curseChaos@0.4 把训练 payoff 命中 7→13 也救不了收敛。按 §155.5（不设覆盖目标、不因数字低开臂）**本线今晨收口**，不再投 PPO 臂；若将来要 hard 载体，走 `supfit-gd --teacher2=pack:<LEW-P1>` 的教师注入腿，且先拿考卷侧加环境（§三提案）过闸——否则量的是"窗口上限"而不是行为。
+
+## 五、TR-I 注入臂：机制阳性，入池否决（预注册四条判据 ②③ 未齐 ⇒ 只留档）
+
+`supfit-gd` 双教师注入（母本 `V3-AR15F` ← 教师 `V3-CMBS`，`--teacher2keys=transfer --rareOnly=transfer --rareFrac=0.5`，R1220 六臂同剂量，seed=20263001）＋ 同 seed 无教师镜像 `V3-TR01225`：
+
+| 件 | transfer | 有效票集 | 备注 |
+|---|---|---|---|
+| 母 AR15F（在池） | cov0/uses0 | sword,snipe,railgun,tank,proto | |
+| **V3-TRI1225** | **cov73/uses949/rate44.2 ⇒ 过线** | transfer,sword,snipe,tank | **并集 20/30**（母 15） |
+| V3-TR01225（镜像） | cov0/uses0 | sword,snipe,tank | railgun/proto 同样掉 ⇒ 亏损在蒸馏面本身，非 CMBS 教师 |
+
+- **判据① 达成**：注入面造出 hard transfer 载体，镜像同 seed 零出手——`rareOnly`+专科教师的因果干净（§18 对照）。
+- **判据② 破裂**：母本 railgun/proto 两票被 120-step 自蒸馏磨掉（镜像同损）。whatif 判 `AR15F→TR-I` **ΔOK=−1**：`hard:proto 4→3` 恰好翻 OK→short——本池 proto 只剩 4 张有效票，AR15F 握第四张。
+- **处置**：TR-I **留档不入池**（`cand-screen/V3-TRI1225.json`，权重在 `docs/artifacts/`）。下一腿方向（未预注册，留给白班/下夜）：多教师保护再注（`--teacher3=pack:<proto载体>` 或 `shapeTeachers`），或换 proto 票厚一点的母本；**先跑 whatif 再开臂**（工具已进链 ④c）。
+- 顺带产出量具：`tools/pool-swap-whatif.mjs`（同尺预测翻转格+偏斜点名，ΔOK<0 exit 3）+ 接进 `pool-batch-swap` ④c（仅增量模式；`--allow-coverage-drop` 连它一起绕）。该工具当场抓出旧 `roster-whatif` 漏判的 `AR14F→hard` 真因：**破的是 hard:armor/firestorm 覆盖格（4→3<需4），不是母女**——LOO 没抓到是因为摘带后门槛随 n=12 降，换人带宽不变，两问不同。
+
+## 五之二、候选名单的母女否决与 Wave B 执行账
+
+8 枚重扫（同代 `fx-pool1224a`）后按离池 jsDiv 裁决：AR14F=P4CH **0.0053**、AR12=AR13F **0.0019**、M4=AR2 0.0057、STYL=MX8R2 0.0361——**全部否决**（跨带母女与 M1B/CMN2 0.0070 同罪，12-08"近重复成因是血统"现行实例 ×4；AR14F 另有 whatif 抓到的 armor/firestorm 翻格硬伤）；CMB-9101 最近 0.0690/次近 0.0832＝可用件里最孤。
+**Wave B 执行 ✅**（23:46–23:50）：`pool-batch-swap M1B → CMB-9101(soft, fam26)` 全链绿——⑦b **ΔOK 0 / Δshort 0**、人席 26×1 对 0 新增回归、`--audit bad=[]`（invited 仍只 P18HP 一枚）、bundle 26 枚 wid 逐条核对、rebuild-map 0 FAIL、阶梯 fast 32 格全 ≥3σ 且 LADDER_CLAIM 自动写回（poolSig `698da7b91b20`）；退役 raw 按 §24 隔离在 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-24-retire\`。已知代价如实记账：soft:mine 有效票 2→1（该格本就 2/4 短、训练面 §四在册判负、不构成整池清零）。
+
+## 六、图读数小账修补（用户 00:0x 点名"未测是测了没写还是没测"）
+
+- **长程广度 g2**：现役 26 枚中 5 枚 `unified.tsv.g2` 空（LES-P2/LEW-P1/P18HP/COMBO5K-P2/ECO3-MIR-P3）＝页上"长程广度未测"。**判词：测了没写入**——`feasibility.tsv` 里 okLong 全有值、P18HP 的 failsLong 还带着当时原文"G 2.58<3"；写路径（measure-point 读 feas allLong 的 `G` 列转 `--g2=`）在 v2.1.6 就有，这 5 枚都是路径之前的 bake 链（12-15 DIV / 12-19 归口全库 / 12-21 P18HP）带进来的欠账。stage2 强度层无缺。**已修（00:0x）**：`g2-backfill.mjs` 逐枚重跑 `feas.mjs --allLong=1`（与在册写路径同尺同纯 long 桌），回填值 LES-P2 **5.99** / LEW-P1 **6.4** / P18HP **2.58**（与旧账原文逐字吻合＝"测了没写入"的复算自证）/ COMBO5K-P2 **8.45** / ECO3-MIR-P3 **4.16**；`unified.tsv`+`feasibility.tsv` 各 5 行；`rebuild-map` 页内自检 **105 PASS / 0 FAIL**。
+- **`promote.tsv` 缺行**：`V3-D1221-CMN2` 整行不在 526 行里（12-24 v2.4.12/13 换代入池没走带审计的链）——正规入口=链同款 `measure-point --audit --skip-proj` 补印。〔执行中〕
+- **`V3-CMBS.bak` 缺 meta**：查实为**工具面缺陷**而非个例——`pack-fuse`/`pack-soup` 只把配方嵌在包头 `EPIRUS_CHAMPION_3P_META`，从不写 sidecar，全库 **34 枚** fuse 产物裸头（多数是 F 后缀件）。**已修**：两工具补"两半同落"（12-25 夜）；在池 5 枚 fuse 件（CMBS/AR13F/AR15F/D1H1F/D1M1F）用 `meta-sidecar-from-header.mjs` 从包头机械提取补 sidecar，零编造（AR13F 0.4/0.6 与 FINDING-2026-12-24-antiring §三在册配方逐字一致，作为提取正确性的对照）。
+- **`pipeline-audit` 池内缺漏 11/26，分三类**：
+  ① **soup 件缺第二父边 ×4**（AR13F/AR15F/D1H1F/D1M1F）：根因＝各**第二父（V3-AR13/V3-AR15/V3-D1H1/V3-D1M1）从未进图**，add-point 的 `p2Id` 解析不到节点 ⇒ 静默只落单父边（CMBS 干净正因白班先烘焙了 CMB13——同一个 add-point，差别只在父节点在不在图）。修＝把 6 枚中间件（AR12/AR13/AR10/AR15/D1H1/D1M1）按正路 `measure-point --bake` 进图，再 `lineage-edge-fix.mjs` 补 `parentOf2/parentSrc2=soup`（严格 5 行落点断言，CMBS 行当模板）。
+  ② **distill-v3"假父嫌疑"×5**（LES-P2/CMB-9101/LEW-P1/P18HP/COMBO5K-P2）：**量具自身的 bug**——`pipeline-audit` 假父检查只豁免 `parentSrc='soup'`，漏了在册域值 `distill-v3`（lineage 20 行在用；迁移工具的 hotstartFrom 是内存中间值，`distill-v3` 实现不在仓内 ⇒ 该 wid 永不可图上解析，按名父边就是这条线的诚实形态）。已修豁免集（诊断脚本非 np-test 门，三处账不牵动）。这一条也解释了全面板 634/1166"带问题"里的大头噪声。
+  ③ **真错标 ×1**：`V3-Z0-P38R5` 父边写成祖辈 `V3-Z0-P38M`，而 sidecar `meta.up=V3-Z0-P38R3.bak`、hotstartFrom `fb2f56cf7d9f` 与图上 P38R3 的 wid 逐字吻合 ⇒ parent 三列纠正（与 12-21"图壳 ok=0 豁免不对称"归因同族）。
+
+## 七、事故披露
+
+本夜 23:33 误跑一次**非 --dry** `promote-champion`（AR14F）：真实写入 `js/bundled-champion-3p.js`+`index.html`。2 分钟内发现（日志尾"✅ 已提升"），TaskStop 杀循环 + `git checkout` 复原，`git status` 零残留。教训：`--dry` 不是 promote-champion 的默认，入口白名单里有 `dry` 不代表默认 dry——预检类命令一律显式点名。

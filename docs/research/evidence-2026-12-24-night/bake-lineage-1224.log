@@ -1,0 +1,138 @@
+=== bake V3-AR12 parent=V3-D1221-CS-CMB 00:02:00
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR12.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR12-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR12.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR12.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR12-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR12.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-AR12-extra.tsv --ids=V3-AR12 --out=staging/V3-AR12-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.1804 MxCL=0.0651 MxSkU=21 MxSkE=20
+—— ax-multi —— [冠军4N] h2=84.27 h3=57.22 h5=30.14 h8=11.82 x2=0.6854 x3=0.3583 x5=0.1267 x8=-0.0078 n2=2600 n3=1440 n5=740 n8=440 sec=21.7 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=22 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-multi —— [冠军4N] h2=81.27 h3=54.93 h5=32.30 h8=11.82 x2=0.6254 x3=0.3240 x5=0.1537 x8=-0.0078 n2=2600 n3=1440 n5=740 n8=440 sec=23.2 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=24 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,rod,shift,snipe,sword,tank,transfer coop=v3x40
+—— arena-b —— arS=0.0038 arL=-0.1319 arR=-0.2352
+—— ax-long —— [冠军4N] h2=69.46 h3=62.64 h5=35.14 h8=20.91 x2=0.3892 x3=0.4396 x5=0.1892 x8=0.0961 n2=2600 n3=1440 n5=740 n8=440 sec=33.9 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=21 skE=21 keys=armor,bagua,bigT,cannon,charge,curse,drain,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=69.15 h3=57.57 h5=37.30 h8=17.05 x2=0.3831 x3=0.3635 x5=0.2162 x8=0.0519 n2=2600 n3=1440 n5=740 n8=440 sec=38.2 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=26 skE=24 keys=armor,bagua,bigT,cannon,charge,curse,drain,dualGun,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,rod,shift,snipe,sword,tank,taunt,transfer coop=v3x40
+—— ruler ——
+  1/1 ‖ 41.91s/枚 ‖ 已用 42s ‖ 预计还需 0.0 分 ‖ 最新 V3-AR12 H=34.8 S=2.02
+完成 1 枚，用时 42s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-AR12-ruler.tsv
+—— behavior-sig —— V3-AR12 acts=177103 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-AR12-display.tsv
+add-point: V3-AR12 ‖ pack V3-AR12.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-AR12
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-AR12
+=== bake V3-AR13 parent=V3-AR12 00:04:09
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR13.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR13-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR13.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR13.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR13-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR13.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-AR13-extra.tsv --ids=V3-AR13 --out=staging/V3-AR13-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.1880 MxCL=0.1605 MxSkU=20 MxSkE=19
+—— ax-multi —— [冠军4N] h2=83.00 h3=55.14 h5=30.95 h8=14.55 x2=0.6600 x3=0.3271 x5=0.1368 x8=0.0234 n2=2600 n3=1440 n5=740 n8=440 sec=23.5 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=22 skE=21 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-multi —— [冠军4N] h2=80.08 h3=52.64 h5=29.32 h8=15.91 x2=0.6015 x3=0.2896 x5=0.1166 x8=0.0390 n2=2600 n3=1440 n5=740 n8=440 sec=24.9 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=23 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,shift,snipe,sword,tank,transfer coop=v3x40
+—— arena-b —— arS=0.0753 arL=-0.0216 arR=0.0991
+—— ax-long —— [冠军4N] h2=74.85 h3=59.24 h5=39.32 h8=21.36 x2=0.4969 x3=0.3885 x5=0.2416 x8=0.1013 n2=2600 n3=1440 n5=740 n8=440 sec=38.9 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=22 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=72.15 h3=56.67 h5=33.78 h8=16.36 x2=0.4431 x3=0.3500 x5=0.1723 x8=0.0442 n2=2600 n3=1440 n5=740 n8=440 sec=42.4 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=25 skE=24 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,mine,miniT,railgun,reflect,ring,rod,shift,snipe,sword,tank,taunt,transfer coop=v3x40
+—— ruler ——
+  1/1 ‖ 45.89s/枚 ‖ 已用 46s ‖ 预计还需 0.0 分 ‖ 最新 V3-AR13 H=35.7 S=2.10
+完成 1 枚，用时 46s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-AR13-ruler.tsv
+—— behavior-sig —— V3-AR13 acts=177571 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-AR13-display.tsv
+add-point: V3-AR13 ‖ pack V3-AR13.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-AR13
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-AR13
+=== bake V3-AR10 parent=V3-H6B 00:06:24
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR10.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR10-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR10.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR10.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR10-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR10.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-AR10-extra.tsv --ids=V3-AR10 --out=staging/V3-AR10-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.2422 MxCL=0.2529 MxSkU=18 MxSkE=13
+—— ax-multi —— [冠军4N] h2=92.46 h3=53.68 h5=39.05 h8=26.14 x2=0.8492 x3=0.3052 x5=0.2382 x8=0.1558 n2=2600 n3=1440 n5=740 n8=440 sec=22.9 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=19 skE=17 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,laserEye,railgun,reflect,ring,snipe,sword,tank coop=v3x40
+—— a-multi —— [冠军4N] h2=89.65 h3=53.54 h5=39.05 h8=29.32 x2=0.7931 x3=0.3031 x5=0.2382 x8=0.1922 n2=2600 n3=1440 n5=740 n8=440 sec=25.4 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=24 skE=18 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,laserEye,miniT,proto,railgun,reflect,ring,rod,snipe,sword,tank,taunt coop=v3x40
+—— arena-b —— arS=0.1831 arL=0.1013 arR=0.4622
+—— ax-long —— [冠军4N] h2=95.38 h3=53.19 h5=43.65 h8=39.77 x2=0.9077 x3=0.2979 x5=0.2956 x8=0.3117 n2=2600 n3=1440 n5=740 n8=440 sec=34.7 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=20 skE=18 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,ji,laserEye,proto,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=90.50 h3=52.50 h5=43.51 h8=36.36 x2=0.8100 x3=0.2875 x5=0.2939 x8=0.2727 n2=2600 n3=1440 n5=740 n8=440 sec=37.2 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=25 skE=21 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,laserEye,miniT,proto,railgun,reflect,ring,rod,shift,snipe,sword,tank,taunt coop=v3x40
+—— ruler ——
+  1/1 ‖ 53.47s/枚 ‖ 已用 53s ‖ 预计还需 0.0 分 ‖ 最新 V3-AR10 H=66.1 S=1.45
+完成 1 枚，用时 53s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-AR10-ruler.tsv
+—— behavior-sig —— V3-AR10 acts=175988 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-AR10-display.tsv
+add-point: V3-AR10 ‖ pack V3-AR10.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-AR10
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-AR10
+=== bake V3-AR15 parent=V3-AR10 00:08:47
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR15.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR15-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR15.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR15.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-AR15-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-AR15.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-AR15-extra.tsv --ids=V3-AR15 --out=staging/V3-AR15-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.3515 MxCL=0.2835 MxSkU=20 MxSkE=17
+—— ax-multi —— [冠军4N] h2=91.42 h3=61.18 h5=48.51 h8=34.77 x2=0.8285 x3=0.4177 x5=0.3564 x8=0.2545 n2=2600 n3=1440 n5=740 n8=440 sec=21.2 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=22 skE=20 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,laserEye,miniT,proto,railgun,reflect,ring,snipe,sword,tank coop=v3x40
+—— arena-b —— arS=0.2251 arL=0.2076 arR=0.7019
+—— a-multi —— [冠军4N] h2=87.27 h3=60.90 h5=45.00 h8=33.64 x2=0.7454 x3=0.4135 x5=0.3125 x8=0.2416 n2=2600 n3=1440 n5=740 n8=440 sec=22.8 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=24 skE=21 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,laserEye,miniT,proto,purify,railgun,reflect,ring,rod,snipe,sword,tank coop=v3x40
+—— ax-long —— [冠军4N] h2=92.31 h3=58.82 h5=50.68 h8=36.59 x2=0.8462 x3=0.3823 x5=0.3834 x8=0.2753 n2=2600 n3=1440 n5=740 n8=440 sec=31.4 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=23 skE=19 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,jinshield,laserEye,miniT,proto,railgun,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=90.77 h3=57.71 h5=51.89 h8=39.77 x2=0.8154 x3=0.3656 x5=0.3986 x8=0.3117 n2=2600 n3=1440 n5=740 n8=440 sec=33.9 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=24 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,drain,firestorm,guard,gun,holo,ji,laserEye,miniT,proto,railgun,reflect,ring,rod,shift,snipe,sword,tank,taunt coop=v3x40
+—— ruler ——
+  1/1 ‖ 51.59s/枚 ‖ 已用 52s ‖ 预计还需 0.0 分 ‖ 最新 V3-AR15 H=68.2 S=1.41
+完成 1 枚，用时 52s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-AR15-ruler.tsv
+—— behavior-sig —— V3-AR15 acts=188348 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-AR15-display.tsv
+add-point: V3-AR15 ‖ pack V3-AR15.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-AR15
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-AR15
+=== bake V3-D1H1 parent=V3-HP-ARM-SOUP 00:11:07
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1H1.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-D1H1-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1H1.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1H1.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-D1H1-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1H1.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-D1H1-extra.tsv --ids=V3-D1H1 --out=staging/V3-D1H1-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.4448 MxCL=0.5420 MxSkU=13 MxSkE=13
+—— ax-multi —— [冠军4N] h2=93.69 h3=82.43 h5=67.43 h8=41.14 x2=0.8738 x3=0.7365 x5=0.5929 x8=0.3273 n2=2600 n3=1440 n5=740 n8=440 sec=23.9 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=13 skE=13 keys=armor,drain,guard,gun,holo,ji,jinshield,proto,reflect,shift,snipe,sword,tank coop=v3x40
+—— a-multi —— [冠军4N] h2=92.88 h3=80.14 h5=65.95 h8=41.36 x2=0.8577 x3=0.7021 x5=0.5743 x8=0.3299 n2=2600 n3=1440 n5=740 n8=440 sec=25.7 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=19 skE=19 keys=armor,bigT,charge,drain,guard,gun,holo,ji,jinshield,proto,railgun,reflect,ring,shift,snipe,sword,tank,taunt,transfer coop=v3x40
+—— arena-b —— arS=0.2524 arL=0.4791 arR=1.2201
+—— ax-long —— [冠军4N] h2=92.31 h3=86.25 h5=72.03 h8=50.23 x2=0.8462 x3=0.7938 x5=0.6503 x8=0.4312 n2=2600 n3=1440 n5=740 n8=440 sec=40.3 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=15 skE=15 keys=armor,bagua,charge,drain,guard,gun,holo,ji,jinshield,proto,reflect,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=92.35 h3=85.35 h5=71.76 h8=50.45 x2=0.8469 x3=0.7802 x5=0.6470 x8=0.4338 n2=2600 n3=1440 n5=740 n8=440 sec=43.2 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=19 skE=18 keys=armor,bagua,charge,drain,guard,gun,holo,ji,jinshield,proto,railgun,reflect,ring,shift,snipe,sword,tank,taunt,transfer coop=v3x40
+—— ruler ——
+  1/1 ‖ 51.84s/枚 ‖ 已用 52s ‖ 预计还需 0.0 分 ‖ 最新 V3-D1H1 H=59.9 S=1.69
+完成 1 枚，用时 52s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-D1H1-ruler.tsv
+—— behavior-sig —— V3-D1H1 acts=222554 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-D1H1-display.tsv
+add-point: V3-D1H1 ‖ pack V3-D1H1.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-D1H1
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-D1H1
+=== bake V3-D1M1 parent=V3-Q1221-M2C 00:13:33
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1M1.bak --dose=page --mode=multi --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-D1M1-behav-multi.json
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1M1.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1M1.bak --dose=page --mode=long --exam=A --coop=v3 --behavior-out=champion-map/staging/V3-D1M1-behav-long.json
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1M1.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-D1M1-extra.tsv --ids=V3-D1M1 --out=staging/V3-D1M1-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+—— mixedfix —— MxC=0.2503 MxCL=0.2666 MxSkU=19 MxSkE=15
+—— ax-multi —— [冠军4N] h2=90.15 h3=66.94 h5=49.46 h8=35.45 x2=0.8031 x3=0.5042 x5=0.3682 x8=0.2623 n2=2600 n3=1440 n5=740 n8=440 sec=21.8 mode=multi dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=18 skE=16 keys=armor,bagua,bigT,cannon,charge,curse,guard,gun,holo,ji,jinshield,mine,proto,reflect,ring,snipe,sword,tank coop=v3x40
+—— a-multi —— [冠军4N] h2=88.15 h3=65.07 h5=48.65 h8=29.77 x2=0.7631 x3=0.4760 x5=0.3581 x8=0.1974 n2=2600 n3=1440 n5=740 n8=440 sec=22.8 mode=multi dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=19 skE=17 keys=armor,bagua,bigT,cannon,charge,guard,gun,holo,ji,jinshield,mine,proto,reflect,ring,rod,shift,snipe,sword,tank coop=v3x40
+—— arena-b —— arS=0.0312 arL=0.1675 arR=0.3422
+—— ax-long —— [冠军4N] h2=90.46 h3=61.94 h5=51.62 h8=39.32 x2=0.8092 x3=0.4292 x5=0.3953 x8=0.3065 n2=2600 n3=1440 n5=740 n8=440 sec=35.9 mode=long dose=exam pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=19 skE=19 keys=armor,bagua,bigT,cannon,charge,curse,guard,gun,holo,ji,jinshield,mine,proto,reflect,ring,shift,snipe,sword,tank coop=v3x40
+—— a-long —— [冠军4N] h2=88.08 h3=64.03 h5=51.35 h8=38.41 x2=0.7615 x3=0.4604 x5=0.3919 x8=0.2961 n2=2600 n3=1440 n5=740 n8=440 sec=40.2 mode=long dose=page:lv:regular pool=v2#fbf59889 K=28 plan=v2 champ=0 skU=23 skE=22 keys=armor,bagua,bigT,cannon,charge,curse,firestorm,guard,gun,holo,ji,jinshield,mine,proto,railgun,reflect,ring,rod,shift,snipe,sword,tank,taunt coop=v3x40
+—— ruler ——
+  1/1 ‖ 60.22s/枚 ‖ 已用 60s ‖ 预计还需 0.0 分 ‖ 最新 V3-D1M1 H=64.8 S=1.36
+完成 1 枚，用时 60s ⇒ D:\code\Epirus-Web\champion-map\staging\V3-D1M1-ruler.tsv
+—— behavior-sig —— V3-D1M1 acts=208658 已写入 behavior-signatures.tsv
+readings 32 条 ‖ display V3-D1M1-display.tsv
+add-point: V3-D1M1 ‖ pack V3-D1M1.bak ‖ readings 32 ‖ display 有 ‖ batch measure-V3-D1M1
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+✅ add-point 完成：V3-D1M1

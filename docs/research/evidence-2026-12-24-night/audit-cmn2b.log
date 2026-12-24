@@ -1,0 +1,15 @@
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=page --mode=multi --exam=A --coop=v3
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=page --mode=long --exam=A --coop=v3
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-D1221-CMN2-extra.tsv --ids=V3-D1221-CMN2 --out=staging/V3-D1221-CMN2-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+↷ 复用已测：V3-D1221-CMN2-a-multi.tsv
+↷ 复用已测：V3-D1221-CMN2-ax-multi.tsv
+↷ 复用已测：V3-D1221-CMN2-a-long.tsv
+↷ 复用已测：V3-D1221-CMN2-ax-long.tsv
+↷ 复用已测：V3-D1221-CMN2-ruler.tsv
+↷ 复用已测：V3-D1221-CMN2-feas-long.tsv
+↷ 复用已测：V3-D1221-CMN2-feas-short.tsv
+↷ 复用已测：V3-D1221-CMN2-audit.json
+readings 32 条 ‖ display V3-D1221-CMN2-display.tsv
+--no-add：停在 D:\code\Epirus-Web\champion-map\staging\V3-D1221-CMN2-readings.tsv

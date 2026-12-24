@@ -208,6 +208,22 @@ for (const a of adds) {
 }
 if (adds.length) run(process.execPath, ['champion-map/pipeline/project-batch.mjs'], 'project-batch（一批新增只跑一次全表 t-SNE）');
 
+/* ④c 换池前置预演（12-25 夜 · PLAN-2026-12-24 §五.3）：⑦b 是写表后的对账，这里在写任何东西之前
+ *   用同一把尺（tools/gap-lib.mjs）预测"摘一补一后哪些带×键会翻 OK→short"。
+ *   ΔOK<0 ⇒ whatif exit 3 ⇒ 链停在 ⑤ 之前（pool-members/history/seat/bundle 全部未动）。
+ *   仅在**增量模式**跑：全池重扫模式下旧 JSON 代次不齐，gap-lib 读取闸会先拦（那种换代以 ⑦b 为准）。
+ *   `--allow-coverage-drop` 依旧连这一道一起绕（§25 点名通道语义不变）。 */
+if (adds.length && !needAllStage1 && !has('allow-coverage-drop')) {
+  const presimDir = 'scratch/batch-' + stamp + '/cand-presim';
+  run(process.execPath, ['tools/pool-skill-report.mjs', '--stage=1',
+    '--candidate=' + adds.map(a => a.pack).join(','), '--out=' + presimDir,
+    '--jobs=' + Math.min(4, adds.length)], '④c 候选 stage1 只读预扫描（为预演产 JSON，不落池表）');
+  run(process.execPath, ['tools/pool-swap-whatif.mjs',
+    '--retire=' + retireIds.join(','),
+    '--add=' + adds.map(a => a.id + ':' + join(ROOT, presimDir, a.id + '.json') + ':' + a.tier).join(',')],
+    '④c 换池预演（预测翻转格；ΔOK<0 拒进写表段）');
+}
+
 /* ③ 增量 canonical 人席表 + 0 新增回归闸 */
 run(process.execPath, [
   'tools/pool-seat-canonical.mjs', '--force', '--incremental',

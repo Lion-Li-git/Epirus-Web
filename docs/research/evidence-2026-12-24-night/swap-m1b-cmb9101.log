@@ -1,0 +1,198 @@
+== pool-batch-swap  ==
+  退役 (1)：V3-Q1221-M1B
+  新增 (1)：V3-CMB-9101[soft]
+  池规模：26 → 26 ‖ poolSig：84a260acfa17 → 698da7b91b20
+  Stage1 模式：增量（仅新件 1 枚，fx 锚未动）
+  bundle 缓存戳：epirus294 ‖ diff-ladder：fast
+  回退点：(工作区干净 = HEAD 5c8972da)
+
+[batch] measure-point V3-CMB-9101：C:\Program Files\nodejs\node.exe champion-map/pipeline/measure-point.mjs --pack=docs/artifacts/V3-CMB-9101.bak --id=V3-CMB-9101 --ver=2.0 --audit --skip-proj --fam=26 --parent=CMB-9101
+ℹ V3-CMB-9101 已在册且 wid=7944add7262991d9：跳过重复测量/add-point（幂等；没有写任何表）
+
+[batch] project-batch（一批新增只跑一次全表 t-SNE）：C:\Program Files\nodejs\node.exe champion-map/pipeline/project-batch.mjs
+✔ project-batch：整表拟合一次，写回 unified 25 格 / projections 25 格（1166 枚）；版本列留给 rebuild-map
+
+[batch] pool-seat-canonical --incremental：C:\Program Files\nodejs\node.exe tools/pool-seat-canonical.mjs --force --incremental --reuse-from=champion-map --pool=D:\code\Epirus-Web\scratch\batch-20261224154608\pool-members.tsv --out-dir=D:\code\Epirus-Web\scratch\batch-20261224154608\seat --jobs=5
+seed=90210 启动：packs=2/27（增量复用 25 枚） jobs=2 games=200/格
+seed=90211 启动：packs=2/27（增量复用 25 枚） jobs=2 games=200/格
+seed=90210 分片 1/2 完成：packs=1
+seed=90211 分片 1/2 完成：packs=1
+seed=90210 分片 2/2 完成：packs=1
+seed=90210 完成：表已写（54 行，新测 2 / 复用 25）
+seed=90211 分片 2/2 完成：packs=1
+seed=90211 完成：表已写（54 行，新测 2 / 复用 25）
+canonical 人席表完成：fp=7da4f9a6 poolSig=698da7b91b20 seeds=90210,90211
+✅ 人席闸通过：26 枚，0 新增回归
+
+[batch] pool-2p-dist --incremental：C:\Program Files\nodejs\node.exe tools/pool-2p-dist.mjs --games=80 --incremental --pool=D:\code\Epirus-Web\scratch\batch-20261224154608\pool-members.tsv --out=D:\code\Epirus-Web\scratch\batch-20261224154608\pool-2p-dist.tsv --jobs=5
+pool-2p-dist --incremental：复用 25 枚 / 待测 1 枚
+   V3-CMB-9101           平均 95.94% 最差 51.25%
+✔ 写了 D:\code\Epirus-Web\scratch\batch-20261224154608\pool-2p-dist.tsv：20 格 × 26 枚现役池（80 局/格 ‖ poolSig=698da7b91b20）
+✅ 新件 2P 闸全部 PASS
+  隔离退役 raw：D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-24-retire\champion-map\data\skill-report\V3-Q1221-M1B.json
+
+[batch] arena-noise-floor (新件)：C:\Program Files\nodejs\node.exe tools/arena-noise-floor.mjs --packs=V3-CMB-9101 --seeds=6 --jobs=1
+[接线自证] 1/1 枚复算 vs 在册 arR ‖ 最大偏差 0.0038pt（容差 0.01）
+  V3-CMB-9101 ‖ 中位 26.00 ‖ 极差 15.70pt ‖ 已用 62s
+✅ 已写 D:\code\Epirus-Web\champion-map\data\arena-noise-floor-1214.tsv（1 枚 × 6 粒 seed ‖ 其余行保留 ‖ 62s）
+   地板（极差 pt）：min 15.70 ‖ 中位 15.70 ‖ max 15.70
+
+[batch] pool-skill-report --stage=1：C:\Program Files\nodejs\node.exe tools/pool-skill-report.mjs --stage=1 --packs=V3-CMB-9101 --jobs=1
+# 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+[V3-CMB-9101] stage1 并集 22/30（自对局 12） 换招JS 0.118 ‖ 25.2s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-CMB-9101.json
+
+[batch] pool-skill-report --stage=2：C:\Program Files\nodejs\node.exe tools/pool-skill-report.mjs --stage=2 --packs=V3-CMB-9101 --jobs=1
+# 落盘目录 = D:\code\Epirus-Web\champion-map\data\skill-report
+[V3-CMB-9101] stage2 并集 22/30（自对局 12） 换招JS 0.118 ‖ 强度 27 技（消融 10） ‖ 11.9s → D:\code\Epirus-Web\champion-map\data\skill-report\V3-CMB-9101.json
+
+[batch] pool-skill-report --bake：C:\Program Files\nodejs\node.exe tools/pool-skill-report.mjs --bake
+skill-report 页已烘焙 → D:\code\Epirus-Web\champion-map\skill-report.html（516628 字节，26 枚，missing=0，stage2Missing=0）
+
+[batch] 全池技能覆盖（base=HEAD）：C:\Program Files\nodejs\node.exe tools/pool-skill-coverage.mjs --base=HEAD --fail-on-drop
+覆盖汇总 [worktree] 26 枚：OK 39 项，缺口 43（hard OK 18 / short 28；soft OK 21 / short 15）
+对比 base=HEAD：ΔOK 0，Δshort 0
+SHORT: hard:ring 6/7 | hard:bigT 4/7 | hard:railgun 5/7 | hard:tank 6/7 | hard:laserEye 1/4 | hard:cannon 2/4 | hard:holo 1/4 | hard:miniT 1/4 | hard:taunt 1/4 | hard:transfer 1/4 | hard:mine 1/4 | hard:purify 0/1 | soft:railgun 5/7 | soft:firestorm 3/4 | soft:cannon 3/4 | soft:holo 1/4 | soft:miniT 2/4 | soft:mine 1/4 | soft:purify 0/1 | soft:dualGun 0/1 | soft:mirror 0/1
+
+[batch] audit-register-coverage：C:\Program Files\nodejs\node.exe tools/audit-register-coverage.mjs
+== 池成员 × 在册读数表覆盖对账（基线：champion-map/data/page/pool-members.tsv，26 枚）==
+✔ 每枚池成员在全部在册表里都有行、`.bak` 在盘、`wid` 对得上、载荷唯一、archived 有墓碑、Arena 读数没有带旧指纹的、registry active 全在盘且已被 git 跟踪
+⑤ Arena 指纹账（现行 7da4f9a6 ‖ 由 2026-12-22T19:05:25+08:00 这笔提交带来）：表里带 `fp` 的 101 枚 ‖ 无 `fp` 且最后一次测量早于该提交（**只报不计分**）0 枚
+结论：全绿
+
+[batch] check-canonical-seat：C:\Program Files\nodejs\node.exe tools/check-canonical-seat.mjs
+✅ canonical seatKill 对账通过：26 枚 × 1 对 ‖ 末格独立性：17/104 行与「攒钱+反弹」同值（最大差 87.0pt） ‖ ⚠ 同值率 16% ⇒ **末格已是独立一维，但 `seat-rule` 的 `CELLS` 不数它**（计票=改在册判据，要点头；影响账见 PROPOSAL-2026-12-20-seat-7th-cell.md）
+
+[batch] pool-add --audit：C:\Program Files\nodejs\node.exe tools/pool-add.mjs --audit
+{"members":26,"tiers":{"hard":13,"soft":13},"untracked":0,"dupWid":0,"blockedAuto":0,"untestedAuto":0,"seatKilledAuto":0,"seatUnknown":0,"invited":1,"invitedBlocked":1,"invitedSeatKilled":0,"mxMissing":0,"mxMissingIds":[],"arenaFloor":1,"arenaUnknown":0,"arenaOverBand":21,"decideBandPt":5.8,"modes":["multi","long"],"bad":[]}
+
+[batch] build-pool-bundle --split：C:\Program Files\nodejs\node.exe tools/build-pool-bundle.mjs --split --ver=epirus294
+== 生成池 bundle ==
+   成员 26 枚：{"hard":13,"soft":13} ‖ 每枚 wid 已逐条重算并核对 ✅
+   · V3-AR15F       hard · 体检 pass · 人席否决 0 格 · wid=5390a00a
+   · V3-AR2         hard · 体检 pass · 人席否决 0 格 · wid=94886264
+   · V3-CMBS        hard · 体检 pass · 人席否决 0 格 · wid=97d88f65
+   · V3-D1221-CMN2  hard · 体检 pass · 人席否决 0 格 · wid=eeff64fe
+   · V3-D1221-CS-DG hard · 体检 pass · 人席否决 0 格 · wid=5ef7eec1
+   · V3-D1221-HP12  hard · 体检 pass · 人席否决 0 格 · wid=596f30e0
+   · V3-D1F1        hard · 体检 pass · 人席否决 0 格 · wid=1ae5430a
+   · V3-D1H1F       hard · 体检 pass · 人席否决 0 格 · wid=f80bdea6
+   · V3-DIV-LES-P2  hard · 体检 pass · 人席否决 0 格 · wid=bac272e3
+   · V3-DUAL2       hard · 体检 pass · 人席否决 0 格 · wid=cd4dd4f2
+   · V3-MX8R2       hard · 体检 pass · 人席否决 0 格 · wid=0794a93b
+   · V3-PRO2        hard · 体检 pass · 人席否决 0 格 · wid=2c1a3095
+   · V3-V2-ECO3-MIR-hard · 体检 pass · 人席否决 0 格 · wid=323373c3
+   · V3-AR13F       soft · 体检 pass · 人席否决 0 格 · wid=8a01ca59
+   · V3-CMB-9101    soft · 体检 pass · 人席否决 0 格 · wid=7944add7
+   · V3-CMB15       soft · 体检 pass · 人席否决 0 格 · wid=e801e0e6
+   · V3-D1221-BEAM  soft · 体检 pass · 人席否决 0 格 · wid=c8cd654c
+   · V3-D1221-EFF3  soft · 体检 pass · 人席否决 0 格 · wid=2417eacc
+   · V3-D1221-P4CH  soft · 体检 pass · 人席否决 0 格 · wid=7728e07e
+   · V3-D1221-T1B2  soft · 体检 pass · 人席否决 0 格 · wid=f62079f1
+   · V3-D1M1F       soft · 体检 pass · 人席否决 0 格 · wid=08cbb9f1
+   · V3-DIV-LEW-P1  soft · 体检 pass · 人席否决 0 格 · wid=45132540
+   · V3-HL-P18HP-s7 soft · 体检 block · 人席否决 0 格 · 点名 · wid=a622e666
+   · V3-V2-COMBO5K-Psoft · 体检 pass · 人席否决 0 格 · wid=d5d7092f
+   · V3-W2R4        soft · 体检 pass · 人席否决 0 格 · wid=bdd0c42c
+   · V3-Z0-P38R5    soft · 体检 pass · 人席否决 0 格 · wid=14e76595
+   --split 清单：js/pool-manifest.js（4.0 KB）
+   --split 分片：js/pool-packs/（26 个，合计 9156 KB）
+✔ 已写 js/bundled-champion-pool.js（9152 KB）
+✔ 已写 js/pool-manifest.js 与 js/pool-packs/
+   下一步：分片模式把清单与 loader 挂进 index.html；单文件 bundle 留给 tools/gates/file:// 回退。跑 `node tools/probe-pool.mjs` 对账。
+
+[batch] rebuild-map：C:\Program Files\nodejs\node.exe champion-map/rebuild-map.mjs
+rebuild-map: run ‖ data=D:\code\Epirus-Web\champion-map\data
+—— ① build-unified（0.6s）——
+Δε 覆盖: short=1142 / 1166 ‖ long=1142
+当前尺: A=a-v2coop-page-1213 B=b-arena-page-1214 ‖ greedyA=a-v2coop-exam-1118+a-v2coop-exam-1213(同尺两批) ‖ greedyB=b-arena-pl-1214
+池成员: 26 ‖ promote verdict: 421
+—— ② build-trends（3.2s）——
+已写 champion-map/trends.html：792.8 KB
+—— ③ viewer 烘 index.html（0.3s）——
+内联脚本解析自证 ✅ 6955 行 JS 能被引擎收下
+模板转义自证 ✅ 代码/字符串里没有会被模板字面量吃掉反斜杠的写法（白名单：双反斜杠 / 反斜杠$ / 续行；注释不计）
+已写 D:\code\Epirus-Web\champion-map\index.html（2737 KB，自包含、无外部依赖）
+—— ④ shot 页内自检（28.6s）——
+PASS §E573 势场快路必须逐位等于独立暴力（2448 项比对）
+PASS 行带亮度：四档底色上的 ΔL* 必须肉眼可辨又不刺眼（当前档 ∈ [1,12.5]；旋钮临时调到 60 也必须被钳在 12.5 内）
+断言：105 PASS ‖ 0 FAIL
+✅ rebuild-map 完成：unified.tsv → trends.html + index.html，页内自检 0 FAIL
+
+[batch] pool-ladder-batch --preset=fast：C:\Program Files\nodejs\node.exe tools/pool-ladder-batch.mjs --preset=fast --out=D:\code\Epirus-Web\scratch\batch-20261224154608\ladder-summary.json --write-claims
+pool-ladder-batch [fast]：待跑 32 格（4 seeds × 500g，已在册 0）‖ 10 路并发（跳过 6P/7P）
+ok pool:2p      s=78000 28/39.8/50.8
+ok pool:2p      s=78003 34/40.2/49.4
+ok pool:2p      s=78001 28.8/42.8/45.8
+ok pool:2p      s=78002 32.8/38.2/47.6
+ok pool:2p:long s=78001 24.8/36/45.8
+ok pool:2p:long s=78003 23/33.6/45
+ok pool:2p:long s=78002 26.2/32.4/45.4
+ok pool:2p:long s=78000 26/36.6/50.2
+ok pool3:multi  s=78001 20.4/35.4/44.6
+ok pool3:multi  s=78000 20.6/33.6/49.2
+ok pool3:multi  s=78002 22/32/48.6
+ok pool3:multi  s=78003 22.8/34.6/43.6
+ok pool3:long   s=78001 19.2/33.8/51
+ok pool3:long   s=78000 19.8/36.4/45.2
+ok pool3:long   s=78003 18.8/32.6/45
+ok pool3:long   s=78002 18.8/32.8/50.8
+ok pool:multi   s=78000 10/21/29.2
+ok pool:multi   s=78001 5.4/17.4/28.2
+ok pool:multi   s=78002 6.6/20/26.2
+ok pool:multi   s=78003 7.6/15.8/28.4
+ok pool:long    s=78001 7/18.4/30
+ok pool:long    s=78000 7.4/16.2/28.6
+ok pool:long    s=78003 6.6/16.2/32.6
+ok pool:long    s=78002 7/17.2/34.6
+ok pool8:multi  s=78000 3.8/7.4/16.8
+ok pool8:multi  s=78001 4.2/8.4/17.4
+ok pool8:multi  s=78003 3.8/7.8/17
+ok pool8:multi  s=78002 2.8/9.8/19.8
+ok pool8:long   s=78000 3/8.4/11.8
+ok pool8:long   s=78001 2.6/8.8/16.4
+ok pool8:long   s=78003 2.8/8.8/16
+ok pool8:long   s=78002 4/5.8/16.6
+pool:2p      ‖ hard→reg 9.35±2.1 (4.44σ) ‖ reg→spar 8.15±1.76 (4.62σ)
+pool:2p:long ‖ hard→reg 9.65±1.16 (8.33σ) ‖ reg→spar 11.95±0.85 (13.99σ)
+pool3:multi  ‖ hard→reg 12.45±1.05 (11.86σ) ‖ reg→spar 12.6±2.03 (6.2σ)
+pool3:long   ‖ hard→reg 14.75±0.64 (23.06σ) ‖ reg→spar 14.1±2.16 (6.54σ)
+pool:multi   ‖ hard→reg 11.15±1.1 (10.14σ) ‖ reg→spar 9.45±1.41 (6.7σ)
+pool:long    ‖ hard→reg 10±0.55 (18.26σ) ‖ reg→spar 14.45±1.44 (10.05σ)
+pool8:multi  ‖ hard→reg 4.7±0.78 (6.05σ) ‖ reg→spar 9.4±0.22 (43.51σ)
+pool8:long   ‖ hard→reg 4.85±1.03 (4.71σ) ‖ reg→spar 7.25±1.52 (4.78σ)
+已写 D:\code\Epirus-Web\scratch\batch-20261224154608\ladder-summary.json ‖ 全部 ≥3σ
+✔ LADDER_CLAIM 已从 D:\code\Epirus-Web\scratch\batch-20261224154608\ladder-summary.json 自动同步：modes=pool:2p,pool:multi,pool:long,pool8:multi,pool8:long；sig由DIFF_TIERS现算
+
+[batch] np-test --part=meta-repo：C:\Program Files\nodejs\node.exe tools/np-test.mjs --part=meta-repo
+== N 人引擎测试 ==
+  ✔ REPRO 训练路径不得出现裸 Math.random / Date.now（白名单见下）
+  ✔ L2 事件字段名必须与发射端一致（筛错字段 => 把"没发生"当结论）
+  ✔ L3 复现工具必须保留冷/热启动断言（v1.5.128 诚实化：原名的"每个工具都能跑"从未实现）
+  ✔ L7 rankOf 不得有座位偏置（并列时不许按 pid 升序）
+  ✔ L5 测试跑不得给 shipped 文件留残留（会随 git add -A 提交）
+  ✔ D8 版本号四方一致（CHANGELOG 最新条目 = README = index.html = pages.yml 的 --ver=）
+  ✔ D235 考卷池锚（11-10 · 千问覆盖缺口）：EXAM_POOL/V1 的序列哈希必须等于在册锚 —— 静默换尺从此必红
+⚠ D82（警告，不计红）这些 24h 内的产物在 CHANGELOG 里查无字（64 个里缺 1）：V3-PUC1224.bak
+  D82 读数：账本 35 行全在场全对账 ‖ 最新条目引用 0 处全在场 ‖（mtime 那半条只警告：64 个 24h 内产物）
+  ✔ D82 记账纪律：24 小时内落盘的 .bak 必须在 CHANGELOG 里被点名（第九轮复核 §7-5）
+  ✔ D189 gate-drafts **不许静默吞参数**（认不出 ⇒ exit 64；`.bak` 与 bundle `.js` 都要真量）（v1.5.282 · Qoder §5-3 点名）
+  ✔ D191 kept/ 别名检测（v1.5.285 · §E128）：按权重本体分组 · 已知别名必须查到 · 读不出不许当"无重复"
+  ✔ D205 门号纪律（DS 清单 B8 · 09-30 夜班）：D 号不许撞车，且 CHANGELOG 最新一版声称的每个门号必须真在册（钉"记账说门在、门不在"）
+  ✔ D230 §E357 活引用面里的 `docs/**.md` 指针必须真在盘上（docs 两层化之后，搬目录漏改引用当场红）
+
+⚠ `--part=meta-repo`：本部分共 12 条，跑了 12 条（其余 138 条按跳过记账）⇒ 这不是全量门禁，**不许当整轮全绿引用**（整轮 = 不带 --part/--group/--only）。
+§E335 分组在册 ✅ 150 条门全部归组（174 个键）
+
+N人测试：通过 12 / 12
+
+[batch] np-test --part=ship-pool：C:\Program Files\nodejs\node.exe tools/np-test.mjs --part=ship-pool
+== N 人引擎测试 ==
+   ⚑ 池成员 26 枚 {"hard":13,"soft":13} ‖ 体检没量过的自动成员 0 枚 ‖ 人席没量过的 0 枚（**没测 ≠ 过关**） ‖ 前线没量过的 0 枚 ‖ 批间 σ 超当选判决窗口 5.8pt 的 21 枚（σ 口径见 POOL-CONTRACT §5.2，不用极差；超了就只能看，不能当排序键） ‖ invited 例外 1 枚（体检 block 1 · 人席 kill 0） ‖ Mx四列未测 0 枚
+  ✔ D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权重 · 自动成员不许带伤 · 抽签可复现 · 降级必须说话
+
+⚠ `--part=ship-pool`：本部分共 1 条，跑了 1 条（其余 149 条按跳过记账）⇒ 这不是全量门禁，**不许当整轮全绿引用**（整轮 = 不带 --part/--group/--only）。
+§E335 分组在册 ✅ 150 条门全部归组（174 个键）
+
+N人测试：通过 1 / 1
+
+✅ pool-batch-swap 完成（poolSig=698da7b91b20；LADDER_CLAIM已由本批阶梯自动写回，记得同步 README / CHANGELOG 后提交推送）。

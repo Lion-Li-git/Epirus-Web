@@ -127,3 +127,12 @@
 - **A2 `soft:mirror` / A4 `soft:dualGun`：撤臂**。`METHODOLOGY §155.5` 白纸黑字："dualGun/mirror 仍不追，不因为它们数字低而开臂"（12-22 用户授权 lead 审计整改）。我 22:2x 写计划时没 grep 到这条——两处靶子作废，只留 `V3-D1221-CS-DG` 独票的记录。
 - **A1/A3 净化：降级为"受限探索臂 + 机会分母审计"**，不是覆盖缺口——§155.5 设了例外（rod/purify 不设覆盖目标），今晚只做 `--unlock=purify` 带贴符桌的正反对照（§18 镜像），成功标准按 §155.5（固定 A/B 尺净收益改善且 2P/promote/seatKill 不退），**不因数字低开补覆盖臂**。
 - B1/B2 维持；Wave B 目标从"补 ΔOK"改为"补缺陷 + 去偏斜 + 去重"（LOO 现读：两带 26 枚**无一枚摘掉会跌破门槛**，约束只剩 ΔOK、Z0 悬崖、多样性与偏斜）。
+
+## 十一、执行账（00:0x 滚动）
+
+- **Wave A ✅**（23:2x–23:5x）：LOO/独票图、每键偏斜+空贴普查、净化机会分母（`purify-opp-LEWP1.txt`）、8 枚候选重扫+母女距离否决、whatif S1、promote 三件体检、决策表 `decision-table-1224.md`。
+- **Wave B ✅**（23:46–23:50）：`pool-batch-swap M1B→V3-CMB-9101(soft,fam26)` 全链绿——⑦b **ΔOK 0/Δshort 0**、人席 26×1 对 0 新增回归、`--audit bad=[]`（invited 仍只 P18HP）、bundle wid 逐条核对、rebuild-map 0 FAIL、阶梯 fast 32 格全 ≥3σ 且 claims 自动写回（poolSig `698da7b91b20`）。池 26=13/13。
+- **Wave C 净化线 ✅ 阴性收口**（§四 of FINDING）：PU-C 单变量咒桌臂 Stage-1 **uses=0**（对照 PUR4=1、v2 母本=5、现役 LEW-P1=15）——训练给环境不改变收敛策略；载体出生方式是蒸馏/教师注入。按 §155.5 不再投 PPO 臂；考卷侧加环境提案（`fx-pool1225a`）留用户。
+- **Wave C′ 注入面 ✅ 机制阳性/入池否决**（00:0x）：TR-I transfer 过线（cov73/uses949/rate44.2；镜像 TR-0 同 seed 零出手——教师因果干净），但 120-step 自蒸馏磨掉母本 railgun/proto 票（镜像同损），新 `pool-swap-whatif` 判 `AR15F→TR-I` **ΔOK=−1**（`hard:proto 4→3` 翻格）⇒ **留档不入池**。下一腿=多教师保护再注或换 proto 厚母本（FINDING §五）。
+- **Wave D（进行中）**：D.1 promote.tsv 普查 ✅（526 行无戳 + **CMN2 缺行**实锤）；D.2 arenaOverBand=21/26 维持只记账（链 ⑧ 现读复述）；D.3 ✅ `tools/gap-lib.mjs` 提升进产线（`pool-skill-coverage` 的反向依赖消除，证据目录留垫片）+ 新 `tools/pool-swap-whatif.mjs` 接进 `pool-batch-swap` **④c**（写表前预演，ΔOK<0 exit 3 停链；全池重扫模式跳过、`--allow-coverage-drop` 连它一起绕）。whatif 上线第一抓：AR14F→hard 真伤是 `hard:armor/firestorm` 覆盖翻格（4→3<需4），旧 roster-whatif 的门槛算错漏判、LOO 因摘带降门槛也看不见——**"摘一补一"和"摘一枚"是两个问题**。
+- **图的读数小账（用户 23:5x 点名）**：见 FINDING §六——g2 5 枚"测了没写入"已回填（P18HP 复算 2.58 与旧账原文逐字同）+ rebuild-map ✅；pipeline-audit 池内 11 枚缺漏分三类修（soup 边 4 / distill-v3 假父豁免=量具 bug 已修 / CMN2 promote 行）+ Z0-P38R5 父边错指祖辈按 meta 纠正；pack-fuse/soup 补 sidecar 落盘。

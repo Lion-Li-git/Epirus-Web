@@ -1,0 +1,24 @@
+=== Epirus 训练网络检查 ===
+  工具：ppo-train ‖ 起点：DIV-LEW-P1.bak
+  输入：obs6（287 维） ‖ hid2：64 ‖ modeBias：有 ‖ tacBias（可选尾段）：无
+  参数：19,681 ‖ 规范训练网络：obs6（16,561 @ hid2=24 ‖ 扩容线 19,681 @ hid2=64）
+  规范架构：是（obs6/hid2=64）
+=== 网络检查结束 ===
+# selftest3 ‖ DIV-LEW-P1.bak ‖ 参数 19681 ‖ 决策点 50
+腿A probs 复刻: ✔ 逐位同
+腿B 前向重放:   ✔ 逐位同
+腿C 数值梯度:   ✔ 20244 个参数对账 ‖ 全扫点 π=0.836（逐坐标 19681 里可分辨 3120）‖ 判定 3074 ‖ 不进判定 17170（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 0.00e+0
+腿D 尾同源:     ✔
+腿E 浏览器镜像: ✔ 10 决策点 tape 逐位同
+腿F 键级导数:   ✔ 12 对账
+# selftest3 全绿 ✔（本次梯度训练允许开）
+  ⚑ AnchorBuf: 275 态（一般 100 ‖ 稀缺分布 laserEye:33,snipe:33,charge#boom:33,railgun:33,firestorm:21,shift:17,purify:5）
+# ppo-train ‖ 起点 DIV-LEW-P1.bak ‖ params=19681 (hid2=64) ‖ workers=1 ‖ 局=6000 ‖ 批=96 ‖ epochs=3 ‖ clip=0.15 ‖ γ=0.96 λ=0.95 ‖ anchor=275@0.05 ‖ sp=0.25 pool=0.25 eco=0.4 unlock=purify@0.04（语义 = 只在探索期强制留这一手的概率，**不改变收敛后的策略**：C1 实证 armor 归因 49 次 → 评估 0 格） payoff=0.42 ‖ 桌形=2:multi@3,3:multi@3,5:multi@3,5:long@2 ⇒ 2:multi@3,3:multi@3,5:multi@3,5:long@2 [n2 27.3% n3 27.3% n5 45.5%]#11 ‖ dmg=0 clear=0 defTax=0 ‖ freezeCand=0 ‖ pfsp=1(齐刷 0.25) ‖ isFix=1 ‖ zeroThreatPen=0.12 ‖ seqOutV2=1 ‖ bagFix=1 ‖ seed=20261604
+  局 960 ‖ 步 10 ‖ cond=0/0 ‖ 均净分 0.298 ‖ critic R²=0.469 loss=0.092 ‖ kl=0.0047 clip=2.9% ‖ 熵 0.209 ‖ 炮/局 0.02 ‖ proto=0 laser=1524 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l1496/r0/rd0/pu4) ‖ 牌面出手 ji=9028 gun=1895 charge=1792 reflect=1673 laserEye=1524 sword=952 snipe=561 bagua=228 ‖ 集火实现 164 次（友伤合计 135.91666666666666） ‖ pfsp2pLow=defreflectgun:34%,guardgun:54%,beadburst:59% ‖ 齐刷桌 176/960 ‖ 27.1 g/s ‖ zip坏 0/960
+  局 1920 ‖ 步 20 ‖ cond=0/0 ‖ 均净分 0.295 ‖ critic R²=0.272 loss=0.086 ‖ kl=0.0023 clip=2.3% ‖ 熵 0.209 ‖ 炮/局 0.01 ‖ proto=0 laser=2983 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l2928/r0/rd0/pu8) ‖ 牌面出手 ji=17246 gun=3500 charge=3485 reflect=3182 laserEye=2983 sword=1812 snipe=1059 bagua=414 ‖ 集火实现 320 次（友伤合计 275.16666666666663） ‖ pfsp2pLow=defreflectgun:52%,guardspam:80%,mix:81% ‖ 齐刷桌 345/1920 ‖ 28.2 g/s ‖ zip坏 0/1920
+  局 2880 ‖ 步 30 ‖ cond=0/0 ‖ 均净分 0.295 ‖ critic R²=0.438 loss=0.085 ‖ kl=0.0031 clip=1.8% ‖ 熵 0.207 ‖ 炮/局 0.01 ‖ proto=0 laser=4601 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l4504/r0/rd0/pu10) ‖ 牌面出手 ji=25727 charge=5329 gun=5124 reflect=4843 laserEye=4601 sword=2626 snipe=1539 guard=595 ‖ 集火实现 464 次（友伤合计 402.08333333333326） ‖ pfsp2pLow=guardgun:68%,mix:68%,defreflectgun:76% ‖ 齐刷桌 519/2880 ‖ 29.5 g/s ‖ zip坏 0/2880
+  局 3840 ‖ 步 40 ‖ cond=0/0 ‖ 均净分 0.305 ‖ critic R²=0.441 loss=0.069 ‖ kl=0.0050 clip=2.5% ‖ 熵 0.205 ‖ 炮/局 0.01 ‖ proto=0 laser=6313 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l6169/r0/rd0/pu10) ‖ 牌面出手 ji=34129 charge=7279 reflect=6499 gun=6480 laserEye=6313 sword=3458 snipe=2011 guard=783 ‖ 集火实现 615 次（友伤合计 544.5） ‖ pfsp2pLow=guardgun:77%,mix:83%,defreflectgun:84% ‖ 齐刷桌 707/3840 ‖ 29.5 g/s ‖ zip坏 0/3840
+  局 4800 ‖ 步 50 ‖ cond=0/0 ‖ 均净分 0.308 ‖ critic R²=0.426 loss=0.078 ‖ kl=0.0066 clip=2.1% ‖ 熵 0.204 ‖ 炮/局 0.01 ‖ proto=0 laser=8178 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l7979/r0/rd0/pu12) ‖ 牌面出手 ji=42675 charge=9373 laserEye=8178 reflect=8160 gun=7778 sword=4240 snipe=2474 guard=960 ‖ 集火实现 771 次（友伤合计 687.6666666666667） ‖ pfsp2pLow=mix:72%,guardgun:78%,defreflectgun:81% ‖ 齐刷桌 911/4800 ‖ 28.9 g/s ‖ zip坏 0/4800
+  局 5760 ‖ 步 60 ‖ cond=0/0 ‖ 均净分 0.312 ‖ critic R²=0.483 loss=0.087 ‖ kl=0.0039 clip=1.9% ‖ 熵 0.202 ‖ 炮/局 0.01 ‖ proto=0 laser=10030 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l9780/r0/rd0/pu12) ‖ 牌面出手 ji=51229 charge=11466 laserEye=10030 reflect=9842 gun=9004 sword=5083 snipe=2921 guard=1150 ‖ 集火实现 925 次（友伤合计 840.5833333333334） ‖ pfsp2pLow=defreflectgun:76%,guardgun:83%,mix:86% ‖ 齐刷桌 1095/5760 ‖ 28.0 g/s ‖ zip坏 0/5760
+  局 6000 ‖ 步 63 ‖ cond=0/0 ‖ 均净分 0.313 ‖ critic R²=0.367 loss=0.071 ‖ kl=0.0030 clip=2.4% ‖ 熵 0.201 ‖ 炮/局 0.01 ‖ proto=0 laser=10448 miniT=0 tk/am/cn/mn/tn/tr=0/0/0/0/0/0 pay(0/0/0/0/0/0/0/m0/l10183/r0/rd0/pu13) ‖ 牌面出手 ji=53370 charge=11969 laserEye=10448 reflect=10283 gun=9329 sword=5295 snipe=3049 guard=1211 ‖ 集火实现 961 次（友伤合计 877.25） ‖ pfsp2pLow=guardgun:75%,defreflectgun:81%,mix:91% ‖ 齐刷桌 1138/6000 ‖ 27.8 g/s ‖ zip坏 0/6000
+  ✔ 完成 耗时 216.1s (27.8 g/s) → docs/artifacts/V3-PUC1224.bak

@@ -70,5 +70,7 @@ if (OUT) {
   meta.tag = arg('meta-tag', 'soup');
   meta.soup = { sources };
   writeFileSync(OUT, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\nwindow.EPIRUS_CHAMPION_3P = ' + JSON.stringify(full) + ';\n');
+  /* sidecar 同笔落盘（12-24 夜补，与 pack-fuse 同修）：配方原先只嵌在包头 */
+  writeFileSync(OUT + '.meta.json', JSON.stringify(meta, null, 1) + '\n', 'utf8');
   console.log('✔ 落盘 ' + OUT + '（wid 以 weight 数组为准，META 不参与）');
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* pool-skill-coverage.mjs —— 全池(分带×技能)有效票总覆盖的只读汇总。
- * 口径唯一来源：docs/research/evidence-2026-12-21-night-p0/gap-lib.mjs 的 probe/RULER/T1 T2 T4。
+ * 口径唯一来源：tools/gap-lib.mjs（12-25 夜从证据目录提升进产线；证据目录留转发垫片） 的 probe/RULER/T1 T2 T4。
  * 目的：换池日志不能只报新件自身有效票；同时报整池 OK 项数与缺口，防止把已达标技能换没。
  * 用法：node tools/pool-skill-coverage.mjs [--rev=HEAD] [--base=HEAD] [--fail-on-drop] [--json]
  *   默认读工作树；给了 --base 先读旧版(需在 git)，再与当前(或 --rev)比较。
@@ -10,7 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { probe, RULER, T1, T2, T4 } from '../docs/research/evidence-2026-12-21-night-p0/gap-lib.mjs';
+import { probe, RULER, T1, T2, T4 } from './gap-lib.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const arg = (k, d = '') => { const h = argv.find(a => a.startsWith('--' + k + '=')); return h ? h.slice(k.length + 3) : d; };

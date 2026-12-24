@@ -1,0 +1,29 @@
+[measure] a-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=page --mode=multi --exam=A --coop=v3
+[measure] ax-multi：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=exam --mode=multi --exam=A --coop=v3
+[measure] a-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=page --mode=long --exam=A --coop=v3
+[measure] ax-long：node tools/exam-4n.mjs 100 77000 docs/artifacts/V3-D1221-CMN2.bak --dose=exam --mode=long --exam=A --coop=v3
+[measure] ruler：node champion-map/ruler-measure.mjs --extra=staging/V3-D1221-CMN2-extra.tsv --ids=V3-D1221-CMN2 --out=staging/V3-D1221-CMN2-ruler.tsv --exam=120 --self=40 --seat=100 --probe=40
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: node D:\code\Epirus-Web\champion-map\feas.mjs --table=D:\code\Epirus-Web\champion-map\staging\V3-D1221-CMN2-feas-input.tsv --ids=V3-D1221-CMN2 --out=D:\code\Epirus-Web\champion-map\staging\V3-D1221-CMN2-feas-long.tsv --allLong=1
+⛔ 待量为 0（名单非空）⇒ 分片/续跑条件把全部筛掉了，这不是"跑完了"。shard=1/1 已量=1
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at ChildProcess.exithandler (node:child_process:417:12)
+    at ChildProcess.emit (node:events:514:28)
+    at maybeClose (node:internal/child_process:1141:16)
+    at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+  code: 2,
+  killed: false,
+  signal: null,
+  cmd: 'node D:\\code\\Epirus-Web\\champion-map\\feas.mjs --table=D:\\code\\Epirus-Web\\champion-map\\staging\\V3-D1221-CMN2-feas-input.tsv --ids=V3-D1221-CMN2 --out=D:\\code\\Epirus-Web\\champion-map\\staging\\V3-D1221-CMN2-feas-long.tsv --allLong=1',
+  stdout: '[map-table] V3-D1221-CMN2-feas-input.tsv rows=927 cols=142 sha=47340ece42eb\n' +
+    '闸 = feasibilityOf 单一真源 ‖ 样本量 n=20/aggr100/seat100 ‖ 分片 1/1 ‖ 名单源 = V3-D1221-CMN2-feas-input.tsv\n' +
+    '名单 1 枚（坐标表全量）‖ 本片 0 枚 ‖ 本 out 已量 1 ⇒ D:\\code\\Epirus-Web\\champion-map\\staging\\V3-D1221-CMN2-feas-long.tsv\n',
+  stderr: '⛔ 待量为 0（名单非空）⇒ 分片/续跑条件把全部筛掉了，这不是"跑完了"。shard=1/1 已量=1\n'
+}
+
+Node.js v24.20.0

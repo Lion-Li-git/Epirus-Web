@@ -54,4 +54,7 @@ const body = '/* fused ' + ARM + ' = ' + T + '*' + PA + ' + ' + (1 - T) + '*' + 
   + 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\n'
   + 'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(fused) + ';\n';
 writeFileSync(OUT, body, 'utf8');
+/* sidecar 同笔落盘（12-24 夜补）：配方原先只嵌在包头，训练臂线的"两半断言"（.bak+.bak.meta.json）
+ *   在 fuse 产物上没有对应物 ⇒ 34 枚历史 fuse 全靠拆头才有账。新产物一律两半齐。 */
+writeFileSync(OUT + '.meta.json', JSON.stringify(meta, null, 1) + '\n', 'utf8');
 console.log('✔ 融合完成 ' + OUT + '（t=' + T + '，A=' + widA.slice(0, 12) + ' × B=' + widB.slice(0, 12) + '，wid=' + widOf(body).slice(0, 16) + '）');
