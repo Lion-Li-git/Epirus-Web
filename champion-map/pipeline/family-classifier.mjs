@@ -30,10 +30,11 @@ export function regimeOf(meta = {}, method = methodOf(meta)) {
 function methodLabel(method, regime = '') {
   if (method === 'ppo' && regime) {
     const r = {
-      'ppo-eff2p': '技能提效与2P多风格 PPO',
-      'ppo-zpen': '位次/零威胁纠偏 PPO',
-      'ppo-pfsp': 'PFSP/齐刷 PPO',
-      'ppo-base': 'PPO 强化',
+      // 2026-12-24：地图左侧缩短家族名后，这里同步用短标签作唯一标识，不再依赖整句。
+      'ppo-eff2p': 'PPO·技能提效与2P多风格',
+      'ppo-zpen': 'PPO·位次/零威胁纠偏',
+      'ppo-pfsp': 'PFSP/齐刷',
+      'ppo-base': 'PPO-base',
     }[regime];
     if (r) return r;
   }
@@ -138,7 +139,7 @@ export function classifyFamily({ id, dims, meta, parentId, parentMethod, feature
     { name: 'method-label', matches: scored.filter((s) => {
       const label = compatible.find((p) => p.fam === s.fam).label;
       const lbl = methodLabel(method, regime);
-      return label.endsWith(lbl + ' 行为分支') || label.includes('→' + lbl + ' 行为分支');
+      return label.includes(lbl);
     }) },
     { name: 'transition', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some((m) => m.transition === transition && sameRegime(m))) },
     { name: 'method', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
