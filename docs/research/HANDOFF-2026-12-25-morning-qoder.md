@@ -29,4 +29,4 @@
 
 - 全量阶梯重跑（8 组 × 2 对 × 8 seed × 1000 局，`--write-claims`）：**16/16 正序且 ≥9.6σ**（最窄 `2P long reg→spar 9.6σ`，最宽 `5P long hard→reg 43.29σ`；`scratch/ladder-full-1225/summary.json`，claims sig 现算同步）。
 - 定向腿：meta-repo 12/12 ‖ ship-pool 1/1 ‖ ship-feas 8/8 ‖ probe-instruments 28/28（首跑 26/28 抓到两处真红：D233 registry/lineage 双列只改了一边 + D237 六枚新烘焙权重未跟踪——都是本夜改表的欠账，修后全绿）‖ ui-contract 9/9。**不是整轮**。浏览器冒烟 `SMOKE OK` 无 JS errors。
-- 提交/推送：`09665f2f` release: v2.4.15（326 files，含 6 枚进图权重 `-f`）已推送；CI 结论：`09665f2f` gates+pages 双绿 ‖ `c134708c`（gap-lib import 修正）gates 绿 ‖ 两笔纯 docs 提交（`d68677d2`/`7f6ebb25`）gates 排队中不影响判定。
+- 提交/推送：`09665f2f` release: v2.4.15（326 files，含 6 枚进图权重 `-f`）已推送；ship-promote 17/17 ‖ ④c 已接线但**未在链内实跑**（今晚换池跑在接线之前；单测以链同款参数验过两例）——下一次换池是第一块试验田，盯它日志里的 [batch] ④c 两段。CI 结论：`09665f2f` gates+pages 双绿 ‖ `c134708c`（gap-lib import 修正）gates 绿 ‖ 两笔纯 docs 提交（`d68677d2`/`7f6ebb25`）gates 排队中不影响判定。
