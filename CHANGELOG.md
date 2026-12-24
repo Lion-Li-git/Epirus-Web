@@ -4,6 +4,17 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.16 — 12-25 夜（咒桌 A 档落地 `fx-pool1224a→fx-pool1225a`：观察层脚本 12→13 补 `protomine`，136→144 格 ‖ 反应族强度 combos 2→4 ‖ 冷启动外岛首账：两臂实测离池 0.127–0.131 > P90=0.078，外岛可达坐实）
+
+- **咒桌 A 档（用户 01:0x 批准，`PROPOSAL-2026-12-25-react-curse-dose.md`）**：实施时修正提案自身一处口径错——近空门住在 **Stage-1 观察层**（uses/perCast 全从普查格来），原提案"STRATA.react n5→8"只动 Stage-2。实际改动=①fixtures.tsv 观察层补 `protomine`（咒/雷双挂源，12→13 脚本）②STRATA.react combos 2→4（纯咒桌×2）。单枚冒烟自证 **136 旧格逐字不变、只增 8 新格**（格种子不含脚本身份⇒换代零扰动）；全池 Stage-1/2 重扫 `26/26 fail=0`（旧代 JSON 先备份 `pool1224/`）。**验收是干净阴性**：T4 逐枚 uses/cov **零枚移动**、分带 OK 39/缺口 43 与 1224 代逐字相同——purify/rod 近空门卡 **3 ジ 可付性 + 行为**，不是咒格数量帽（与 12-24 普查预测一致）；A 档实际收益=反应族强度层样本翻倍 + 未来用家的咒/雷环境在场。§155.5 语义不动（T4 仍不设覆盖目标）。
+- **冷启动外岛线（用户 01:0x 批准"接着做"）**：新随机根 `CANON-RAND-s3001/s3002`（`make-canon-init`，与在册 s2 同构 obs6/hid2=64/19681）→ 两臂 9000 局纯 PPO（不经 v7 教师，避 12-18 B5"教师把包拽回池"）：
+  - **`CS1-AGGRO`**（宽桌+shaping）：离池最近邻 **0.1310**（>P90 .0781，全场最孤）‖ 4N 短程胜率 62% ‖ **promote 阻断 2 项**：场A 还手 0.5%<20（围殴只攒钱）+ G(multi) 2.98<3；G4/G5 全过大余量。**仍可训**（selftest3 全绿 可分辨 6809）⇒ 修法臂 `CS4-FIELDA`（围殴反弹桌 + pierceW/dmgW，CMB9 系在册药方）在跑。
+  - **`CS2-PURE`**（无 shaping）：离池 **0.1266** ‖ promote --dry **0 阻断** ‖ 2P **98.71/79.29 PASS** ‖ 六粒聚合 shortR −0.018（soft 中段）‖ 带票 miniT/sword/proto/cannon——④c 预演判 **ΔOK +1**（`soft:cannon 3→4` 转正，今晚第一个正向翻格）。**但人席闸拦下**：`long 攒钱+反弹 51.5/48` 两批同号杀刀 ⇒ 链停在写表前（`pool-members.tsv` 未动，正门如设计工作）。续训修刀被入口闸拒——**CS2 已梯度饱和**（selftest3 腿C rel 4.5e-2、可分辨 <60，与退役件"不可训"同类；训练侧诊断不构成池判断，§32）⇒ 改从干净根重训 `CS3-ISLAND`（宽桌∪人席修正桌合一）在跑。
+  - **在册新事实**：9000 局宽桌 PPO 把包训到能打赢人类替身 ≈50% 的同时**自己饱和了**——"外岛可达"与"外岛可训修"不能靠同一条大剂量臂，修刀臂必须从欠饱和起点出发（根或低局数早期快照）。
+- **④c 实弹首跑兑现**：`pool-batch-swap` 对新 add 自动预演，预测 `cannon short→OK / ΔOK +1` 与人席拦停同链完成（预测段与正门各就各位）；`--retire=` 空参传参形状正常。
+- 两臂与根进图（fam28 冷启动外岛线；根按 `parent=-/parentSrc=root` 先例），`unified.tsv +2`。
+
+
 ## v2.4.15 — 12-25 夜（零例外 1 换 1 去重 `M1B→V3-CMB-9101[soft]` ‖ 图读数小账清零：g2 五枚回填 · soup 边六节点进图 · Z0 父边纠标 · CMN2 promote 补行 ‖ 换池预演进链 ④c ‖ `hard13/soft13` · `fx-pool1224a` ‖ `epirus295`）
 
 - **Wave B 换人（`poolSig=698da7b91b20`，`fp=7da4f9a6`，`fx-pool1224a` 不变）**：退 **`V3-Q1221-M1B`**（与 `V3-D1221-CMN2` 离池 JSD **0.0070** 母女对、soft 零独票）、进 **`V3-CMB-9101[soft]`**（v3 迁移线 fam26；离池最近邻 `MX8R2` 仅 **0.0690**/次近 0.0832＝可用件最孤；`measure-point --audit pass —`；6 seedBase 聚合 `shortR=0.245`，比 M1B 的 `0.278` 低一档 ⇒ 远离 `Z0-P38R5` 的 20pt seatKill 悬崖）。全链绿：⑦b **ΔOK 0/Δshort 0**、人席 26×1 对 0 新增回归、`--audit bad=[]`（invited 仍只 `V3-HL-P18HP-s7` 一枚）、`skill-report` 26/26 同代、退役 raw 按 §24 隔离 `cleanup-2026-12-24-retire\`。如实记代价：`soft:mine` 有效票 2→1（该格本 2/4 短、训练面在册判负 §四、不构成整池清零）。

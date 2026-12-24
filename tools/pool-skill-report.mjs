@@ -78,7 +78,10 @@ const STRATA = {
   break: { label: '破防族', n: 5, mode: 'multi', econ: 'both', seed: 556001, combos: [['wall', 'baguaspam', 'protowall', 'guardspam'], ['guardgun', 'reflectspam', 'tankline', 'protowall']] },
   counter: { label: '反制族', n: 5, mode: 'multi', econ: 'both', seed: 557001, combos: [['ringspam', 'beadburst', 'deepsaver', 'farmer'], ['ringspam', 'gunfocus', 'snipespam', 'heavyfire']] },
   aoe: { label: 'AoE族', n: 8, mode: 'multi', econ: 'native', seed: 558001, combos: [['gunspam', 'wall', 'heavyfire', 'targeter', 'guardgun', 'beadburst', 'balanced'], ['deepsaver', 'ringspam', 'tankline', 'aggro', 'mix', 'farmer', 'random']] },
-  react: { label: '反应族', n: 5, mode: 'long', econ: 'both', seed: 559001, combos: [['cursestorm', 'heavyfire', 'prototransfer', 'gunspam'], ['tankline', 'beadburst', 'targeter', 'cursestorm']] },
+  react: { label: '反应族', n: 5, mode: 'long', econ: 'both', seed: 559001, combos: [['cursestorm', 'heavyfire', 'prototransfer', 'gunspam'], ['tankline', 'beadburst', 'targeter', 'cursestorm'],
+    /* fx-pool1225a（12-25 夜 · 用户批准 PROPOSAL-2026-12-25 A 档）：纯咒桌 ×2 加剂量——purify/天火/转移的按次尺分母此前被"窗口≈20 卡 uses≥20 线"钉成近空门；
+     *   ⚠ 在册前提：加咒格**不改变 affordability 帽**（12-24 普查 pureCurse 0.28/局 < react1 0.57），本改动加厚的是反应族强度层样本，T4 仍按 §155.5 不设覆盖目标 */
+    ['cursestorm', 'cursestorm', 'antidef', 'bigtfocus'], ['cursestorm', 'heavyfire', 'prototransfer', 'tankline']] },
   util: { label: '辅助防御族', n: 5, mode: 'multi', econ: 'rich', seed: 560001, combos: [['heavyfire', 'gunspam', 'targeter', 'snipespam'], ['aggro', 'tankline', 'gunfocus', 'breakdef']] },
   econ: { label: '经济族(multi)', n: 5, mode: 'multi', econ: 'native', seed: 561001, combos: [['gunspam', 'guardgun', 'deepsaver', 'farmer'], ['balanced', 'mix', 'random', 'tankline']] },
   econLong: { label: '经济族(long)', n: 5, mode: 'long', econ: 'native', seed: 562001, combos: [['gunspam', 'guardgun', 'deepsaver', 'farmer'], ['balanced', 'mix', 'random', 'tankline']] },
