@@ -7,7 +7,7 @@
 
 | 项 | 现值 |
 |---|---|
-| HEAD / 远端 | `05ad5434`，**本地领先 `origin/main` 6 笔**（最后一条 CI 是 `062c513e` 12-24 20:30） |
+| HEAD / 远端 | 写计划时 `05ad5434` **本地领先 `origin/main` 6 笔**（最后一条 CI 是 `062c513e` 12-24 20:30）⇒ 已随 `75c2b2c3` 推送并 CI 双绿，见 §一.1 |
 | 版本 / 戳 | `程序 v2.4.14` ‖ `epirus294` ‖ 规则指纹 `7da4f9a6` ‖ 夹具 `fx-pool1224a`（`real-opponents = AR15F, AR2, CMBS, D1221-CMN2, AR13F`） |
 | 池 | **26 枚 = hard 13 / soft 13**；`--audit bad=[]`；`invited=1` 一枚 `V3-HL-P18HP-s7`（`promote=block`，用户 20:20 授权陪练） |
 | 全池覆盖（同口径 `gap-lib`） | **OK 39 ‖ 缺口 43**（hard OK 18 / short 28 ‖ soft OK 21 / short 15）；对 `v2.4.12` 是 **ΔOK −2 ‖ Δshort +6**（趋势：38/41 → 41/37 → 40/40 → 39/43） |
@@ -19,6 +19,7 @@
 
 1. **推送那 6 笔并盯 CI**（`7cb961b4` 审计纠偏+覆盖闸、`cd56b76b`/`3ab9ac34` 批处理提速、`4fc479f8` mx 回填、`2610b691`/`05ad5434` fam 重整与标签）。
    理由：这批含**门禁与池工具改动**，一次 CI 都没跑过；且只存在这台机器上。推之前逐笔 `git show --stat` 数文件（防 12-21 的 `git add` 整条中止事故），推后挂监视器等 `gates` 结论，不前台轮询。
+   > ✅ **本项已于 22:2x 闭合**：随计划提交 `75c2b2c3` 一起快进推送（`main` 与 `origin/main` 已同步），CI 两条工作流对含这批内容的树都出结论 —— **`gates` success ‖ `pages` success**（12-24 14:26 UTC）。即那 6 笔此前未经 CI 的池工具/门禁/地图改动，现已验证通过。
 2. **文档漂移同笔补**：`tools/pool-batch-swap.mjs` / `tools/pool-ladder-batch.mjs` 是现行入池链的统一入口，但 [AGENTS.md §27](../../AGENTS.md) 与 [POOL-CONTRACT 附录「入池收口必跑清单」（12-20 定）](../POOL-CONTRACT.md) 还写着手工清单。补一行"手工链已由 `pool-batch-swap` 编码，⑦b 覆盖不退化 + ⑧ 对账内含"，并把 `--allow-coverage-drop` 归到 §25 那类逐项点名通道里说清。
 3. **未跟踪的 `ANALYSIS-2026-12-23-post-v2410-next-training.md` 定处置**：它基线是「池 28 枚 / `v2.4.10` / `fx-pool1223a`」，与现行差两代夹具。要么 `git add` 并在标题写死"过期基线，只作路线史"，要么挪进 `docs/research/archive/2026-12-24-superseded/`。**不留悬空引用**（AGENTS §19）。
 
