@@ -1,0 +1,97 @@
+# PLAN · 12-24 夜班（21:0x → 12-25 07:00）
+
+> 交接依据：`FINDING-2026-12-24-lead-audit-hardening.md`（换池审计的纠偏）‖ `FINDING-2026-12-24-antiring-minit-cannon-and-bead-loop.md`（4 波 21 臂 + 三条规律）‖ `FINDING-2026-12-24-family-paradigm-reclassify.md` / `-family-short-labels.md`（地图侧）‖ 12-21 我的 `HANDOFF-2026-12-21-night-qoder.md` §七
+> 用户长期口径（在册）：池 **20–30 枚且难易两带数量接近** ‖ 覆盖**按带各算**且**不许纯覆盖**（要有效票）‖ **强度不是入池必要条件** ‖ 主目标 **多样性**（12-16 裁定）‖ 例外通道逐枚点名（AGENTS §25）
+
+## 〇、基线（22:2x 现读，不是抄来的）
+
+| 项 | 现值 |
+|---|---|
+| HEAD / 远端 | `05ad5434`，**本地领先 `origin/main` 6 笔**（最后一条 CI 是 `062c513e` 12-24 20:30） |
+| 版本 / 戳 | `程序 v2.4.14` ‖ `epirus294` ‖ 规则指纹 `7da4f9a6` ‖ 夹具 `fx-pool1224a`（`real-opponents = AR15F, AR2, CMBS, D1221-CMN2, AR13F`） |
+| 池 | **26 枚 = hard 13 / soft 13**；`--audit bad=[]`；`invited=1` 一枚 `V3-HL-P18HP-s7`（`promote=block`，用户 20:20 授权陪练） |
+| 全池覆盖（同口径 `gap-lib`） | **OK 39 ‖ 缺口 43**（hard OK 18 / short 28 ‖ soft OK 21 / short 15）；对 `v2.4.12` 是 **ΔOK −2 ‖ Δshort +6**（趋势：38/41 → 41/37 → 40/40 → 39/43） |
+| 分带（我 12-21 那把 6 粒聚合 `shortR`） | hard `0.356 – 1.005` ‖ soft `−0.294 – 0.404` ⇒ 接缝只剩 0.05 宽，跨带倒挂 4 枚（`D1M1F .404`、`EFF3 .395` 在 soft；`CMN2 .375`、`CMBS .356` 在 hard） |
+| 难度阶梯 | 16/16 相邻对正序且 **≥10.01σ**（全仓最宽纪录，上版 5.33σ） |
+| 定向腿（对未推送的 HEAD 现跑） | ship-pool 1/1 ‖ ui-contract 9/9 ‖ meta-repo 12/12 ‖ meta-lint 3/3 ‖ probe-instruments 28/28 ‖ ship-feas 8/8 ‖ ship-promote 17/17 |
+
+## 一、P0：先把已经做完的东西变成可依赖的状态（不开新实验，约 30–40 分钟）
+
+1. **推送那 6 笔并盯 CI**（`7cb961b4` 审计纠偏+覆盖闸、`cd56b76b`/`3ab9ac34` 批处理提速、`4fc479f8` mx 回填、`2610b691`/`05ad5434` fam 重整与标签）。
+   理由：这批含**门禁与池工具改动**，一次 CI 都没跑过；且只存在这台机器上。推之前逐笔 `git show --stat` 数文件（防 12-21 的 `git add` 整条中止事故），推后挂监视器等 `gates` 结论，不前台轮询。
+2. **文档漂移同笔补**：`tools/pool-batch-swap.mjs` / `tools/pool-ladder-batch.mjs` 是现行入池链的统一入口，但 [AGENTS.md §27](../../AGENTS.md) 与 [POOL-CONTRACT 附录「入池收口必跑清单」（12-20 定）](../POOL-CONTRACT.md) 还写着手工清单。补一行"手工链已由 `pool-batch-swap` 编码，⑦b 覆盖不退化 + ⑧ 对账内含"，并把 `--allow-coverage-drop` 归到 §25 那类逐项点名通道里说清。
+3. **未跟踪的 `ANALYSIS-2026-12-23-post-v2410-next-training.md` 定处置**：它基线是「池 28 枚 / `v2.4.10` / `fx-pool1223a`」，与现行差两代夹具。要么 `git add` 并在标题写死"过期基线，只作路线史"，要么挪进 `docs/research/archive/2026-12-24-superseded/`。**不留悬空引用**（AGENTS §19）。
+
+## 二、今晚的靶子：覆盖缺口表（现读，按"离达标多远 × 路线状态"排）
+
+| 优先级 | 格（带:键 现值/需） | 性质 | 已知路线状态 |
+|---|---|---|---|
+| **A1** | **`hard:purify 0/13 会用`（需 1）** | **全带零载体** | 只能注入面：教师用盘上 purify 血统件（`DAY1119-PURIFY-T2B`、`nov21-purify-dsp0`、`PUR-*` 系），`--rareOnly=purify --teacher2=pack:<载体> --teacher2keys=purify --rareFrac` |
+| **A2** | **`soft:mirror 0/13 会用`（需 1）** | **全带零载体** | 注入面；教师 `V2-DG-MIR4-PPO` / 已退役的 `V3-V2-DG-MIR4`（hard 侧 `mirror` 有效 1 票就是它供的）|
+| A3 | `soft:purify 会用 1 有效 0`（需 1） | 有载体但**不兑现** | 那枚是 `V3-DIV-LEW-P1` 血统；12-22 的 purify 规则换代（`7da4f9a6`）后旧塑形失配 ⇒ 用 `purify-shape-lib.mjs` 对齐后的剂量重注，别再跑 12-22 那批 A/B |
+| A4 | `soft:dualGun 会用 1 有效 0`（需 1） | 同上 | 低频键，注入面；`PFSP-B1-DUAL` 血统在册可当教师 |
+| B1 | `hard:{holo,laserEye,mine,miniT,taunt,transfer} 1/13`（需 4）、`hard:cannon 2/13` | hard T3 整片差 3 | **大部分已判负**：`mine` 四条路试尽（§十）、`laserEye` 冷启动 T1–T3 全负、后验 credit §161 判死 ⇒ 今晚只做"最便宜的一格"，见 §三 Wave B |
+| B2 | `soft:{mine,miniT} 2/13`、`soft:holo 1/13`、`soft:cannon 3/13`、`soft:firestorm 3/13` | 差 1–2 的贴线格 | **先只读预演**（`roster-whatif`）：这些格只要 +1~2，靠换一枚回血件比训练便宜 |
+| C1 | `hard:T2 bigT 4/7、railgun 5/7、tank 6/7` | T2 贴线 | 门槛随带大小自动算（`T1=⌈2n/3⌉=9 ‖ T2=⌈n/2⌉=7 ‖ T3=⌈n/4⌉=4 ‖ T4=1`，n=13）⇒ 加枚数会把线抬高，别为贴线格单开臂 |
+
+> ⚠ **今晚的选靶硬约束（新）**：`pool-batch-swap` ⑦b 已把「全池 OK 不得下降」变成默认闸。所以**不能只看新件自己加了几票**——v2.4.14 就是加了 seatKill 配平但 ΔOK −2。任何换人在动手前必须先出 **ΔOK 预演数**。
+
+## 三、波次计划（顺序执行，每段落盘 + 提交 + 推送）
+
+### Wave A（只读预演，0 训练，约 25 分钟）——今晚最高性价比
+1. 把 `loo-votes.mjs` / `roster-whatif.mjs` 对**当前 26 枚**跑一遍：`loo-votes-1224.txt`（谁摘不得）+ `roster-whatif-1224.txt`（把退役件请回能否补 A1–A4/B2 且 ΔOK 为正）。
+2. 退役件回炉预演名单（都还 tracked、且历史上带过这些键）：`V3-V2-DG-MIR4`（mirror）‖ `V3-CMB-9101`（miniT/ring）‖ `V3-Q1221-M4`（并集 22/30）‖ `V3-STYL-MX8CN`（4N 最孤 .0790）‖ `V3-T8-HLSOUP`。
+3. 产出**一张"谁换谁、ΔOK、Δshort、代价"决策表**进 `docs/research/evidence-2026-12-24-night/`，据此定 Wave B 的真实动作（可能是"零训练的换人"就能把 OK 拉回 41+）。
+
+### Wave B（换人执行，约 40–60 分钟/次，最多 2 次）
+- 只执行 Wave A 里 **ΔOK ≥ 0 且新增 A1–A4 格**的替换，走 `tools/pool-batch-swap.mjs`（它已含 stage1/2、bake、⑦b、对账、`--write-claims`）。
+- 每次动池前后各留一次 `ship-pool` 定向腿；动池前 `git stash create` 或临时分支留回退点（AGENTS §28）。
+- 档位一律用 **6 粒聚合 `shortR ± SE`** 定（AGENTS/我 12-21 §二十五；单粒 sd≈0.19 不够）；接缝那 0.05 宽区里的件**不许靠单粒读数改档**。
+
+### Wave C（注入面补 T4 零载体，约 2 臂，每臂 4–6 分钟 + 筛查 5 分钟）
+- 只有 Wave A/B 之后仍缺 A1/A2 才开：`ppo-train` / `supfit-gd` 走 `--rareOnly=<键> --teacher2=pack:<载体> --teacher2keys=<键> --rareFrac≤0.5`（`rareFrac=0.85` 在 12-21 实测会挤掉母本别的票）。
+- 预注册判据：① 目标键 `会用>0 且 uses≥20`；② **主尺过线**（`purify effectRate≥50`、`mirror effectRate≥50`）；③ 母本原有票不丢（`loo` 复算 ΔOK ≥ 0）；④ `promote --dry` 0 阻断。**四条不齐只留档不入池**（AGENTS §25/§27）。
+- 方向性主张配镜像对照（§18）：正反各一枚再下机制结论。
+
+### Wave D（量具/账的欠账，见 §五，约 40 分钟；时间不够就写进 HANDOFF 顺延）
+- 先做 §五.1 的**只读普查**：数 `promote.tsv` 526 行里有多少行缺 `fp/fixtureKey` 戳、其中多少属于现役 26 枚 ⇒ 有数之后再决定"补测 vs 显式豁免"，不先动判据。
+- §五.3 的接线：把 `loo-votes` / `roster-whatif` 的结果并进 `pool-batch-swap` 的 ⑦b 前置（选靶阶段自动跑），免得换池前没人手动预演 ΔOK。
+- §五.2 的 `arenaOverBand=21/26` 只写账不动刀（改窗口或加 seed 都在册判据面上）。
+- 三条都落不完就只留普查数 + 一行 HANDOFF，**不留半成品判据**。
+
+## 四、路线状态账（开臂前先 grep，AGENTS §15；重证已有结论的臂不许跑）
+
+- ❌ **后验 credit 造出口**（`METHODOLOGY §161`）：`shapeKey`/`payoffW`/`dmgW` 对 <0.1% 用量的键无效——12-21 与 12-23 各撞一次。
+- ❌ **`mine` 的训练面**：注入三臂 + `payoffW` + `minePen` + `shapeKey` 全负（12-21 §十）；剩输入面（§151）。
+- ❌ **冷启动 `rod` 低剂量**（`--unlock=rod --unlockProb=0.02`）：`V3-ROD3` 已证伪（12-23）。
+- ❌ **`CMB3` 系高 `payoffW`（0.35–0.42）配 `reflectspam×2`**：`proto` 奖飙升 3× 淹没主动伤害（12-23）。
+- ❌ **在盘异家族底座 `TFW64-*` 造外岛**：可训但离池最近邻只有 0.0189–0.0507（12-21 §三十，`offpool-distance.mjs` 15 秒可复验）。**真外岛只剩 `make-canon-init` 冷启动**（按小时计，今晚不做）。
+- ✅ **还活着**：多键教师注入（带 `rareOnly`）‖ 同盆地 `pack-fuse`（12-24 三次融合全部质变，最差格 `13.75%→82.50%`）‖ 治死珠配方「去 `beadSpendW` + 纯负 `charge#elec` + 高 `lamExp`」‖ `pfsp + 重枪桌` 治人席杀刀。
+
+## 五、量具与门禁欠账（今晚发现的，按性价比排）
+
+1. **`promote.tsv` 是最后一张无代次戳的裁决表**（526 行：`pass 299 / block 202`，列只有 `id/verdict/blocks/g4worst/g5worst/holoOther`，**没有 `fp` 也没有 `fixtureKey`**）⇒ `poolVerdictOf` 会把上一代夹具/规则下的裁决当现行读（12-21 的 `M2C/…pass vs block` 与 12-24 靠 `--refresh` 修的 `P18HP` 都是这一族）。
+   **动作**：加两列并让 `pool-add --audit` + `D234` 拒读代次不符的行（**并进 D234 子句，别新开门**；三处同步：`ords` 尾项 + 头 JSON 的 `gates/ranges` + `np-test` 的 `GRP` 名单）。落地当天历史行会大面积判"缺戳"，故**先做只读普查打印多少行会不合格**，再决定是否需要用户点头。
+2. **`arenaOverBand = 21/26`**：现役 26 枚里有 21 枚的前线批间 σ 超当选判决窗口（`decideBandPt=5.8`）⇒ 前线读数大面积"只可看不可排序"。这是既有状态，但比例值得记；要修是加 seed 或改窗口，属在册判据 ⇒ **只普查+写账，不动刀**。
+3. **`loo-votes` / `roster-whatif` 仍是 12-21 的一次性脚本**（写死 `--pool` 路径、只读工作树）：今晚把它们的结果格式并进 `pool-batch-swap` 的 ⑦b 前置（选靶阶段跑），否则换池前没人会手动跑。
+
+## 六、成本账（今晚实测/在册，别重测）
+
+`ppo-train --games=4500 --workers=3` 一臂独占 **69–76s**（抢核 153–240s）‖ `promote-champion --dry` **130–170s/枚** ‖ `promote-champion2p --games=140` **≈15s** ‖ `pool-skill-report --stage=1` **20–40s/枚**、`--stage=2` **≈19s** ‖ `pool-2p-dist --games=80 --jobs=4` **20s** ‖ `pool-seat-canonical --seeds=90210,90211 --games=200 --jobs=6`（26 枚 × 2 批）**≈11–13 分钟**（12-21 测 21 枚 8 分钟，随枚数线性涨）‖ `measure-point --bake` **≈2 分钟/枚**，但 `--reuse --no-add --skip-proj` 补 mx 只要 **8.7s** ‖ `probe-diff-ladder --n=8 --games=1000` 单 seed 独占 ≈20s、**4 路抢核 ≈2 分钟/seed** ‖ `selftest3` **6–12s**（只训练侧用，池侧禁用）。
+
+## 七、硬规矩与停手条件
+
+- 时间自觉：现在 22:2x，收工 07:00 ⇒ 有效 **8.5 小时**；按 §六 折算，**最多容 2 次换池链 + 2 臂训练**，计划按 2× 余量排（Wave A 若吃掉 1 小时就砍 Wave D）。
+- **不跑整轮门禁**（AGENTS §9/§30）：定向腿按改动面选；真要整轮会先被 `--full-reason` 拦。
+- 后台一层并发 ≤2；靠通知不轮询。第一枚产物落盘立即验血统（v/arch/params + wid ≠ 母本）。
+- 空转即停：主尺失败或结构红立即终止该臂，不把半截读数写成结论。
+- 破坏性动作一律挪仓外 + 先对账 `registry.tsv`（AGENTS §24）。
+- 计划跑完 ≠ 收工：留 `HANDOFF-2026-12-25-morning-*.md` + `LIVE-LINES` 快照 + `CHANGELOG` 条目，且逐笔 `git show --stat` 核对提交完整性。
+
+## 八、留给用户点名（今晚不做）
+
+1. `V3-HL-P18HP-s7`（`invited=1 / promote=block / seatKill=0`）继续作"极端滚环陪练"留池还是退役——它同时是 `soft` 侧少数 `miniT/proto` 载体，摘之前要跑 `loo-votes`。
+2. §五.1 的 `promote.tsv` 代次戳：普查后若"缺戳行"覆盖现役成员，是补测还是显式豁免（会牵动 `--audit`/D234 的红）。
+3. 人席第 7 格（`重火力+反弹`）计不计票（`PROPOSAL-2026-12-20-seat-7th-cell.md`，`check-canonical-seat` 已印"11/80 行同值 ⇒ 末格已是独立一维"）。
+4. 是否给"换池必须净增覆盖"设**硬门**（现在只是批工具的 ⑦b 默认 + 显式 `--allow-coverage-drop` 豁免）。
+5. 冷启动造外岛那条按小时算力线（唯一还没被证伪的多样性路线）要不要排一整夜。
