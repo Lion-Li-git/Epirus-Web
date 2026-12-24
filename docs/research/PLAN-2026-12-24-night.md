@@ -27,30 +27,30 @@
 
 | 优先级 | 格（带:键 现值/需） | 性质 | 已知路线状态 |
 |---|---|---|---|
-| **A1** | **`hard:purify 0/13 会用`（需 1）** | **全带零载体** | 只能注入面：教师用盘上 purify 血统件（`DAY1119-PURIFY-T2B`、`nov21-purify-dsp0`、`PUR-*` 系），`--rareOnly=purify --teacher2=pack:<载体> --teacher2keys=purify --rareFrac` |
-| **A2** | **`soft:mirror 0/13 会用`（需 1）** | **全带零载体** | 注入面；教师 `V2-DG-MIR4-PPO` / 已退役的 `V3-V2-DG-MIR4`（hard 侧 `mirror` 有效 1 票就是它供的）|
+| **A1** | **`hard:purify 0/13 会用`（需 1）** | **全带零载体** | 只能注入面：教师用盘上**实存**的 purify 血统件（`docs/artifacts/nov21-purify-dsp0.bak` 等；注：`DAY1119-PURIFY-T2B.bak` 盘上不存在 `MISS`），走 **`supfit-gd`**（`--rareOnly=purify --teacher2=pack:<载体> --teacher2keys=purify --rareFrac`） |
+| **A2** | **`soft:mirror 0/13 会用`（需 1）** | **全带零载体** | 注入面；教师用盘上 **v2 原件 `docs/artifacts/V2-DG-MIR4-PPO.bak`**（已退役的 `V3-V2-DG-MIR4` 迁移后 `mirror 22→0`，不能直接回炉拿票），走 **`supfit-gd`** `--teacher2=pack:docs/artifacts/V2-DG-MIR4-PPO.bak --teacher2keys=mirror` |
 | A3 | `soft:purify 会用 1 有效 0`（需 1） | 有载体但**不兑现** | 那枚是 `V3-DIV-LEW-P1` 血统；12-22 的 purify 规则换代（`7da4f9a6`）后旧塑形失配 ⇒ 用 `purify-shape-lib.mjs` 对齐后的剂量重注，别再跑 12-22 那批 A/B |
 | A4 | `soft:dualGun 会用 1 有效 0`（需 1） | 同上 | 低频键，注入面；`PFSP-B1-DUAL` 血统在册可当教师 |
 | B1 | `hard:{holo,laserEye,mine,miniT,taunt,transfer} 1/13`（需 4）、`hard:cannon 2/13` | hard T3 整片差 3 | **大部分已判负**：`mine` 四条路试尽（§十）、`laserEye` 冷启动 T1–T3 全负、后验 credit §161 判死 ⇒ 今晚只做"最便宜的一格"，见 §三 Wave B |
 | B2 | `soft:{mine,miniT} 2/13`、`soft:holo 1/13`、`soft:cannon 3/13`、`soft:firestorm 3/13` | 差 1–2 的贴线格 | **先只读预演**（`roster-whatif`）：这些格只要 +1~2，靠换一枚回血件比训练便宜 |
 | C1 | `hard:T2 bigT 4/7、railgun 5/7、tank 6/7` | T2 贴线 | 门槛随带大小自动算（`T1=⌈2n/3⌉=9 ‖ T2=⌈n/2⌉=7 ‖ T3=⌈n/4⌉=4 ‖ T4=1`，n=13）⇒ 加枚数会把线抬高，别为贴线格单开臂 |
 
-> ⚠ **今晚的选靶硬约束（新）**：`pool-batch-swap` ⑦b 已把「全池 OK 不得下降」变成默认闸。所以**不能只看新件自己加了几票**——v2.4.14 就是加了 seatKill 配平但 ΔOK −2。任何换人在动手前必须先出 **ΔOK 预演数**。
+> ⚠ **今晚的选靶硬约束（新）**：`pool-batch-swap` ⑦b 已把「全池 OK 不得下降」变成默认闸。任何换人在动手前必须先出 **ΔOK 预演数**，同时看清三件事：① 相对 `v2.4.12`（28 枚 `14/14`）→ `v2.4.13`（27 枚 `13/14`）→ `v2.4.14`（26 枚 `13/13`），后者相对 `v2.4.13` 仅 **ΔOK −1 / Δshort +3**（主因 `EFF3` 降入 `soft` 致 `hard:ring 7→6`、`hard:tank 7→6`）；② **去重/补缺陷同样重要**（`hard:V3-DUAL2` 0 独票且 `rsL=0%` / `重火力+反弹 34.5%/46.5%`、`hard:V3-AR15F` 孤咒 `33/1007` + 死珠 `45/412`、`soft:V3-Q1221-M1B` 与 `CMN2 JSD=0.0070` 最近孪生）；③ **`soft:V3-Z0-P38R5` 悬崖**：其 `multi 攒钱+反弹` 卡在 **`+19.73pt`**（距 `20pt` `seatKill` 线仅 **`0.27pt`**），若请回任何偏强 `soft` 件都会触发它相对 `seatKill=1`。
 
 ## 三、波次计划（顺序执行，每段落盘 + 提交 + 推送）
 
 ### Wave A（只读预演，0 训练，约 25 分钟）——今晚最高性价比
 1. 把 `loo-votes.mjs` / `roster-whatif.mjs` 对**当前 26 枚**跑一遍：`loo-votes-1224.txt`（谁摘不得）+ `roster-whatif-1224.txt`（把退役件请回能否补 A1–A4/B2 且 ΔOK 为正）。
-2. 退役件回炉预演名单（都还 tracked、且历史上带过这些键）：`V3-V2-DG-MIR4`（mirror）‖ `V3-CMB-9101`（miniT/ring）‖ `V3-Q1221-M4`（并集 22/30）‖ `V3-STYL-MX8CN`（4N 最孤 .0790）‖ `V3-T8-HLSOUP`。
-3. 产出**一张"谁换谁、ΔOK、Δshort、代价"决策表**进 `docs/research/evidence-2026-12-24-night/`，据此定 Wave B 的真实动作（可能是"零训练的换人"就能把 OK 拉回 41+）。
+2. 退役件回炉预演名单（注：**`V3-V2-DG-MIR4` 迁移后 `mirror 22→0`，不能指望回炉它补 `mirror`**，要补 `mirror` 得用 `V2-DG-MIR4-PPO.bak` 当教师走 Wave C）：`V3-CMB-9101`（miniT/ring）‖ `V3-Q1221-M4`（并集 22/30，注意它是 `V3-AR2` 严格子集）‖ `V3-STYL-MX8CN`（4N 最孤 .0790）‖ `V3-T8-HLSOUP`。
+3. 产出**一张"谁换谁、ΔOK、Δshort、`Z0-P38R5` 相对 Δpt、代价"决策表**进 `docs/research/evidence-2026-12-24-night/`（同时把 `Z0-P38R5` 本身是否替掉列进候选），据此定 Wave B 的真实动作。
 
 ### Wave B（换人执行，约 40–60 分钟/次，最多 2 次）
-- 只执行 Wave A 里 **ΔOK ≥ 0 且新增 A1–A4 格**的替换，走 `tools/pool-batch-swap.mjs`（它已含 stage1/2、bake、⑦b、对账、`--write-claims`）。
+- 只执行 Wave A 里 **ΔOK ≥ 0、新增 A1–A4 格且不触发 `Z0-P38R5` 相对 `seatKill`**（或同时替掉 `Z0-P38R5`）的替换，走 `tools/pool-batch-swap.mjs`（它已含 stage1/2、bake、⑦b、对账、`--write-claims`；**已禁 `--skip-mx`**）。
 - 每次动池前后各留一次 `ship-pool` 定向腿；动池前 `git stash create` 或临时分支留回退点（AGENTS §28）。
 - 档位一律用 **6 粒聚合 `shortR ± SE`** 定（AGENTS/我 12-21 §二十五；单粒 sd≈0.19 不够）；接缝那 0.05 宽区里的件**不许靠单粒读数改档**。
 
 ### Wave C（注入面补 T4 零载体，约 2 臂，每臂 4–6 分钟 + 筛查 5 分钟）
-- 只有 Wave A/B 之后仍缺 A1/A2 才开：`ppo-train` / `supfit-gd` 走 `--rareOnly=<键> --teacher2=pack:<载体> --teacher2keys=<键> --rareFrac≤0.5`（`rareFrac=0.85` 在 12-21 实测会挤掉母本别的票）。
+- 只有 Wave A/B 之后仍缺 A1/A2 才开：先用 **`supfit-gd.mjs`**（**注意 `--rareOnly` / `--teacher2` 仅 `supfit-gd.mjs` 支持，`ppo-train.mjs` 没有这两个旗标**）走 `--rareOnly=<键> --teacher2=pack:<载体> --teacher2keys=<键> --rareFrac≤0.5`（`rareFrac=0.85` 在 12-21 实测会挤掉母本别的票），达标后再用 `ppo-train` 收口。
 - 预注册判据：① 目标键 `会用>0 且 uses≥20`；② **主尺过线**（`purify effectRate≥50`、`mirror effectRate≥50`）；③ 母本原有票不丢（`loo` 复算 ΔOK ≥ 0）；④ `promote --dry` 0 阻断。**四条不齐只留档不入池**（AGENTS §25/§27）。
 - 方向性主张配镜像对照（§18）：正反各一枚再下机制结论。
 
@@ -67,7 +67,7 @@
 - ❌ **冷启动 `rod` 低剂量**（`--unlock=rod --unlockProb=0.02`）：`V3-ROD3` 已证伪（12-23）。
 - ❌ **`CMB3` 系高 `payoffW`（0.35–0.42）配 `reflectspam×2`**：`proto` 奖飙升 3× 淹没主动伤害（12-23）。
 - ❌ **在盘异家族底座 `TFW64-*` 造外岛**：可训但离池最近邻只有 0.0189–0.0507（12-21 §三十，`offpool-distance.mjs` 15 秒可复验）。**真外岛只剩 `make-canon-init` 冷启动**（按小时计，今晚不做）。
-- ✅ **还活着**：多键教师注入（带 `rareOnly`）‖ 同盆地 `pack-fuse`（12-24 三次融合全部质变，最差格 `13.75%→82.50%`）‖ 治死珠配方「去 `beadSpendW` + 纯负 `charge#elec` + 高 `lamExp`」‖ `pfsp + 重枪桌` 治人席杀刀。
+- ✅ **还活着**：多键教师注入（`supfit-gd` 带 `rareOnly`）‖ 同盆地 `pack-fuse`（12-24 三次融合全部质变，最差格 `13.75%→82.50%`）‖ **治死珠配方需按目标分流（12-24 20:00 `V3-MX8R2` 实测更正）**：① **戒掉电珠** → 「去 `beadSpendW` + 纯负 `charge#elec` + 高 `lamExp`」（警告：若 `spent === railgun`，会连坐阉割电磁炮，`MX8C4` `47→3`）；② **闭环且保住 `railgun`** → 「**不罚 `charge#elec`** + `lamF=0` + `lamExp=0.2–0.6` + `beadSpendW=0.15–0.20` + `ecoMix=econBurst`」（`V3-MX8R2` 死珠 `-79%`、保 `railgun=16`、`G4 9.7%/8.7%`、`G5 10%/5%`、`floor=45.24`）‖ `pfsp + 重枪桌` 治人席杀刀。
 
 ## 五、量具与门禁欠账（今晚发现的，按性价比排）
 
@@ -78,7 +78,7 @@
 
 ## 六、成本账（今晚实测/在册，别重测）
 
-`ppo-train --games=4500 --workers=3` 一臂独占 **69–76s**（抢核 153–240s）‖ `promote-champion --dry` **130–170s/枚** ‖ `promote-champion2p --games=140` **≈15s** ‖ `pool-skill-report --stage=1` **20–40s/枚**、`--stage=2` **≈19s** ‖ `pool-2p-dist --games=80 --jobs=4` **20s** ‖ `pool-seat-canonical --seeds=90210,90211 --games=200 --jobs=6`（26 枚 × 2 批）**≈11–13 分钟**（12-21 测 21 枚 8 分钟，随枚数线性涨）‖ `measure-point --bake` **≈2 分钟/枚**，但 `--reuse --no-add --skip-proj` 补 mx 只要 **8.7s** ‖ `probe-diff-ladder --n=8 --games=1000` 单 seed 独占 ≈20s、**4 路抢核 ≈2 分钟/seed** ‖ `selftest3` **6–12s**（只训练侧用，池侧禁用）。
+`ppo-train --games=4500 --workers=3` 一臂独占 **69–76s**（抢核 153–240s）‖ `promote-champion --dry` **130–170s/枚** ‖ `promote-champion2p --games=140` **≈15s** ‖ `pool-skill-report --stage=1` **20–40s/枚**、`--stage=2` **≈19s** ‖ `pool-2p-dist --games=80 --incremental` **<1–5s**（全量 `--jobs=4` **20s**）‖ `pool-seat-canonical --incremental --seeds=90210,90211 --games=200`（复用未变 `wid`，1–2 枚新件）**≈1 分钟**（全量 26 枚重跑 ≈11–13 分钟）‖ `measure-point --skip-proj` + 合批 `project-batch`（`--reuse --no-add --skip-proj` 补 mx 只要 **8.7s**）‖ `probe-diff-ladder --n=8 --games=1000` 单 seed 独占 ≈20s、**4 路抢核 ≈2 分钟/seed** ‖ `selftest3` **6–12s**（只训练侧用，池侧禁用）。
 
 ## 七、硬规矩与停手条件
 
@@ -91,7 +91,7 @@
 
 ## 八、留给用户点名（今晚不做）
 
-1. `V3-HL-P18HP-s7`（`invited=1 / promote=block / seatKill=0`）继续作"极端滚环陪练"留池还是退役——它同时是 `soft` 侧少数 `miniT/proto` 载体，摘之前要跑 `loo-votes`。
+1. `V3-HL-P18HP-s7`（`invited=1 / promote=block / seatKill=0`）继续作"极端滚环陪练"留池还是退役——**实测纠错：它在 `soft` 已 0 独票**，且 `miniT`（`uses=8, pass=false`）/`proto`（`val=28.2, pass=false`）均非有效票；真正独有价值是双闭环（电珠 `72/86`、爆珠 `5/5`、天火 `66/90` 零空爆）+ 抗滚环强（`long 2P–8P = 10/10/9/8`）。
 2. §五.1 的 `promote.tsv` 代次戳：普查后若"缺戳行"覆盖现役成员，是补测还是显式豁免（会牵动 `--audit`/D234 的红）。
 3. 人席第 7 格（`重火力+反弹`）计不计票（`PROPOSAL-2026-12-20-seat-7th-cell.md`，`check-canonical-seat` 已印"11/80 行同值 ⇒ 末格已是独立一维"）。
 4. 是否给"换池必须净增覆盖"设**硬门**（现在只是批工具的 ⑦b 默认 + 显式 `--allow-coverage-drop` 豁免）。
