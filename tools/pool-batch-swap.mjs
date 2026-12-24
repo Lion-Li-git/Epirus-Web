@@ -104,6 +104,7 @@ const keptWids = new Set(keptRows.map(r => r[1]));
 const keptIds = new Set(keptRows.map(r => r[0]));
 const nowIso = new Date().toISOString();
 const TIERS = ['hard', 'mid', 'soft'];
+const MEASURE_CACHE = join(ROOT, 'scratch', 'batch-measure');
 
 for (const a of adds) {
   if (!a.id || !a.pack || !TIERS.includes(a.tier)) {
@@ -117,6 +118,17 @@ for (const a of adds) {
   if (keptIds.has(a.id)) { console.error('⛔ 目标名册已有同名 id：' + a.id); process.exit(2); }
   if (keptWids.has(w)) { console.error('⛔ 目标名册已有同权重 wid=' + w + '（' + a.id + '）'); process.exit(2); }
   a.wid = w;
+  a.stampPath = join(MEASURE_CACHE, a.id + '.wid');
+  a.reuse = false;
+  if (existsSync(a.stampPath)) {
+    const oldWid = readFileSync(a.stampPath, 'utf8').trim();
+    if (oldWid !== w) {
+      console.error('⛔ 同名 ' + a.id + ' 留有另一粒权重的测量缓存 wid=' + oldWid + ' ≠ ' + w + '：换唯一 ID，不可复用旧 staging');
+      process.exit(2);
+    }
+    a.reuse = true;
+    console.log('  ↷ 测点缓存：' + a.id + ' 同 wid，已完成 staging 将用 measure-point --reuse 续跑');
+  }
   keptIds.add(a.id);
   keptWids.add(w);
   keptRows.push([a.id, w, a.pack.replace(/\\/g, '/'), a.tier, '0', 'pass', '0', nowIso, a.note]);
@@ -174,15 +186,21 @@ if (STAGE_PACKS && adds.length) {
   run('git', ['add', '-f', ...adds.map(a => a.pack)], '暂存新包权重');
 }
 
-/* ② measure-point（仅末枚 --bake） */
-for (let i = 0; i < adds.length; i++) {
-  const a = adds[i];
+/* ② measure-point：各枚仍顺序提交；内部 runPool(JOBS) 已是唯一并行层，不再在外层并发以免线程超卖。
+ * 只加两处省时：
+ *   - 测点缓存戳 scratch/batch-measure/<id>.wid 绑定权重 wid。上次在本阶段失败/中断后重跑同一spec，
+ *     自动 --reuse 复用已完成的 exam/ruler/feas/audit 文件，只补缺项；不同权重同名拒绝复用。
+ *   - 不在 add-point 做 --bake：逐枚 map/shot 已由第⑨步 rebuild-map 统一做一次（原来末枚 --bake 后第⑨步又做一遍）。
+ */
+mkdirSync(MEASURE_CACHE, { recursive: true });
+for (const a of adds) if (!a.reuse) writeFileSync(a.stampPath, a.wid + '\n', 'utf8');
+for (const a of adds) {
   const mpArgs = ['champion-map/pipeline/measure-point.mjs', '--pack=' + a.pack, '--id=' + a.id, '--ver=2.0', '--audit'];
   if (a.fam) mpArgs.push('--fam=' + a.fam);
   if (a.parent) mpArgs.push('--parent=' + a.parent);
   if (SKIP_MX) mpArgs.push('--skip-mx');
-  if (i === adds.length - 1) mpArgs.push('--bake');
-  run(process.execPath, mpArgs, 'measure-point ' + a.id);
+  if (a.reuse) mpArgs.push('--reuse');
+  run(process.execPath, mpArgs, 'measure-point ' + a.id + (a.reuse ? ' --reuse' : ''));
 }
 
 /* ③ 增量 canonical 人席表 + 0 新增回归闸 */
