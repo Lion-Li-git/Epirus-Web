@@ -61,7 +61,7 @@ import { bandFor, parseSelSeeds } from './pick-best.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("pool-add.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'replace', 'quarantine', 'refresh', 'retire', 'no-census', 'run-promote', 'seat', 'tier', 'pool'], "pool-add");
+  rejectUnknownFlags(process.argv.slice(2), ['arena', 'audit', 'dry', 'id', 'invite', 'list', 'note', 'pack', 'packs', 'quiet', 'ref', 'replace', 'quarantine', 'refresh', 'retire', 'no-census', 'no-sync', 'run-promote', 'seat', 'tier', 'pool'], "pool-add");
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -117,6 +117,7 @@ function syncPoolHistory(id, wid, tier, ts, retiredAt) {
  *   ⚠ 与 D234⑩ 分工：这里负责"改完就同步"，门负责"同步不了就红"（两条一起才叫不会烂）。
  *   ⚠ 同步失败**不阻断入池**（表已写成功），但必须**响亮**印出来；同步器自己会在"写完仍漂移"时 exit 2 并逐枚点名。 */
 function syncChart() {
+  if (has('no-sync')) { console.log('   ↷ --no-sync：跳过本次演化图同步（批量结束请统一跑 rebuild-map）'); return; }
   const r = spawnSync(process.execPath, ['champion-map/pool-sync.mjs', '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   const line = String(r.stdout || '').trim().split('\n').filter(Boolean).slice(-1)[0] || '';
   if (r.status === 0) console.log('   ↻ 演化图已自动同步：' + (line || '（一致）'));
@@ -126,6 +127,7 @@ function syncChart() {
 }
 /* 正式入池/退役后同步重烘 champion-map/skill-report.html，避免 pool-members.tsv 已增删成员而页面停留在旧数量。 */
 function syncSkillPage() {
+  if (has('no-sync')) { console.log('   ↷ --no-sync：跳过本次 skill-report.html 重烘（批量结束请统一跑 pool-skill-report --bake）'); return; }
   const r = spawnSync(process.execPath, ['champion-map/build-skill-page.mjs', '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   if (r.status === 0) console.log('   ↻ skill-report.html 已自动重烘');
   else {

@@ -22,8 +22,8 @@ script	bigtfocus
 # 12-21 夹具补环境：Stage 1 增补 cursestorm（净化对策源）与 bigtfocus（避雷针对策源）⇒ 脚本对手 10→12、总格 120→136，fixtureKey fx-pool1221b → **fx-pool1221c**，全池 26 枚按 b49c0ee9 重扫。
 # 12-21 规则修复轮：v2.4.3 扩池（20→24，hard 头四名换成 D1221-CMN2,D1221-MX8,DIV-H6-P2,DIV-LES-P2；soft 头一仍 CMB-9101）后旧 key fx-pool1220v3e 的对手表已不存在 ⇒ **fx-pool1221a**，全池按新规则重扫。
 # 12-21 v2.4.5 换代：池 24→26（退 T8-HLSOUP/CMB-9101，入 CS-DG/EFF3/CS-CMB/P4CH）⇒ hard[:4]+soft[:1] 变为 V3-D1221-CMN2,V3-D1221-CS-DG,V3-D1221-EFF3,V3-D1221-MX8,V3-COMBO5K-M ⇒ **fx-pool1221b**，全池按 b49c0ee9 重扫。
-# 真包对手：现役池 hard 头 4 + soft 头 1（pool-members.tsv 表序；随池滚动 ⇒ 池换代时 bump fixtureKey）
-real-rule	hard[:4] + soft[:1]（表序）
+# 真包对手：显式钉定 5 枚锚包（real-rule=pinned；避免新包按字母序排前面时无谓触发全池 Stage 1 重扫；仅当锚包退役或有意换代时才 bump fixtureKey）
+real-rule	pinned
 #   12-20 夜班 v2.4.0 换带（seatKill 换代 27→24→25→20 + 三枚反弹退池）后 hard[:4] 变了但没滚本表 ⇒ 21:0x 起 `--stage=1` 一直 exit 2 拒跑。fx-pool1220v3c → **fx-pool1220v3e**：hard[:4] + soft[:1] 变为 V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2,V3-HP-ARM-SOUP,V3-CMB-9101；全池 20 枚重扫。d 位留给 12-20 白天候选票（`fx-pool1220v3d` 未在本表登记过，属 R1220 六枚的一次性夹具，保留在档案里不与在册票混表）。
 #   12-20 v3 精简20枚收口（seatKill 压线两枚换 P2/P3）fx-pool1220v3b → fx-pool1220v3c：hard[:4] + soft[:1] 变为 V3-CMB-9101,V3-COMBO5K-M,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-P2。
 #   12-20 v3 校准分带（ArenaB arR ≥0.50 = hard 11 / soft 11）fx-pool1220v3 → fx-pool1220v3b：hard[:4] + soft[:1] 变为 V3-CMB-9101,V3-COMBO5K-M,V3-DIV-H6-P2,V3-DIV-LES-P2,V3-HOLO-P12-s7。

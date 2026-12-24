@@ -66,9 +66,9 @@ function readFixturesSpec() {
     process.exit(2);
   }
   const realOpps = kv['real-opponents'].split(',').map(s => s.trim()).filter(Boolean);
-  return { fixtureKey: kv.fixtureKey, realOpps, scripts };
+  return { fixtureKey: kv.fixtureKey, realOpps, realRule: kv['real-rule'] || '', scripts };
 }
-const { fixtureKey: FIXTURE_KEY, realOpps: DECLARED_REAL_OPPS, scripts: CENSUS_SCRIPTS } = readFixturesSpec();   /* 单一真源在 fixtures.tsv，防脚本名单/fixtureKey 漂移（AGENTS §4/§7/§8） */
+const { fixtureKey: FIXTURE_KEY, realOpps: DECLARED_REAL_OPPS, realRule: DECLARED_REAL_RULE, scripts: CENSUS_SCRIPTS } = readFixturesSpec();   /* 单一真源在 fixtures.tsv，防脚本名单/fixtureKey 漂移（AGENTS §4/§7/§8） */
 /* 真包对手 = 现役池 hard 带前 4 + soft 带前 1（表序；随池滚动，fixtureKey 换代 ⇒ 换列族） */
 const REAL_RULE = 'hard 头 4 + soft 头 1（pool-members.tsv 表序）';
 
@@ -99,6 +99,15 @@ function loadPool() {
 }
 
 function realPackFixtures(pool) {
+  if (DECLARED_REAL_RULE === 'pinned') {
+    const byId = new Map(pool.map(m => [m.id, m]));
+    const miss = DECLARED_REAL_OPPS.filter(id => !byId.has(id));
+    if (miss.length) {
+      console.error('⛔ fixtures.tsv 钉死的 real-opponents 不在现役池：' + miss.join(',') + ' ⇒ 请换代 fixtureKey 并更新钉定名单（AGENTS §7/§8）');
+      process.exit(2);
+    }
+    return DECLARED_REAL_OPPS.map(id => ({ id, path: byId.get(id).path }));
+  }
   const hard = pool.filter(m => m.tier === 'hard').slice(0, 4);
   const soft = pool.filter(m => m.tier === 'soft').slice(0, 1);
   return [...hard, ...soft].map(m => ({ id: m.id, path: m.path }));

@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { rejectUnknownFlags } from './audit-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
+import { widOf } from '../champion-map/pack-id.mjs';
 import { poolSeatSignature, rdTable } from '../champion-map/seat-rule.mjs';
 
 function runNode(args) {
@@ -37,7 +38,7 @@ function runNode(args) {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['seeds', 'games', 'pool', 'base', 'out-dir', 'jobs', 'reuse-stamp', 'reuse-chunks', 'keep-raw', 'force', 'dry'], 'pool-seat-canonical');
+rejectUnknownFlags(argv, ['seeds', 'games', 'pool', 'base', 'out-dir', 'jobs', 'reuse-stamp', 'reuse-chunks', 'keep-raw', 'force', 'dry', 'incremental', 'reuse-from'], 'pool-seat-canonical');
 const flag = (name, def = '') => {
   const hit = argv.find(a => a.startsWith('--' + name + '='));
   return hit ? hit.slice(name.length + 3) : def;
@@ -61,8 +62,11 @@ if (!Number.isInteger(GAMES) || GAMES < 200) {
 }
 
 const POOL = flag('pool', join(ROOT, 'champion-map', 'data', 'page', 'pool-members.tsv'));
+const CUR_POOL = join(ROOT, 'champion-map', 'data', 'page', 'pool-members.tsv');
 const BASE = flag('base', join(ROOT, 'js', 'bundled-champion-3p.js'));
 const OUT_DIR = resolve(ROOT, flag('out-dir', join(ROOT, 'champion-map')));
+const INCREMENTAL = has('incremental') || !!flag('reuse-from');
+const REUSE_DIR = resolve(ROOT, flag('reuse-from', flag('out-dir', join(ROOT, 'champion-map'))));
 if (!existsSync(POOL) || !existsSync(BASE)) {
   console.error('缺输入：pool=' + POOL + '（' + existsSync(POOL) + '） base=' + BASE + '（' + existsSync(BASE) + '）');
   process.exit(2);
@@ -110,77 +114,138 @@ async function runSeed(seed, index) {
   const rawPath = join(rawDir, 'pool-seat-canonical-' + seed + '-' + stamp + '.txt');
   const chunkDir = join(rawDir, 'pool-seat-canonical-' + seed + '-' + stamp);
   mkdirSync(chunkDir, { recursive: true });
-  const chunks = Array.from({ length: Math.min(JOBS, packs.length) }, (_, i) => {
-    const start = Math.floor(packs.length * i / Math.min(JOBS, packs.length));
-    const end = Math.floor(packs.length * (i + 1) / Math.min(JOBS, packs.length));
-    return packs.slice(start, end);
-  }).filter(Boolean);
-  console.log('seed=' + seed + ' 启动：packs=' + packs.length + ' jobs=' + chunks.length + ' games=' + GAMES + '/格');
-  let stdout;
-  const chunkFiles = chunks.map((_, chunkIndex) => join(chunkDir, 'chunk-' + String(chunkIndex + 1).padStart(2, '0') + '.txt'));
-  if (has('reuse-chunks') && chunkFiles.every(existsSync)) {
-    stdout = chunkFiles.map(path => readFileSync(path, 'utf8')).join('');
-    console.log('seed=' + seed + ' 复用已完成的 ' + chunkFiles.length + ' 个分片');
+  const packIdOf = p => p.split(/[\\/]/).pop().replace(/\.(bak|js)$/, '');
+  const baseRel = relFromRoot(BASE);
+  const curWidById = new Map();
+  if (INCREMENTAL && existsSync(CUR_POOL)) {
+    const curT = rdTable(CUR_POOL, readFileSync(CUR_POOL, 'utf8'));
+    for (const r of curT.rows) {
+      if (r[curT.h.id] && r[curT.h.wid]) curWidById.set(r[curT.h.id], r[curT.h.wid]);
+    }
+  }
+  const reuseRowsByKey = new Map();
+  let reuseHead = null;
+  const reuseSrc = join(REUSE_DIR, 'pool-seat-' + seed + '.tsv');
+  if (INCREMENTAL && existsSync(reuseSrc)) {
+    const lines = readFileSync(reuseSrc, 'utf8').replace(/\r/g, '').trim().split('\n');
+    if (lines.length >= 2) {
+      reuseHead = lines[0].split('\t');
+      const rh = Object.fromEntries(reuseHead.map((c, i) => [c, i]));
+      if (rh.rulesFingerprint !== undefined && rh.poolSig !== undefined && rh.games !== undefined && rh.seed0 !== undefined && rh.mode !== undefined) {
+        for (const l of lines.slice(1)) {
+          const c = l.split('\t');
+          if (c[rh.rulesFingerprint] !== fp || c[rh.games] !== String(GAMES) || c[rh.seed0] !== seed) continue;
+          const rid = c[rh.id];
+          const rpath = relFromRoot(c[rh.path] || '');
+          /* BASE 每次都重测（约 15s），避免无 wid 对账；池成员必须 disk wid == 现役 pool-members.tsv wid */
+          if (rpath === baseRel) continue;
+          const curWid = curWidById.get(rid);
+          if (!curWid || !existsSync(join(ROOT, rpath))) continue;
+          let diskWid = '';
+          try { diskWid = widOf(readFileSync(join(ROOT, rpath), 'utf8')); } catch { continue; }
+          if (diskWid !== curWid) continue;
+          reuseRowsByKey.set(rid + '|' + c[rh.mode], c);
+        }
+      }
+    }
+  }
+  const toMeasure = [];
+  const reusedPackIds = new Set();
+  for (const p of packs) {
+    const pid = packIdOf(p);
+    if (INCREMENTAL && p !== baseRel && reuseRowsByKey.has(pid + '|multi') && reuseRowsByKey.has(pid + '|long')) {
+      reusedPackIds.add(pid);
+    } else {
+      toMeasure.push(p);
+    }
+  }
+  let head = null;
+  let newRows = [];
+  if (toMeasure.length) {
+    const chunks = Array.from({ length: Math.min(JOBS, toMeasure.length) }, (_, i) => {
+      const start = Math.floor(toMeasure.length * i / Math.min(JOBS, toMeasure.length));
+      const end = Math.floor(toMeasure.length * (i + 1) / Math.min(JOBS, toMeasure.length));
+      return toMeasure.slice(start, end);
+    }).filter(Boolean);
+    console.log('seed=' + seed + ' 启动：packs=' + toMeasure.length + '/' + packs.length + (reusedPackIds.size ? '（增量复用 ' + reusedPackIds.size + ' 枚）' : '') + ' jobs=' + chunks.length + ' games=' + GAMES + '/格');
+    let stdout;
+    const chunkFiles = chunks.map((_, chunkIndex) => join(chunkDir, 'chunk-' + String(chunkIndex + 1).padStart(2, '0') + '.txt'));
+    if (has('reuse-chunks') && chunkFiles.every(existsSync)) {
+      stdout = chunkFiles.map(path => readFileSync(path, 'utf8')).join('');
+      console.log('seed=' + seed + ' 复用已完成的 ' + chunkFiles.length + ' 个分片');
+    } else {
+      const stdoutParts = await Promise.all(chunks.map(async (chunk, chunkIndex) => {
+        const out = await runNode([
+          join(ROOT, 'tools', 'probe-human-seat.mjs'),
+          '--packs=' + chunk.join(','),
+          '--games=' + GAMES,
+          '--modes=multi,long',
+          '--seed=' + seed,
+        ]);
+        writeFileSync(chunkFiles[chunkIndex], out, 'utf8');
+        console.log('seed=' + seed + ' 分片 ' + (chunkIndex + 1) + '/' + chunks.length + ' 完成：packs=' + chunk.length);
+        return out;
+      }));
+      stdout = stdoutParts.join('');
+    }
+    writeFileSync(rawPath, stdout, 'utf8');
+    const tmpOut = join(tmpdir(), 'pool-seat-' + seed + '-' + stamp + '.tsv');
+    await runNode([
+      join(ROOT, 'champion-map', 'seat-parse.mjs'),
+      '--in=' + rawPath,
+      '--out=' + tmpOut,
+      '--extra=rulesFingerprint=' + fp,
+      '--extra=measuredAt=' + stamp,
+      '--extra=poolSig=' + poolSig,
+    ]);
+    const parsed = readFileSync(tmpOut, 'utf8').replace(/\r/g, '').trim().split('\n');
+    head = parsed[0].split('\t');
+    const pathCol = head.indexOf('path');
+    if (pathCol < 0) throw new Error('解析结果没有 path 列：' + parsed[0]);
+    for (let i = 1; i < parsed.length; i++) {
+      const cols = parsed[i].split('\t');
+      cols[pathCol] = relFromRoot(cols[pathCol]);
+      newRows.push(cols);
+    }
+    if (!has('keep-raw')) {
+      const archiveRaw = join(ROOT, 'champion-map', 'seat-raw-' + seed + '-' + stamp + '.txt');
+      renameSync(rawPath, archiveRaw);
+      rmSync(chunkDir, { recursive: true, force: true });
+    }
   } else {
-    const stdoutParts = await Promise.all(chunks.map(async (chunk, chunkIndex) => {
-      const out = await runNode([
-        join(ROOT, 'tools', 'probe-human-seat.mjs'),
-        '--packs=' + chunk.join(','),
-        '--games=' + GAMES,
-        '--modes=multi,long',
-        '--seed=' + seed,
-      ]);
-      writeFileSync(chunkFiles[chunkIndex], out, 'utf8');
-      console.log('seed=' + seed + ' 分片 ' + (chunkIndex + 1) + '/' + chunks.length + ' 完成：packs=' + chunk.length);
-      return out;
-    }));
-    stdout = stdoutParts.join('');
+    head = reuseHead;
+    rmSync(chunkDir, { recursive: true, force: true });
+    console.log('seed=' + seed + ' 全量增量复用 ' + reusedPackIds.size + ' 枚，仅重盖 poolSig=' + poolSig);
   }
-  writeFileSync(rawPath, stdout, 'utf8');
-  const tmpOut = join(tmpdir(), 'pool-seat-' + seed + '-' + stamp + '.tsv');
-  await runNode([
-    join(ROOT, 'champion-map', 'seat-parse.mjs'),
-    '--in=' + rawPath,
-    '--out=' + tmpOut,
-    '--extra=rulesFingerprint=' + fp,
-    '--extra=measuredAt=' + stamp,
-    '--extra=poolSig=' + poolSig,
-  ]);
-
-  const table = readFileSync(tmpOut, 'utf8').replace(/\r/g, '').trim().split('\n');
-  const head = table[0].split('\t');
-  const pathCol = head.indexOf('path');
-  if (pathCol < 0) throw new Error('解析结果没有 path 列：' + table[0]);
-  table[0] = head.join('\t');
-  for (let i = 1; i < table.length; i++) {
-    const cols = table[i].split('\t');
-    cols[pathCol] = relFromRoot(cols[pathCol]);
-    table[i] = cols.join('\t');
+  if (!head || head.length < 15 || head.indexOf('rulesFingerprint') < 0 || head.indexOf('poolSig') < 0) {
+    throw new Error('解析结果缺 fingerprint/poolSig 列：' + (head ? head.join('\t') : '(empty)'));
   }
-  if (head.length < 15 || head.indexOf('rulesFingerprint') < 0 || head.indexOf('poolSig') < 0) {
-    throw new Error('解析结果缺 fingerprint/poolSig 列：' + table[0]);
+  const sigCol = head.indexOf('poolSig');
+  const newRowMap = new Map();
+  for (const c of newRows) newRowMap.set(c[0] + '|' + c[2], c);
+  const table = [head.join('\t')];
+  for (const p of packs) {
+    const pid = packIdOf(p);
+    for (const mode of ['multi', 'long']) {
+      const k = pid + '|' + mode;
+      let cols = newRowMap.get(k);
+      if (!cols && reusedPackIds.has(pid)) {
+        const rr = reuseRowsByKey.get(k);
+        if (rr && rr.length === head.length) {
+          cols = rr.slice();
+          cols[sigCol] = poolSig;
+        }
+      }
+      if (!cols) throw new Error('seed=' + seed + ' 缺行 ' + pid + '/' + mode + ' ⇒ 不把缺行当零格通过');
+      table.push(cols.join('\t'));
+    }
   }
   if (table.length - 1 !== packs.length * 2) {
     throw new Error('seed=' + seed + ' 行数不符：期望 ' + packs.length * 2 + '，实际 ' + (table.length - 1));
   }
-  for (const path of packs) {
-    const id = path.split(/[\\/]/).pop().replace(/\.(bak|js)$/, '');
-    for (const mode of ['multi', 'long']) {
-      const row = table.slice(1).find(r => {
-        const c = r.split('\t');
-        return c[0] === id && c[2] === mode && c[4] === seed;
-      });
-      if (!row) throw new Error('seed=' + seed + ' 缺行 ' + id + '/' + mode + ' ⇒ 不把缺行当零格通过');
-    }
-  }
-  if (!has('keep-raw')) {
-    const archiveRaw = join(ROOT, 'champion-map', 'seat-raw-' + seed + '-' + stamp + '.txt');
-    renameSync(rawPath, archiveRaw);
-    rmSync(chunkDir, { recursive: true, force: true });
-  }
   const target = targets[index];
   writeFileSync(target, table.join('\n') + '\n', 'utf8');
-  console.log('seed=' + seed + ' 完成：raw 与表已写（' + (table.length - 1) + ' 行）');
+  console.log('seed=' + seed + ' 完成：表已写（' + (table.length - 1) + ' 行，新测 ' + toMeasure.length + ' / 复用 ' + reusedPackIds.size + '）');
 }
 
 try {

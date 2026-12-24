@@ -79,18 +79,19 @@ export function selfCheck(pairs) {
   const lines = readFileSync(OFFICIAL, 'utf8').replace(/\r\n/g, '\n').trim().split('\n');
   const h = {}; lines[0].split('\t').forEach((c, i) => { h[c] = i; });
   const off = new Map(lines.slice(1).map(l => { const c = l.split('\t'); return [c[h.pack_id], c]; }));
-  const bad = []; let worst = 0, n = 0;
+  const bad = []; let worst = 0, n = 0; const gotById = new Map();
   for (const [id, path] of pairs) {
     if (!off.has(id)) { bad.push(id + '（在册 arena 表里没有这枚 ⇒ 无法自证）'); continue; }
     const got = arenaOnce(path, id, SEED0);
     if (got.err) { bad.push(id + '：' + got.err); continue; }
     n++;
+    gotById.set(id, got.rAll * 100);
     const ref = Number(off.get(id)[h.arR]);
     const dpt = Math.abs(got.rAll - ref) * 100;
     worst = Math.max(worst, dpt);
     if (dpt > TOL_PT) bad.push(id + ' 复算 ' + got.rAll.toFixed(6) + ' vs 在册 ' + ref.toFixed(6) + ' ⇒ 差 ' + dpt.toFixed(4) + 'pt');
   }
-  return { worst, n, bad };
+  return { worst, n, bad, gotById };
 }
 
 /* ---------- 一份实现的第二处：一枚跑 k 粒，取中位与极差 ---------- */
@@ -210,14 +211,32 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const results = new Array(pairs.length);
   if (JOBS <= 1) {
     for (let i = 0; i < pairs.length; i++) {
-      const [id, path] = pairs[i], f = arenaFloorOf(path, id, k);
+      const [id, path] = pairs[i];
+      const seed0Val = sc.gotById && sc.gotById.has(id) ? sc.gotById.get(id) : null;
+      const f = seed0Val === null ? arenaFloorOf(path, id, k) : (() => {
+        const vals = [seed0Val];
+        for (let si = 1; si < k; si++) {
+          const g = arenaOnce(path, id, SEED0 + si * SEED_STRIDE);
+          if (g.err) return { err: 'seed ' + (SEED0 + si * SEED_STRIDE) + ' ' + g.err };
+          vals.push(g.rAll * 100);
+        }
+        const s = vals.slice().sort((a, b) => a - b);
+        const med = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+        return { id, med: Number(med.toFixed(4)), spread: Number((s[s.length - 1] - s[0]).toFixed(4)), values: vals.map(v => Number(v.toFixed(4))), n: k };
+      })();
       if (f.err) { console.error('⛔ ' + id + ' 跑失败：' + f.err); process.exit(2); }
       results[i] = f;
     }
   } else {
     const tasks = [];
-    for (let pi = 0; pi < pairs.length; pi++) for (let si = 0; si < k; si++) tasks.push({ pi, si, seed: SEED0 + si * SEED_STRIDE });
     const valsByPack = Array.from({ length: pairs.length }, () => new Array(k));
+    for (let pi = 0; pi < pairs.length; pi++) {
+      const [id] = pairs[pi];
+      for (let si = 0; si < k; si++) {
+        if (si === 0 && sc.gotById && sc.gotById.has(id)) valsByPack[pi][0] = sc.gotById.get(id);
+        else tasks.push({ pi, si, seed: SEED0 + si * SEED_STRIDE });
+      }
+    }
     let ptr = 0;
     await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => {
       while (ptr < tasks.length) {

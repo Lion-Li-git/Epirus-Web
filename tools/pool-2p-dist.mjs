@@ -17,14 +17,18 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 import { P2_NAMES, GATE2P } from './p2-baselines.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 import { poolSeatSignature } from '../champion-map/seat-rule.mjs';
+import { widOf } from '../champion-map/pack-id.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['games', 'out', 'exclude', 'pool', 'jobs'], 'pool-2p-dist');
+rejectUnknownFlags(process.argv.slice(2), ['games', 'out', 'exclude', 'pool', 'jobs', 'cache', 'incremental', 'full'], 'pool-2p-dist');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
+const has = (k) => process.argv.includes('--' + k);
 const GAMES = Number(arg('games', 80));
 const JOBS = Number(arg('jobs', 1));
 const OUT = arg('out', 'champion-map/data/page/pool-2p-dist.tsv');
+const CACHE = arg('cache', 'champion-map/data/page/pool-2p-perpack.tsv');
 const POOL = arg('pool', 'champion-map/data/page/pool-members.tsv');
 const EXCLUDE = arg('exclude', '');
+const INCREMENTAL = has('incremental') && !has('full');
 if (!Number.isFinite(GAMES) || GAMES < GATE2P.minGames) {
   console.error('⛔ --games= 必须 ≥ ' + GATE2P.minGames + '（40 局下 0% 与 2.5% 同形，METHODOLOGY §158）'); process.exit(2);
 }
@@ -66,17 +70,66 @@ function runOne(id) {
   });
 }
 
-const perOf = {}; const bad = [];
-for (let i = 0; i < ids.length; i += JOBS) {
-  const chunk = ids.slice(i, i + JOBS);
+const fpNow = rulesFingerprint();
+const cacheHdr = ['id', 'wid', 'games', 'rulesFingerprint', 'measuredAt'].concat(P2_NAMES);
+const cacheMap = new Map();
+if (INCREMENTAL && existsSync(CACHE)) {
+  const cLines = readFileSync(CACHE, 'utf8').replace(/\r/g, '').trim().split('\n');
+  if (cLines.length >= 2 && cLines[0] === cacheHdr.join('\t')) {
+    const ch = Object.fromEntries(cacheHdr.map((k, i) => [k, i]));
+    for (const l of cLines.slice(1)) {
+      const c = l.split('\t');
+      if (c[ch.rulesFingerprint] !== fpNow || Number(c[ch.games]) !== GAMES) continue;
+      const per = {};
+      let ok = true;
+      for (const k of P2_NAMES) {
+        const v = Number(c[ch[k]]);
+        if (!Number.isFinite(v)) { ok = false; break; }
+        per[k] = v;
+      }
+      if (ok) cacheMap.set(c[ch.id] + '|' + c[ch.wid], { per, measuredAt: c[ch.measuredAt] });
+    }
+  }
+}
+
+const perOf = {}; const bad = []; const toRun = []; const widById = {}; const measuredAtById = {};
+for (const id of ids) {
+  const pack = P.get(id);
+  if (!pack || !existsSync(pack)) { bad.push(id + '(包不在盘)'); continue; }
+  const wid = widOf(readFileSync(pack, 'utf8'));
+  widById[id] = wid || '';
+  const hit = INCREMENTAL && wid ? cacheMap.get(id + '|' + wid) : null;
+  if (hit) {
+    perOf[id] = hit.per;
+    measuredAtById[id] = hit.measuredAt;
+  } else {
+    toRun.push(id);
+  }
+}
+if (INCREMENTAL) {
+  console.log('pool-2p-dist --incremental：复用 ' + (ids.length - toRun.length - bad.length) + ' 枚 / 待测 ' + toRun.length + ' 枚');
+}
+for (let i = 0; i < toRun.length; i += JOBS) {
+  const chunk = toRun.slice(i, i + JOBS);
   const done = await Promise.all(chunk.map(runOne));
   for (const r of done) {
     if (r.bad) { bad.push(r.bad); continue; }
     perOf[r.id] = r.per;
+    measuredAtById[r.id] = new Date().toISOString().slice(0, 10);
     console.log('   ' + r.id.padEnd(21) + ' 平均 ' + (r.avg * 100).toFixed(2) + '% 最差 ' + (r.min * 100).toFixed(2) + '%');
   }
 }
 if (bad.length) { console.error('⛔ ' + bad.length + ' 枚没出全读数 ⇒ 分布不落盘（少测当跑完是最坏的一种假绿）：' + bad.join(' ‖ ')); process.exit(2); }
+/* 同步落盘单包缓存（供后续 --incremental 复用；排除视图不覆盖全局缓存） */
+if (!EXCLUDE) {
+  const cOut = [cacheHdr.join('\t')];
+  for (const id of ids) {
+    const row = [id, widById[id] || '', GAMES, fpNow, measuredAtById[id] || new Date().toISOString().slice(0, 10)];
+    for (const k of P2_NAMES) row.push(perOf[id][k].toFixed(4));
+    cOut.push(row.join('\t'));
+  }
+  writeFileSync(CACHE, cOut.join('\n') + '\n', 'utf8');
+}
 
 const q = (arr, f) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(f * (a.length - 1)))]; };
 /* 分布是"**这份名单**的同格 med/p10" ⇒ 只带规则指纹不够：同规模换槽（一进一退）不改指纹也不改枚数，
