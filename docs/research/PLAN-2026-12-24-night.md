@@ -96,3 +96,22 @@
 3. 人席第 7 格（`重火力+反弹`）计不计票（`PROPOSAL-2026-12-20-seat-7th-cell.md`，`check-canonical-seat` 已印"11/80 行同值 ⇒ 末格已是独立一维"）。
 4. 是否给"换池必须净增覆盖"设**硬门**（现在只是批工具的 ⑦b 默认 + 显式 `--allow-coverage-drop` 豁免）。
 5. 冷启动造外岛那条按小时算力线（唯一还没被证伪的多样性路线）要不要排一整夜。
+
+## 九、对 §二/§三 patch 的逐条复核（23:0x 我现跑，`20cc324f` 的六处改动全部成立）
+
+| Gemini 的改动 | 我的复验方式 | 结论 |
+|---|---|---|
+| `DAY1119-PURIFY-T2B.bak` 盘上不存在 | `ls docs/artifacts/` | ✔ **MISS**（我列错了教师；`nov21-purify-dsp0.bak` 确实在盘）|
+| `--rareOnly` / `--teacher2` 只有 `supfit-gd.mjs` 支持 | `grep -c` 两个入口 | ✔ `supfit-gd` 命中 7 / 23，**`ppo-train` 命中 0 / 0** ⇒ 我原文"ppo-train / supfit-gd 走 rareOnly"是错的 |
+| 不能用退役的 `V3-V2-DG-MIR4` 补 `mirror` | `grep` 池表 + `gap-lib probe` 全池扫 | ✔ 它已不在 26 枚里；**现供 `hard:mirror` 有效票的是 `V3-D1221-CS-DG`**（`cov=2 uses=24 pass=true`），另一枚 `V3-V2-ECO3-MIR-P3` `uses=10` 不过线 |
+| `pool-batch-swap` 已禁 `--skip-mx` | 读 `tools/pool-batch-swap.mjs:37,49` | ✔ 旗标仍在白名单里，但第 49 行显式报错退出（注释也写了"不再接受"）|
+| ΔOK 对 `v2.4.13` 是 −1/+3 | `pool-skill-coverage --base=1d287b02` 现跑 | ✔ 复算一致（我原文只给了对 `v2.4.12` 的 −2/+6，两个都对，是两代基线）|
+| `V3-HL-P18HP-s7` 在 soft 已 0 独票 | `gap-lib probe` 逐键 + 带内排他统计 | ✔ 它有 7 个有效键（`railgun bigT snipe laserEye drain transfer ring`）**但带内独票 = 0**；`miniT uses=8`、`proto val=28.2`、`dualGun uses=18` 全不过线 ⇒ 我原文"少数 miniT/proto 载体"是错的 |
+| 治死珠配方要按目标分流（戒电珠 vs 保 `railgun`） | 对 `CHANGELOG` v2.4.14 的 `MX8R2` 实测条目 | ✔ 比我原来那条单配方准（`spent === railgun` 的连坐是我 12-21 没看到的机制）|
+
+**一处数字口径不同，写清楚**：`V3-Z0-P38R5` 的贴线度我按 `seat-rule` 现算是 **19.29pt**（`攒钱+反弹(会玩)/multi`，leave-one-out 参照；含自身参照则是 17.71pt），Gemini 写 `+19.73pt`。**方向和量级一致、且它是全场最贴线的一枚（次高 `V3-V2-COMBO5K-P2` 只有 14.98pt）**，但取数基线不同。⇒ Wave B 的约束按保守写法执行：**给 `Z0-P38R5` 留 ≥1pt 余量，任何"请回偏强 soft 件"前先重跑这条贴线度**。
+
+### 复核中另外冒出来的两条事实（原计划与 patch 都没写）
+
+1. **`soft` 带 13 枚里有 11 枚独票为 0**：带内排他统计只剩 `V3-CMB15`（`rod`）与 `V3-D1M1F`（`holo`）各 1 枚独票。⇒ **soft 侧换人几乎不破门，脆的是 hard 侧**——这与 12-21 §二十七"hard 侧顶替免费"正好反过来，Wave A 的预演应当把火力放在"hard 侧谁摘不得"。
+2. **`soft:purify` 的缺口是剂量洞，不是率**：唯一载体 `V3-DIV-LEW-P1` 的 `purify cov=2 / uses=15`，**卡在 `uses≥20` 的分母线上**（主尺根本没读到）。⇒ A3 要买的是"把用量抬过 20"，不是改惩罚权重；这正是 memory「低频招的缺口要先怀疑剂量洞」的现行实例。
