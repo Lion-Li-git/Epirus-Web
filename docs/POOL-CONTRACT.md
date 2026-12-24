@@ -353,6 +353,8 @@ js/bundled-champion-pool.js          ← 派生物（committed；file:// 回退 
 > 梯度预检只属于 `ppo-train` / `pg-train` / `supfit-gd` 的开臂入口：红了只拒绝该次梯度更新，不能否决任何池成员或影响池排名；要筛训练起点另开训练侧报告。
 > 同日上午曾短暂把「第⑥道留痕（仅记录不阻断）」写进本契约与 `pool-add` —— 当日晚间已按用户令撤出；旧交接/发现稿里的池资格解读一并作废。
 
+> ✅ 2026-12-25 夜更新（v2.4.15）：下面这份手工清单的**现行默认执行体是 `node tools/pool-batch-swap.mjs --retire=… --add=…`**——它按序跑 measure-point/project-batch、**④c 换池预演**（`tools/pool-swap-whatif.mjs`：写表前用 gap-lib 同尺预测"摘一补一"后哪些带×键翻 OK→short，ΔOK<0 整链停）、canonical 人席增量、2p 增量、§24 隔离退役 raw、stage1/2+floor、⑦b 全池覆盖不退化（`pool-skill-coverage --fail-on-drop`）、audit 三件套、bundle+rebuild-map、阶梯（`--ladder=fast|full` 自动 `sync-ladder-claims`）与定向腿。手工逐步只在链子报错定位单站时用。**两个点名通道**：`--allow-coverage-drop`（绕 ④c+⑦b）与 `pool-add --invite/--seat=/--arena=0` 同级，逐项要用户看过门账才许用（AGENTS §25）；"请回任何偏强 soft 件"前先重跑 whatif 里 Z0 型贴线件的余量（12-24 §九）。
+
 新成员写进 `pool-members.tsv` 之后，下面这些**必须跑到同一次代次**，否则门红或留下假绿：
 
 1. `node tools/pool-2p-dist.mjs --jobs=8 --games=80` ⇒ 相对分母换名单（`poolSig` 不匹配时 `p2-baselines` 会响亮拒绝，12-20 补）

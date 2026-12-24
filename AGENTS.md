@@ -45,7 +45,7 @@
 
 25. **「可以直接加新包」≠ 可以绕过池门**：`pool-add --invite`、`--seat=`、`--arena=0` 都是逐项留痕的例外通道，没有用户看过具体门账后点头，不许用，更不许整批 `--invite` 把一堆候选送进池；`blockedAuto=0` / `bad=[]` 不等于过线（`invited=1` 只是让自动否决不计）。入池前逐枚列清 promote / 2P / seatKill；任何一项 block 就停（2026-12-20 R1220：6 枚全部靠 invite 入池，用户抓到后全退）。
 26. **「强度不是否决条件」只废掉强度排序，不废掉成文闸**：用户说强度不是必要条件，指不拿 stage2/arena 强度 Δ 否决覆盖候选；promote 体检、2P 结构零、seatKill 仍须逐项过或逐项拿用户授权。
-27. **入池按顺序走完整链，不许先入池再补测**：`promote --dry` → `measure-point --bake`（先 add-point，写齐 registry/lineage/readings/features/feasibility/exam4n/arenaB）→ `pool-add` → bundle/rebuild-map → 定向门。先 pool-add 后补 measure-point 会撞「registry 已有 ID」/「projections 行数 ≠ registry+1」；不要用删 registry/lineage 行再跑的无证手术（R1220 补测链踩过）。
+27. **入池按顺序走完整链，不许先入池再补测**：`promote --dry` → `measure-point --bake`（先 add-point，写齐 registry/lineage/readings/features/feasibility/exam4n/arenaB）→ `pool-add` → bundle/rebuild-map → 定向门。先 pool-add 后补 measure-point 会撞「registry 已有 ID」/「projections 行数 ≠ registry+1」；不要用删 registry/lineage 行再跑的无证手术（R1220 补测链踩过）。 **现行默认执行体 = `node tools/pool-batch-swap.mjs`**（12-24 收口：把上面这条顺序 + ④c 换池预演 `pool-swap-whatif` + ⑦b 全池覆盖不退化 + canonical/2p 增量 + §24 隔离退役 + bundle/rebuild + 阶梯 claims 自动同步编码成一条链，见 POOL-CONTRACT 附录；手工逐步只在链子报错定位单站时用）。
 28. **动池之前先留回退点**：至少 `git stash create` / 临时分支或备份表。不要靠重跑 6 分钟全套门禁来证明回退正确——回退靠快照。
 29. **池名册签名包含 tier，改档是连锁操作**：`poolSeatSignature` 读 id|wid|path|tier；改一枚 tier 就使 poolSig、pool-2p-dist、canonical 人席表、sigOf 阶梯签名全部过期。改档后要重跑 pool-2p-dist → pool-seat-canonical → pool-add --refresh → rebuild-map → 阶梯与 claims → 定向门；改档途中不要用 `--seat=` 绕过（先补齐代次）。
 30. **门禁按改动面跑定向腿，不拿 gate-all 当确认仪式**：`gate-all --auto` 这次约 6 分钟，主因 `np/probe` 345–379s；回退/小改先跑 `node tools/np-test.mjs --part=…` 的相关腿（ship-pool、ship-promote、ui-contract、probe-instruments 等），不要一改就开全组，更不要用 sleep 轮询等它。
