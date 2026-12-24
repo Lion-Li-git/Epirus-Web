@@ -47,13 +47,13 @@ export function loadCardTable() {
   return { RUL: RUL, names: names, defNames: defNames, byKey: byKey, catByKey: catByKey };
 }
 
-/** 席位：默认 AI = 除真人席之外的 1..5（真人席 = `--human=`，默认 1）。 */
+/** 席位：默认 AI = 除真人席之外的 1..8（兼容 2–8 人桌；真人席 = `--human=`，默认 1；显式 `--seats=` 优先）。 */
 export function seatList(argv) {
   const s = argv.find(function (a) { return a.indexOf('--seats=') === 0; });
   if (s) return s.split('=')[1].split(',').map(Number);
   const hu = argv.find(function (a) { return a.indexOf('--human=') === 0; });
   const human = hu ? Number(hu.split('=')[1]) : 1;
-  return [1, 2, 3, 4, 5].filter(function (p) { return p !== human; });
+  return [1, 2, 3, 4, 5, 6, 7, 8].filter(function (p) { return p !== human; });
 }
 
 function walk(dir, out) {

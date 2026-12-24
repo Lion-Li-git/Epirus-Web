@@ -6,7 +6,7 @@
  * ⇒ 所以四个量一起印：**① 每一项的出现率（带分母）② 前 3 占比 ③ 出现的种数 ④ G=exp(Shannon 熵)**，
  *   并另列**表外 token**（读不出）与**一次都没出现的卡**（没学会）——这两条都是"分母之外的证据"，混进四量里就会互相冒充。
  *
- * 用法：node tools/log-census.mjs [目录或文件...] [--human=1] [--seats=2,3,4,5] [--json]
+ * 用法：node tools/log-census.mjs [目录或文件...] [--human=1] [--seats=2,3,4,5,6,7,8] [--json]
  *      （不给参数 = `results/` 下递归最新 5 个 `.txt`，与 `log-behavior.mjs` 同口径）
  * ⚠️ 只读：不写 results/、不改任何包。读取实现与 `log-behavior.mjs` **同一份**（`tools/log-reading.mjs`；
  *    门 **D216** 用夹具跑两个入口，断言"局数 / 有效手 / 逐项计数 / 四个广度量"逐字相同 —— 两份实现必漂移是本仓的老病）。
