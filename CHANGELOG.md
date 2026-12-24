@@ -19,7 +19,7 @@
   - **transfer 带偏（用户 23:5x 点名）= 机制阳性/入池否决**：`V3-TRI1225.bak`（supfit-gd 双教师注入：AR15F ← CMBS，`--teacher2keys=transfer --rareOnly=transfer`）transfer **cov73/uses949/rate44.2 过线**，同 seed 镜像 `V3-TR01225.bak` 零出手（教师因果干净）；但 120-step 自蒸馏磨掉母本 railgun/proto 票（镜像同损），whatif 判 `AR15F→TR-I` **ΔOK=−1**（`hard:proto 4→3` 翻格）⇒ **留档不入池**；下一腿=多教师保护或换 proto 厚母本（先跑 ④c 预演再开臂）。
 - **难度阶梯全量重跑（8 组 × 8 seed × 1000 局，`fx-pool1224a`，`--write-claims` 自动同步 sig）**：16/16 相邻对正序分离且 **≥9.6σ**（最窄 `2P long reg→spar 9.6σ`；最宽 `5P long hard→reg 43.29σ`）——名册换代后在册账与新 poolSig 同代。
 - **事故披露**：本夜 23:33 误跑一次**非 --dry** `promote-champion`（AR14F 真实写入 `js/bundled-champion-3p.js`+`index.html`），2 分钟内发现并 `git checkout` 复原、零残留——`--dry` 不是 promote-champion 默认，预检类命令一律显式点名（已写 FINDING §七）。
-- **产物点名（D82）**：本夜新落盘 `V3-PUC1224.bak`, `V3-TRI1225.bak`, `V3-TR01225.bak`；12-24 白班训练、本夜进图补边的中间件 `V3-AR10.bak`, `V3-AR12.bak`, `V3-AR13.bak`, `V3-AR15.bak`, `V3-D1H1.bak`, `V3-D1M1.bak`；`pack-fuse`/`pack-soup` 补 sidecar 落盘（今后新产物 `.bak`+`.bak.meta.json` 两半齐），在池 5 枚 fuse 件已从包头 `EPIRUS_CHAMPION_3P_META` 机械补建 sidecar（`meta-sidecar-from-header.mjs`，零编造）。
+- **产物点名（D82）**：本夜新落盘 `V3-PUC1224.bak`, `V3-TRI1225.bak`, `V3-TR01225.bak`, `V3-TR21225.bak`（TR-II 多教师臂，见 FINDING §五）；12-24 白班训练、本夜进图补边的中间件 `V3-AR10.bak`, `V3-AR12.bak`, `V3-AR13.bak`, `V3-AR15.bak`, `V3-D1H1.bak`, `V3-D1M1.bak`；`pack-fuse`/`pack-soup` 补 sidecar 落盘（今后新产物 `.bak`+`.bak.meta.json` 两半齐），在池 5 枚 fuse 件已从包头 `EPIRUS_CHAMPION_3P_META` 机械补建 sidecar（`meta-sidecar-from-header.mjs`，零编造）。
 
 
 ## v2.4.14 — 12-24（2换3 配平 `hard13/soft13`：退`W2`/`MX8`/`MINE-H5-P1`，进`V3-W2R4[soft]`/`V3-MX8R2[hard]`；换带`D1F1`/`EFF3`；26/26 `seatKill=0`，但仍留1枚既有 `invited=1/block` · 全阶梯 ≥10.01σ · `fx-pool1224a` ‖ `epirus294`）

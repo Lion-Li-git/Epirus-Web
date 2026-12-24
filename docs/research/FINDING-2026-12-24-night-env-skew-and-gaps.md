@@ -52,6 +52,7 @@ hard 5 枚 100% 孤咒（贴了从不引爆）：AR2/CS-DG/HP12/MX8R2/PRO2；另
 - **判据① 达成**：注入面造出 hard transfer 载体，镜像同 seed 零出手——`rareOnly`+专科教师的因果干净（§18 对照）。
 - **判据② 破裂**：母本 railgun/proto 两票被 120-step 自蒸馏磨掉（镜像同损）。whatif 判 `AR15F→TR-I` **ΔOK=−1**：`hard:proto 4→3` 恰好翻 OK→short——本池 proto 只剩 4 张有效票，AR15F 握第四张。
 - **处置**：TR-I **留档不入池**（`cand-screen/V3-TRI1225.json`，权重在 `docs/artifacts/`）。下一腿方向（未预注册，留给白班/下夜）：多教师保护再注（`--teacher3=pack:<proto载体>` 或 `shapeTeachers`），或换 proto 票厚一点的母本；**先跑 whatif 再开臂**（工具已进链 ④c）。
+- **TR-II（00:4x 追加，判据同 TR-I）**：`V3-TR21225.bak` = TR-I 同参 + `--teacher3=pack:V3-AR2.bak --teacher3keys=proto,railgun`（seed=20263002）。transfer 保持过线（cov84/uses810/rate45.8）、**railgun 救回 78.4 过线**（教师3 对"行为已存在"的键有效），但 **proto 滥用不兑现**（uses1144、rate 5 < 30）⇒ whatif 仍判 **ΔOK=−1**（`hard:proto 4→3` 翻格，与 TR-I 同墙）。**线收口判词**：注入造 transfer 载体三次复现成立；入池被「hard proto 只剩 4 张有效票」锁死——解锁需要**第五枚非母女 hard proto 载体**（重扫 8 件里没有：AR3 场A 阻断、M4=AR2 0.0057 母女）或把 TR-II 的 proto 兑现率推过 30 的续训（新机制臂，留白班评估）。两件均留档不入池。
 - 顺带产出量具：`tools/pool-swap-whatif.mjs`（同尺预测翻转格+偏斜点名，ΔOK<0 exit 3）+ 接进 `pool-batch-swap` ④c（仅增量模式；`--allow-coverage-drop` 连它一起绕）。该工具当场抓出旧 `roster-whatif` 漏判的 `AR14F→hard` 真因：**破的是 hard:armor/firestorm 覆盖格（4→3<需4），不是母女**——LOO 没抓到是因为摘带后门槛随 n=12 降，换人带宽不变，两问不同。
 
 ## 五之二、候选名单的母女否决与 Wave B 执行账

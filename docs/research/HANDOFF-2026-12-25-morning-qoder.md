@@ -20,13 +20,13 @@
 
 - **用户点名（在册判据面，§10 先提案）**：① 反应族加咒桌剂量（`fx-pool1225a` 夹具换代）——否则 purify 有效票在考卷上是"窗口上限≈20 卡 uses≥20"的近空门；② P18HP 去留（不追强度口径下它价值=双闭环+抗滚环风格）；③ 人席第 7 格计票；④ `promote.tsv` 代次戳（本夜 CMN2 缺行是第二实例，526 行全裸）。
 - **可续的线（都已预注册，别开重复臂）**：
-  - TR-II：transfer 注入续腿——**多教师保护**（teacher3=proto 载体或 `shapeTeachers`）或换 proto 厚母本；先跑 ④c/whatif 再开臂（本夜 TR-I 留档 `V3-TRI1225.bak` 可作教师/起点）。
+  - ~~TR-II~~ **本夜已跑**：`V3-TR21225.bak`（+teacher3=AR2@proto,railgun）railgun 救回、transfer 过线，但 proto rate 5 不兑现 ⇒ whatif ΔOK=−1 同墙留档。可续腿=第五枚非母女 hard proto 载体（重扫 8 件无解，需新臂）或 TR-II 续训推 proto 兑现率过 30（新机制，先 grep §四 再开）。
   - hard:taunt 第二载体（现独票 CMBS；AR14F 路线被 whatif 判死在 armor/firestorm 翻格上，别回头重试）。
   - 空贴 5 枚（AR2/CS-DG/HP12/MX8R2/PRO2）：`firestormOk=0` 零先验 ⇒ §161 死路，只剩"已有天火出口母本+贴/爆监督"一条（D1F1/LES-P2 血统），未预注册。
 - **已关死别再碰**：purify/mirror/dualGun 补覆盖臂（§155.5）；PPO+unlock 造环境对策行为（本夜 PU-C + 12-05 C1 + 12-22 ROD2/PUR3 三度同形）。
 
 ## 四、本夜收尾账
 
-- 全量阶梯重跑（8 组 × 2 对 × 8 seed × 1000 局，`--write-claims`）：〔结果回填：____〕
-- 定向腿：ship-pool / meta-repo / ship-feas / probe-instruments：〔回填〕
-- 提交/推送：〔回填〕
+- 全量阶梯重跑（8 组 × 2 对 × 8 seed × 1000 局，`--write-claims`）：**16/16 正序且 ≥9.6σ**（最窄 `2P long reg→spar 9.6σ`，最宽 `5P long hard→reg 43.29σ`；`scratch/ladder-full-1225/summary.json`，claims sig 现算同步）。
+- 定向腿：meta-repo 12/12 ‖ ship-pool 1/1 ‖ ship-feas 8/8 ‖ probe-instruments 28/28（首跑 26/28 抓到两处真红：D233 registry/lineage 双列只改了一边 + D237 六枚新烘焙权重未跟踪——都是本夜改表的欠账，修后全绿）‖ ui-contract 9/9。**不是整轮**。浏览器冒烟 `SMOKE OK` 无 JS errors。
+- 提交/推送：`09665f2f` release: v2.4.15（326 files，含 6 枚进图权重 `-f`）已推送；CI 结论回填：〔监控中〕
