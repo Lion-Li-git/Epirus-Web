@@ -63,7 +63,7 @@ export const GATE2P = { minGames: 80, structuralMed: 0.5, behindCells: 3, se95: 
 
 /** 现役池同格分布的读法只在这里有一份（表由 `tools/pool-2p-dist.mjs` 生成）。
  *  12-19 复核：分母与候选必须同规则指纹；旧指纹表不能继续给新考卷当相对基准。 */
-export function loadPool2P(path) {
+export function loadPool2P(path, opts = {}) {
   const rows = readFileSync(path, 'utf8').replace(/\r/g, '').split('\n').filter((l) => l.trim());
   if (!rows.length) return null;
   const h = rows[0].split('\t');
@@ -89,7 +89,7 @@ export function loadPool2P(path) {
    *   12-19 的口径缺口就漏在这里——只盯指纹，于是"一进一退"之后的候选仍在与上一代名单比。 */
   if (iSig < 0) { console.error('⛔ ' + path + ' 缺 poolSig 列 ⇒ 证明不了分母属于当前池名册（同规模换槽读不出来），先重跑 pool-2p-dist'); process.exit(2); }
   if (sigs.size !== 1) { console.error('⛔ ' + path + ' 的 poolSig 不唯一（' + Array.from(sigs).join(' ') + '）⇒ 这张分母混了两份名单，拒绝使用'); process.exit(2); }
-  const curSig = currentPoolSig();
+  const curSig = opts.expectedPoolSig || currentPoolSig();
   if (Array.from(sigs)[0] !== curSig) { console.error('⛔ ' + path + ' 的池名册签名是 ' + Array.from(sigs)[0] + '，现役池为 ' + curSig + ' ⇒ 换槽/换档后必须重跑 pool-2p-dist，不许拿上一代名单的分布判这枚'); process.exit(2); }
   const miss = P2_NAMES.filter((k) => !out[k]);
   if (miss.length) { console.error('⛔ 分布表缺 ' + miss.length + ' 格（' + miss.slice(0, 5).join(' ') + '）⇒ 整条 2P 判据作废，先重跑分布'); process.exit(2); }

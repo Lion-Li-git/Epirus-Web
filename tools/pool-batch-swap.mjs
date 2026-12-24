@@ -222,7 +222,7 @@ run(process.execPath, [
   '--pool=' + stagePool, '--out=' + stageDist, '--jobs=' + Math.min(8, JOBS),
 ], 'pool-2p-dist --incremental');
 if (adds.length && existsSync(CACHE_2P)) {
-  const dist = loadPool2P(stageDist);
+  const dist = loadPool2P(stageDist, { expectedPoolSig: newSig });
   const cLines = readFileSync(CACHE_2P, 'utf8').replace(/\r/g, '').trim().split('\n');
   const ch = Object.fromEntries(cLines[0].split('\t').map((k, i) => [k, i]));
   const cMap = new Map(cLines.slice(1).map(l => { const c = l.split('\t'); return [c[ch.id], c]; }));
