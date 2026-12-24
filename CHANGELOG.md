@@ -4,6 +4,12 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.18 — 12-25 夜（外岛复现臂 `CS8-HUMANX4B[hard]` 入池：27→28 `hard14/soft14` ‖ 14/14 带衡 ‖ ⑦b ΔOK 0/Δshort −1 ‖ 链⑧当场抓住 s3004 漏轨 ‖ `epirus297`）
+
+- **入池判据（用户 04:0x 授权自主裁定）**：CS8 三关全绿（promote --dry 0 阻断 ‖ 2P 97.71/最差 82.86、入池闸 PASS 无结构零 ‖ seatKill=0 两 seed 增量 0 回归）+ 离池 0.0807（现役第二孤）+ 六粒 shortR **0.690±0.038 定 hard** ⇒ 入池后 **14/14 带衡**。理由挂 **12-16 主目标=多样性**、覆盖只作"不退化"约束（⑦b base=HEAD ΔOK 0/Δshort −1）——修偏斜那格（hard:transfer 1:7）CS8 没兑现，如实记为 diversity/parity 件而非缺陷件。
+- **CS9-HUMANX4C 归档**（同配方第三起点 s3004/seed 3109）：**双红**——promote 阻断 2 项（G[long] 有效技能 2.54<3 广度坍缩 ‖ 行为门 G4[long] 无一可破）+ 2P 入池闸 BLOCK（成片落后 3 格 baguaspam/tankline/beadburst）。`promote.tsv` 行记 `block`，读数件全测进页。三起点 shortR −0.131/0.690/0.779 ⇒ **带不住配方实锤（三点样本，两 hard 一 soft）**；配方过门率 2/3。
+- **链子首跑即抓漏轨**：CS8 走 `pool-batch-swap` 全链，⑧ `audit-register-coverage` 以 exit 7 拦住"registry active 但权重未 git 跟踪"（CANON-RAND-s3004，CS9 烘焙时漏 `add -f`）——v2.4.17 修掉的可选 `--stage-packs` 依赖这回由硬闸接管；补轨后 ⑨⑩ 手工续跑（bundle epirus297、probe-pool 机线 OK、rebuild 1185 行 0 FAIL、viewer 按 bake-flags 重烘）。
+
 ## v2.4.17 — 12-25 夜（冷启动外岛首枚入池 `CS7-HUMANX4[soft]`：26→27 `hard13/soft14` ‖ 离池 0.0989>P90 ‖ ⑦b ΔOK **+1**（`soft:cannon 3→4` 转正；④c 预演另报的 `miniT` 翻面实测掉线：CS7 uses=18<20）‖ `fx-pool1225a` ‖ `epirus296`）
 
 - **外岛入池（用户 01:0x 批准线，`FINDING-2026-12-24-night-env-skew-and-gaps.md` §九）**：`CANON-RAND-s3001` 随机根 → 9000 局 PPO，宽桌仅把人席替身 2→4（`human:rule×2+human:legacy×2`）——**假设证实**：CS2 的 `long 攒钱+反弹 51.5/48` 杀刀被压到 15.5/13.5/17/18（全 <20），广度不塌（并集 22/30、有效票 6 张含 transfer/cannon）。promote --dry 0 阻断 ‖ 2P 98.71%/79.29% PASS ‖ 链 ③④⑤⑥⑦⑦b 全绿（⑦b 实测 **ΔOK +1/Δshort −1**，与 ④c 预演逐格吻合——预演工具上线第二跑即命中真值）。
