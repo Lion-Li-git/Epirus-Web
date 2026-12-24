@@ -1649,10 +1649,16 @@ function drawLabels2D() {
     noteLab(bx, by, it.bw, bh, it.idx);
     drawText(it.txt, bx, by + bh - 3, false);
     if (it.force) {
-      LAB_MEM[it.idx] = {
-        dx: bx - it.x, dy: by - it.y,
-        displaced: Math.hypot(bx - it.defX, by - it.defY) > 4 * dpr
-      };
+      var dxm = bx - it.x, dym = by - it.y;
+      /* 只记住紧邻点位的合理偏移，避免把撞边/图例 clamp 出的远偏移锁死进 LAB_MEM */
+      if (Math.abs(dxm) <= it.bw + 16 * dpr && Math.abs(dym) <= 2 * bh) {
+        LAB_MEM[it.idx] = {
+          dx: dxm, dy: dym,
+          displaced: Math.hypot(bx - it.defX, by - it.defY) > 4 * dpr
+        };
+      } else {
+        delete LAB_MEM[it.idx];
+      }
     }
   }
 
@@ -1664,7 +1670,7 @@ function drawLabels2D() {
     if (!_pin && (x < -12 * dpr || x > cv.width + 12 * dpr || y < -12 * dpr || y > cv.height + 12 * dpr)) continue;
     var txt = labOf(d), bw = g.measureText(txt).width, force = mustLabel(d);
     var defX = Math.min(Math.max(x + 8 * dpr, padX), maxX - bw);
-    var defY = Math.min(Math.max(y - 5 * dpr, minY), maxY - bh);
+    var defY = Math.min(Math.max(y - bh / 2, minY), maxY - bh);
     var rec = { idx: idx, txt: txt, x: x, y: y, bw: bw, defX: defX, defY: defY, force: force, pin: _pin, prev: LAB_MEM[idx] || null };
     if (force) mand.push(rec); else opt.push(rec);
   }
@@ -1684,28 +1690,34 @@ function drawLabels2D() {
   for (var mi = 0; mi < M; mi++) mand[mi]._deg = deg[mi];
   mand.sort(function (a, b) { return (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || a._deg - b._deg || a.y - b.y || a.x - b.x; });
 
-  /* 纯无引线紧邻点位布局：严格贴点 (<=16px)，绝不漂移或画长线；旋转时优先沿用上一帧贴点槽位防乱跳 */
-  var gap = 8 * dpr, stepY = bh + 2.5 * dpr;
+  /* 纯无引线紧邻点位布局：严格贴点、绝不漂移或画长线；仅旋转中沿用上一帧贴点槽位防乱跳 */
+  var gap = 8 * dpr, stepY = bh + 2 * dpr;
   for (var k0 = 0; k0 < M; k0++) {
     var it = mand[k0], prev = it.prev;
     if (prev) {
       var px0 = Math.min(Math.max(it.x + prev.dx, padX), maxX - it.bw);
       var py0 = Math.min(Math.max(it.y + prev.dy, minY), maxY - bh);
-      var defCalm = prev.displaced && !isRot && boxFree(it.defX, it.defY, it.bw, 4 * dpr, true) && dotCount(it.defX, it.defY, it.bw) === 0;
-      if (!defCalm && boxFree(px0, py0, it.bw, 0.5 * dpr, true)) {
+      /* 非旋转态只要默认位没撞其他标签/图例就立刻弹回，不再被单颗未标名背景点或 4px 缓冲锁死 */
+      var defCalm = prev.displaced && !isRot && boxFree(it.defX, it.defY, it.bw, 1.5 * dpr, true);
+      if (isRot && boxFree(px0, py0, it.bw, 0.5 * dpr, true)) {
+        commitItem(it, px0, py0);
+        continue;
+      }
+      if (!isRot && !defCalm && boxFree(px0, py0, it.bw, 0.5 * dpr, true) && !boxFree(it.defX, it.defY, it.bw, 1.5 * dpr, true)) {
         commitItem(it, px0, py0);
         continue;
       }
     }
+    var baseY = it.y - bh / 2;
     var cands = [
       [it.defX, it.defY],
-      [it.x + gap, it.y - 5 * dpr - stepY],
-      [it.x + gap, it.y - 5 * dpr + stepY],
-      [it.x - it.bw - gap, it.y - 5 * dpr],
-      [it.x - it.bw - gap, it.y - 5 * dpr - stepY],
-      [it.x - it.bw - gap, it.y - 5 * dpr + stepY],
-      [it.x - it.bw / 2, it.y - 4 * dpr - bh],
-      [it.x - it.bw / 2, it.y + 8 * dpr]
+      [it.x + gap, baseY - stepY],
+      [it.x + gap, baseY + stepY],
+      [it.x - it.bw - gap, baseY],
+      [it.x - it.bw - gap, baseY - stepY],
+      [it.x - it.bw - gap, baseY + stepY],
+      [it.x - it.bw / 2, it.y - bh - 4 * dpr],
+      [it.x - it.bw / 2, it.y + 5 * dpr]
     ];
     var best = null, bestScore = 1e9;
     for (var k = 0; k < cands.length; k++) {
@@ -1714,11 +1726,12 @@ function drawLabels2D() {
       if (!boxFree(bx, by, it.bw, 1.5 * dpr, true)) continue;
       var pc = dotCount(bx, by, it.bw);
       var dist = Math.hypot(bx - it.defX, by - it.defY);
-      var stab = prev ? Math.min(30 * dpr, Math.hypot(bx - (it.x + prev.dx), by - (it.y + prev.dy))) * 0.5 : 0;
+      var stab = (prev && isRot) ? Math.min(30 * dpr, Math.hypot(bx - (it.x + prev.dx), by - (it.y + prev.dy))) * 0.5 : 0;
       var treePen = (st.mode === 'tree' && bx < 220 * dpr) ? 28 * dpr : 0;
-      var sc = pc * 36 + dist * 0.2 + k * 2 + stab + treePen;
+      /* 统一按 dpr 缩放；背景点只作轻量并列消歧（2*dpr），避免孤立标签被 1 颗灰点踢到对侧 */
+      var sc = pc * 2 * dpr + dist * 0.25 + k * 2 * dpr + stab + treePen;
       if (sc < bestScore) { bestScore = sc; best = [bx, by]; }
-      if (pc === 0 && dist < 4 * dpr && !prev) break;
+      if (pc <= 1 && dist < 4 * dpr && !isRot) break;
     }
     if (best) {
       commitItem(it, best[0], best[1]);
