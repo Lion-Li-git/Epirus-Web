@@ -474,7 +474,7 @@ t('D205 门号纪律（DS 清单 B8 · 09-30 夜班）：D 号不许撞车，且
       const mappedSrc = new Set([...line.matchAll(/\bD([0-9]+)\s*→/g)].map(m => 'D' + m[1]));
       for (const m of line.matchAll(/\bD([0-9]+)(?![0-9])/g)) {
         const id = 'D' + m[1]; if (mappedSrc.has(id)) continue;
-        if (/^-[A-Za-z][A-Za-z0-9_-]*/.test(line.slice(m.index + id.length))) continue;   /* V3-D1221-CMN2 / D1200-s13 等包名 */
+        if (/^(?:[A-Z][A-Za-z0-9_-]*|-[A-Za-z][A-Za-z0-9_-]*)/.test(line.slice(m.index + id.length))) continue;   /* V3-D1221-CMN2 / D1200-s13 / D1F1 / D1H1F / D1M1F 等包名 */
         out.add(id);
       }
     }
