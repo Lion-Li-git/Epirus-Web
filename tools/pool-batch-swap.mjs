@@ -186,7 +186,9 @@ console.log('  回退点：' + (stashHash || '(工作区干净 = HEAD ' + execFi
 mkdirSync(stageDir, { recursive: true });
 writeFileSync(stagePool, targetPoolText, 'utf8');
 
-if (STAGE_PACKS && adds.length) {
+/* 12-25 夜修：权重暂存不再挂在可选旗标上——⑧ 的 audit-register-coverage 判"registry active 而 git 未跟踪"必红，
+ *   不带 --stage-packs 的链永远停在半截（实测 CS7 那跑）。 */
+if (adds.length) {
   run('git', ['add', '-f', ...adds.map(a => a.pack)], '暂存新包权重');
 }
 

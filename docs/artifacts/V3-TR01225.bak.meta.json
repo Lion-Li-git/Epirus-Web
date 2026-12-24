@@ -1,0 +1,410 @@
+{
+ "tool": "supfit-gd",
+ "tag": null,
+ "parent": "docs/artifacts/V3-AR15F.bak",
+ "seed": 20263001,
+ "collectionSeed": 2667727328,
+ "collectionSalt": 2229205554,
+ "lr": 0.0004,
+ "steps": 120,
+ "groups": 800,
+ "trainG": 593,
+ "testG": 207,
+ "objective": "cand",
+ "dagger": 1,
+ "dagTemp": 0.15,
+ "pool": 1200,
+ "shapeBal": 1,
+ "rolloutMode": "step",
+ "classPow": 0.35,
+ "classCap": 6,
+ "teacher": "pack:docs/artifacts/V3-AR15F.bak",
+ "keySplit": 0,
+ "rareOnly": null,
+ "rareFrac": null,
+ "teacherConditionalStats": {
+  "packNoCurse": {
+   "calls": 0,
+   "overrides": 0
+  },
+  "packBeadSpend": {
+   "calls": 0,
+   "overrides": 0
+  },
+  "packGrabFs": {
+   "calls": 0,
+   "overrides": 0
+  }
+ },
+ "arenaPool": null,
+ "arenaShapes": null,
+ "arenaShapeWeights": [
+  {
+   "shape": "2:multi",
+   "weight": 3
+  },
+  {
+   "shape": "2:multi4",
+   "weight": 1
+  },
+  {
+   "shape": "2:long",
+   "weight": 1
+  },
+  {
+   "shape": "3:multi",
+   "weight": 1
+  },
+  {
+   "shape": "3:multi4",
+   "weight": 1
+  },
+  {
+   "shape": "3:long",
+   "weight": 1
+  },
+  {
+   "shape": "5:multi",
+   "weight": 1
+  },
+  {
+   "shape": "5:multi4",
+   "weight": 1
+  },
+  {
+   "shape": "5:long",
+   "weight": 1
+  },
+  {
+   "shape": "8:multi",
+   "weight": 1
+  },
+  {
+   "shape": "8:long",
+   "weight": 1
+  }
+ ],
+ "teacher2": null,
+ "teacher2frac": null,
+ "teacher2keys": null,
+ "teacher2shapes": null,
+ "teacher3": null,
+ "teacher3frac": null,
+ "teacher3keys": null,
+ "teacher3shapes": null,
+ "teacher4": null,
+ "teacher4frac": null,
+ "teacher4keys": null,
+ "teacher4shapes": null,
+ "shapeTeachers": null,
+ "playedAgree": {
+  "n": 923,
+  "hit": 836,
+  "stuckCharge": 1,
+  "missCharge": 1,
+  "missFire": 0
+ },
+ "label": {
+  "ok": 1584,
+  "moved": 16,
+  "gone": 0,
+  "keys": 1600,
+  "rare": 0,
+  "byKey": {
+   "ji": 892,
+   "sword": 90,
+   "gun": 248,
+   "tank": 62,
+   "reflect": 105,
+   "snipe": 100,
+   "armor": 11,
+   "guard": 66,
+   "bagua": 10,
+   "cannon": 1,
+   "charge": 9,
+   "curse": 4,
+   "railgun": 1,
+   "drain": 1
+  },
+  "byShape": {
+   "0": {
+    "n": 370,
+    "ok": 368,
+    "moved": 2,
+    "keys": {
+     "ji": 236,
+     "sword": 44,
+     "gun": 29,
+     "tank": 26,
+     "reflect": 11,
+     "snipe": 24
+    }
+   },
+   "1": {
+    "n": 124,
+    "ok": 121,
+    "moved": 3,
+    "keys": {
+     "ji": 74,
+     "sword": 13,
+     "reflect": 8,
+     "armor": 3,
+     "guard": 2,
+     "tank": 7,
+     "snipe": 8,
+     "gun": 7,
+     "charge": 2
+    }
+   },
+   "2": {
+    "n": 124,
+    "ok": 123,
+    "moved": 1,
+    "keys": {
+     "ji": 72,
+     "sword": 10,
+     "gun": 17,
+     "bagua": 4,
+     "reflect": 5,
+     "snipe": 7,
+     "guard": 3,
+     "armor": 4,
+     "tank": 2
+    }
+   },
+   "3": {
+    "n": 124,
+    "ok": 123,
+    "moved": 1,
+    "keys": {
+     "ji": 70,
+     "snipe": 9,
+     "tank": 7,
+     "reflect": 13,
+     "gun": 18,
+     "sword": 5,
+     "guard": 1,
+     "armor": 1
+    }
+   },
+   "4": {
+    "n": 124,
+    "ok": 123,
+    "moved": 1,
+    "keys": {
+     "ji": 63,
+     "snipe": 5,
+     "reflect": 14,
+     "sword": 3,
+     "guard": 4,
+     "gun": 22,
+     "tank": 6,
+     "bagua": 3,
+     "cannon": 1,
+     "armor": 3
+    }
+   },
+   "5": {
+    "n": 124,
+    "ok": 123,
+    "moved": 1,
+    "keys": {
+     "ji": 63,
+     "reflect": 13,
+     "gun": 26,
+     "guard": 8,
+     "sword": 8,
+     "snipe": 6
+    }
+   },
+   "6": {
+    "n": 122,
+    "ok": 120,
+    "moved": 2,
+    "keys": {
+     "ji": 66,
+     "snipe": 7,
+     "gun": 21,
+     "reflect": 18,
+     "guard": 1,
+     "charge": 3,
+     "curse": 3,
+     "tank": 2,
+     "sword": 1
+    }
+   },
+   "7": {
+    "n": 122,
+    "ok": 119,
+    "moved": 3,
+    "keys": {
+     "ji": 73,
+     "snipe": 9,
+     "reflect": 5,
+     "sword": 4,
+     "gun": 25,
+     "tank": 5,
+     "guard": 1
+    }
+   },
+   "8": {
+    "n": 122,
+    "ok": 121,
+    "moved": 1,
+    "keys": {
+     "ji": 64,
+     "reflect": 6,
+     "gun": 30,
+     "guard": 7,
+     "tank": 3,
+     "charge": 2,
+     "railgun": 1,
+     "sword": 2,
+     "bagua": 1,
+     "snipe": 5,
+     "drain": 1
+    }
+   },
+   "9": {
+    "n": 122,
+    "ok": 121,
+    "moved": 1,
+    "keys": {
+     "ji": 68,
+     "snipe": 15,
+     "gun": 24,
+     "reflect": 10,
+     "curse": 1,
+     "charge": 2,
+     "tank": 2
+    }
+   },
+   "10": {
+    "n": 122,
+    "ok": 122,
+    "moved": 0,
+    "keys": {
+     "ji": 43,
+     "snipe": 5,
+     "gun": 29,
+     "bagua": 2,
+     "tank": 2,
+     "reflect": 2,
+     "guard": 39
+    }
+   }
+  }
+ },
+ "supfitGd": {
+  "objective": "cand",
+  "dagger": 1,
+  "rounds": [
+   {
+    "round": 0,
+    "trainG": 593,
+    "teacherAgree": 0.8829268292682927,
+    "teacherLl": -0.4203256131511623,
+    "studentAgree": null,
+    "studentN": 0
+   },
+   {
+    "round": 1,
+    "studentG": 800,
+    "trainG": 1186,
+    "teacherAgree": 0.8731707317073171,
+    "teacherLl": -0.6347082379484237,
+    "studentAgree": 0.8792270531400966,
+    "studentLl": -0.44848377660638783,
+    "studentN": 207
+   }
+  ],
+  "roundsMoved": [
+   {
+    "round": 1,
+    "moved": 11751,
+    "firstDiff": 0,
+    "dim": 19681
+   }
+  ],
+  "startAgree": 0.975609756097561,
+  "startLl": -0.3362295346775503,
+  "agree": 0.8731707317073171,
+  "ll": -0.6347082379484237,
+  "wAgree": 0.7847446247447655,
+  "nTest": 205,
+  "nTrain": 1186,
+  "testClassNotInTrain": 2,
+  "startClassNotInTrain": 2,
+  "studentAgree": 0.8792270531400966,
+  "studentN": 207,
+  "byKey": [
+   {
+    "key": "ji",
+    "n": 122,
+    "hit": 112
+   },
+   {
+    "key": "sword",
+    "n": 12,
+    "hit": 10
+   },
+   {
+    "key": "gun",
+    "n": 29,
+    "hit": 27
+   },
+   {
+    "key": "tank",
+    "n": 9,
+    "hit": 8
+   },
+   {
+    "key": "snipe",
+    "n": 12,
+    "hit": 11
+   },
+   {
+    "key": "armor",
+    "n": 2,
+    "hit": 0
+   },
+   {
+    "key": "bagua",
+    "n": 4,
+    "hit": 1
+   },
+   {
+    "key": "reflect",
+    "n": 11,
+    "hit": 9
+   },
+   {
+    "key": "guard",
+    "n": 2,
+    "hit": 1
+   },
+   {
+    "key": "charge#elec#elec",
+    "n": 2,
+    "hit": 0
+   }
+  ],
+  "verdict": "⇒ P-A1 只对 key 路径预登记；cand 路径的验收在实战尺（chain-price 的窗/珠/净分）"
+ },
+ "container": {
+  "v": 92,
+  "input": "obs6",
+  "dof": 287,
+  "gen": 3,
+  "keySplit": 0
+ },
+ "lineage": {
+  "parent": "docs/artifacts/V3-AR15F.bak",
+  "gen": 3,
+  "recipe": {
+   "teacher": "pack:docs/artifacts/V3-AR15F.bak",
+   "objective": "weighted candidate log-likelihood log pi(teacher action), class=key#bead (temp=1)",
+   "solver": "Adam+analytic backprop (pg-lib) + DAgger x1"
+  }
+ }
+}

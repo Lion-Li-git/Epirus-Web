@@ -4,6 +4,13 @@
 
 > 产物点名（D82）：PROTW64-ECO3-PPO.bak, PROTW64-X1-SOFT2.bak, PROTW64-H2-SOFT.bak, LES2-PROTO-SOFT.bak, TFW64-COMBO-PPO.bak, RGMNW64-MINE3-PPO.bak, RGMNW64-SOFT-KIT.bak, LEW64-SOFT-KIT.bak, LES2W64-BEAM-C4-PPO.bak, TFW64-CTRL-B1-PPO.bak, TMW64-CHAIN-B2-PPO.bak, PGCNW64-FIRE-C1-PPO.bak, LEW64-BEAM-C2-PPO.bak, PGW64-FIRE-C3-PPO.bak, DG-PG2-ECO-A6.bak, DG-PG2-ECO-A9-COV.bak, DG-PG2-SOFT-A3.bak, DG-PG2-SOFT-A5.bak, DG-PG2-SOFT-A7.bak, DGW64-PPO.bak, MNW64-ECO.bak, PROTW64-ECO.bak, TAR9W64-FIX.bak, PGW64-ECO3.bak, PGW64-PPO-6K.bak, FS-PPO-6K.bak, TN-PPO-P2.bak, LES2-PPO-6K.bak, RING-PPO-P2.bak, TN-PPO-6K.bak, RING-PPO-6K.bak, BENCH-LES2-ppo-w64f.bak（上一批 38 个 band/seg 原始快照见 docs/research/STATUS-2026-11-13-night4-zcode.md §三B/§四）。
 
+## v2.4.17 — 12-25 夜（冷启动外岛首枚入池 `CS7-HUMANX4[soft]`：26→27 `hard13/soft14` ‖ 离池 0.0989>P90 ‖ ⑦b ΔOK **+1**（`soft:cannon 3→4` 转正；④c 预演另报的 `miniT` 翻面实测掉线：CS7 uses=18<20）‖ `fx-pool1225a` ‖ `epirus296`）
+
+- **外岛入池（用户 01:0x 批准线，`FINDING-2026-12-24-night-env-skew-and-gaps.md` §九）**：`CANON-RAND-s3001` 随机根 → 9000 局 PPO，宽桌仅把人席替身 2→4（`human:rule×2+human:legacy×2`）——**假设证实**：CS2 的 `long 攒钱+反弹 51.5/48` 杀刀被压到 15.5/13.5/17/18（全 <20），广度不塌（并集 22/30、有效票 6 张含 transfer/cannon）。promote --dry 0 阻断 ‖ 2P 98.71%/79.29% PASS ‖ 链 ③④⑤⑥⑦⑦b 全绿（⑦b 实测 **ΔOK +1/Δshort −1**，与 ④c 预演逐格吻合——预演工具上线第二跑即命中真值）。
+- **链缺陷修复（同笔）**：`pool-batch-swap` 的权重暂存原先挂在可选旗标 `--stage-packs` 上——不带它跑到 ⑧ `audit-register-coverage` 必判"registry active 而 git 未跟踪"红停（CS7 首跑实测撞上，池表已写、⑨⑩ 未跑，手工补完全链）。现暂存改为**有新增即默认执行**。
+- 在册偏斜更新：`transfer` 有效票 hard1:soft7（入池前 1:6）——soft 侧更厚，hard 侧的 transfer 腿仍等 TR 系列（`V3-TR21225.bak` 留档在案，解锁条件=第五枚非母女 proto 载体，见 HANDOFF §三）。
+- 池 **27 枚 `hard 13 / soft 14`**（仍"两带数量接近"），全 `v:92/obs6/hid2=64/bagFix=1/seqOutV2=1`；invited 仍只 P18HP。
+
 ## v2.4.16 — 12-25 夜（咒桌 A 档落地 `fx-pool1224a→fx-pool1225a`：观察层脚本 12→13 补 `protomine`，136→144 格 ‖ 反应族强度 combos 2→4 ‖ 冷启动外岛首账：两臂实测离池 0.127–0.131 > P90=0.078，外岛可达坐实）
 
 - **咒桌 A 档（用户 01:0x 批准，`PROPOSAL-2026-12-25-react-curse-dose.md`）**：实施时修正提案自身一处口径错——近空门住在 **Stage-1 观察层**（uses/perCast 全从普查格来），原提案"STRATA.react n5→8"只动 Stage-2。实际改动=①fixtures.tsv 观察层补 `protomine`（咒/雷双挂源，12→13 脚本）②STRATA.react combos 2→4（纯咒桌×2）。单枚冒烟自证 **136 旧格逐字不变、只增 8 新格**（格种子不含脚本身份⇒换代零扰动）；全池 Stage-1/2 重扫 `26/26 fail=0`（旧代 JSON 先备份 `pool1224/`）。**验收是干净阴性**：T4 逐枚 uses/cov **零枚移动**、分带 OK 39/缺口 43 与 1224 代逐字相同——purify/rod 近空门卡 **3 ジ 可付性 + 行为**，不是咒格数量帽（与 12-24 普查预测一致）；A 档实际收益=反应族强度层样本翻倍 + 未来用家的咒/雷环境在场。§155.5 语义不动（T4 仍不设覆盖目标）。
@@ -30,7 +37,7 @@
   - **transfer 带偏（用户 23:5x 点名）= 机制阳性/入池否决**：`V3-TRI1225.bak`（supfit-gd 双教师注入：AR15F ← CMBS，`--teacher2keys=transfer --rareOnly=transfer`）transfer **cov73/uses949/rate44.2 过线**，同 seed 镜像 `V3-TR01225.bak` 零出手（教师因果干净）；但 120-step 自蒸馏磨掉母本 railgun/proto 票（镜像同损），whatif 判 `AR15F→TR-I` **ΔOK=−1**（`hard:proto 4→3` 翻格）⇒ **留档不入池**；下一腿=多教师保护或换 proto 厚母本（先跑 ④c 预演再开臂）。
 - **难度阶梯全量重跑（8 组 × 8 seed × 1000 局，`fx-pool1224a`，`--write-claims` 自动同步 sig）**：16/16 相邻对正序分离且 **≥9.6σ**（最窄 `2P long reg→spar 9.6σ`；最宽 `5P long hard→reg 43.29σ`）——名册换代后在册账与新 poolSig 同代。
 - **事故披露**：本夜 23:33 误跑一次**非 --dry** `promote-champion`（AR14F 真实写入 `js/bundled-champion-3p.js`+`index.html`），2 分钟内发现并 `git checkout` 复原、零残留——`--dry` 不是 promote-champion 默认，预检类命令一律显式点名（已写 FINDING §七）。
-- **产物点名（D82）**：本夜新落盘 `V3-PUC1224.bak`, `V3-TRI1225.bak`, `V3-TR01225.bak`, `V3-TR21225.bak`（TR-II 多教师臂，见 FINDING §五） ‖ 冷启动线 `CANON-RAND-s3001.bak`, `CANON-RAND-s3002.bak`, `CS1-AGGRO.bak`, `CS2-PURE.bak`, `CS3-ISLAND.bak`, `CS4-FIELDA.bak`, `CS5-FUSE.bak`（外岛五臂+两根，见 FINDING §九）；12-24 白班训练、本夜进图补边的中间件 `V3-AR10.bak`, `V3-AR12.bak`, `V3-AR13.bak`, `V3-AR15.bak`, `V3-D1H1.bak`, `V3-D1M1.bak`；`pack-fuse`/`pack-soup` 补 sidecar 落盘（今后新产物 `.bak`+`.bak.meta.json` 两半齐），在池 5 枚 fuse 件已从包头 `EPIRUS_CHAMPION_3P_META` 机械补建 sidecar（`meta-sidecar-from-header.mjs`，零编造）。
+- **产物点名（D82）**：本夜新落盘 `V3-PUC1224.bak`, `V3-TRI1225.bak`, `V3-TR01225.bak`, `V3-TR21225.bak`（TR-II 多教师臂，见 FINDING §五） ‖ 冷启动线 `CANON-RAND-s3001.bak`, `CANON-RAND-s3002.bak`, `CS1-AGGRO.bak`, `CS2-PURE.bak`, `CS3-ISLAND.bak`, `CS4-FIELDA.bak`, `CS5-FUSE.bak`, `CS6-ISLAND2.bak`, `CS7-HUMANX4.bak`（外岛七臂+两根，见 FINDING §九）；12-24 白班训练、本夜进图补边的中间件 `V3-AR10.bak`, `V3-AR12.bak`, `V3-AR13.bak`, `V3-AR15.bak`, `V3-D1H1.bak`, `V3-D1M1.bak`；`pack-fuse`/`pack-soup` 补 sidecar 落盘（今后新产物 `.bak`+`.bak.meta.json` 两半齐），在池 5 枚 fuse 件已从包头 `EPIRUS_CHAMPION_3P_META` 机械补建 sidecar（`meta-sidecar-from-header.mjs`，零编造）。
 
 
 ## v2.4.14 — 12-24（2换3 配平 `hard13/soft13`：退`W2`/`MX8`/`MINE-H5-P1`，进`V3-W2R4[soft]`/`V3-MX8R2[hard]`；换带`D1F1`/`EFF3`；26/26 `seatKill=0`，但仍留1枚既有 `invited=1/block` · 全阶梯 ≥10.01σ · `fx-pool1224a` ‖ `epirus294`）
