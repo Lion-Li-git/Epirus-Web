@@ -57,6 +57,8 @@ t('D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权
     '①a `pool-add --audit` 必须显式输出 invited 例外计数（invited/invitedBlocked/invitedSeatKilled）；否则 bad=[] / blockedAuto=0 会被误读成全池无伤');
   ok(A.invitedBlocked >= 0 && A.invitedBlocked <= A.invited && A.invitedSeatKilled >= 0 && A.invitedSeatKilled <= A.invited,
     '①a invited 例外计数必须自洽：invited=' + A.invited + ' invitedBlocked=' + A.invitedBlocked + ' invitedSeatKilled=' + A.invitedSeatKilled);
+  eq(A.mxMissing, 0, '①b 池成员缺 MxC/MxCL/MxSkE/MxSkU 的 ' + A.mxMissing + ' 枚（' + (A.mxMissingIds || []).join(',') +
+    '）⇒ 图上“当选键”“跨环境技能”会显示未测。先对这些枚补 mixedfix（measure-point --reuse --no-add --skip-proj 只跑缺的 mx 任务）并回写 unified；pool-batch-swap 已禁止 --skip-mx 新入池满带过去。');
   /* ⑭ 11-18 第三道留痕（前线读数 · 记录腿）。**读数本身不许在这里阻断**（它是"看得见"，不是"合不合格"），
    *   这条判的是两件事：原件表进没进 git（CI 读不到的原件 = 这条留痕在 CI 上是空话）‖ 接线断没断
    *   （字段被改名/删掉 ⇒ `undefined ≠ 1` 立刻红，这一格才不是恒绿装饰）。
@@ -66,7 +68,8 @@ t('D234 §E590 冠军池装配契约：成员必须在册 · bundle 与表同权
   console.log('   ⚑ 池成员 ' + A.members + ' 枚 ' + JSON.stringify(A.tiers) +
     ' ‖ 体检没量过的自动成员 ' + A.untestedAuto + ' 枚 ‖ 人席没量过的 ' + A.seatUnknown + ' 枚（**没测 ≠ 过关**）' +
     ' ‖ 前线没量过的 ' + A.arenaUnknown + ' 枚 ‖ 批间 σ 超当选判决窗口 ' + A.decideBandPt + 'pt 的 ' + A.arenaOverBand + ' 枚（σ 口径见 POOL-CONTRACT §5.2，不用极差；超了就只能看，不能当排序键）' +
-    ' ‖ invited 例外 ' + A.invited + ' 枚（体检 block ' + A.invitedBlocked + ' · 人席 kill ' + A.invitedSeatKilled + '）');
+    ' ‖ invited 例外 ' + A.invited + ' 枚（体检 block ' + A.invitedBlocked + ' · 人席 kill ' + A.invitedSeatKilled + '）' +
+    ' ‖ Mx四列未测 ' + A.mxMissing + ' 枚');
 
   /* ② bundle 与表同权重：读 bundle（committed）里的内嵌权重**重算** wid，再与表逐条对 —— 只比"两边都写着同一个字符串"是抓不到"表改了没重烘"的 */
   ok(existsSync(BD), '② 池 bundle 不在：' + BD + ' ⇒ 跑 node tools/build-pool-bundle.mjs');

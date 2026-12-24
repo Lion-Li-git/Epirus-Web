@@ -345,6 +345,14 @@ if (has('audit')) {
   const BAND = bandFor(parseSelSeeds(undefined).k);
   const t = loadMap(), tr = trackedSet();
   const FL = readFloor();
+  /* 12-24 地图补测门：池成员缺 Mx 四列 ⇒ 图上“当选键”（MxC/MxCL）和“跨环境技能”（MxSkE/MxSkU）显示未测。
+     这是池的可视化/跨环境读数缺项（不是训练资格）；缺列必须报红而不是静默留空。 */
+  const UPATH = join(ROOT, 'champion-map/data/unified.tsv');
+  if (!existsSync(UPATH)) { console.error('⛔ pool-add --audit 需要 ' + UPATH); process.exit(2); }
+  const U = rd(UPATH); const MX_COLS = ['MxC', 'MxCL', 'MxSkE', 'MxSkU'];
+  for (const c of MX_COLS) if (U.h[c] === undefined) { console.error('⛔ unified.tsv 缺 Mx 列 ' + c); process.exit(2); }
+  const Uby = new Map(U.rows.map(r => [r[U.h.id], r]));
+  let mxMissing = 0; const mxMissingIds = [];
   const byWid = {}; let untracked = 0, blockedAuto = 0, untestedProm = 0, seatKilled = 0, seatUnknown = 0, dupWid = 0, arenaUnknown = 0, arenaOverBand = 0;
   /* 12-24 审计纠偏：bad/xxxAuto 只数 invited=0 的自动成员；invited=1 的 block/seatKill 例外必须另行明示，
      否则 `bad=[]` + `blockedAuto=0` 会被误读成“全池无伤”。它们沿用既有 invited 授权语义，不加入 exitCode。 */
@@ -364,6 +372,8 @@ if (has('audit')) {
     if (inv && sk > 0) invitedSeatKilled++;
     if (!inv && sk > 0) { seatKilled++; bad.push({ why: '自动成员人席否决 ' + sk + ' 格', id: id }); }
     if (sk < 0) seatUnknown++;
+    const ur = Uby.get(id);
+    if (!ur || MX_COLS.some(c => !ur[U.h[c]])) { mxMissing++; if (mxMissingIds.length < 6) mxMissingIds.push(id); }
     /* 第三道留痕的"没量过"判据：地板表里**没有这一行**、或有行但逐粒值算不出 σ（= 没量过，不许读成 0）。
      *   与判决窗口比的是**批间 σ**（`POOL-CONTRACT` §5.2：极差随批数增大，拿它当 σ 会把尺子看粗）。
      *   这道只计数、不进 exitCode —— 它的产品事实是"账本诚实"，不是"候选合格"。 */
@@ -374,11 +384,12 @@ if (has('audit')) {
   console.log(JSON.stringify({ members: t.rows.length, tiers: tiers, untracked: untracked, dupWid: dupWid,
     blockedAuto: blockedAuto, untestedAuto: untestedProm, seatKilledAuto: seatKilled, seatUnknown: seatUnknown,
     invited: invited, invitedBlocked: invitedBlocked, invitedSeatKilled: invitedSeatKilled,
+    mxMissing: mxMissing, mxMissingIds: mxMissingIds,
     /* 前线原件表的在册态：1=在且进 git ‖ 0=在但**没进 git**（CI 里根本读不到 ⇒ 这条留痕是空话）‖ -1=还没跑过 */
     arenaFloor: existsSync(FLOOR_PATH) ? (isTracked(relative(ROOT, FLOOR_PATH).replace(/\\/g, '/')) ? 1 : 0) : -1,
     arenaUnknown: arenaUnknown, arenaOverBand: arenaOverBand, decideBandPt: BAND,
     modes: MODES, bad: bad.slice(0, 6) }));
-  process.exitCode = (untracked || dupWid || blockedAuto || seatKilled || seatUnknown || untestedProm || arenaUnknown) ? 1 : 0;
+  process.exitCode = (untracked || dupWid || blockedAuto || seatKilled || seatUnknown || untestedProm || arenaUnknown || mxMissing) ? 1 : 0;
   process.exit(process.exitCode || 0);
 }
 if (has('list')) {

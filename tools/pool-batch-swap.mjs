@@ -3,7 +3,7 @@
  *
  * 把此前需要手输十几条命令、重复重跑 24 枚未变包（~50 分钟）的流程收成一条增量管线（~8–10 分钟）：
  *   ① 预检 & 回退点（git stash create，校验权重存在/wid 唯一/无重复 id/无静默 invite）
- *   ② 顺序跑 measure-point --audit [--skip-mx]（仅末枚加 --bake，省去中间 N-1 次整图重烘）
+ *   ② 顺序跑 measure-point --audit --skip-proj；全部 add 完 project-batch 只做一次全表投影；不再接受 --skip-mx（缺Mx会在图上显示未测）
  *   ③ pool-seat-canonical --incremental（只测新增 wid，0 新增 seatKill 回归才继续）
  *   ④ pool-2p-dist --incremental（只测新增 wid，验证所有新件过 gate2P）
  *   ⑤ 按 AGENTS §24 隔离退役 raw → 更新 pool-members.tsv & pool-history.tsv
@@ -14,7 +14,7 @@
  *   ⑩ 可选 tools/pool-ladder-batch.mjs --preset=fast|full，并自动 sync-ladder-claims（不再人工改 sig/modes）
  *
  * 用法：
- *   node tools/pool-batch-swap.mjs --spec=swap.json [--dry] [--stage-packs] [--skip-mx] [--ladder=fast|full|skip] [--ver=epirus294] [--allow-coverage-drop]
+ *   node tools/pool-batch-swap.mjs --spec=swap.json [--dry] [--stage-packs] [--ladder=fast|full|skip] [--ver=epirus294] [--allow-coverage-drop]
  *   node tools/pool-batch-swap.mjs --retire=OLD1,OLD2 --add=ID:docs/artifacts/ID.bak:hard:24:PARENT:说明 [--dry]
  *
  * swap.json 示例：
@@ -45,6 +45,10 @@ const DIST_FILE = join(ROOT, 'champion-map', 'data', 'page', 'pool-2p-dist.tsv')
 const CACHE_2P = join(ROOT, 'champion-map', 'data', 'page', 'pool-2p-perpack.tsv');
 const DRY = has('dry');
 const SKIP_MX = has('skip-mx');
+if (SKIP_MX) {
+  console.error('⛔ pool-batch-swap 不再接受 --skip-mx：它会让新入池的 MxC/MxCL/MxSkE/MxSkU 全空 ⇒ 图上“当选键”“跨环境技能”显示未测（2026-12-24 实际踩过：v2.4.14 新入 10 枚）。只用 measure-point 做探索可保留 --skip-mx，但不要走 pool-batch 入池。');
+  process.exit(2);
+}
 const STAGE_PACKS = has('stage-packs');
 const LADDER = arg('ladder', 'fast');
 const JOBS = Math.max(1, Math.min(8, Number(arg('jobs', 5))));
@@ -199,7 +203,6 @@ for (const a of adds) {
   const mpArgs = ['champion-map/pipeline/measure-point.mjs', '--pack=' + a.pack, '--id=' + a.id, '--ver=2.0', '--audit', '--skip-proj'];
   if (a.fam) mpArgs.push('--fam=' + a.fam);
   if (a.parent) mpArgs.push('--parent=' + a.parent);
-  if (SKIP_MX) mpArgs.push('--skip-mx');
   if (a.reuse) mpArgs.push('--reuse');
   run(process.execPath, mpArgs, 'measure-point ' + a.id + (a.reuse ? ' --reuse' : ''));
 }
