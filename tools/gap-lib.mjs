@@ -2,7 +2,7 @@
 // 被 gap-effect-table.mjs（在册 20 枚分带表）与 cand-screen-report.mjs（候选体检）共用，防第二份口径（AGENTS §3）
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { rulesFingerprint } from '../../../tools/rules-fingerprint.mjs';
+import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 export const T1 = ['ji', 'gun', 'sword', 'snipe', 'guard', 'reflect', 'bagua'];
 export const T2 = ['ring', 'bigT', 'railgun', 'tank'];
