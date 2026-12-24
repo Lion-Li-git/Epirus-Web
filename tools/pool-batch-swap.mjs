@@ -11,10 +11,10 @@
  *   ⑦ pool-skill-report --stage=1/2（fixtures.tsv 钉定锚包未变时只测新增件）+ --bake
  *   ⑧ audit-register-coverage + check-canonical-seat + pool-add --audit
  *   ⑨ build-pool-bundle --split + rebuild-map
- *   ⑩ 可选 tools/pool-ladder-batch.mjs --preset=fast|full
+ *   ⑩ 可选 tools/pool-ladder-batch.mjs --preset=fast|full，并自动 sync-ladder-claims（不再人工改 sig/modes）
  *
  * 用法：
- *   node tools/pool-batch-swap.mjs --spec=swap.json [--dry] [--stage-packs] [--skip-mx] [--ladder=fast|full|skip] [--ver=epirus294]
+ *   node tools/pool-batch-swap.mjs --spec=swap.json [--dry] [--stage-packs] [--skip-mx] [--ladder=fast|full|skip] [--ver=epirus294] [--allow-coverage-drop]
  *   node tools/pool-batch-swap.mjs --retire=OLD1,OLD2 --add=ID:docs/artifacts/ID.bak:hard:24:PARENT:说明 [--dry]
  *
  * swap.json 示例：
@@ -34,7 +34,7 @@ import { gate2P, loadPool2P } from './p2-baselines.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['spec', 'retire', 'add', 'ladder', 'ver', 'skip-mx', 'stage-packs', 'dry', 'no-gates', 'jobs'], 'pool-batch-swap');
+rejectUnknownFlags(argv, ['spec', 'retire', 'add', 'ladder', 'ver', 'skip-mx', 'stage-packs', 'dry', 'no-gates', 'jobs', 'allow-coverage-drop'], 'pool-batch-swap');
 const arg = (k, d = '') => { const h = argv.find(a => a.startsWith('--' + k + '=')); return h ? h.slice(k.length + 3) : d; };
 const has = (k) => argv.includes('--' + k);
 
@@ -280,6 +280,12 @@ if (adds.length) {
 }
 run(process.execPath, ['tools/pool-skill-report.mjs', '--bake'], 'pool-skill-report --bake');
 
+/* ⑦b 全池覆盖不退化（base=HEAD=换池前）：只报新件自身有效票不够，必须看分带×技能总 OK/short。
+ * 用户明确接受覆盖变化时才可加 --allow-coverage-drop（explicit opt-out，日志留痕）。 */
+const covArgs = ['tools/pool-skill-coverage.mjs', '--base=HEAD'];
+if (!has('allow-coverage-drop')) covArgs.push('--fail-on-drop');
+run(process.execPath, covArgs, '全池技能覆盖（base=HEAD）');
+
 /* ⑧ 对账 */
 run(process.execPath, ['tools/audit-register-coverage.mjs'], 'audit-register-coverage');
 run(process.execPath, ['tools/check-canonical-seat.mjs'], 'check-canonical-seat');
@@ -291,10 +297,10 @@ run(process.execPath, ['champion-map/rebuild-map.mjs'], 'rebuild-map');
 
 /* ⑩ 阶梯 + 定向门 */
 if (LADDER !== 'skip') {
-  run(process.execPath, ['tools/pool-ladder-batch.mjs', '--preset=' + LADDER, '--out=' + join(stageDir, 'ladder-summary.json')], 'pool-ladder-batch --preset=' + LADDER);
+  run(process.execPath, ['tools/pool-ladder-batch.mjs', '--preset=' + LADDER, '--out=' + join(stageDir, 'ladder-summary.json'), '--write-claims'], 'pool-ladder-batch --preset=' + LADDER);
 }
 if (!has('no-gates')) {
   run(process.execPath, ['tools/np-test.mjs', '--part=meta-repo'], 'np-test --part=meta-repo');
   run(process.execPath, ['tools/np-test.mjs', '--part=ship-pool'], 'np-test --part=ship-pool');
 }
-console.log('\n✅ pool-batch-swap 完成（poolSig=' + newSig + '，记得同步 README / CHANGELOG / diff-ladder-claims.mjs 后提交推送）。');
+console.log('\n✅ pool-batch-swap 完成（poolSig=' + newSig + '；LADDER_CLAIM已由本批阶梯自动写回，记得同步 README / CHANGELOG 后提交推送）。');

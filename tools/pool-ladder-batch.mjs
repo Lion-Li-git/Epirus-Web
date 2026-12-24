@@ -4,7 +4,7 @@
  * 用法：
  *   node tools/pool-ladder-batch.mjs --preset=fast [--jobs=10] [--out=scratch/logs/ladder-fast.json]
  *   node tools/pool-ladder-batch.mjs --preset=full [--jobs=10] [--out=scratch/logs/ladder-full.json]
- *   node tools/pool-ladder-batch.mjs --seeds=4 --games=500 [--resume=<jsonl>]
+ *   node tools/pool-ladder-batch.mjs --seeds=4 --games=500 [--write-claims]
  *
  * preset:
  *   fast = 4 粒 seed × 500 局/档（常规换池 ≈ 2.5 min，当前阶梯 5.3–22σ 下仍清晰分辨）
@@ -18,7 +18,7 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['preset', 'seeds', 'games', 'jobs', 'log', 'out', 'seed0', 'dry'], 'pool-ladder-batch');
+rejectUnknownFlags(argv, ['preset', 'seeds', 'games', 'jobs', 'log', 'out', 'seed0', 'dry', 'write-claims'], 'pool-ladder-batch');
 const arg = (k, d = '') => { const h = argv.find(a => a.startsWith('--' + k + '=')); return h ? h.slice(k.length + 3) : d; };
 const has = (k) => argv.includes('--' + k);
 
@@ -120,6 +120,10 @@ for (const [, , label] of SPECS) {
 }
 writeFileSync(SUM, JSON.stringify(out, null, 2) + '\n', 'utf8');
 console.log('已写 ' + SUM + (tight.length ? ' ‖ ⚠ 贴线(<3σ)建议补跑 --preset=full：' + tight.join(', ') : ' ‖ 全部 ≥3σ'));
+if (has('write-claims')) {
+  if (fails.length) { console.error('⛔ 本批有失败格，不自动写 LADDER_CLAIM'); process.exit(1); }
+  execFileSync(process.execPath, [join(ROOT, 'tools', 'sync-ladder-claims.mjs'), '--summary=' + SUM], { cwd: ROOT, stdio: 'inherit' });
+}
 try {
   const sig = execFileSync(process.execPath, [join(ROOT, 'tools', 'diff-ladder-claims.mjs')], { cwd: ROOT, encoding: 'utf8' });
   if (sig.trim()) console.log(sig.trim());

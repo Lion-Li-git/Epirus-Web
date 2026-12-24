@@ -69,8 +69,9 @@ function readFixturesSpec() {
   return { fixtureKey: kv.fixtureKey, realOpps, realRule: kv['real-rule'] || '', scripts };
 }
 const { fixtureKey: FIXTURE_KEY, realOpps: DECLARED_REAL_OPPS, realRule: DECLARED_REAL_RULE, scripts: CENSUS_SCRIPTS } = readFixturesSpec();   /* 单一真源在 fixtures.tsv，防脚本名单/fixtureKey 漂移（AGENTS §4/§7/§8） */
-/* 真包对手 = 现役池 hard 带前 4 + soft 带前 1（表序；随池滚动，fixtureKey 换代 ⇒ 换列族） */
-const REAL_RULE = 'hard 头 4 + soft 头 1（pool-members.tsv 表序）';
+/* 真包对手规则由 fixtures.real-rule 决定：pinned = 固定 real-opponents 名单（不随池滚动，名单缺人即报错）；
+ * 否则沿用 hard 带前 4 + soft 带前 1（表序；随池滚动，fixtureKey 换代 ⇒ 换列族）。 */
+const REAL_RULE = DECLARED_REAL_RULE === 'pinned' ? 'pinned fixtures.tsv real-opponents' : 'hard 头 4 + soft 头 1（pool-members.tsv 表序）';
 
 /* ===== Stage 2 分层格（PLAN §1.3 表；opps 每组 4 个 = 1 冠军席 + 4 对手；两组去对手偏置） ===== */
 const STRATA = {

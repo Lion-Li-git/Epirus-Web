@@ -346,6 +346,9 @@ if (has('audit')) {
   const t = loadMap(), tr = trackedSet();
   const FL = readFloor();
   const byWid = {}; let untracked = 0, blockedAuto = 0, untestedProm = 0, seatKilled = 0, seatUnknown = 0, dupWid = 0, arenaUnknown = 0, arenaOverBand = 0;
+  /* 12-24 审计纠偏：bad/xxxAuto 只数 invited=0 的自动成员；invited=1 的 block/seatKill 例外必须另行明示，
+     否则 `bad=[]` + `blockedAuto=0` 会被误读成“全池无伤”。它们沿用既有 invited 授权语义，不加入 exitCode。 */
+  let invited = 0, invitedBlocked = 0, invitedSeatKilled = 0;
   const tiers = {}; const bad = [];
   for (const r of t.rows) {
     const id = r[t.h.id], w = r[t.h.wid], p = r[t.h.path], tier = r[t.h.tier], inv = r[t.h.invited] === '1';
@@ -354,9 +357,11 @@ if (has('audit')) {
     if (byWid[w].length > 1) { dupWid++; bad.push({ why: '同 wid 两枚成员', id: id + '/' + byWid[w][0] }); }
     if (!tr.has(p)) { untracked++; bad.push({ why: '不在 git', id: id }); }
     const pv = r[t.h.promoteVerdict];
+    if (inv) { invited++; if (pv === 'block') invitedBlocked++; }
     if (!inv && pv === 'block') { blockedAuto++; bad.push({ why: '自动成员体检 block', id: id }); }
     if (!pv || pv === 'untested') untestedProm++;   /* 12-20 R1220：缺体检=缺信息，invite 也不掩盖 */
     const sk = Number(r[t.h.seatKill]);
+    if (inv && sk > 0) invitedSeatKilled++;
     if (!inv && sk > 0) { seatKilled++; bad.push({ why: '自动成员人席否决 ' + sk + ' 格', id: id }); }
     if (sk < 0) seatUnknown++;
     /* 第三道留痕的"没量过"判据：地板表里**没有这一行**、或有行但逐粒值算不出 σ（= 没量过，不许读成 0）。
@@ -368,6 +373,7 @@ if (has('audit')) {
   }
   console.log(JSON.stringify({ members: t.rows.length, tiers: tiers, untracked: untracked, dupWid: dupWid,
     blockedAuto: blockedAuto, untestedAuto: untestedProm, seatKilledAuto: seatKilled, seatUnknown: seatUnknown,
+    invited: invited, invitedBlocked: invitedBlocked, invitedSeatKilled: invitedSeatKilled,
     /* 前线原件表的在册态：1=在且进 git ‖ 0=在但**没进 git**（CI 里根本读不到 ⇒ 这条留痕是空话）‖ -1=还没跑过 */
     arenaFloor: existsSync(FLOOR_PATH) ? (isTracked(relative(ROOT, FLOOR_PATH).replace(/\\/g, '/')) ? 1 : 0) : -1,
     arenaUnknown: arenaUnknown, arenaOverBand: arenaOverBand, decideBandPt: BAND,
