@@ -189,7 +189,14 @@ if (!FROM_STAGING) {
       /* 任务池跑完后在下方按 5 墙均值落 b-long.tsv */
       var _bpRows = bpRows;
     }
-    if (!SKIP_B && ARENA_B && (!REUSE || !hasFile(join(ST, ID + '-b-multi.tsv')) || !hasFile(join(ST, ID + '-b-long.tsv')))) {
+    const arMissing = !NO_ADD && ARENA_B && (() => {
+      const f1 = join(HERE, 'data/exam4n-arena-page-' + ARENA_EPOCH + '.tsv');
+      const f2 = join(HERE, 'data/exam4n-arena-' + ARENA_EPOCH + '.tsv');
+      const hasId = (f) => existsSync(f) && readFileSync(f, 'utf8').split(/\r?\n/).some((l) => l.startsWith(ID + '\t'));
+      return !hasId(f1) || !hasId(f2);
+    })();
+    if (!SKIP_B && ARENA_B && (!REUSE || !hasFile(join(ST, ID + '-b-multi.tsv')) || !hasFile(join(ST, ID + '-b-long.tsv')) || arMissing)) {
+      if (REUSE && arMissing) console.log('⚠ --reuse：exam4n-arena{,-page}-' + ARENA_EPOCH + '.tsv 缺少 ' + ID + ' ⇒ 补跑 arena-eval');
       tasks.push(async () => {
         /* Arena 分两半测——页面剂量（B 轴）+ 贪心（X 半边），同赛程同种子（默认 3 块 = 528 局/包） */
         const runArena = async (dose) => {
