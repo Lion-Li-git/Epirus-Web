@@ -97,8 +97,8 @@ export const LADDER_CLAIM = {
    *   ⇒ 差一个字符就是永久过期。手打派生值是这个仓最常犯的错之一。
    * §E609：签名尾巴多了一节（`poolMix`）—— 10-15 落地两带混抽时旧签名**逐字没变**，那张账明明换了抽法却还"有效"，
    *   ④a 就是抓不到。补上之后先复现了一次旧红（在册=旧串 vs 现算=新串），再按新串重测。 */
-  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=14#a49256953e57;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=28#cbc37f71940a;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=14#742864dc07d5',
-  source: '2026-12-25 池 28 枚（hard 14 / soft 14；fx fx-pool1225a / 7da4f9a6）；同一把 makeRuleHuman；4 粒 seed × 500 局/档 · 8 桌型 · 逐局配对差±SE（跨 seed）；preset=fast；底稿 scratch/batch-20261225044805/ladder-summary.json。pool:2p hard→regular 7.5±1.89 / regular→sparring 10.45±2.5；pool:2p:long hard→regular 11.05±0.66 / regular→sparring 9.4±1.25；pool3:multi hard→regular 10.15±1.02 / regular→sparring 9.45±0.91；pool3:long hard→regular 6.7±1.29 / regular→sparring 16.4±1.73；pool:multi hard→regular 7.4±0.59 / regular→sparring 9.85±1；pool:long hard→regular 8.7±0.31 / regular→sparring 12.2±0.71；pool8:multi hard→regular 4.95±0.43 / regular→sparring 4.8±0.56；pool8:long hard→regular 3.5±0.79 / regular→sparring 7.15±0.6。',
+  sig: 'lv:sparring:champ:0.2:-:5:soft:0:soft:-:-:p0.35/s1/min1/st:mix+st:toolkit|byN:5=>p0.35/s2/min1/st:mix+st:toolkit,6=>p0.35/s2/min1/st:mix+st:toolkit,7=>p0.35/s2/min1/st:mix+st:toolkit,8=>p0.35/s2/min1/st:mix+st:toolkit:roster=14#a49256953e57;lv:regular:champ:0.1:-:5:soft:1:mid:-:hard=0.5+soft=0.5|else=mid:p0.1/s1/min1/st:toolkit|byN:3=>p0/s1/min1/st:toolkit:roster=29#63b383ecc8ee;lv:hard:champ:0.1:0:5:soft:1:hard:-:-:-:roster=15#5721a09d1a3e',
+  source: '2026-12-25 池 29 枚（hard 15 / soft 14；fx fx-pool1225a / 7da4f9a6）；同一把 makeRuleHuman；4 粒 seed × 500 局/档 · 8 桌型 · 逐局配对差±SE（跨 seed）；preset=fast；底稿 scratch/batch-20261225060518/ladder-summary.json。pool:2p hard→regular 6.95±0.93 / regular→sparring 10.45±2.32；pool:2p:long hard→regular 12.25±1.42 / regular→sparring 9.15±1.36；pool3:multi hard→regular 11.25±1.95 / regular→sparring 7.8±0.48；pool3:long hard→regular 9.45±1.72 / regular→sparring 14.75±1.91；pool:multi hard→regular 8.9±0.52 / regular→sparring 8.4±1.09；pool:long hard→regular 9.4±1.12 / regular→sparring 11.25±0.63；pool8:multi hard→regular 4.45±0.88 / regular→sparring 4.6±0.81；pool8:long hard→regular 3.15±0.77 / regular→sparring 7.1±0.33。',
   rule: '判"分得开" = |差| ≥ 2σ(配对)（不是 ≥2pt）。行按**档位表声明序**的相邻对记：`from` = 声明里更难那一档，`d` = 人类席夺冠率( to ) − 人类席夺冠率( from ) ⇒ **d 为负 = 实测把这一对的次序翻了**（不是抄错，是记账）。',
   measuredAt: '2026-12-25',
   /* ===== 替身锚（12-08 夜班加，`ship-pool` ⑮ 的一条 clause 读它）=====
@@ -236,24 +236,24 @@ export const LADDER_CLAIM = {
    *   `scratch/logs/ladder-batch-1219.json`，6/7/8P 并行批见 `scratch/logs/ladder-batch-1230-extra.json`。
    * 结果：12 个在册相邻对全部正序且分得开；`humanAnchor` 复算仍 26.5；`single:*` 未重测（`--pool=0`）。 */  modes: {
     "pool:2p": [
-      { from: "lv:regular", to: "lv:sparring", d: 10.45, se: 2.5, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 7.5, se: 1.89, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 10.45, se: 2.32, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 6.95, se: 0.93, sep: true }
     ],
     "pool:multi": [
-      { from: "lv:regular", to: "lv:sparring", d: 9.85, se: 1, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 7.4, se: 0.59, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 8.4, se: 1.09, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 8.9, se: 0.52, sep: true }
     ],
     "pool:long": [
-      { from: "lv:regular", to: "lv:sparring", d: 12.2, se: 0.71, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 8.7, se: 0.31, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 11.25, se: 0.63, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 9.4, se: 1.12, sep: true }
     ],
     "pool8:multi": [
-      { from: "lv:regular", to: "lv:sparring", d: 4.8, se: 0.56, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 4.95, se: 0.43, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 4.6, se: 0.81, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 4.45, se: 0.88, sep: true }
     ],
     "pool8:long": [
-      { from: "lv:regular", to: "lv:sparring", d: 7.15, se: 0.6, sep: true },
-      { from: "lv:hard", to: "lv:regular", d: 3.5, se: 0.79, sep: true }
+      { from: "lv:regular", to: "lv:sparring", d: 7.1, se: 0.33, sep: true },
+      { from: "lv:hard", to: "lv:regular", d: 3.15, se: 0.77, sep: true }
     ],
     "single:multi": [
       { from: "lv:regular", to: "lv:sparring", d: 2.1, se: 0.78, sep: true },
