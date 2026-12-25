@@ -75,5 +75,17 @@
   - **`ARM-LES2-P3`**（`V3-DIV-LES-P2 ← V3-CMBS + BEAM-V3` 双教师注入 + 两轮反龟缩 PPO）：`promote --dry rc=0`、`2P 98.81%/78.75% PASS`、`5P 70.7%`、`H=59.4 / S=1.89 / arR=+47.13%`、`laserEye 2779@51.0%`、`transfer 294@79.9%`、`elec 0/0/0`、天火闭环 `100%`；**仅差 `seatKill=2`**（`long 攒钱+反弹 47/45`、`long 只枪压制 29/23.5`）。
   - **`ARM-LES2-P4/P5`**（`gunspam×4 + deepsaver×4` 压制）：`multi` 全清零、`long 攒钱+反弹` 压到 **`30/26`**、`laserEye` 升到 `3716@50.9%`、`transfer 286@66.1%`，但 **`long 只枪压制` 跳到 `61.5/62.5%`**。下班建议：从 **`ARM-LES2-P3`**（`long 只枪压制` 仅 `29/23.5`）出发，用**轻剂量 `deepsaver` + 适中 `gunspam` + 不砍 `gun/guard` 的 `long` 桌**（`--lr=8e-5` 温和微调，避免 `5:long@6` 过度漂移），若过 `seatKill=0` 即可入 `hard` 并按用户要求将 **`V3-DUAL2`** 下放 `soft` 配平为 **`26` 枚（`13/13`）**（`whatif` 已证仅因 `n=12→13` 取整影响 `soft:cannon`，零载体丢失且保住 `hard:mine`）。
   - **已发现机制坑**：`supfit-gd --rareOnly=transfer` 会把 `V3-DIV-LES-P2` 的 `charge#boom` 翻成 `charge#elec`（`LES2-TR2` 8691 得珠 / 8594 过期）；用 `--teacher3=ARM-BEAM-V3 --teacher3keys=laserEye` 再接 PPO 即可清零 `elec` 并保住 `boom 95–97%`。
-- **待裁事项**：`champion-map/viewer.mjs:6336` KDE 壳断言 `104 PASS / 1 FAIL`（`c=0.05` 下 `ARM-BEAM-V4` 本身 `okLong=1`，但距 `okLong=0` 父代 `ARM-BEAM-V3` 仅 `0.0028`，场值 `0.509 < 0.60`；全库仅漏 `2/590 = 0.3%`）。未静默放宽断言，待你决定是否按 12-07 先例处理。
+- **待裁事项**：`champion-map/viewer.mjs:6336` KDE 壳断言 `104 PASS / 1 FAIL`（`c=0.05` 下 `ARM-BEAM-V4` 本身 `okLong=1`，但距 `okLong=0` 父代 `ARM-BEAM-V3` 仅 `0.0028`，场值 `0.504 < 0.60`；全库仅漏 `2/594 = 0.3%`）。未静默放宽断言，待你决定是否按 12-07 先例处理。
 - **工具修复**：`champion-map/build-skill-page.mjs` 改为复用 `tools/gap-lib.mjs` 4 级尺（胶囊 **`有用/会用/全部`**，移除 `贴爆双用` 诊断行）；`champion-map/pipeline/project-batch.mjs` 改原子写。
+
+## 八、夜班收口轮（`18:42–20:50+08:00` · **`ARM-LES2-S60[hard]` 破局 + `13/13` 配平 + 6 枚代表失败包进图**）
+
+- **破局方法（`P3 → P6 → S60`）**：
+  - 证实反复往 `5:long` 加 `gunspam`/`gunfocus` 专桌（`P4/P5/P7/P6B`）甚至纯 `human×8`（`P9`）都会将 `long 只枪压制` 推高到 `54–76%`；
+  - 温和平衡的 **`ARM-LES2-P6`** 将 `long 攒钱+反弹` 压至 `17/25`、`自适应` 压至 `5/4`、`只枪压制` 收至 `27.5/24.5`；
+  - **同盆地拉回直系父本 `ARM-LES2-S60`（`0.60·P6 + 0.40·V3-DIV-LES-P2`）直接打出终极双全解**：`promote --dry rc=0`（**`G4 9.0%/10.0%`、`G5 0%/7%`、反制损失 `1.6%/2.1%`、反弹墙 `17.85/局`、珠闭环 `99.1%` 过期 `0`、天火闭环 `100%`（199/199 局）**）、`2P 94.56%/15.00% PASS`、`laserEye 2871@50.7%`、`transfer 136@78.7%`、`floor 74.46`（极差 `14.62pt`）、**`26/26 seatKill=0`**（`90210/90211 multi ≤12.5% / long ≤11.0%`）。
+- **终态（`poolSig=8933e7d1ed8b`，`26` 枚 `hard 13 / soft 13`）**：
+  - 下放 `V3-DUAL2 → soft` 配平 `13/13`；**`hard`/`soft` `floor` 中位 `74.46` vs `21.52`**；
+  - **`hard:laserEye 1→2/4`、`hard:transfer 2→3/4`**；`OK 43 / 缺口 36`（零载体丢失，仅因 `soft 12→13` 使 `soft:cannon 3/3→3/4` 取整）；
+  - 全量 `diff-ladder`（`scratch/logs/ladder-batch-1225c-full.json`）：**`16/16 ≥ 8.70σ`（`8.70σ–30.68σ`）**。
+- **6 枚今日代表失败/中间包进图（`fam=28`，`unified.tsv` 扩至 `1197` 行）**：`ARM-CS2-R2`、`ARM-AR15F-V5`、`ARM-Z0P38-V5`、`ARM-D1H1F-P2`、`ARM-LES2-TR2`、`ARM-LES2-P6`（加此前已在图的 `ARM-CS2-RESCUE` 与 `ARM-LES2-P3`）。
