@@ -113,7 +113,20 @@ export function writeTable(path, table, opts) {
     backup = join(bakDir, basename(target) + '.bak-' + (opts.backupTool || 'map-table') + '-' + ts);
     copyFileSync(target, backup);
   }
-  try { renameSync(tmp, target); }
-  catch (e) { try { unlinkSync(tmp); } catch (x) {} throw e; }
+  const sleepBuf = new Int32Array(new SharedArrayBuffer(4));
+  let lastErr = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      renameSync(tmp, target);
+      lastErr = null;
+      break;
+    } catch (e) {
+      lastErr = e;
+      const retryable = e && (e.code === 'EPERM' || e.code === 'EBUSY' || e.code === 'EACCES');
+      if (!retryable || attempt === 4) break;
+      Atomics.wait(sleepBuf, 0, 0, 40 * (attempt + 1));
+    }
+  }
+  if (lastErr) { try { unlinkSync(tmp); } catch (x) {} throw lastErr; }
   return { path: target, backup: backup, rowsN: table.rows.length };
 }

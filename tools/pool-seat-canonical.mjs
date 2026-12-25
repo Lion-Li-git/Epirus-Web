@@ -208,7 +208,9 @@ async function runSeed(seed, index) {
       newRows.push(cols);
     }
     if (!has('keep-raw')) {
-      const archiveRaw = join(ROOT, 'champion-map', 'seat-raw-' + seed + '-' + stamp + '.txt');
+      const archiveDir = join(ROOT, 'scratch', 'seat-raw');
+      mkdirSync(archiveDir, { recursive: true });
+      const archiveRaw = join(archiveDir, 'seat-raw-' + seed + '-' + stamp + '.txt');
       renameSync(rawPath, archiveRaw);
       rmSync(chunkDir, { recursive: true, force: true });
     }

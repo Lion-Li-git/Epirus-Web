@@ -89,3 +89,14 @@
   - **`hard:laserEye 1→2/4`、`hard:transfer 2→3/4`**；`OK 43 / 缺口 36`（零载体丢失，仅因 `soft 12→13` 使 `soft:cannon 3/3→3/4` 取整）；
   - 全量 `diff-ladder`（`scratch/logs/ladder-batch-1225c-full.json`）：**`16/16 ≥ 8.70σ`（`8.70σ–30.68σ`）**。
 - **6 枚今日代表失败/中间包进图（`fam=28`，`unified.tsv` 扩至 `1197` 行）**：`ARM-CS2-R2`、`ARM-AR15F-V5`、`ARM-Z0P38-V5`、`ARM-D1H1F-P2`、`ARM-LES2-TR2`、`ARM-LES2-P6`（加此前已在图的 `ARM-CS2-RESCUE` 与 `ARM-LES2-P3`）。
+
+## 九、P0 收口与后续方向备忘（`21:18+08:00` 用户裁定）
+
+- **P0 已落实**：
+  1. `champion-map/viewer.mjs` KDE 壳自检改为反事实邻域碰撞豁免（`histZeroExempt`：`missPoolHard === 0` 仍严格归零，仅剔除非池 `ok=0` 同位历史邻点后达阈值才豁免并点名留痕）。
+  2. `tools/pool-seat-canonical.mjs` 默认 `seat-raw-*.txt` 归档目录改为 `scratch/seat-raw/`，不再污染 `champion-map/`。
+  3. `champion-map/map-table.mjs` `writeTable` 对 Windows 瞬时文件锁（`EPERM/EBUSY/EACCES`）增加 5 次退避重试，失败不吞错。
+- **激光眼线复盘与后续专题（用户 21:18 裁定）**：
+  - **激光眼线目前暂停额外投入**。
+  - **重要观察**：对照技能总览表发现，近期推激光眼线有点过头——变成**逮着单个包拼命刷激光眼**（如单包 2800–4400 手、出手占比高达 `9.6%`），而不是**找好时机“少而精”使用并铺开到更多包**。
+  - 下次研究/制定训练方案时，需将该问题纳入专题分析：**如何让低裸 ROI 但高对策价值的技能（如 `laserEye`、`holo`、`purify`）走“高选择性时机触发 + 跨包轻铺开”，而非“单包畸形高占比专刷”**。

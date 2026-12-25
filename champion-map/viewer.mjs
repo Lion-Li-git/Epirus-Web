@@ -3285,7 +3285,7 @@ function isoBuild(sig, thr, GN, field, bw) {
   var M = pts.length;
   if (!M) {
     return { quads: [], dims: [8, 8, 8], sig: sig, thr: thr, gn: GN, field: field, bw: BW, tab: st.ftab, vis: visSig3(),
-      nCell: 0, nDrop: 0, cov: 0, ins: 0, covL: 0, insL: 0, insCell: 0, bad: 0, miss: 0, p0: 0.15, base: 0.15, nOk: 0, maxF: 0 };
+      nCell: 0, nDrop: 0, cov: 0, ins: 0, covL: 0, insL: 0, insCell: 0, bad: 0, miss: 0, missIds: [], missPool: 0, missPoolHard: 0, missPoolExempt: [], p0: 0.15, base: 0.15, nOk: 0, maxF: 0 };
   }
   var loA = Math.min.apply(null, a), hiA = Math.max.apply(null, a);
   var loB = Math.min.apply(null, b), hiB = Math.max.apply(null, b);
@@ -3406,15 +3406,53 @@ function isoBuild(sig, thr, GN, field, bw) {
    *   两遍都要：含自己 = 与画出来的壳同一口径（但循环 —— 一枚会把自己那格抬上去）；
    *   留一 = "它不是靠自己被圈进来"的读数。iso-sweep.mjs 实测这两列能差一倍（25% 档 56/109 ‖ 26/100）
    *   ⇒ 只报含自己那列，就是拿点的自我照亮冒充"局部真的富集过线枚"。*/
-  var cov = 0, ins = 0, covL = 0, insL = 0, missIds = [], missPool = 0;
+  var cov = 0, ins = 0, covL = 0, insL = 0, missIds = [], missPool = 0, missPoolHard = 0, missPoolExempt = [];
+  /* 2026-12-25 邻域碰撞反事实检验（仅在现役池 ok=1 枚被漏时触发）：
+   *   剔除非池 ok=0 历史邻居后若该点场值 >= thr，说明漏画纯因同位历史 ok=0 点稀释（如升级包紧贴旧父代），
+   *   属于点云分布邻域碰撞而非建壳/场算回归 ⇒ 计入 missPoolExempt 并点名碰撞邻居，不计入 missPoolHard。 */
+  function histZeroExempt(idx) {
+    var X = a[idx], Y = b[idx], Z = c[idx];
+    var bi0 = Math.floor((X - loA) / BK), bj0 = Math.floor((Y - loB) / BK), bk0 = Math.floor((Z - loC) / BK);
+    var num = 0, den = 0, den2 = 0, bestW = 0, nearId = '';
+    for (var di = -1; di <= 1; di++) { var _ii = bi0 + di; if (_ii < 0 || _ii >= nb[0]) continue;
+      for (var dj = -1; dj <= 1; dj++) { var _jj = bj0 + dj; if (_jj < 0 || _jj >= nb[1]) continue;
+        for (var dk = -1; dk <= 1; dk++) { var _kk = bk0 + dk; if (_kk < 0 || _kk >= nb[2]) continue;
+      var _ci = (_ii * nb[1] + _jj) * nb[2] + _kk, _s = cellStart[_ci], _e = cellStart[_ci + 1];
+      for (var q = _s; q < _e; q++) { var m = cellItem[q];
+        var vm = VF[m]; if (!isFinite(vm)) continue;
+        var ex = X - a[m], ey = Y - b[m], ez = Z - c[m], dd = ex * ex + ey * ey + ez * ez;
+        if (dd > R * R) continue;
+        var gv = Math.exp(-dd / s2);
+        var pm = P[pts[m]];
+        if (!POOLM[pm.id] && RSUBJ(pm) === 0) {
+          if (gv > bestW) { bestW = gv; nearId = pm.id; }
+          continue;
+        }
+        den += gv; den2 += gv * gv; num += gv * vm; } } } }
+    if (!nearId || den <= 1e-6) return null;
+    var ess = den * den / (den2 || 1e-9);
+    var v = (ess * (num / den)) / (ess + M0);
+    if (DREF > 0) { var gg = den / DREF, gate = gg < 1 ? gg * gg : 1; v = v * (1 - BW * (1 - gate)); }
+    return v >= thr ? nearId : null;
+  }
   for (i = 0; i < M; i++) { var vi = VF[i]; if (!isFinite(vi)) continue;
     var rPt = RSUBJ(P[pts[i]]);
-    if (gfield(a[i], b[i], c[i], -1) >= thr) { ins++; if (rPt === 1) cov++; }
+    var fvPt = gfield(a[i], b[i], c[i], -1);
+    if (fvPt >= thr) { ins++; if (rPt === 1) cov++; }
     /* 漏画是谁：判据只给数就说不清"这枚为什么没被自己的壳包住"（§E608 的原话是要说得出几个，
      *   而 12-07 夜班撞红时发现说不出**是谁**就没法判断这是数据分布问题还是画错了）⇒ 顺手记下点名。
-     *   missPool 单独数：现役池是用户真在看的那批，它们一枚都不许落在壳外；历史/退役线的孤点
-     *   取决于重布局把谁挪到阈值哪一侧（12-07 实测被漏的是 v7big1-91，场值 0.366 vs 阈值 0.40）。*/
-    else if (rPt === 1) { if (POOLM[P[pts[i]].id]) missPool++; if (missIds.length < 6) missIds.push(P[pts[i]].id + '(' + gfield(a[i], b[i], c[i], -1).toFixed(3) + (POOLM[P[pts[i]].id] ? '/池' : '') + ')'); }
+     *   missPool 单独数：现役池是用户真在看的那批，非邻域碰撞导致的漏画（missPoolHard）一枚都不许有；
+     *   若仅因非池 ok=0 历史邻点同位稀释（histZeroExempt 命中），计入 missPoolExempt 并点名留痕。*/
+    else if (rPt === 1) {
+      var isPool = !!POOLM[P[pts[i]].id];
+      var exNear = isPool ? histZeroExempt(i) : null;
+      if (isPool) {
+        missPool++;
+        if (exNear) missPoolExempt.push(P[pts[i]].id + '←' + exNear);
+        else missPoolHard++;
+      }
+      if (missIds.length < 6) missIds.push(P[pts[i]].id + '(' + fvPt.toFixed(3) + (isPool ? (exNear ? '/池豁免←' + exNear : '/池') : '') + ')');
+    }
     if (gfield(a[i], b[i], c[i], i) >= thr) { insL++; if (rPt === 1) covL++; } }
   /* §E608（DS 交接件 §1.6 第 4 条）：**两个错分开印**。原来只有"壳内 N 枚 / 里面几枚真过线"，
    *   而用户抱怨的两件事（过线密集区里的未过线点被包住、未过线密集区里的过线点不画）各是这两个数之一，
@@ -3501,7 +3539,7 @@ function isoBuild(sig, thr, GN, field, bw) {
     }
   }
   return { quads: quads, dims: dims, sig: sig, thr: thr, gn: GN, field: field, bw: BW, tab: st.ftab, vis: visSig3(), nCell: F.length, nDrop: ndrop,
-    cov: cov, ins: ins, covL: covL, insL: insL, insCell: insCell, bad: badIn, miss: missOut, missIds: missIds, missPool: missPool, p0: p0, base: base, nOk: nOk, maxF: maxF };
+    cov: cov, ins: ins, covL: covL, insL: insL, insCell: insCell, bad: badIn, miss: missOut, missIds: missIds, missPool: missPool, missPoolHard: missPoolHard, missPoolExempt: missPoolExempt, p0: p0, base: base, nOk: nOk, maxF: maxF };
 }
 /* σ = 第 6 近邻距离的中位，**按显示度量**（三轴各自换算成同一屏幕单位之后）⇒ 曲面在屏幕上是圆的。
  *   用数据单位算就是 §E296 那个病的三维版：三轴比例尺不同 ⇒ 球被拉成椭球。
@@ -6333,14 +6371,21 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
    *   而现役池一枚没漏。出厂档 c=0.2 实测更差（漏 17/313 = 5.4%）⇒ "归零"本来就不在任何一档成立，只在 0.05 恰好成立。
    *   改成两半：① **现役池 missPool === 0**（用户真在看的那批，一枚都不许落在壳外——比原来更强，原版不区分池与退役线）
    *            ② 全库允许 ≤2%（随 nOk 缩放；c=1 端是 180/313 = 58% ⇒ 真有回归照样当场红，牙没拆）。 */
-  T('壳：带宽真的改场（c=1 → 0.05 ⇒ 现役池一枚不许漏、全库漏画 ≤2%、误包下降、读数不许塌成空，且必须与 c=1 不是同一个数）‖ 钉在过线概率场上量（势场档不换主语）',
-    BW2.missPool === 0 && BW2.miss <= Math.max(1, Math.ceil(BW2.nOk * 0.02))
+  /* ⚠ 2026-12-25 裁定（用户批准允许邻域碰撞豁免）：
+   *   升级包（okLong=1）在 3D t-SNE 中若紧贴其已退役的 okLong=0 直系父代（实测 ARM-BEAM-V4 距 ARM-BEAM-V3 仅 0.0028），
+   *   即使 c=0.05 也会被该历史邻点拉低到 0.504 < 0.60。通过反事实检验 histZeroExempt：仅当“剔除非池 ok=0 历史邻点后
+   *   该点场值 >= thr”时豁免，计入 missPoolExempt 并点名留痕；任何非邻域碰撞导致的池漏画（missPoolHard）仍严格要 0，
+   *   且豁免枚仍计入全库 ≤2% 总预算，不拆牙。 */
+  T('壳：带宽真的改场（c=1 → 0.05 ⇒ 现役池硬漏为 0（仅允许非池 ok=0 邻域碰撞豁免）、全库漏画 ≤2%、误包下降、读数不许塌成空，且必须与 c=1 不是同一个数）‖ 钉在过线概率场上量（势场档不换主语）',
+    BW2.missPoolHard === 0 && BW2.miss <= Math.max(1, Math.ceil(BW2.nOk * 0.02))
     && (BW2.ins !== BW1.ins || BW2.cov !== BW1.cov) && BW2.bad < BW1.bad && BW2.quads.length > 0,
     '场=' + BWF + ' thr=' + BWT.toFixed(2) + ' ‖ c=0.05：壳内 ' + BW2.ins + ' ‖ 真过线 ' + BW2.cov + '/' + BW2.nOk + ' = ' + (BW2.ins ? (100 * BW2.cov / BW2.ins).toFixed(0) : '—') +
     '% ‖ 误包 ' + BW2.bad + '（c=1 是 ' + BW1.bad + '）‖ 漏画 ' + BW2.miss + '（c=1 是 ' + BW1.miss + '）‖ 片数 ' + BW2.quads.length +
     '（c=1 是 ' + BW1.quads.length + '）‖ 建壳 ' + BW2.ms.toFixed(0) + 'ms（c=1 是 ' + BW1.ms.toFixed(0) + 'ms）'
     + ' ‖ 被漏的枚（自己那点场值 < 阈值）：' + (BW2.missIds && BW2.missIds.length ? BW2.missIds.join(' ') : '无')
-    + ' ‖ 其中现役池 ' + BW2.missPool + ' 枚（要 0）‖ 全库界 ≤' + Math.max(1, Math.ceil(BW2.nOk * 0.02))
+    + ' ‖ 其中现役池硬漏 ' + BW2.missPoolHard + ' 枚（要 0）'
+    + (BW2.missPoolExempt && BW2.missPoolExempt.length ? ' / 邻域碰撞豁免 ' + BW2.missPoolExempt.length + ' 枚(' + BW2.missPoolExempt.join(',') + ')' : '')
+    + ' ‖ 全库界 ≤' + Math.max(1, Math.ceil(BW2.nOk * 0.02))
     + ' ‖ c=1 端漏 ' + BW1.miss + '/' + BW1.nOk + ' 枚');
   st.mode = SNISO.mode; st.iso = SNISO.iso; st.elev = SNISO.elev;
   st.flo = SNISO.flo; st.fhi = SNISO.fhi; recomputeVIS(); draw(); paintWin();
