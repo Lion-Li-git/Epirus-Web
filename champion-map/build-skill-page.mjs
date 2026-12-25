@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sandbox, BEAD_LOOP_MIN_SPENT, FS_LOOP_MIN_RATE } from '../tools/audit-lib.mjs';
 import { rulesFingerprint } from '../tools/rules-fingerprint.mjs';
+import { probe, RULER, T1, T2, T4 } from '../tools/gap-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(ROOT, 'champion-map/data/skill-report');
@@ -24,20 +25,10 @@ const POOL_TSV = join(ROOT, 'champion-map/data/page/pool-members.tsv');
 const DEFAULT_OUT = join(ROOT, 'champion-map/skill-report.html');
 
 const DEAD_CARDS = ['tank', 'jinshield', 'armor', 'miniT', 'rod', 'firestorm', 'taunt', 'purify'];
-/* 配额线（v1.8.44 验收线的方向读数；口径 = 观察层覆盖率>0 的包数，标注为跨环境口径） */
-const QUOTAS = [
-  { name: '聚能环', keys: ['ring'], min: 0.5 },
-  { name: '大雷', keys: ['bigT'], min: 0.5 },
-  { name: '电磁炮', keys: ['railgun'], min: 0.5 },
-  { name: '激光眼', keys: ['laserEye'], min: 0.25 },
-  { name: '过载炮', keys: ['cannon'], min: 0.25 },
-  { name: '贴贴', keys: ['curse'], min: 0, atLeast1: true },
-  { name: '天火', keys: ['firestorm'], min: 0, atLeast1: true },
-  { name: '贴爆闭环', keys: ['curse', 'firestorm'], min: 0, atLeast1: true },
-  { name: '小雷', keys: ['miniT'], min: 0, atLeast1: true },
-  { name: '转移伤害', keys: ['transfer'], min: 0, atLeast1: true },
-  { name: '原型制御', keys: ['proto'], min: 0, atLeast1: true },
-];
+/* 4 级覆盖标尺唯一来源 = tools/gap-lib.mjs（与 tools/pool-skill-coverage.mjs 同源，AGENTS §4）：
+ *   T1=⌈2n/3⌉ / T2=⌈n/2⌉ / T3=⌈n/4⌉ / T4=1；abs 尺数 p.pass===true（会用+达效+剂量≥20），其余数 p.cov>0。 */
+const TIER_RATIO = { T1: 2 / 3, T2: 0.5, T3: 0.25 };
+const tierNeed = (t, n) => t === 'T4' ? 1 : Math.max(1, Math.ceil(TIER_RATIO[t] * n));
 
 function loadPool() {
   const lines = readFileSync(POOL_TSV, 'utf8').split('\n').map(s => s.replace(/\r/g, '')).filter(Boolean);
@@ -257,14 +248,37 @@ export function bake(opts = {}) {
   }
 
   function bandSection(name, label, list, a) {
-    const quotaRows = QUOTAS.map(q => {
-      const cnt = q.keys.length > 1
-        ? list.filter(d => d.stage1 && q.keys.every(k => (d.stage1.coverage[k] || 0) > 0)).length
-        : (a.covCount[q.keys[0]] || 0);
-      const ok = q.atLeast1 ? cnt >= 1 : (cnt / Math.max(1, a.n)) >= q.min;
-      return '<span class="q ' + (ok ? 'qok' : 'qbad') + '" title="' + esc(q.name) + ' ' + cnt + '/' + a.n + ' 包有跨环境使用（观察层口径）">' + esc(q.name) + ' ' + cnt + '/' + a.n + '</span>';
-    }).join('');
-    let h = '<section data-band="' + esc(name) + '"><div class="bhead"><h2>' + esc(label) + '<span class="bn">' + list.length + ' 枚 · 池级并集 ' + a.union.length + '/30</span></h2><div class="quotas">' + quotaRows + '</div></div>';
+    const n = list.length;
+    const allKeys = [...new Set(list.flatMap(d => (d.stage1 && d.stage1.coverage) ? Object.keys(d.stage1.coverage) : []))];
+    const T3 = allKeys.filter(k => !T1.includes(k) && !T2.includes(k) && !T4.includes(k));
+    const TIER_DEF = [['T1', T1], ['T2', T2], ['T3', T3], ['T4', T4]];
+    let okN = 0, shortSum = 0;
+    const pillGroups = [];
+    for (const [t, keys] of TIER_DEF) {
+      const nn = tierNeed(t, n);
+      const pills = [];
+      for (const k of keys) {
+        const R = RULER[k] || { kind: 'none' };
+        let have = 0, covN = 0;
+        for (const d of list) {
+          if (!d.stage1) continue;
+          const p = probe(d.stage1, k);
+          if (p.cov > 0) covN++;
+          if (R.kind === 'abs' ? p.pass === true : p.cov > 0) have++;
+        }
+        const ok = have >= nn;
+        if (ok) okN++; else shortSum += (nn - have);
+        const ruleTxt = R.kind === 'abs' ? ('有效票：' + (R.why || R.f) + (R.bar != null && R.f !== '__ring' ? ' ≥' + R.bar : '') + ' 且 ≥20手') : (R.kind === 'rel' ? '相对尺（数会用 cov>0）' : '仅记录（数会用 cov>0）');
+        const cls = ok ? (R.kind === 'none' ? 'q qrec' : 'q qok') : 'q qbad';
+        const nm = keyName[k] || k;
+        const valTxt = R.kind === 'abs' ? (have + '/' + covN + '/' + n) : ('—/' + covN + '/' + n);
+        const gapTxt = ok ? '达标' : ('差 ' + (nn - have));
+        pills.push('<span class="' + cls + '" title="' + esc(t + ' · ' + nm + '（' + k + '）· ' + ruleTxt + ' · 有用 ' + (R.kind === 'abs' ? have : '—') + ' / 会用 ' + covN + ' / 全部 ' + n + '（需≥' + nn + ' · ' + gapTxt + '）') + '">' + esc(nm) + ' ' + valTxt + '</span>');
+      }
+      if (pills.length) pillGroups.push('<div class="qgrp"><span class="qtl">' + t + '≥' + nn + '</span>' + pills.join('') + '</div>');
+    }
+    const sumTag = '<span class="qsum ' + (shortSum === 0 ? 'qok' : 'qbad') + '">4级覆盖 OK ' + okN + ' · 缺口 ' + shortSum + '</span>';
+    let h = '<section data-band="' + esc(name) + '"><div class="bhead bhead-cov"><div class="btop"><h2>' + esc(label) + '<span class="bn">' + n + ' 枚 · 池级并集 ' + a.union.length + '/30</span></h2>' + sumTag + '</div><div class="qgrid">' + pillGroups.join('') + '</div><div class="qnote">口径：<code>tools/gap-lib.mjs</code>（与 <code>pool-skill-coverage.mjs</code> 同源）；胶囊格式：<strong>有用/会用/全部</strong>（无绝对效尺的 <code>rel/none</code> 技显示 <code>—/会用/全部</code>）；绿/红按行首目标 <code>≥N</code> 判定。</div></div>';
     h += '<div class="pgrid">' + list.map(packCard).join('') + '</div></section>';
     return h;
   }
@@ -346,8 +360,8 @@ export function bake(opts = {}) {
   html += 'body{background:#0b0e14;color:#dfe3ec;font:13px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0;padding:22px 26px}a{color:#9fc3ff;text-decoration:none}a:hover{text-decoration:underline}';
   html += 'h1{font-size:19px;margin:0 0 2px}h2{font-size:15px;margin:0;color:#e8ecf5}.sub{color:#7f879b;font-size:12px;margin:2px 0 14px}';
   html += '.stamp{display:inline-block;background:#141926;border:1px solid #232b3d;border-radius:6px;padding:3px 9px;margin:0 6px 6px 0;font-size:11px;color:#9aa3ba}.stamp b{color:#cfd6e6}';
-  html += '.bhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 10px;border-bottom:1px solid #1d2433;padding-bottom:8px}.bn{font-weight:400;color:#7f879b;font-size:12px;margin-left:10px}';
-  html += '.quotas{display:flex;flex-wrap:wrap;gap:6px}.q{font-size:11px;padding:2px 8px;border-radius:10px;background:#141926;border:1px solid #232b3d;color:#8b93a7}.qok{border-color:#1f5c4a;color:#5ee0b8}.qbad{border-color:#6b2b2b;color:#f08c8c}';
+  html += '.bhead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:26px 0 10px;border-bottom:1px solid #1d2433;padding-bottom:8px}.bhead-cov{flex-direction:column;align-items:stretch;gap:7px}.btop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}.bn{font-weight:400;color:#7f879b;font-size:12px;margin-left:10px}';
+  html += '.qgrid{display:flex;flex-direction:column;gap:5px}.qgrp{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.qtl{font-size:10px;font-weight:700;color:#7f879b;min-width:44px;font-family:ui-monospace,Consolas,monospace}.q{font-size:11px;padding:2px 8px;border-radius:10px;background:#141926;border:1px solid #232b3d;color:#8b93a7}.q i{font-style:normal;opacity:.65;margin-left:2px}.qok{border-color:#1f5c4a;color:#5ee0b8}.qbad{border-color:#6b2b2b;color:#f08c8c;background:#1f1215}.qrec{border-color:#2a3347;color:#9aa3ba}.qsum{font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;background:#141926;border:1px solid #232b3d}.qnote{font-size:10.5px;color:#6f788c}';
   html += '.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:12px}';
   html += '.pcard{background:#10141d;border:1px solid #1e2534;border-radius:10px;padding:12px 14px}';
   html += '.phead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pid{font-size:14px;color:#f2f5fb}.chip{font-size:10px;padding:1px 7px;border-radius:9px;font-weight:700}.ch{background:#3b2f14;color:#f5b95e}.cs{background:#123a33;color:#5ee0b8}';

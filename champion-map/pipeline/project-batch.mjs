@@ -8,7 +8,8 @@
  * 用法：node champion-map/pipeline/project-batch.mjs [--data=champion-map/data] [--dry]
  * 只读 dry 会照常拟合临时副本但不写 unified/projections；正式模式才回写。
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
+const writeAtomic = (p, txt) => { const t = p + '.tmp-' + process.pid; writeFileSync(t, txt, 'utf8'); renameSync(t, p); };
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -26,13 +27,13 @@ for (const c of ['pack_id', 'xt', 'yt', 'xt3', 'yt3', 'zt3']) if (pr.ix[c] === u
 const tmpDir = join(DATA, 'build'); mkdirSync(tmpDir, { recursive: true });
 const tmp = join(tmpDir, 'proj-batch-input.tsv');
 const textOut = [u.header.join('\t')].concat(u.rows.map(r => u.header.map((_, i) => r[i] ?? '').join('\t'))).join('\n') + '\n';
-writeFileSync(tmp, textOut, 'utf8');
+writeAtomic(tmp, textOut);
 execFileSync(process.execPath, [join(ROOT, 'champion-map', 'proj-tsne.mjs'), '--in=' + tmp], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'ignore', 'inherit'] });
 const fit = readTable(tmp); const byId = new Map(fit.rows.map(r => [r[fit.ix.id], r]));
 const cols = ['xt', 'yt', 'xt3', 'yt3', 'zt3']; let changed = 0;
 for (const r of u.rows) { const id = r[u.ix.id], f = byId.get(id); if (!f) { console.error('⛔ 投影结果缺 ' + id); process.exit(2); } for (const c of cols) { const v = f[fit.ix[c]]; if (v === undefined || v === '') { console.error('⛔ 投影结果空值 ' + id + ' ' + c); process.exit(2); } if (r[u.ix[c]] !== v) { r[u.ix[c]] = v; changed++; } } if (u.ix.x2 !== undefined && !r[u.ix.x2]) r[u.ix.x2] = f[fit.ix.xt]; if (u.ix.y2 !== undefined && !r[u.ix.y2]) r[u.ix.y2] = f[fit.ix.yt]; }
 let changedP = 0; for (const r of pr.rows) { const id = r[pr.ix.pack_id], f = byId.get(id); if (!f) { console.error('⛔ projections 有投影结果没有的 id：' + id); process.exit(2); } for (const c of cols) { const v = f[fit.ix[c]]; if (!f) break; if (r[pr.ix[c]] !== v) { r[pr.ix[c]] = v; changedP++; } } }
 if (DRY) { console.log('dry：全表拟合完成，未写回；将改 unified ' + changed + ' 格 / projections ' + changedP + ' 格，行数 ' + u.rows.length); process.exit(0); }
-writeFileSync(UNI, [u.header.join('\t')].concat(u.rows.map(r => u.header.map((_, i) => r[i] ?? '').join('\t'))).join('\n') + '\n', 'utf8');
-writeFileSync(PROJ, [pr.header.join('\t')].concat(pr.rows.map(r => pr.header.map((_, i) => r[i] ?? '').join('\t'))).join('\n') + '\n', 'utf8');
+writeAtomic(UNI, [u.header.join('\t')].concat(u.rows.map(r => u.header.map((_, i) => r[i] ?? '').join('\t'))).join('\n') + '\n');
+writeAtomic(PROJ, [pr.header.join('\t')].concat(pr.rows.map(r => pr.header.map((_, i) => r[i] ?? '').join('\t'))).join('\n') + '\n');
 console.log('✔ project-batch：整表拟合一次，写回 unified ' + changed + ' 格 / projections ' + changedP + ' 格（' + u.rows.length + ' 枚）；版本列留给 rebuild-map');

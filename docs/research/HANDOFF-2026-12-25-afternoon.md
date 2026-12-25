@@ -64,3 +64,16 @@
 - 全量 `diff-ladder`（`scratch/logs/ladder-batch-1225-full.json`，`8 组 × 8 seed × 1000 局`）：`16/16 ≥ 5.81σ`（最窄 `pool8:multi reg→spar 5.81σ`，最宽 `pool:long hard→reg 36.29σ`）。
 - 退役 `raw` 已全部按 `AGENTS §24` 隔离至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-25-retire\`。
 - 定向门禁（`meta-repo` / `ship-pool` / `ui-contract`）结果见最终提交与收工汇报。
+
+## 七、晚间追加轮（`16:21–18:20+08:00` · 强带 `laserEye`/`transfer` 攻关与 4 级同源页重构）
+
+- **已入池（`poolSig=3fe6568c5261`，`25` 枚 `13/12`，`OK 44 / 缺口 33`）**：
+  - `ARM-BEAM-V3 → ARM-BEAM-V4[soft]`（`floor 12.41→19.95 (+7.54pt)`、极差 `33.07→24.57pt`、`eff 5→6` 新增 `bigT 24@80.0%`、`soft:bigT 7→8/6`、反制损失 `5.8%/5.3%`、反弹墙 `4.70/局`、`珠经济闭环 96.4%`、`seatKill=0`）。
+  - `V3-D1221-T1B2 → ARM-T1B2-V2[soft]`（`floor -43.6→-33.98 (+9.62pt)`、`eff=10`、`soft:railgun 4→5/6`、`seatKill=0`）。
+  - 全量 `diff-ladder`（`scratch/logs/ladder-batch-1225b-full.json`）：**`16/16 ≥ 8.24σ`（`8.24σ–26.60σ`）**。
+- **未入池高价值攻关线（留给下一班）**：
+  - **`ARM-LES2-P3`**（`V3-DIV-LES-P2 ← V3-CMBS + BEAM-V3` 双教师注入 + 两轮反龟缩 PPO）：`promote --dry rc=0`、`2P 98.81%/78.75% PASS`、`5P 70.7%`、`H=59.4 / S=1.89 / arR=+47.13%`、`laserEye 2779@51.0%`、`transfer 294@79.9%`、`elec 0/0/0`、天火闭环 `100%`；**仅差 `seatKill=2`**（`long 攒钱+反弹 47/45`、`long 只枪压制 29/23.5`）。
+  - **`ARM-LES2-P4/P5`**（`gunspam×4 + deepsaver×4` 压制）：`multi` 全清零、`long 攒钱+反弹` 压到 **`30/26`**、`laserEye` 升到 `3716@50.9%`、`transfer 286@66.1%`，但 **`long 只枪压制` 跳到 `61.5/62.5%`**。下班建议：从 **`ARM-LES2-P3`**（`long 只枪压制` 仅 `29/23.5`）出发，用**轻剂量 `deepsaver` + 适中 `gunspam` + 不砍 `gun/guard` 的 `long` 桌**（`--lr=8e-5` 温和微调，避免 `5:long@6` 过度漂移），若过 `seatKill=0` 即可入 `hard` 并按用户要求将 **`V3-DUAL2`** 下放 `soft` 配平为 **`26` 枚（`13/13`）**（`whatif` 已证仅因 `n=12→13` 取整影响 `soft:cannon`，零载体丢失且保住 `hard:mine`）。
+  - **已发现机制坑**：`supfit-gd --rareOnly=transfer` 会把 `V3-DIV-LES-P2` 的 `charge#boom` 翻成 `charge#elec`（`LES2-TR2` 8691 得珠 / 8594 过期）；用 `--teacher3=ARM-BEAM-V3 --teacher3keys=laserEye` 再接 PPO 即可清零 `elec` 并保住 `boom 95–97%`。
+- **待裁事项**：`champion-map/viewer.mjs:6336` KDE 壳断言 `104 PASS / 1 FAIL`（`c=0.05` 下 `ARM-BEAM-V4` 本身 `okLong=1`，但距 `okLong=0` 父代 `ARM-BEAM-V3` 仅 `0.0028`，场值 `0.509 < 0.60`；全库仅漏 `2/590 = 0.3%`）。未静默放宽断言，待你决定是否按 12-07 先例处理。
+- **工具修复**：`champion-map/build-skill-page.mjs` 改为复用 `tools/gap-lib.mjs` 4 级尺（胶囊 **`有用/会用/全部`**，移除 `贴爆双用` 诊断行）；`champion-map/pipeline/project-batch.mjs` 改原子写。
