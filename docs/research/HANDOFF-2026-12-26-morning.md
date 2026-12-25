@@ -1,0 +1,56 @@
+# HANDOFF — 2026-12-26 晨间交接（通宵班收口）
+
+> 交接时间：`2026-12-26 04:55+08:00`（原定窗 `2026-12-25 23:25 → 2026-12-26 07:00+08:00`，全部目标提前收口）  
+> 对应报告：[`FINDING-2026-12-26-overnight-exploration.md`](FINDING-2026-12-26-overnight-exploration.md) ｜ 计划：[`PLAN-2026-12-25-overnight.md`](PLAN-2026-12-25-overnight.md)  
+> 旋钮真源：[`training/TRAINING-KNOBS.md`](../../training/TRAINING-KNOBS.md)（`node training/knobs.mjs --check`：**全集 38 / 在用 36 / 暗键 0**）
+
+---
+
+## 一、现役线上态（`v2.4.21` / `epirus300`）
+
+| 维度 | 现值 |
+|---|---|
+| Git 里程碑 | `a1eb609d`（`v2.4.19`） → `95fac319`（`v2.4.20`） → `fbd5304c`（`v2.4.21`） + 本轮 8 枚代表节点入图收口 |
+| 规则指纹 / 夹具 | `rulesFingerprint = 7da4f9a6` ｜ `fixtureKey = fx-pool1226a`（真包锚 `ARM-PRO2-V2,CS8-HUMANX4B,V3-CMBS,V3-D1221-CMN2,V3-AR13F`，144 格/包） |
+| 冠军池 | **26 枚（`hard 13 / soft 13`）**，`poolSig = be4de421ce28`，**`invited = 0`**，**`26/26 seatKill = 0`**，`pool-add --audit bad=[]` |
+| `floor` 分布 | `hard`: **`37.67–113.29`（中位 `74.46`）** ｜ `soft`: **`-33.98–57.91`（中位 `19.95`）**（`D1H1F-S30H = 113.29` 创全池新高） |
+| 技能覆盖 | `OK 43 / 缺口 34`（`hard OK 20 / short 20`；`soft OK 23 / short 14`），**`hard:transfer 4/13 OK`** |
+| 难度阶梯 | `diff-ladder`（8 组 × 8 seed × 1000 局，`fx-pool1226a`）：**16/16 正序分离且 `≥8.11σ`（`8.11σ–29.84σ`）** |
+| 分片与页面 | `js/pool-packs/` 26 分片（`8633 KB`）、`rebuild-map` **`105 PASS / 0 FAIL`**、`skill-report.html` 4 级同源 `有用/会用/全部` |
+
+### 本夜 `hard` 带五连原地升级（全无 `ARM-` 前缀，全走 `pool-batch-swap`）
+
+1. **`V3-AR2 → ECO-S55Z[hard]`**（`v2.4.19`, `fam=28`）：`bigT 47.8→52.8%`、`miniT 0.309→0.349`、`railgun 76.3→85.5%`、`2P 98.75%/80.63%`、`floor 78.37`。
+2. **`V3-DIV-LES-P2 → P4C-S65-P1[hard]`**（`v2.4.19`, `fam=28`）：**`hard:transfer 3→4/4 OK`（`146@75.3%`）**、少而精 `laserEye 28@50%`、`dE/dB=0/0`、`u=21/30`、`2P 96.38%/66.25%`、`floor 49.82`。
+3. **`V3-AR15F → AR15F-V9[hard]`**（`v2.4.20`, `fam=28`）：关闭 `beadSpendW` + `γ=0.985 + privCritic=1`，补平历史债 **`breakdef 2.5%`（`2P 97.75%/73.75%`）**、`dE/dB 353/2→287/0`、保全部 6 票、`floor 39.76→54.59`。
+4. **`V3-D1H1F → D1H1F-S30H[hard]`**（`v2.4.20`, `fam=28`）：`0.30·V3-D1H1F + 0.70·D1H1F-M35-P1` 同盆地融合，`wr 70.7→74.2%`、`dE 28→0`、`tank 76.6→83.0%`、`sword 60.1→67.7%`、`drain 31@51.6%`、`proto 78@32.1%`、人席 24/28 格 `0.0%`、**`floor 113.29` 全池新高**。
+5. **`ARM-TR21225-P3 → FS-TR-P1[hard]`**（`v2.4.21`, `fam=28`）：`shapeKey=firestorm:0.20, lamExp=0.55`，`wr 52.6→55.6%`、**`dE 127→39 (-69%)`**、`firestorm 19→23`、`railgun 80.7→89.9%`、`tank 75.1→78.6%`、**`2P 98.75%/86.25%`（`beadburst 48.8→95.0%`）**、珠经济与天火双闭环、`floor 47.84→51.12`。
+
+---
+
+## 二、新建家族与入图代表节点（`champion-map`）
+
+- **新家族 `fam=29`**：「v7 跨线软蒸馏 · 特权 Critic 长折扣 PPO-v2（12-26）」（按用户口径区分训练范式，不按母本连线编号）。
+- **本夜已跟踪并入图的探索/对照代表**（全部位于 `docs/artifacts/`，退役 `skill-report` raw 均已按 `AGENTS §24` 隔离至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\`）：
+  - `v2.4.19` 批次：`V7B5-S45` (`fam=29`)、`V7B5-MP45` (`fam=29`)、`T8V3-SP50D` (`fam=28`)、`CN-MARM-S15` (`fam=28`)；
+  - 晨间收口批次（8 枚）：`V7B5-PPO-P3` (`fam=29`)、`V7LDM-PPO-P2` (`fam=29`)、`V7LDM-PURE-P1` (`fam=29`)、`T8V3-R2B` (`fam=28`)、`PR-LEW-SD-P3` (`fam=28`)、`PR-LEW-SD2-P3` (`fam=28`)、`EXP-HL-DUAL` (`fam=28`)、`CS10-P1` (`fam=23`)。
+
+---
+
+## 三、现存缺口与建议下一班优先级
+
+> 现役 `SHORT` 清单：`hard:sword 8/9 | hard:bigT 3/7 | hard:holo 1/4 | hard:laserEye 2/4 | hard:firestorm 3/4 | hard:cannon 2/4 | hard:mine 1/4 | hard:miniT 2/4 | hard:taunt 3/4 | hard:purify 0/1 | soft:railgun 5/7 | soft:holo 1/4 | soft:mine 1/4 | soft:miniT 1/4 | soft:purify 0/1 | soft:dualGun 0/1 | soft:mirror 0/1`。
+
+1. **【P0 · 量具升级】拆分 `holo` 评测为「脚本桌 vs 真包锚桌」**：本夜实证 `V7B5` 线在 `fx-pool1225a → fx-pool1226a` 上 `holo` 从 `+165.1%` 跌至 `-73.1%`，而 `V3-D1221-HP12` 稳守 `+123.8% → +133.3%`。拆列可防止把锚包依赖误当成通用时机能力（`AGENTS §8` 新尺新列族）。
+2. **【P1 · 突破 `soft:purify 0→1/1 OK`】从 `PR-LEW-SD2-P3` 继续补 `场A` 还手率**：`PR-LEW-SD2-P3` 已经同时达成 `purify 60/60=100%`、`反弹墙 4.7/局`、`G 4.18/5.31`、`2P 95.78%/0 behind`、`珠 75%`、`天火 100%`，只差 `场A 16.5% < 20%`（加 `aggro`/集火桌短续训 + 同盆地融合即可冲击全池首枚 `purify OK`）。
+3. **【P1 · `hard:taunt 3→4/4 OK` / `hard:sword 8→9/9 OK`】**：`ECO-S55Z` 线的 `TN-ECO-P3` 已证明去掉 `unlock`、降 `anchorKlW=0.035` 可达 `taunt 17@94.1%`（差 3 手），若从 `TN-ECO-P3` 用更高权重同盆地融合或 `defend` 锚保护稳住 `taunt` 即可翻绿；`ARM-PRO2-V2`（锚包）`sword` `975@48.8%` 距 `50%` 仅 `1.2pt`，`V3-D1221-HP12` `sword` `1430@45.9%` 距 `50%` `4.1pt`。
+4. **【P2 · 激光眼策略转向】**：依 `FINDING §五` 结论，不再投入单包狂刷 `laserEye`；后续若要补 `hard:laserEye 2→4/4`，应在 2–3 张多技能载体上按「少而精时机触发（`20–60` 手/144 局）」轻铺开（参考 `ARM-HL-S435` 的 `28@55.4%` 与 `P4C-S65-P1` 的 `28@50.0%`）。
+5. **【禁碰红线提醒】**：继续严禁抬高 `CHARGE_MIN_EP` 或开启 **`--penDeadElec`**（`ppo-worker.mjs:695` 会在 `ep<3` 罚 `charge#elec`）；严禁对 `V3-AR15F` 类高电珠旧包盲开 `beadSpendW`；`selftest3` 仅作训练启动预检（`AGENTS §32–33`）。
+
+---
+
+## 四、关键回退与核查点
+
+- 本夜 `pool-batch-swap` 均自留 `git stash create` 回退点；上一个大里程碑前快照 `5d4553e7816676df578ad4671a29372449b29632`（pre-`v2.4.19`）。
+- 隔离退役区：`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`（含 `V3-AR2.json`、`V3-DIV-LES-P2.json`、`V3-AR15F.json`、`V3-D1H1F.json`、`ARM-TR21225-P3.json`）。
+- 临时训练产物均在未跟踪的 `scratch/arms/` 下，仓内工作树干净。
