@@ -1588,7 +1588,7 @@ t('D233 §E503 融合血统不许静默变薄：`lineage.mjs` 的"声明是融�
         if (!arr) continue;
         const srcs = [];
         for (const o of arr[1].matchAll(/\{[^{}]*\}/g)) {
-          const f = /"file"\s*:\s*"([^"]+)"/.exec(o[0]);
+          const f = /"(?:file|path)"\s*:\s*"([^"]+)"/.exec(o[0]);
           const w = /"wid"\s*:\s*"([^"]+)"/.exec(o[0]);
           if (f) srcs.push({ file: f[1], wid: w ? w[1] : '' });
         }
@@ -1598,8 +1598,11 @@ t('D233 §E503 融合血统不许静默变薄：`lineage.mjs` 的"声明是融�
     walk('docs/artifacts', 0);
     return out;
   })();
-  /* 一粒"声明的来源在这台机器上到底有没有同权重真身"—— 只看它自己声明的那几条路径，不扫全库（≤12 次读包，代价与库大小无关） */
+  /* 一粒"声明的来源在这台机器上到底有没有同权重真身"—— 只看它自己声明的那几条路径，不扫全库（≤12 次读包，代价与库大小无关）。
+   * ⚠ 2026-12-26 修复：pack-soup.mjs 写字段名 "path"（soup-pack.mjs 写 "file"），且未入册的 scratch/ 临时父粒不在 lineage BYWID 中；
+   *   按本条语义“父粒未入库 ≠ 边被静默吞掉”，scratch/ 路径在 CI 干净克隆与 lineage 表里均不存在，不判为静默吞边。 */
   const srcPresent = function (s) {
+    if (/^scratch[\\/]/i.test(s.file)) return false;
     if (!existsSync(s.file)) return false;
     try {
       const ch = AUDIT.loadChamp(sandbox(process.cwd()), s.file, process.cwd());
