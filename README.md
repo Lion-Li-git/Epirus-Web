@@ -2,9 +2,9 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.4.18** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 28 枚 `hard 14 / soft 14`，全 `v:92 / obs6 / S1o / hid2=64 / bagFix=1 / seqOutV2=1` ‖ 19,681 参数 ‖ 家族 `23/24/25/26/27`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.4.18** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 29 枚 `hard 15 / soft 14`，全 `v:92 / obs6 / S1o / hid2=64 / bagFix=1 / seqOutV2=1` ‖ 19,681 参数 ‖ 家族 `23/24/25/26/27/28`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
-> 池口径：现役25枚为 `invited=0`；`V3-HL-P18HP-s7` 仍是用户授权的 `invited=1 / promote=block` 极端滚环陪练例外（`seatKill=0`），所以 `pool-add --audit bad=[]` 只表示**自动成员**无伤，另看 `invitedBlocked` 字段。
+> 池口径：现役 28 枚为 `invited=0`；`V3-HL-P18HP-s7` 仍是用户授权的 `invited=1 / promote=block` 极端滚环陪练例外（`seatKill=0`），所以 `pool-add --audit bad=[]` 只表示**自动成员**无伤，另看 `invitedBlocked` 字段。
 
 - **游戏部分零依赖、纯静态**：双击 `index.html` 即可游玩（推荐 Chrome / Edge），不需要安装、不需要联网。
 - **在线版**：<https://lion-li-git.github.io/Epirus-Web/>（发布白名单 `index.html ‖ css/ ‖ js/ ‖ champion-map/`；`docs/` `tools/` `training/` 不发布）。在线只能对局与看冠军演化图；**「训练」需要另起本机 2.0 服务**。
