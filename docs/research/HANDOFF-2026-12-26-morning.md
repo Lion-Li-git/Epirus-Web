@@ -55,3 +55,13 @@
 - 本夜 `pool-batch-swap` 均自留 `git stash create` 回退点；上一个大里程碑前快照 `5d4553e7816676df578ad4671a29372449b29632`（pre-`v2.4.19`）。
 - 隔离退役区：`D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`（含 `V3-AR2.json`、`V3-DIV-LES-P2.json`、`V3-AR15F.json`、`V3-D1H1F.json`、`ARM-TR21225-P3.json`）。
 - 临时训练产物均在未跟踪的 `scratch/arms/` 下，仓内工作树干净。
+
+---
+
+## 五、晨间加赛收口（06:49–07:31 · 地雷专训 `v2.4.22` + CI 修复 `58e9ccd7`）
+
+- **CI 修复（`58e9ccd7`，Actions `51860480064` 绿）**：[`tools/gates/probe-instruments.mjs`](../../tools/gates/probe-instruments.mjs) `D233` 兼容 `pack-soup.mjs` `"path"` 字段并跳过未入库的 `scratch/` 临时父粒。
+- **地雷专训上线 `v2.4.22`（`V3-D1M1F → MN-AR13-H60[soft]`，`poolSig=7e4f34fe000e`）**：
+  - 根因定位：`V3-AR13F`（`44.8%/1.93`）与盘上未入池强母本 **`V3-AR13`（`54.7%/2.28`）** 只在 `8:multi/5:multi` 进攻桌埋雷；`V3-D1M1F`（`3.1%/0.03`）总在 `wall/ringspam/deepsaver` 等不打它的桌埋雷导致 83/96 过期。
+  - 从 `V3-AR13` 续训 `MN-AR13-P1/P3/P4` 并同盆地融合 `0.40·P3 + 0.60·P4` 得 **`MN-AR13-H60`**（`fam=28`）：`mine 29@41.4%(1.76伤/颗, 59×)`（**`soft:mine 1→2/4`**）、`miniT 87@0.690`（**`soft:miniT 1→2/4`**）、`cannon 1097@63.0%`（**`soft:cannon 4→5/4`**）、`holo 35@0.0%`（无损接棒 `soft:holo 1/4`）、`dE/B 46/0→3/0`、`2P 98.75%/78.75%`（`reflectmix 13.8→100%`）、`promote rc=0`（`G 6.31/7.32`）、人席 20/28 格 `0.0%`、`floor 31.49`（极差 `18.40pt`）、`缺口 34→32`、`diff-ladder 16/16 ≥8.61σ`。
+  - 隔离退役：`V3-D1M1F.json` 已移至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`。
