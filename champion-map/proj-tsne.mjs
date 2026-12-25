@@ -28,7 +28,7 @@
  *   MDS 自动回退已删除：它会在点数变化时整张换布局，且少数极端尾点会把主云压成一条带。
  * 退出码 0 = 跑完（含自报指标）‖ 2 = 输入不齐（没有 12 个数值特征列）
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBlockFeatureVectors } from '../tools/behavior-signature-lib.mjs';
@@ -458,6 +458,8 @@ if (WRITE) {
     fill(r, hx3, fullX3[i].toFixed(6)); fill(r, hy3, fullY3[i].toFixed(6)); fill(r, hz3, fullZ3[i].toFixed(6));
   }
   const head = H.concat(add);
-  writeFileSync(CF, [head.join('\t')].concat(rows.map(r => r.join('\t'))).join(EOL) + EOL);
+  const tmpCf = CF + '.tmp';
+  writeFileSync(tmpCf, [head.join('\t')].concat(rows.map(r => r.join('\t'))).join(EOL) + EOL);
+  renameSync(tmpCf, CF);
   console.log('  已写 ' + CF + '（新增/覆盖列 ' + head.map((h, i) => (add.indexOf(h) >= 0 || ['xt', 'yt', 'xt3', 'yt3', 'zt3'].indexOf(h) >= 0) ? h : null).filter(Boolean).join(' ') + '）');
 }

@@ -4,7 +4,7 @@
  * 自动刷新：分数字段、Δε、features、投影、feasibility 短/长程结果、冠军池、promote 裁决、lineage 身份与元数据。
  * 用法：node champion-map/pipeline/build-unified.mjs [--data=champion-map/data] [--seed-display=...]
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +25,9 @@ function readTsv(p) {
 }
 function writeTsv(p, head, rows) {
   const out = [head.join('\t')].concat(rows.map((r) => head.map((k) => r[k] === undefined || r[k] === null ? '' : String(r[k])).join('\t'))).join('\n') + '\n';
-  writeFileSync(p, out, 'utf8');
+  const tmp = p + '.tmp';
+  writeFileSync(tmp, out, 'utf8');
+  renameSync(tmp, p);
 }
 const EXTRA = ['fam','famLabel','metaSeed','wid','parent','parentOf','parentName','parentSrc','parentOf2','parentName2','parentSrc2','parentOf3','parentName3','parentSrc3','lin_ts','reg_ts','reg_status','promoteVerdict','promoteBlocks','poolTier','seatKill','poolInvited','poolPromoteVerdict','poolHistory','poolHistoryWid','g2','feasTag','feasFails','skeS','skeL','_fit','_metaRulerA','_metaRulerB','_metaALabel','_metaBLabel','_metaBatchId','_metaChampCsv','_metaChampDirty'];
 
