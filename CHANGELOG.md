@@ -6,6 +6,7 @@
 
 ## v2.4.18 — 12-25 夜（外岛复现臂 `CS8-HUMANX4B[hard]` 入池：27→28 `hard14/soft14` ‖ 14/14 带衡 ‖ ⑦b ΔOK 0/Δshort −1 ‖ 链⑧当场抓住 s3004 漏轨 ‖ `epirus297`）
 
+- **12-25 10:35 图账清理**：按用户裁定合并冷启动外岛家族 **`fam28` → `fam23`**（`2.0 obs6 零先验冷启（12-10→25）`，22+9=31 枚）；移除 5 枚纯随机启动根 `CANON-RAND-s3001..s3005`（同步清理 `registry`/`lineage`/10 张伴生表，`1186→1181` 行），将 8 枚首个训练子代（`CS1/CS2/CS3/CS6/CS7/CS8/CS9/CS10`）重挂为 `root`（`CS4-FIELDA` 仍挂 `CS1-AGGRO`）；旧 `.bak` 留盘不动。同步补齐 `README.md` 第 5 行家族号 `27`。
 - **入池判据（用户 04:0x 授权自主裁定）**：CS8 三关全绿（promote --dry 0 阻断 ‖ 2P 97.71/最差 82.86、入池闸 PASS 无结构零 ‖ seatKill=0 两 seed 增量 0 回归）+ 离池 0.0807（现役第二孤）+ 六粒 shortR **0.690±0.038 定 hard** ⇒ 入池后 **14/14 带衡**。理由挂 **12-16 主目标=多样性**、覆盖只作"不退化"约束（⑦b base=HEAD ΔOK 0/Δshort −1）——修偏斜那格（hard:transfer 1:7）CS8 没兑现，如实记为 diversity/parity 件而非缺陷件。
 - **CS9-HUMANX4C 归档**（同配方第三起点 s3004/seed 3109）：**双红**——promote 阻断 2 项（G[long] 有效技能 2.54<3 广度坍缩 ‖ 行为门 G4[long] 无一可破）+ 2P 入池闸 BLOCK（成片落后 3 格 baguaspam/tankline/beadburst）。`promote.tsv` 行记 `block`，读数件全测进页。三起点 shortR −0.131/0.690/0.779 ⇒ **带不住配方实锤（三点样本，两 hard 一 soft）**；配方过门率 2/3。
 - **链子首跑即抓漏轨**：CS8 走 `pool-batch-swap` 全链，⑧ `audit-register-coverage` 以 exit 7 拦住"registry active 但权重未 git 跟踪"（CANON-RAND-s3004，CS9 烘焙时漏 `add -f`）——v2.4.17 修掉的可选 `--stage-packs` 依赖这回由硬闸接管；补轨后 ⑨⑩ 手工续跑（bundle epirus297、probe-pool 机线 OK、rebuild 1185 行 0 FAIL、viewer 按 bake-flags 重烘）。
