@@ -85,13 +85,28 @@ function buildPackSeat(W, T, item, tag) {
 }
 
 function buildHumanSeat(W, nm, tag) {
-  if (nm === 'human:rule') return { name: nm, kind: 'human', sel: makeRuleHuman(W, null, mulberry32(20261125)) };
-  if (nm === 'human:legacy') {
-    const pool = loadPool(W, 'human');
-    return { name: nm, kind: 'human', sel: makeMimic(W, pool, 'rand', mulberry32(20261125)) };
+  if (nm !== 'human:rule' && nm !== 'human:legacy') {
+    console.error('⛔ ' + tag + '：未知人席原型 "' + nm + '"（可选 human:rule / human:legacy）');
+    process.exit(2);
   }
-  console.error('⛔ ' + tag + '：未知人席原型 "' + nm + '"（可选 human:rule / human:legacy）');
-  process.exit(2);
+  const pool = nm === 'human:legacy' ? loadPool(W, 'human') : null;
+  const byGame = new WeakMap();
+  const makeSel = (state, pid) => {
+    const seed = (((state && state.slotSalt) || 0) ^ Math.imul(((pid | 0) + 1), 0x9e3779b9) ^ 20261125) >>> 0;
+    const rng = mulberry32(seed || 1);
+    return nm === 'human:rule' ? makeRuleHuman(W, null, rng) : makeMimic(W, pool, 'rand', rng);
+  };
+  return {
+    name: nm,
+    kind: 'human',
+    sel(state, pid, legal, events) {
+      let map = byGame.get(state);
+      if (!map) { map = new Map(); byGame.set(state, map); }
+      let fn = map.get(pid);
+      if (!fn) { fn = makeSel(state, pid); map.set(pid, fn); }
+      return fn(state, pid, legal, events);
+    },
+  };
 }
 
 function build(W, T, rows, tag) {

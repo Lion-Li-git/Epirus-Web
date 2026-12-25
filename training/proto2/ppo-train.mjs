@@ -37,6 +37,7 @@ rejectUnknownFlags(argv, [
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
   'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
+  'lrDecay', 'wd', 'logitL2', 'minibatchKlStop',
 ], 'ppo-train');
 
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
@@ -59,6 +60,11 @@ const CLIP_EPS = Math.max(0.01, Number(arg('clipEps', 0.15)) || 0.15);
 const TARGET_KL = Math.max(0, Number(arg('targetKl', 0.03)));
 const ENT_W = Math.max(0, Number(arg('entW', 0.005)));
 const GRAD_CLIP = Math.max(0.05, Number(arg('gradClip', 1.0)) || 1.0);
+const LR_DECAY = String(arg('lrDecay', '0')).trim();   // 0=恒定 LR（默认不变）；cosine=余弦退火至 0.1×LR
+if (LR_DECAY !== '0' && LR_DECAY !== 'cosine' && LR_DECAY !== 'linear') { console.error('⛔ --lrDecay 只认 0|cosine|linear'); process.exit(2); }
+const WD = Math.max(0, Number(arg('wd', 0)));          // AdamW 解耦权重衰减（缺省 0 = 关）
+const LOGIT_L2 = Math.max(0, Number(arg('logitL2', 0)));   // Logit L2 正则 0.5*w*mean(z^2)（缺省 0 = 关，防冷启饱和）
+const MINIBATCH_KL_STOP = arg('minibatchKlStop', '0') === '1';   // 1=minibatch 内触发 targetKl 立即早停本批更新
 
 const GAMMA = Math.max(0.5, Math.min(1.0, Number(arg('gamma', 0.96)) || 0.96));
 const GAE_LAMBDA = Math.max(0, Math.min(1.0, Number(arg('gaeLambda', 0.95)) || 0.95));
@@ -363,6 +369,10 @@ const envOpts = {
   zeroThreatDefPen: ZERO_THREAT_DEF_PEN,
   holoPen: HOLO_PEN,
   minePen: MINE_PEN,
+  lrDecay: LR_DECAY,
+  wd: WD,
+  logitL2: LOGIT_L2,
+  minibatchKlStop: MINIBATCH_KL_STOP,
   ruleVariant: RULE_VARIANT,
   arenaPool: ARENA_POOL,
   arenaShapes: ARENA_SHAPES,
@@ -386,10 +396,11 @@ const mainEnv = createRolloutEnv(envOpts);
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
 const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
-  'dmgW', 'clearW', 'beadSpendW', 'defTax', 'wastePen',
+  'dmgW', 'clearW', 'beadSpendW', 'defTax', 'pierceW', 'condW', 'pairW', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes', 'crossFireW',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
-  'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'klCand'];
+  'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'klCand',
+  'lrDecay', 'wd', 'logitL2', 'minibatchKlStop'];
 function trainConfig() {
   const o = {};
   for (const k of SNAP_KEYS) o[k] = envOpts[k] === undefined ? null : envOpts[k];
@@ -451,7 +462,7 @@ function dispatchRollout(pvBuf, spPacks, startSeq, count, extra) {
 
 function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
   if (WORKERS <= 1 || mbItems.length < WORKERS * 8) {
-    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, anchorScale })]);
+    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, logitL2: LOGIT_L2, anchorScale })]);
   }
   const perI = Math.floor(mbItems.length / WORKERS), remI = mbItems.length % WORKERS;
   const perA = Math.floor(mbAnchors.length / WORKERS), remA = mbAnchors.length % WORKERS;
@@ -463,7 +474,7 @@ function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
     if (cI <= 0 && cA <= 0) continue;
     const subI = mbItems.slice(offI, offI + cI); offI += cI;
     const subA = mbAnchors.slice(offA, offA + cA); offA += cA;
-    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, anchorScale }));
+    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, logitL2: LOGIT_L2, anchorScale }));
   }
   return Promise.all(jobs);
 }
@@ -759,8 +770,13 @@ while (games < GAMES) {
   }
 
   /* ---- PPO 多 Epoch Minibatch 更新 ---- */
-  let klSum = 0, klCnt = 0, clipCnt = 0, totMbItems = 0;
-  for (let ep = 0; ep < EPOCHS && flat.length > 0; ep++) {
+  const curLr = LR_DECAY === 'cosine'
+    ? LR * (0.1 + 0.45 * (1 + Math.cos(Math.PI * Math.min(1, prog))))
+    : LR_DECAY === 'linear'
+      ? LR * Math.max(0.1, 1 - 0.9 * prog)
+      : LR;
+  let klSum = 0, klCnt = 0, clipCnt = 0, totMbItems = 0, klStop = false;
+  for (let ep = 0; ep < EPOCHS && flat.length > 0 && !klStop; ep++) {
     const order = Array.from({ length: flat.length }, (_, i) => i);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(mbRng() * (i + 1));
@@ -793,7 +809,9 @@ while (games < GAMES) {
       }
       epKl += mbKl; epCnt += mbCnt; klSum += mbKl; klCnt += mbCnt; totMbItems += mbCnt;
 
-      /* 梯度平均 + 段掩码 + 全局 L2 范数裁剪 + Adam */
+      if (MINIBATCH_KL_STOP && TARGET_KL > 0 && mbCnt > 0 && (mbKl / mbCnt) > 2.0 * TARGET_KL) { klStop = true; break; }
+
+      /* 梯度平均 + 段掩码 + 全局 L2 范数裁剪 + Adam/AdamW */
       let gNormSq = 0;
       const invMb = 1 / Math.max(1, mbN);
       for (let d = 0; d < DIM; d++) {
@@ -810,7 +828,8 @@ while (games < GAMES) {
         const gg = grad[d] * clipScale;
         adam.m[d] = 0.9 * adam.m[d] + 0.1 * gg;
         adam.v[d] = 0.999 * adam.v[d] + 0.001 * gg * gg;
-        pv[d] -= LR * ((adam.m[d] / b1c) / (Math.sqrt(adam.v[d] / b2c) + 1e-8));
+        if (WD > 0) pv[d] -= curLr * WD * pv[d];
+        pv[d] -= curLr * ((adam.m[d] / b1c) / (Math.sqrt(adam.v[d] / b2c) + 1e-8));
       }
     }
     const meanEpKl = epCnt > 0 ? epKl / epCnt : 0;

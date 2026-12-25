@@ -19,7 +19,7 @@ import { variantSandbox } from './rule-variants.mjs';
 import { OPP_SPECS } from '../server/opp-pool.mjs';
 import { P2_FNAME, P2_NAMES } from '../../tools/p2-baselines.mjs';
 import { makeAsChooser } from '../../tools/bot-chooser-lib.mjs';
-import { minePayoffOf } from '../../tools/damage-attribution.mjs';
+import { minePayoffOf, damageCreditShare } from '../../tools/damage-attribution.mjs';
 import { applyMinePenalty } from './mine-shape-lib.mjs';
 import { purifyStateOf, purifyPayoffOf } from './purify-shape-lib.mjs';
 
@@ -112,17 +112,19 @@ export function createRolloutEnv(opts) {
   const MIRROR_SELF = new Set([R.SK.RING, R.SK.ARMOR, R.SK.PROTO, R.SK.MINE, R.SK.ROD]);
 
   function protoThreat(state, pid) {
-    let incoming = 0, attackers = 0;
+    let incoming = 0, attackers = 0, transferableIncoming = 0;
     for (const q of state.p || []) {
       if (!q || q.id === pid || q.hp <= 0) continue;
       const def = q.lastSkill && R.byKey[q.lastSkill];
       let dmg = def && def.dmg ? (def.dmg.amt || 0) : 0;
-      if (q.lastTarget === pid && (q.ep || 0) >= 1) dmg = Math.max(dmg, 1);
-      if ((q.elec || 0) > 0) dmg = Math.max(dmg, 2);
-      if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);
+      let trDmg = (def && def.dmg && !(def.pierce && def.pierce.transfer)) ? (def.dmg.amt || 0) : 0;
+      if (q.lastTarget === pid && (q.ep || 0) >= 1) { dmg = Math.max(dmg, 1); trDmg = Math.max(trDmg, 1); }
+      if ((q.elec || 0) > 0) { dmg = Math.max(dmg, 2); trDmg = Math.max(trDmg, 2); }
+      if ((q.ep || 0) >= 5) dmg = Math.max(dmg, 2);   // 大雷穿透转移伤害，不计入 transferableIncoming
       if (dmg > 0) { incoming += dmg; attackers++; }
+      if (trDmg > 0) transferableIncoming += trDmg;
     }
-    return { incoming, attackers };
+    return { incoming, attackers, transferableIncoming };
   }
 
   const SHAPE_ITEMS = o.shapeKey
@@ -424,7 +426,7 @@ export function createRolloutEnv(opts) {
       if (pushed) { curGame.decs.push(rec(true, pushed)); return asAct(pushed); }
       if (cands.length < 2) { curGame.decs.push(rec(true, cands[0])); return asAct(cands[0]); }
       const fr = P.forwardCands(state, pid, cands, pv, { temp, wantTape: 1 });
-      const act = tapeForward(fr.tape, pv, ly);
+      const hctxVec = fr.hctx || tapeForward(fr.tape, pv, ly).hctx;
       const r = curGame.rng();
       const me = state.p[pid];
       const modeHp = (state.mode && state.mode.hp) || 3;
@@ -493,7 +495,7 @@ export function createRolloutEnv(opts) {
                 ((o.ringStreak || 0) > 0 || (o.ep || 0) <= 1 || (me?.ep || 0) >= 4)) unlockIdxs.push(i);
           } else if (c.key === R.SK.TRANSFER) {
             const tauntedRichOpp = state.p.some((q, qi) => qi !== pid && q && q.hp > 0 && (q.tauntBy || []).includes(pid) && (q.ep || 0) >= 2);
-            if (tauntedRichOpp || threat.incoming >= 2 || (threat.attackers >= 1 && (me?.hp || 0) <= 2)) unlockIdxs.push(i);
+            if (tauntedRichOpp || threat.transferableIncoming >= 2 || (threat.transferableIncoming >= 1 && (me?.hp || 0) <= 2)) unlockIdxs.push(i);
           } else if (c.key === R.SK.MINI_T && c.target != null) {
             const o = state.p[c.target];
             if (o && o.hp > 0 && (o.ep || 0) >= 2 && !(o.rodGuard > 0)) unlockIdxs.push(i);
@@ -626,7 +628,7 @@ export function createRolloutEnv(opts) {
         ep: me ? (me.ep || 0) : 0,
         elec: me ? (me.elec || 0) : 0,
         H,
-        hctx: Float64Array.from(act.hctx),
+        hctx: Float64Array.from(hctxVec),
         feat16,
         ...(priv12 ? { priv12 } : {}),
         ...(holoPen > 0 ? { targetHp: target ? (target.hp || 0) : 0, ev0: ev0Base } : {}),
@@ -891,7 +893,8 @@ export function createRolloutEnv(opts) {
                 minePaid += mp.inc;
                 batchStat.payoffHits.mine += mp.share;
               }
-              if (payHit && mp.amt > 0) payHit[activeMineAi] = 1;
+              /* 即使 alive<=3 不发额外正向 payoffW，只要地雷真炸到人也不该再吃 wastePen 惩罚 */
+              if (payHit && (mp.amt > 0 || damageCreditShare(e, seat) > 0)) payHit[activeMineAi] = 1;
             }
           } else if (allowPosShape && (effPayoffW > 0 || payHit || defBlocked) && e.type === 'blocked' && e.to === seat && (e.amt || 0) > 0 && ai >= 0 && ai < ds.length && !ds[ai].push) {
             if (defBlocked && ALL_DEF_KEYS.has(ds[ai].key)) defBlocked[ai] += Math.min(2, e.amt || 1);
@@ -1082,6 +1085,7 @@ export function createRolloutEnv(opts) {
     const anchorScale = Number(req.anchorScale || 0);
     const condW = Number(req.condW || 0);
     const pairW = Number(req.pairW || 0);
+    const logitL2 = Math.max(0, Number(req.logitL2 || 0));
 
     let klSum = 0, klCnt = 0, clipCnt = 0;
     for (let k = 0; k < items.length; k++) {
@@ -1116,6 +1120,10 @@ export function createRolloutEnv(opts) {
       if (entW > 0) {
         const gEnt = dEntropy(act.logits, it.tape.keys, temp, t);
         for (let j = 0; j < up.length; j++) up[j] -= entW * gEnt[j];
+      }
+      if (logitL2 > 0 && up.length > 0) {
+        const l2Scale = logitL2 / up.length;
+        for (let j = 0; j < up.length; j++) up[j] += l2Scale * act.logits[j];
       }
       if (condW > 0 && it.condIdx >= 0) {
         const gC = dLogPi(it.condIdx, act.logits, it.tape.keys, temp, t);

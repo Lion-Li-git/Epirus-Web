@@ -14,8 +14,10 @@ import { install, readPack2, packInstallCfg } from './arch2.mjs';
 import { layoutOf, tailOf, tapeForward, tapeBackward, dLogPi, dLogKeyP } from './pg-lib.mjs';
 
 export function runSelftest3(W, P, params, label) {
-const T = W.EpirusTrainer, S = W.EpirusState, Play = W.EpirusPlay;
+const T = W.EpirusTrainer, S = W.EpirusState, Play = W.EpirusPlay, R = W.EpirusRules;
 const ly = layoutOf(P);
+const CHARGE_KEY = (R && R.SK && R.SK.CHARGE) || 'charge';
+const dkOf = (c) => (c && ly.L.keySplit && c.key === CHARGE_KEY && c.bead) ? (c.key + '#' + c.bead) : (c ? c.key : null);
 let seed = 20261031;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const mulberry = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -81,7 +83,7 @@ function logPiOf(pv, pt, idx, temp = 0.15) {
   const n = logits.length;
   const bestOf = {}, keysU = [];
   for (let i = 0; i < n; i++) {
-    const k = pt.cands[i].key;
+    const k = dkOf(pt.cands[i]);
     if (!(k in bestOf)) { bestOf[k] = -1e9; keysU.push(k); }
     if (logits[i] > bestOf[k]) bestOf[k] = logits[i];
   }
@@ -89,9 +91,9 @@ function logPiOf(pv, pt, idx, temp = 0.15) {
   for (const k of keysU) if (bestOf[k] > kmax) kmax = bestOf[k];
   let ktot = 0;
   for (const k of keysU) ktot += Math.exp((bestOf[k] - kmax) / temp);
-  const myK = pt.cands[idx].key;
+  const myK = dkOf(pt.cands[idx]);
   let kSum = 0;
-  for (let i = 0; i < n; i++) if (pt.cands[i].key === myK) kSum += Math.exp((logits[i] - bestOf[myK]) / temp);
+  for (let i = 0; i < n; i++) if (dkOf(pt.cands[i]) === myK) kSum += Math.exp((logits[i] - bestOf[myK]) / temp);
   return ((bestOf[myK] - kmax) / temp - Math.log(ktot)) + ((logits[idx] - bestOf[myK]) / temp - Math.log(kSum));
 }
 function analyticGrad(pt, idx, temp = 0.15) {
@@ -223,7 +225,7 @@ let fBad = 0, fN = 0, fTies = 0;
   const p = pts[13];
   if (p) {
     const fr = P.forwardCands(p.st, p.pid, p.cands, params, { temp: 1 });
-    const keys = p.cands.map((c) => c.key);
+    const keys = p.cands.map((c) => dkOf(c));
     const uniq = [...new Set(keys)];
     const t0 = tailOf(fr.logits, keys, 1);
     const tiedMax = new Set();

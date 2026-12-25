@@ -175,6 +175,11 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;text-align:center;line-he
 .side.opp2col .mpanel { margin-bottom:0; }
 @media(max-width:960px){
   #app.app-wide .battle{grid-template-columns:minmax(0,1fr)}
+  .battle{display:flex;flex-direction:column}
+  .battle .mid{order:1}
+  .battle #side-0{order:2}
+  .battle #side-1{order:3}
+  .battle #logdock{order:4}
   .side.opp2col{grid-template-columns:repeat(2,minmax(0,1fr))}
   .side.opp2col .mpanel,.skill-inspector,.onboard-bar span{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
@@ -204,7 +209,8 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;text-align:center;line-he
 }
 
 /* v1.9.0：对局页里的「规则说明」栏（玩家向） */
-#page-rules{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+#page-rules{max-width:980px;margin:0 auto;padding:18px 16px 40px;overflow-x:auto}
+#tr-evalbox{overflow-x:auto}
 #page-rules h2{font-size:17px;margin:26px 0 6px;color:#cfe3ff;font-weight:600}
 #page-rules p,#page-rules li{font-size:13.5px;line-height:1.85;color:#dfe7f3}
 #page-rules ol{margin:6px 0 0 20px;padding:0}

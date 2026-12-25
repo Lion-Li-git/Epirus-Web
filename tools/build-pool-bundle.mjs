@@ -13,7 +13,7 @@
  *
  * 用法：node tools/build-pool-bundle.mjs [--out=js/bundled-champion-pool.js] [--allow-empty] [--dry]
  */
-import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { braceObj, widOfArr } from '../champion-map/pack-id.mjs';
@@ -23,7 +23,7 @@ import { rejectUnknownFlags } from './audit-lib.mjs';
 /* v1.7.69：只在**本文件是入口**时校验 —— 量具既可能被当 CLI 跑，也可能被别的门 `import` 当模块用；
  *   后者时 `process.argv` 是**调用方**的 argv（例如 gate runner 的 `--part=`），无条件校验会把整轮门禁打红。 */
 if (process.argv[1] && process.argv[1].endsWith("build-pool-bundle.mjs")) {
-  rejectUnknownFlags(process.argv.slice(2), ['allow-empty', 'dry', 'global', 'key', 'out', 'srcKey', 'table', 'split', 'manifest', 'packdir', 'ver'], "build-pool-bundle");
+  rejectUnknownFlags(process.argv.slice(2), ['allow-empty', 'dry', 'global', 'key', 'out', 'srcKey', 'table', 'split', 'manifest', 'packdir', 'ver', 'prune'], "build-pool-bundle");
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -145,9 +145,20 @@ if (SPLIT) {
   for (const p of packBodies) packBytes += p.body.length;
   splitInfo = { manBody, packBodies, packBytes };
   if (!process.argv.includes('--dry')) {
-    mkdirSync(join(ROOT, PACKDIR), { recursive: true });
+    const pd = join(ROOT, PACKDIR);
+    mkdirSync(pd, { recursive: true });
+    const keepFiles = new Set(packBodies.map((p) => p.file));
+    const staleFiles = readdirSync(pd).filter((f) => f.endsWith('.js') && !keepFiles.has(f));
+    if (staleFiles.length) {
+      if (process.argv.includes('--prune')) {
+        for (const sf of staleFiles) unlinkSync(join(pd, sf));
+        console.log('   🧹 --prune 已清理过期构建分片 ' + staleFiles.length + ' 个');
+      } else {
+        console.log('   ⚠ ' + PACKDIR + '/ 中存在 ' + staleFiles.length + ' 个过期分片（加 --prune 可自动清理）');
+      }
+    }
     writeFileSync(join(ROOT, MANIFEST), manBody);
-    for (const p of packBodies) writeFileSync(join(ROOT, PACKDIR, p.file), p.body);
+    for (const p of packBodies) writeFileSync(join(pd, p.file), p.body);
   }
 }
 

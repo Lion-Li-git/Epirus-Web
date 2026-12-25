@@ -55,9 +55,9 @@ function requestError(req, u, needToken) {
   return null;
 }
 
-function setCors(req, res) {
+function setCors(req, res, allowNull) {
   const origin = req && req.headers ? String(req.headers.origin || '') : '';
-  if (origin && isAllowedOrigin(origin)) {
+  if (origin && isAllowedOrigin(origin) && (allowNull || origin !== 'null')) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
   }
@@ -66,7 +66,7 @@ function setCors(req, res) {
 }
 
 function sendJson(req, res, code, obj) {
-  setCors(req, res);
+  setCors(req, res, true);
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
 }
@@ -219,7 +219,7 @@ async function handleTrain(req, res, q) {
   const mode = modeRaw === 'ppo' ? 'ppo' : (modeRaw === 'supfit' || modeRaw === 'distill') ? 'supfit' : 'pg';
   const upRaw = String(q.get('up') || q.get('upstream') || DEFAULT_UP).trim();
   const upAbs = resolveInsideRoot(upRaw);
-  if (!upAbs || !existsSync(upAbs)) {
+  if (!upAbs || !existsSync(upAbs) || !statSync(upAbs).isFile()) {
     sseError('起点包不存在或路径越界：' + upRaw);
     return;
   }
@@ -248,7 +248,7 @@ async function handleTrain(req, res, q) {
     const games = Math.max(48, numParam(q, 'games', numParam(q, 'gens', 1000)));
     const batch = Math.max(8, numParam(q, 'batch', 96));
     const lr = numParam(q, 'lr', 0.0004);
-    const workers = Math.max(1, numParam(q, 'workers', 4));
+    const workers = Math.max(1, Math.min(8, Math.floor(numParam(q, 'workers', 4))));
     const payoffW = numParam(q, 'payoffW', 0.35);
     const shapeKey = String(q.get('shapeKey') || '').trim();
     const ecoMix = numParam(q, 'ecoMix', 0);
@@ -300,7 +300,7 @@ async function handleTrain(req, res, q) {
 
   await killActive();
 
-  setCors(req, res);
+  setCors(req, res, true);
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache',
@@ -321,14 +321,25 @@ async function handleTrain(req, res, q) {
 
   sendEv({ type: 'start', mode, up: upRaw, total, out: LATEST_OUT_REL, cmd: 'node ' + cmdArgs.join(' ') });
 
-  let buf = '';
+  let outBuf = '';
+  let errLineBuf = '';
   let errBuf = '';
   const flushLines = (chunk, isErr) => {
     const s = String(chunk);
-    if (isErr) errBuf = (errBuf + s).slice(-2000);
-    buf += s;
-    const parts = buf.split(/\r?\n/);
-    buf = parts.pop() || '';
+    if (isErr) {
+      errBuf = (errBuf + s).slice(-2000);
+      errLineBuf += s;
+      const parts = errLineBuf.split(/\r?\n/);
+      errLineBuf = parts.pop() || '';
+      for (const rawLine of parts) {
+        const line = rawLine.trim();
+        if (line && /^#|终|产物|判：|⚠|⛔|⚑/.test(line)) sendEv({ type: 'log', mode, line });
+      }
+      return;
+    }
+    outBuf += s;
+    const parts = outBuf.split(/\r?\n/);
+    outBuf = parts.pop() || '';
     for (const rawLine of parts) {
       const line = rawLine.trim();
       if (!line) continue;
@@ -345,7 +356,8 @@ async function handleTrain(req, res, q) {
   child.stderr.on('data', (c) => flushLines(c, true));
 
   let closed = false;
-  req.on('close', () => {
+  res.on('close', () => {
+    if (res.writableEnded) return;
     closed = true;
     if (activeChild === child) {
       activeChild = null;
@@ -362,7 +374,8 @@ async function handleTrain(req, res, q) {
   });
 
   child.on('close', (code) => {
-    if (buf.trim()) flushLines('\n', false);
+    if (outBuf.trim()) flushLines('\n', false);
+    if (errLineBuf.trim()) flushLines('\n', true);
     if (activeChild === child) activeChild = null;
     if (closed) return;
     const secs = Number(((Date.now() - t0) / 1000).toFixed(1));
@@ -422,7 +435,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.method === 'OPTIONS') {
-    setCors(req, res);
+    setCors(req, res, true);
     res.writeHead(204);
     res.end();
     return;

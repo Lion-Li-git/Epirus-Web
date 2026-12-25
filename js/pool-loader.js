@@ -92,11 +92,19 @@
       var s = document.createElement('script');
       /* 2026-12-13：15s → 10s。分片与整表各有一次超时，旧上限最坏让技能区灰 30s；
        *   10s 对 27 枚 ~400KB 分片已很宽松（实测正常 <1.5s），慢网则更早回退。 */
-      var timer = setTimeout(function () { reject(new Error('script load timeout: ' + src)); }, 10000);
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        s.onload = null;
+        s.onerror = null;
+        if (s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('script load timeout: ' + src));
+      }, 10000);
       s.src = src;
       s.async = false;
-      s.onload = function () { clearTimeout(timer); resolve(); };
-      s.onerror = function () { clearTimeout(timer); reject(new Error('script load failed: ' + src)); };
+      s.onload = function () { if (done) return; done = true; clearTimeout(timer); resolve(); };
+      s.onerror = function () { if (done) return; done = true; clearTimeout(timer); if (s.parentNode) s.parentNode.removeChild(s); reject(new Error('script load failed: ' + src)); };
       document.head.appendChild(s);
     });
   }

@@ -297,6 +297,8 @@ export function make(L, rng, scale) {
    * 默认 1 = 历史臂逐字不动。仅影响 actEnc 段（其余段仍 1/√fanIn）。 */
   const ACT_K = Math.max(0.01, Number(L.initActK || 1) || 1);
   for (const s of L.seg) {
+    /* modeBias / tacBias 按设计必须零初始化（Float64Array 默认全 0），否则 fanIn=1 ⇒ σ=0.25 会比主体输出大 15× */
+    if (s.name === 'modeBias' || s.name === 'tacBias') continue;
     const fan = L.fanIn[s.name];
     /* He-ish 定标：按 1/sqrt(fanIn) 而非全局同 σ ⇒ 各段初始输出尺度可比
      * （这也是"段感知"优化的前提：flat 变异在 5,000 维混结构上会让大扇入段 dominating）。 */
@@ -711,7 +713,7 @@ export function install(W, opts) {
     for (let i = 0; i < n; i++) if (logits[i] > best) { best = logits[i]; arg = i; }
     let phiRet = null;
     if (phis) { phiRet = new Float64Array(n * L.hid2); for (let i = 0; i < n; i++) phiRet.set(phis[i], i * L.hid2); }
-    return { probs, argmax: arg, cand: cands[arg] || null, logits, phi: phiRet, ...(TP ? { tape: TP } : {}) };
+    return { probs, argmax: arg, cand: cands[arg] || null, logits, phi: phiRet, ...(opts2 && (opts2.wantTape || opts2.wantHctx) ? { hctx: Float64Array.from(hctx) } : {}), ...(TP ? { tape: TP } : {}) };
   }
   /* ===== obs6 输入面（3 回合精确对手记忆 + 自注意/交叉注意 + skillHead + tBilin，11-14）=====
    * 与 policy2.forwardCands(obs6) / pg-lib.tapeForward6 逐字同源，改一处必改三处。 */
@@ -961,7 +963,7 @@ function forwardObs6(state, pid, cands, params, opts2) {
     for (let i = 0; i < n; i++) if (logits[i] > best) { best = logits[i]; arg = i; }
     let phiRet = null;
     if (phis) { phiRet = new Float64Array(n * L.hid2); for (let i = 0; i < n; i++) phiRet.set(phis[i], i * L.hid2); }
-    return { probs, argmax: arg, cand: cands[arg] || null, logits, phi: phiRet, ...(TP ? { tape: TP } : {}) };
+    return { probs, argmax: arg, cand: cands[arg] || null, logits, phi: phiRet, ...(opts2 && (opts2.wantTape || opts2.wantHctx) ? { hctx: Float64Array.from(hctx) } : {}), ...(TP ? { tape: TP } : {}) };
   }
   function forwardCands(state, pid, cands, params, opts2) {
     if (L.input === 'obs6') return forwardObs6(state, pid, cands, params, opts2);

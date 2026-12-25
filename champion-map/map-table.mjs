@@ -3,7 +3,7 @@
  * 只做四件事：解析表路径、读表、原子写表、身份/完整性守卫。
  * 不搬测量逻辑、不改阈值；默认 gen3，旧表只显式。
  */
-import { readFileSync, writeFileSync, existsSync, copyFileSync, renameSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync, renameSync, unlinkSync, mkdirSync } from 'node:fs';
 import { dirname, resolve, basename, join, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -107,7 +107,10 @@ export function writeTable(path, table, opts) {
   let backup = null;
   if (opts.backup !== false && existsSync(target)) {
     const ts = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+$/, '');
-    backup = target + '.bak-' + (opts.backupTool || 'map-table') + '-' + ts;
+    /* 备份统一落仓根 scratch/map-table-bak/（已被 .gitignore 忽略），不再往 champion-map/data/page/ 无限堆积 */
+    const bakDir = join(HERE, '..', 'scratch', 'map-table-bak');
+    mkdirSync(bakDir, { recursive: true });
+    backup = join(bakDir, basename(target) + '.bak-' + (opts.backupTool || 'map-table') + '-' + ts);
     copyFileSync(target, backup);
   }
   try { renameSync(tmp, target); }

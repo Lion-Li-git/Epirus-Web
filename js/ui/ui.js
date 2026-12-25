@@ -130,9 +130,11 @@
     const raw = sdRaw();
     if (raw === '') {
       const b = parseInt(dm.value, 10);
-      const o = { suddenDeathDmg: (isFinite(b) && b > 0) ? b : 1 };
+      const validDmg = (isFinite(b) && b > 0) ? b : 1;
+      const o = { suddenDeathDmg: validDmg };
       try { localStorage.setItem(SD_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
       on.value = '';
+      if (!(isFinite(b) && b > 0)) dm.value = String(validDmg);
       applySdToMode();
       refreshSdHints();
       return;
@@ -488,14 +490,15 @@
     const g = s.gesture ? (' · 手势：' + s.gesture) : '';
     let extra = '';
     if (st && st.p && st.p[0]) {
-      const cd = st.p[0].cooldown[key] || 0;
-      const modeOk = S.canUseSkillInMode(st, key);
+      const pv = previewRoundState(st);
+      const cd = pv.p[0].cooldown[key] || 0;
+      const modeOk = S.canUseSkillInMode(pv, key);
       if (!modeOk) extra = ' 【当前人数不可用】';
       else if (cd > 0) extra = ' 【大雷禁用剩 ' + cd + ' 回合】';
       else {
-        const c = S.computeCost(st, 0, key);
+        const c = S.computeCost(pv, 0, key);
         if (!c.ok) extra = ' 【' + c.reason + '】';
-        else if (!c.free && c.ep > st.p[0].ep) extra = ' 【ジ不足：需 ' + c.ep + '，当前 ' + st.p[0].ep + '】';
+        else if (!c.free && c.ep > pv.p[0].ep) extra = ' 【ジ不足：需 ' + c.ep + '，当前 ' + pv.p[0].ep + '】';
       }
     }
     box.textContent = '【' + s.name + ' · ' + (CAT_NM[s.cat] || '') + ' · 优先级 ' + (s.pri || 3) + '】' + tip + g + extra;
@@ -676,6 +679,10 @@ function toast(msg, ms) {
       const was = B.picking.key;
       B.picking = null; closeModal();
       addLog('div', 'ev dim', '（已放弃【' + skillName(was) + '】的目标选择）');
+    }
+    if (diesAtNextStart(B.state)) {
+      doPickMulti(key, null);
+      return;
     }
     if (key === R.SK.CHARGE) {
       B.picking = { key: key, bead: null };
@@ -1405,7 +1412,11 @@ function toast(msg, ms) {
       const mk = (!a || a.outcome === 'ok')
         ? ((a && a.voided) ? (a.voidReason === '相抵' ? '（相抵）' : '（无效）') : '')
         : (a.outcome === 'insufficient' ? '（ジ不足·未发动）' : a.outcome === 'banned' ? '（禁用无效）' : '（无效）');
-      parts.push(p.name + '=【' + skillName(a ? a.key : R.SK.JI) + tg + tg2 + '】' + mk);
+      if (a && a.reason === '已淘汰（无法行动）') {
+        parts.push(p.name + '=【已淘汰】');
+      } else {
+        parts.push(p.name + '=【' + skillName(a ? a.key : R.SK.JI) + tg + tg2 + '】' + mk);
+      }
     }
     return parts;
   }
@@ -1589,9 +1600,15 @@ function toast(msg, ms) {
       for (let pid = 1; pid < N; pid++) {
         picks.push(preState.p[pid].hp > 0 ? chooseAIMulti(preState, pid, Play.legalActions(preState, pid)) : null);
       }
-      S.attemptAction(B.state, 0, key, { bead: bead, target: target, target2: target2 });
+      if (B.state.p[0] && B.state.p[0].hp > 0) {
+        S.attemptAction(B.state, 0, key, { bead: bead, target: target, target2: target2 });
+      }
     } catch (err) { battleFatal(err); return; }
-    hint('你选择了【' + skillName(key) + (target != null ? ' → ' + B.state.p[target].name + (target2 != null ? '、' + B.state.p[target2].name : '') : '') + '】，对手思考中…');
+    if (B.state.p[0] && B.state.p[0].hp > 0) {
+      hint('你选择了【' + skillName(key) + (target != null ? ' → ' + B.state.p[target].name + (target2 != null ? '、' + B.state.p[target2].name : '') : '') + '】，对手思考中…');
+    } else {
+      hint('你在回合开始时被淘汰，正在推进本回合…');
+    }
     /* v1.8.45（11-06 夜 · 用户实测复现）：结算在 160~280ms 的 setTimeout 里补交 AI 出招并 resolve。
      * 这个窗口内点「新对局」/换人数/换血量 ⇒ newGame 换掉 `B.state` 与 `B.transcript`，
      * 旧闭包会把**旧局算好的 AI 出招打到新局上**（实测：新局日志出现"第 0 回合"伪记录、AI 白得收入，
@@ -2270,7 +2287,9 @@ function toast(msg, ms) {
     const gens = Math.max(10, Number(($('tr-remote-gens') && $('tr-remote-gens').value) || defGens));
     const batch = Math.max(8, Number(($('tr-batch') && $('tr-batch').value) || defBatch));
     const lr = Number(($('tr-lr') && $('tr-lr').value) || defLr) || defLr;
-    const seed = Number(($('tr-seed') && $('tr-seed').value) || 7) || 7;
+    const rawSeed = ($('tr-seed') && $('tr-seed').value) || '';
+    const parsedSeed = rawSeed === '' ? 7 : Number(rawSeed);
+    const seed = Number.isFinite(parsedSeed) ? parsedSeed : 7;
     const teacher = ($('tr-teacher') && $('tr-teacher').value) || 'toolkit';
     const shapeKey = ($('tr-shape') && $('tr-shape').value || '').trim();
     const winOnly = ($('tr-winonly') && $('tr-winonly').value) || '0';
@@ -2314,6 +2333,15 @@ function toast(msg, ms) {
       fetchProbe(base).then(function (res) {
         if (generation !== remoteGeneration) return;
         if (res.ok) { clearInterval(remoteRetry); remoteRetry = null; openRemote(base, cfg, generation); }
+        else if (res.status === 401) {
+          clearInterval(remoteRetry); remoteRetry = null;
+          if ($('tr-remote')) $('tr-remote').textContent = '训练服务已启动但拒绝了令牌（HTTP 401）：请核对令牌';
+          if ($('btn-stop')) $('btn-stop').disabled = true;
+        } else if (res.status === 403) {
+          clearInterval(remoteRetry); remoteRetry = null;
+          if ($('tr-remote')) $('tr-remote').textContent = '训练服务已启动但拒绝了页面来源（HTTP 403）';
+          if ($('btn-stop')) $('btn-stop').disabled = true;
+        }
       });
     }, 2000);
   }

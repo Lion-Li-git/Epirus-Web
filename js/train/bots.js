@@ -1694,7 +1694,7 @@ function makeRuleHuman(W, opts, rnd) {
    *   （否则标签说"3 号席是杂货铺"而它其实在打节奏型 —— 与 `scriptSeats` 那条同源纪律）。 */
   /* 混池是**显式声明**的（不给五条既有条目挨个补 mixable 标 ⇒ 少一处易碎的文本手术）：
      六只套路全进来，读招反制与人类替身都在，所以"混桌"不比原来少任何一种对手，只是不再整桌同一只。 */
-  const MIX_POOL = ['st:reflectmix', 'st:breakdef', 'st:mix', 'st:aggro', 'st:rulehuman'];
+  const MIX_POOL = ['st:reflectmix', 'st:breakdef', 'st:mix', 'st:aggro', 'st:combocounter', 'st:rulehuman'];
   function mixTableIds() {
     var out = [];
     for (var q = 0; q < MIX_POOL.length; q++) if (styleById(MIX_POOL[q])) out.push(MIX_POOL[q]);
