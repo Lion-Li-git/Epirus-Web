@@ -100,3 +100,16 @@
   - **激光眼线目前暂停额外投入**。
   - **重要观察**：对照技能总览表发现，近期推激光眼线有点过头——变成**逮着单个包拼命刷激光眼**（如单包 2800–4400 手、出手占比高达 `9.6%`），而不是**找好时机“少而精”使用并铺开到更多包**。
   - 下次研究/制定训练方案时，需将该问题纳入专题分析：**如何让低裸 ROI 但高对策价值的技能（如 `laserEye`、`holo`、`purify`）走“高选择性时机触发 + 跨包轻铺开”，而非“单包畸形高占比专刷”**。
+
+## 十、晚班 Wave 1 收口账（`21:22–22:55+08:00` · 三换代落地、`invited: 1→0`、`soft:cannon 4/4 OK`，按用户令暂停）
+
+- **已入池三换代（`poolSig=5229f68fe87d`，`26` 枚 `hard 13 / soft 13`，`OK 44 / 缺口 35`，`ΔOK=+1 / Δshort=-1`，`invited: 1→0`）**：
+  1. `V3-Z0-P38R5 → ARM-Z0P38-V8[soft]`：`promote --dry rc=0`、`2P 97.13%/51.25% PASS`、`seatKill=0`、**`cannon 1016@57.0%→1771@63.4%✓`（`soft:cannon 3→4/4 OK`）**、死爆珠 `429→146 (-66%)`、激光眼收敛 `3045→2786@51.2%`、珠经济闭环 `74.7%`（过期 `3.1→0.8/局`）、`floor -6.61`（极差 `47.73→30.61pt`）。
+  2. `V3-HL-P18HP-s7 → ARM-HL-S435[soft]`（`0.435·ARM-HL-V2 + 0.565·V3-HL-P18HP-s7` 同盆地融合）：`promote --dry rc=0`（破除 `G(long) 2.58→3.21/3.32` 阻断，**清零全池唯一 `invited=1`**）、`G4 2.7%/8.7%`、`G5 0%/0%`、`2P 92.31% PASS`、`seat multi ≤4.5% / long ≤4.0%`、保留全部稀缺票（含**少而精 `laserEye 28@55.4%`**、`bigT 194@68%`、`railgun 34@61.8%`、`transfer 79@111.4%`、`天火 61/61` 零空爆）、`floor 12.39`（极差 `31.53→26.93pt`）。
+  3. `ARM-EFF3-V4 → ARM-EFF3-V6[soft]`（`deepsaver + reflectspam` 长程桌微调）：将原先卡边触发相对人席线的 `long 攒钱+反弹`（`33.0%/28.5% → 17.0%/14.5%`）与 `long 重火力+反弹`（`30.0%/29.5% → 19.5%/21.5%`）腰斩，解锁 `26/26 seatKill=0`；`promote --dry rc=0`（`G=7.29/7.90`、`场A 52.4%`、`G5 0%/0%`）、`2P 98.19%/68.75% PASS (0落后)`、并集 `23→25/30`、保齐全部 9 有效技（`proto 131.8%`）、`holo 51→16`、孤咒 `14→8`、`floor 56.52`（极差 `16.00→13.40pt`）。
+- **本波淘汰臂记录（不重跑）**：`ARM-AR2-V3/V4`（`bigT 47.8%→64.5%` 但丢 `hard:miniT` 且 soup 无法兼得）、`ARM-CS8-V3/V4`（清 `holo` 但 `cannon`/`taunt` 下滑）、`ARM-TR2-V4/V5/V6`（修 `beadburst 100%` 与 `transfer 71.8%` 但 `bigT` 仍 `<20` 手，符合 `METHODOLOGY §48`）、`ARM-CS7-V3`（清 `0/57` 孤咒但掉 `transfer`）、`ARM-D1H1F-BT1`（`bigT 40.7%`）、`ARM-AR15F-V7`（`2P breakdef=0%`）。
+- **小管线隐患备忘**：`measure-point.mjs --reuse` 当 `staging/<id>-b-multi.tsv` 已存在时会跳过 `arena-b` 写回 `exam4n-arena{,-page}-1214.tsv`（若中途 `git checkout -- champion-map/data/` 后重跑 `--reuse` 会导致 `arena-noise-floor` 报缺行），后续可在 `measure-point.mjs` 补一行检查。
+- **验收**：`rebuild-map 105 PASS / 0 FAIL`（`1200` 行）、`diff-ladder`（`scratch/logs/ladder-batch-1225d-full.json`）**`16/16 ≥ 6.34σ`（`6.34σ–26.16σ`）**、`pool-add --audit bad=[] / invited=0`、`bundle 8.76 MB`；定向门禁（`meta-repo` / `ship-pool` / `ui-contract`）见本笔提交。
+- **下班开局优先事项（待用户下次启动）**：
+  1. `hard:bigT (3/7)`、`hard:transfer (3/4)`、`hard:cannon (2/4)` 仍是 `hard` 带最高价值缺口（且 `V3-AR15F[hard]` 是全池剩余历史债最重包：352 死电珠 + `breakdef 2.5%`）。
+  2. 专题分析低裸 ROI 对策卡（`laserEye` / `holo` / `purify`）的**少而精时机触发 + 跨包铺开**方案（本波已落地 `ARM-HL-S435` `laserEye 28@55.4%` 作为正面样本）。
