@@ -204,8 +204,7 @@ if (!FROM_STAGING) {
           const jsonLine = stdout.trim().split('\n').reverse().find((l) => l.trim().startsWith('{'));
           return JSON.parse(jsonLine || stdout.trim().split('\n').pop());
         };
-        const ar = await runArena('page');
-        const arX = await runArena('exam');
+        const [ar, arX] = await Promise.all([runArena('page'), runArena('exam')]);
         for (const [tag, mode, obj, doseTag, axis, fix] of [
           ['b-multi', 'multi', ar.short, 'page', 'B', 'ARENA24-PL-' + ARENA_EPOCH + '-PAGE'],
           ['b-long', 'long', ar.long, 'page', 'B', 'ARENA24-PL-' + ARENA_EPOCH + '-PAGE'],
@@ -219,13 +218,14 @@ if (!FROM_STAGING) {
         }
         const metaAr = { arS: ar.short.x4.toFixed(4), arL: ar.long.x4.toFixed(4), arR: ar.rAll.toFixed(4) };
         writeFileSync(join(ST, ID + '-bp.json'), JSON.stringify(metaAr) + '\n', 'utf8');
-        if (!NO_ADD) {
-          for (const [arObj, suffix] of [[ar, '-page'], [arX, '']]) {
+        for (const [arObj, suffix] of [[ar, '-page'], [arX, '']]) {
+          const rowLine = [ID, arObj.short.cells[2].x.toFixed(4), arObj.short.cells[3].x.toFixed(4), arObj.short.cells[5].x.toFixed(4), arObj.short.cells[8].x.toFixed(4), arObj.short.x4.toFixed(4),
+            arObj.long.cells[2].x.toFixed(4), arObj.long.cells[3].x.toFixed(4), arObj.long.cells[5].x.toFixed(4), arObj.long.cells[8].x.toFixed(4), arObj.long.x4.toFixed(4),
+            arObj.rAll.toFixed(4), arObj.short.r.toFixed(4), arObj.long.r.toFixed(4)].join('\t');
+          writeFileSync(join(ST, ID + '-arena-row' + suffix + '.tsv'), rowLine + '\n', 'utf8');
+          if (!NO_ADD) {
             const arFile = join(HERE, 'data/exam4n-arena' + suffix + '-' + ARENA_EPOCH + '.tsv');
             const prev = existsSync(arFile) ? readFileSync(arFile, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').filter((l) => l && !l.startsWith(ID + '\t')) : [];
-            const rowLine = [ID, arObj.short.cells[2].x.toFixed(4), arObj.short.cells[3].x.toFixed(4), arObj.short.cells[5].x.toFixed(4), arObj.short.cells[8].x.toFixed(4), arObj.short.x4.toFixed(4),
-              arObj.long.cells[2].x.toFixed(4), arObj.long.cells[3].x.toFixed(4), arObj.long.cells[5].x.toFixed(4), arObj.long.cells[8].x.toFixed(4), arObj.long.x4.toFixed(4),
-              arObj.rAll.toFixed(4), arObj.short.r.toFixed(4), arObj.long.r.toFixed(4)].join('\t');
             writeFileSync(arFile, prev.concat([rowLine]).join('\n') + '\n', 'utf8');
           }
         }
@@ -239,7 +239,7 @@ if (!FROM_STAGING) {
         const modes = SKIP_LONG ? ['multi'] : ['multi', 'long'];
         const mxOut = {};
         const mxRows = {};
-        for (const mode of modes) {
+        await Promise.all(modes.map(async (mode) => {
           const { stdout } = await execFileP('node', ['tools/exam-4n.mjs', '6', '77000', rel, '--exam=both', '--mode=' + mode, '--dose=exam', '--champ=' + mxChamp, '--champn=1'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
           const line = stdout.split('\n').filter((l) => l.startsWith('[冠军4N-v2]')).pop();
           if (!line) throw new Error('mixedfix 无 [冠军4N-v2] 行：' + mode);
@@ -250,6 +250,7 @@ if (!FROM_STAGING) {
           mxOut[mode] = { C: cMean, skU, skE };
           mxRows[mode] = [ID, get('h2'), get('h3'), get('h5'), get('h8'), get('x2'), get('x3'), get('x5'), get('x8'),
             get('n2'), get('n3'), get('n5'), get('n8'), '77000', '6', mode, 'exam', 'both(v2)', '', mxChampLabel, get('sec'), skU, skE].join('\t');
+          writeFileSync(join(ST, ID + '-mx-row-' + mode + '.tsv'), mxRows[mode] + '\n', 'utf8');
           if (!NO_ADD) {
             const mf = join(HERE, 'data/exam4n-mixedfix-1116-' + mode + '.tsv');
             if (existsSync(mf)) {
@@ -259,7 +260,7 @@ if (!FROM_STAGING) {
               writeFileSync(mf, linesMf.concat([mxRows[mode]]).join(crlf ? '\r\n' : '\n') + (crlf ? '\r\n' : '\n'), 'utf8');
             }
           }
-        }
+        }));
         const m = mxOut.multi, g = mxOut.long;
         const maxStr = (a, b) => (a || b) ? String(Math.max(Number(a || 0), Number(b || 0))) : '';
         const mxSummary = { MxC: m ? m.C : '', MxCL: g ? g.C : '', MxSkU: maxStr(m && m.skU, g && g.skU), MxSkE: maxStr(m && m.skE, g && g.skE) };
@@ -416,6 +417,29 @@ if (EXT_DISPLAY) {
         setD(okCol, rr[FT.ix.ok]); setD(failCol, rr[FT.ix.fails]);
         if (flag === '--allLong=1' && FT.ix.G !== undefined && rr[FT.ix.G] !== '') g2Meas = String(rr[FT.ix.G]);
       }
+    }
+  }
+}
+/* 若此前并发 --no-add 跑过测量，--from-staging 入册时在此处串行刷盘 arena / mixedfix 行（零重测、零竞态） */
+if (!NO_ADD && FROM_STAGING) {
+  for (const suffix of ['-page', '']) {
+    const sf = join(ST, ID + '-arena-row' + suffix + '.tsv');
+    if (!hasFile(sf)) continue;
+    const rowLine = readFileSync(sf, 'utf8').trim();
+    const arFile = join(HERE, 'data/exam4n-arena' + suffix + '-' + ARENA_EPOCH + '.tsv');
+    const prev = existsSync(arFile) ? readFileSync(arFile, 'utf8').replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').filter((l) => l && !l.startsWith(ID + '\t')) : [];
+    writeFileSync(arFile, prev.concat([rowLine]).join('\n') + '\n', 'utf8');
+  }
+  for (const mode of ['multi', 'long']) {
+    const sf = join(ST, ID + '-mx-row-' + mode + '.tsv');
+    if (!hasFile(sf)) continue;
+    const rowLine = readFileSync(sf, 'utf8').trim();
+    const mf = join(HERE, 'data/exam4n-mixedfix-1116-' + mode + '.tsv');
+    if (existsSync(mf)) {
+      const rawMf = readFileSync(mf, 'utf8');
+      const crlf = rawMf.includes('\r\n');
+      const linesMf = rawMf.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n').filter((l) => l && !l.startsWith(ID + '\t'));
+      writeFileSync(mf, linesMf.concat([rowLine]).join(crlf ? '\r\n' : '\n') + (crlf ? '\r\n' : '\n'), 'utf8');
     }
   }
 }
