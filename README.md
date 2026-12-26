@@ -2,7 +2,7 @@
 
 依据国际拍手游戏规则制定协会的规则（[原仓库 Lion-LiHaoyi/Epirus](https://github.com/Lion-LiHaoyi/Epirus)，规则文档 v2.1.0）实现的网页版：2–8 人对局 + 可选的自训练冠军 AI。
 
-> **当前版本：v2.4.23** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 26 枚 `hard 13 / soft 13`，全 `v:92 / obs6 / S1o / hid2=64 / bagFix=1 / seqOutV2=1` ‖ 19,681 参数 ‖ 家族 `23/24/25/26/27/28/29`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
+> **当前版本：v2.4.24** · 人数 2–8 × 血量 3/4/5 两根独立轴 · 全人数共用同一套分级冠军池（现役 26 枚 `hard 13 / soft 13`，全 `v:92 / obs6 / S1o / hid2=64 / bagFix=1 / seqOutV2=1` ‖ 19,681 参数 ‖ 家族 `23/24/25/26/27/28/29`），另支持导入历史 `v7` 冠军包（`FEAT_S=213` ‖ 5689 参数，2–5 人）
 > 规则见 [`docs/RULES-2P.md`](docs/RULES-2P.md) / [`docs/RULES-NP.md`](docs/RULES-NP.md)；版本历史与实验记录见 [`CHANGELOG.md`](CHANGELOG.md) 与 `docs/research/`。
 > 池口径：现役 **26/26 枚全为 `invited=0`**（零特批、零阻断、零人席否决，`pool-add --audit bad=[]` 且 `invitedBlocked=0`）。
 
