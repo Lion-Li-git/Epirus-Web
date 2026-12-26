@@ -1,7 +1,7 @@
 # pool-skill-report 对手夹具声明（fixtures 唯一登记处；PLAN-2026-11-18-late §1.4）
 # 规矩：夹具换内容 ⇒ fixtureKey 换代 ⇒ 新读数批次换列族（AGENTS §7「不同夹具的读数不混表」）。
 # 旧普查（11-16，crossenv）的夹具 = E9/P4/P9/MSB15R/WSEL9 五真包（已退役出池）⇒ 与本表不可混表。
-fixtureKey	fx-pool1226a
+fixtureKey	fx-pool1227a
 rulesFingerprint	(生成时由 tools/rules-fingerprint.mjs 现算，随 raw JSON 逐份带)
 # 观察层脚本对手（13；承 crossenv 11-16 10 名单 + 12-21 补入 cursestorm / bigtfocus 专精对策环境 + 12-25 补 protomine 咒/雷双挂手，全部在 training/server/opp-pool.mjs OPP_SPECS）
 script	gunspam
@@ -17,6 +17,7 @@ script	beadburst
 script	cursestorm
 script	bigtfocus
 script	protomine
+# 12-26 通宵班 v2.4.27 换锚（hard 3 枚原地升级：ARM-PRO2-V2→TN-PRO2-P2、CS8-HUMANX4B→FS-CS8-S55、MN-CM6-P11→UP-CM6-P1）：锚包随原地升级同步改为 TN-PRO2-P2,FS-CS8-S55,V3-CMBS,V3-D1221-CMN2,V3-AR13F ⇒ **fx-pool1227a**，全池 26 枚按 7da4f9a6 重扫 Stage 1（AGENTS §7/§8）。
 # 12-26 通宵班 v2.4.19 换锚（Wave 2 hard 3换3：退 V3-AR15F/V3-AR2/V3-D1H1F，进 P4C-S65-P1/ECO-S55Z/V7B5-MP45）：退役原钉定锚 V3-AR15F 与 V3-AR2，5 枚真包锚改钉换代前后均在池的 ARM-PRO2-V2,CS8-HUMANX4B,V3-CMBS,V3-D1221-CMN2,V3-AR13F ⇒ **fx-pool1226a**，全池 26 枚按 7da4f9a6 重扫 Stage 1（AGENTS §7/§8）。
 # 12-25 v2.4.15 后续 · 用户批准 PROPOSAL-2026-12-25 A 档（咒桌剂量）：观察层脚本 12→13（补 protomine 咒/雷双挂源）⇒ 总格 136→144；Stage-2 STRATA.react combos 2→4（纯咒桌 ×2）加厚反应族强度样本 ⇒ fixtureKey **fx-pool1224a → fx-pool1225a**，全池按 7da4f9a6 重扫 Stage 1。⚠ 在册前提（12-24 普查）：加咒格抬不动 affordability 帽，T4 purify/rod 仍按 §155.5 不设覆盖目标，本换代加厚的是反应族可测性不是新增覆盖门。
 # 12-24 v2.4.12 换代（3换3：退 CS-CMB/M4/H6B，进 V3-AR13F[soft]/V3-AR2[hard]/V3-AR15F[hard]，28→28，hard 14 / soft 14）：hard[:4]+soft[:1] 变为 V3-AR15F,V3-AR2,V3-CMBS,V3-D1221-CMN2,V3-AR13F ⇒ **fx-pool1224a**，全池按 7da4f9a6 重扫 Stage 1。
@@ -36,7 +37,7 @@ real-rule	pinned
 #   12-12 v2.3.13 一换一（CLEAN4→CMB-9101）：soft 头变成 CMB-9101 ⇒ fixtureKey fx-pool1209a → fx-pool1212a，全池 Stage-1 重扫。
 #   12-09 v2.3.4 换代 fx-pool1206c → fx-pool1209a：DG-PG2-ECO-A6→H6-ARMFS-HRD、V2-MINE-ARM-PPO→H5-MINEARM-SNAP、COMBO2P-TRANS-PPO→S2-T2E-MULTI，
 #   窗口随之变成 hard[:4] `A6W64-MINE-PPO,COMBO5K-MULTI-PPO,H5-MINEARM-SNAP,H6-ARMFS-HRD` + soft[:1] `LEW64-BEAM-C2-PPO`（AGENTS §7/§8 换代并全池重扫 26 枚）。
-real-opponents	ARM-PRO2-V2,CS8-HUMANX4B,V3-CMBS,V3-D1221-CMN2,V3-AR13F
+real-opponents	TN-PRO2-P2,FS-CS8-S55,V3-CMBS,V3-D1221-CMN2,V3-AR13F
 # Stage 2 分层格（强度对手场；名字都是 OPP_SPECS 脚本名；每组 4 席 = 1 冠军席 + 4 对手）
 stratum	break	wall,baguaspam,protowall,guardspam | guardgun,reflectspam,tankline,protowall
 stratum	counter	ringspam,beadburst,deepsaver,farmer | ringspam,gunfocus,snipespam,heavyfire

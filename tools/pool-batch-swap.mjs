@@ -151,7 +151,15 @@ const realOpps = realMatch ? realMatch[1].trim().split(',').map(s => s.trim()).f
 const realRuleMatch = /^real-rule\t(.+)$/m.exec(fixText);
 const isPinned = realRuleMatch && realRuleMatch[1].trim() === 'pinned';
 const brokenAnchors = realOpps.filter(id => dropSet.has(id));
-const needAllStage1 = !isPinned || brokenAnchors.length > 0;
+const fxMatch = /^fixtureKey\t(.+)$/m.exec(fixText);
+const curFxKey = fxMatch ? fxMatch[1].trim() : '';
+const fxStale = curFxKey ? keptRows.some(r => {
+  if (adds.some(a => a.id === r[0])) return false;
+  const p = join(ROOT, 'champion-map', 'data', 'skill-report', r[0] + '.json');
+  if (!existsSync(p)) return true;
+  try { return JSON.parse(readFileSync(p, 'utf8')).fixtureKey !== curFxKey; } catch { return true; }
+}) : false;
+const needAllStage1 = !isPinned || brokenAnchors.length > 0 || fxStale;
 if (brokenAnchors.length) {
   console.error('⛔ 退役名单撞上了 fixtures.tsv 钉定的真包锚：' + brokenAnchors.join(',') + ' ⇒ 请先更新 fixtures.tsv 的 fixtureKey 与 real-opponents 再重跑');
   process.exit(2);

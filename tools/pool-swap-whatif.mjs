@@ -30,14 +30,15 @@ for (const id in docs) { Object.keys(docs[id].coverage || {}).forEach(k => keys.
 for (const a of ADDS) { Object.keys(a.st.coverage || {}).forEach(k => keys.add(k)); Object.keys(a.st.perCast || {}).forEach(k => keys.add(k)); }
 const allKeys = [...keys].sort();
 const T3 = allKeys.filter(k => !T1.includes(k) && !T2.includes(k) && !T4.includes(k));
-const GRADE = [[T1, 2 / 3, 'T1'], [T2, 1 / 2, 'T2'], [T3, 1 / 4, 'T3'], [T4, 1 / 10, 'T4']];
+const GRADE = [[T1, 2 / 3, 'T1'], [T2, 1 / 2, 'T2'], [T3, 1 / 4, 'T3'], [T4, 0, 'T4']];
 const gradeOf = k => GRADE.find(([ks]) => ks.includes(k));
 const okOrCover = (t, kind) => kind === 'abs' ? t.eff >= t.need : t.use >= t.need;
 
 function bandTally(band) {
   const out = {};
   for (const [ks, ratio, g] of GRADE) {
-    const need = Math.max(1, Math.ceil(ratio * band.length));
+    /* §155 口径与 pool-skill-coverage.mjs 对齐：T4 固定需 1（不再 ceil(n/10)=2） */
+    const need = g === 'T4' ? 1 : Math.max(1, Math.ceil(ratio * band.length));
     for (const k of ks) {
       if (!allKeys.includes(k)) continue;
       const ps = band.map(m => probe(m.st, k));
