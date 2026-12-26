@@ -84,6 +84,7 @@
 - **血统修复（仅改图数据，不动池）**：
   - 补入 5 枚断链中间包（`unified.tsv 1219→1224` 行）：`V3-P4C`、`P4C-P1`、`P4C-P2`、`P4C-S65`（`soup`: `P4C-P1+P4C-P2`）与 `V7B5-SD-S1`。
   - 修正 `registry.tsv` 8 条父边：`V7B5-SD-S1 → B5-05-71`、`V7LDM-PPO-P2 → Ldemo`、`V7LDM-PURE-P1 → Ldemo` 统一改标 `parentSrc=distill-v3`；`P4C-S65-P1 → P4C-S65`；`V7B5-PPO-P3 → V7B5-SD-S1`；`V7B5-S45 → V7B5-PPO-P3`；`V7B5-MP45 → V7B5-PPO-P3 + V7B5-S45 (soup)`。
-  - 待后续补齐（本次按用户要求跳过测量，原件仍在 `scratch/arms/`）：`V7B5-PPO-P1/P2/P4/P5/P6/M1/M2`、`V7LDM-SD-S1/PPO-P1/PURE-SD`（10 枚）。
+  - **13:30 已补齐收口**：剩余 10 枚（`V7B5-PPO-P1/P2/P4/P5/P6/M1/M2`、`V7LDM-SD-S1/PPO-P1/PURE-SD`）均已测量入图（`unified.tsv 1224→1234` 行），`P4C / V7B5 / V7LDM` 三条支线 100% 闭环；还原 `P4C-S65-P1` 等 `META.ts` 修复 CI `D233`；核验 16 位哈希一致后将 `OBS6-SHAPEDIST..OBS6B2` 6 条 `seedpack` 虚线升格为 `hash` 实线（全库 `seedpack` `17→9`）。
+
 
 
