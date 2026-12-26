@@ -76,3 +76,14 @@
   - 终态：`OK 43 / 缺口 31`（`Δshort=-1`），`hard`/`soft` `floor` 中位 `59.24` vs `19.95`（`hard 20.75–113.29` / `soft -33.98–57.91`），`audit-register-coverage` 全绿、`check-canonical-seat 26/26` 全过、`pool-add --audit bad=[]`、`rebuild-map 105 PASS / 0 FAIL`（`1219` 行）、`diff-ladder 16/16 ≥4.90σ`（`4.90σ–21.90σ`）。
   - 隔离退役：`ARM-CMB9101-V4.json` 已移至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`。
 
+---
+
+## 七、血统补链修复与地雷同盆地分析（10:40–11:06）
+
+- **地雷包拥挤分析（下次去同质化依据）**：现池全部 4 枚地雷包同祖 `PFSP-C1-CANMINE (fam=22)`，19,681p 权重极近（`MN-AR13-H60 ↔ V3-AR13F`: `L2=0.57, cos=1.000, d3=0.040` 全池 #1 近；`MN-CM6-P11 ↔ MN-AR13-H60/V3-AR13F`: `L2=2.53/2.36, cos=1.000` 全池 #3/#5；对比 `V3-CMBS`: `L2=85.90, cos=-0.005`）。下次补地雷必须从异盆地（`CS8/CS10/V3-CMBS` 或新 `RGMN` 线）重新长出独立盆地，不再在 `PFSP-C1-CANMINE` 子孙里微移。
+- **血统修复（仅改图数据，不动池）**：
+  - 补入 5 枚断链中间包（`unified.tsv 1219→1224` 行）：`V3-P4C`、`P4C-P1`、`P4C-P2`、`P4C-S65`（`soup`: `P4C-P1+P4C-P2`）与 `V7B5-SD-S1`。
+  - 修正 `registry.tsv` 8 条父边：`V7B5-SD-S1 → B5-05-71`、`V7LDM-PPO-P2 → Ldemo`、`V7LDM-PURE-P1 → Ldemo` 统一改标 `parentSrc=distill-v3`；`P4C-S65-P1 → P4C-S65`；`V7B5-PPO-P3 → V7B5-SD-S1`；`V7B5-S45 → V7B5-PPO-P3`；`V7B5-MP45 → V7B5-PPO-P3 + V7B5-S45 (soup)`。
+  - 待后续补齐（本次按用户要求跳过测量，原件仍在 `scratch/arms/`）：`V7B5-PPO-P1/P2/P4/P5/P6/M1/M2`、`V7LDM-SD-S1/PPO-P1/PURE-SD`（10 枚）。
+
+
