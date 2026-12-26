@@ -192,13 +192,13 @@ export function createRolloutEnv(opts) {
     }
   }
   const UNLOCK_ALL = [R.SK.TANK, R.SK.ARMOR, R.SK.PROTO, R.SK.CANNON, R.SK.MINE, R.SK.TAUNT, R.SK.TRANSFER, R.SK.MINI_T, R.SK.LASER_EYE];
-  const UNLOCK_OPT = new Set([...UNLOCK_ALL, R.SK.MIRROR, R.SK.ROD, R.SK.PURIFY]);
+  const UNLOCK_OPT = new Set([...UNLOCK_ALL, R.SK.MIRROR, R.SK.ROD, R.SK.PURIFY, R.SK.FIRESTORM]);
   const UNLOCK_KEYS = new Set();
   if (o.unlock) {
     for (const rawTok of String(o.unlock).split(',').map((s) => s.trim()).filter(Boolean)) {
       if (rawTok === 'all') { for (const k of UNLOCK_ALL) UNLOCK_KEYS.add(k); continue; }
       const rk = resolveSk(rawTok, 'unlock');
-      if (!UNLOCK_OPT.has(rk)) throw new Error('--unlock 暂仅支持 tank,armor,proto,cannon,mine,taunt,transfer,miniT,laserEye,mirror,rod,purify,all，收到 "' + rawTok + '"');
+      if (!UNLOCK_OPT.has(rk)) throw new Error('--unlock 暂仅支持 tank,armor,proto,cannon,mine,taunt,transfer,miniT,laserEye,mirror,rod,purify,firestorm,all，收到 "' + rawTok + '"');
       UNLOCK_KEYS.add(rk);
     }
   }
@@ -510,6 +510,14 @@ export function createRolloutEnv(opts) {
             unlockIdxs.push(i);
           } else if (c.key === R.SK.PURIFY && me) {
             if (purifyStateOf(me).ready) unlockIdxs.push(i);
+          } else if (c.key === R.SK.FIRESTORM) {
+            let liveStickers = 0, armorSticker = false;
+            for (let qi = 0; qi < state.p.length; qi++) {
+              const q = state.p[qi];
+              if (qi === pid || !q || q.hp <= 0 || !Array.isArray(q.stickers)) continue;
+              for (const st of q.stickers) if (st.owner === pid && st.age <= 3) { liveStickers++; if (q.armor || q.lastSkill === R.SK.ARMOR) armorSticker = true; }
+            }
+            if (liveStickers >= 2 || armorSticker) unlockIdxs.push(i);
           }
         }
         if (unlockIdxs.length > 0) {

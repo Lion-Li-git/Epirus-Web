@@ -421,7 +421,12 @@ if (has('refresh')) {
      *   不等于"它没被量过/它没过体检" ⇒ 保持原样，只有明确跑出来/查出来才覆盖。**没查到 ≠ 作废。** */
     if (got) r[t.h.promoteVerdict] = got.verdict;
     const sk = seatKillOf(r[t.h.wid], seatFiles);
-    if (sk >= 0) r[t.h.seatKill] = String(sk);
+    const curSk = Number(r[t.h.seatKill]);
+    if (sk >= 0) {
+      /* 2026-12-26 用户裁定：带内平均值只在进池时决定；--refresh 不因旧包同伴均值漂移把入池时的 0 改写成 >0。 */
+      if (curSk === 0 && sk > 0) console.log('ℹ ' + r[t.h.id] + ' 带内参考漂移（入池=0，现重算=' + sk + '，保持入池值 0）');
+      else r[t.h.seatKill] = String(sk);
+    }
     if (Number(r[t.h.seatKill]) < 0) unknown++;
     if (before !== r[t.h.promoteVerdict] + '/' + r[t.h.seatKill]) changes.push(r[t.h.id] + ' ' + before + ' → ' + r[t.h.promoteVerdict] + '/' + r[t.h.seatKill]);
   }

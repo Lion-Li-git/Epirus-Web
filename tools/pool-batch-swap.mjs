@@ -241,20 +241,24 @@ run(process.execPath, [
     rdTable('90211', readFileSync(join(stageSeatDir, 'pool-seat-90211.tsv'), 'utf8')),
   ];
   const idx = seatKillIndexBand(pair, readWid, widBands);
-  const bad = [];
+  const bad = [], drifted = [];
   for (const r of newTable.rows) {
     const [id, wid] = r;
     const hit = idx.get(wid);
     const sk = hit ? hit.kills : -1;
     const prev = oldSk.has(id) ? oldSk.get(id) : null;
     if (sk < 0) bad.push(id + ': seatKill=-1 (缺失)');
-    else if (sk > 0 && (prev === null || prev === 0)) bad.push(id + ': seatKill=' + sk + (prev === null ? ' (新件)' : ' (回归 from 0)'));
+    else if (sk > 0 && prev === null) bad.push(id + ': seatKill=' + sk + ' (新件入池未过)');
+    else if (sk > 0 && prev === 0) drifted.push(id + ': canonical=' + sk + ' (入池时=0，仅参考均值漂移)');
   }
   if (bad.length) {
     console.error('⛔ 人席闸拦下（未改动 pool-members.tsv）：\n   · ' + bad.join('\n   · '));
     process.exit(2);
   }
-  console.log('✅ 人席闸通过：' + newTable.rows.length + ' 枚，0 新增回归');
+  if (drifted.length) {
+    console.log('ℹ 旧包带内参考漂移（12-26 用户裁定：平均值只在进池时判，不阻断优化、不改写旧包入池记录）：\n   · ' + drifted.join('\n   · '));
+  }
+  console.log('✅ 人席闸通过：' + newTable.rows.length + ' 枚，0 新件未过（旧包漂移 ' + drifted.length + ' 枚）');
 }
 
 /* ④ 增量 pool-2p-dist + 校验新件过 gate2P */

@@ -69,6 +69,7 @@ const readWid = (rel) => {
   try { return widOf(readFileSync(abs, 'utf8')); } catch (e) { return null; }
 };
 let bad = 0;
+const drifted = [];
 for (let i = 0; i + 1 < batches.length; i += 2) {
   const idx = seatKillIndexBand([batches[i], batches[i + 1]], readWid, widBands);
   for (const r of pool.rows) {
@@ -76,12 +77,18 @@ for (let i = 0; i + 1 < batches.length; i += 2) {
     const hit = idx.get(wid);
     const got = hit ? hit.kills : -1;
     if (got !== expected) {
-      bad++;
-      console.log('⛔ ' + id + ' seatKill 表=' + expected + ' canonical=' + got + (hit ? ' ids=' + hit.ids.join(',') : ' 未量到'));
+      /* 2026-12-26 用户裁定：带内平均值只在进池时决定；池持续优化后旧包因同伴均值下移而相对飘红，不阻断也不改写入池记录。 */
+      if (expected === 0 && got > 0) {
+        drifted.push(id + ' (入池=0, 现均值重算=' + got + (hit ? ', ids=' + hit.ids.join(',') : '') + ')');
+      } else {
+        bad++;
+        console.log('⛔ ' + id + ' seatKill 表=' + expected + ' canonical=' + got + (hit ? ' ids=' + hit.ids.join(',') : ' 未量到'));
+      }
     }
   }
 }
 if (bad) { console.error('⛔ ' + bad + ' 处 seatKill 与 canonical 两批复算不一致'); process.exit(2); }
+if (drifted.length) console.log('ℹ 旧包带内参考漂移（12-26 裁定：平均值只在进池时判，不阻断）：' + drifted.join(' · '));
 console.log('✅ canonical seatKill 对账通过：' + pool.rows.length + ' 枚 × ' + (batches.length / 2) + ' 对 ‖ ' + cell7 +
   (sameRate >= 0.9
     ? ' ‖ 同值率 ≥90% ⇒ 末格仍近似重复，`CELLS` 六格口径成立'
