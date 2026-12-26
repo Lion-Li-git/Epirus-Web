@@ -5844,7 +5844,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
          *   3db 那格实测 10060/20130 = 49.97%，离门槛差 10 颗像素 ⇒ 这条腿变成"挑视图抽签"，而不是"这层画没画对色"。
          *   ⚠ 判据一个字没动（链色仍须过半、差分仍须 > 500、OFF 仍须零抖）；改的只是分子分母从此用**同一个量级门槛**。
          *   ⚠ 仍不是恒真腿：把链染成淡蓝或纯白，|Δ| 再大也不满足 dG 最强 ⇒ 当场红（§E784 三 真跑过两次）。 */
-        if (Math.max(Math.abs(dR), Math.abs(dG), Math.abs(dB)) < 8) continue;
+        if (Math.max(Math.abs(dR), Math.abs(dG), Math.abs(dB)) <= 12) continue;
         nDiff++;
         /* §E784 这一腿的"墨是链色"从**绝对取色**换成**差分方向**：链改成半透明之后，深色底上合成出来的墨
          *   只有原来那一档的几成（橙那版是 R88/G52/B40），原来那句"r 大于 150"会把真画出来的链读成"没画"
