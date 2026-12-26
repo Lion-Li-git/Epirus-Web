@@ -288,7 +288,7 @@ const fit = (rows[0] && rows[0]._fit) ? String(rows[0]._fit).split('~') : [];
 const LIN = {}, REGTS = {}, REGFAM = {}, REGSTATUS = {}, G2M = {};
 for (const r of rows) {
   if (!r.id) continue;
-  LIN[r.id] = { fam: r.fam || '', famLabel: r.famLabel || '', ts: r.lin_ts || r.reg_ts || '', metaSeed: r.metaSeed || '', nameSeed: r.seed || '', parent: r.parent || '', parentOf: r.parentOf || '', parentName: r.parentName || '', wid: r.wid || '', parentSrc: r.parentSrc || '', parentOf2: r.parentOf2 || '', parentName2: r.parentName2 || '', parentSrc2: r.parentSrc2 || '', parentOf3: r.parentOf3 || '', parentName3: r.parentName3 || '', parentSrc3: r.parentSrc3 || '' };
+  LIN[r.id] = { fam: r.fam || '', famLabel: r.famLabel || '', ts: r.lin_ts || r.reg_ts || '', metaSeed: r.metaSeed || '', nameSeed: r.seed || '', parent: r.parent || '', parentOf: r.parentOf || '', parentName: r.parentName || '', wid: r.wid || '', parentSrc: r.parentSrc || '', parentOf2: r.parentOf2 || '', parentName2: r.parentName2 || '', parentSrc2: r.parentSrc2 || '', parentOf3: r.parentOf3 || '', parentName3: r.parentName3 || '', parentSrc3: r.parentSrc3 || '', teacher: r.teacher || '' };
   REGTS[r.id] = r.reg_ts || ''; REGFAM[r.id] = { fam: r.fam || '', famLabel: r.famLabel || '' }; REGSTATUS[r.id] = r.reg_status || '';
   if (r.g2 !== '' && r.g2 !== undefined && isFinite(+r.g2)) G2M[r.id] = +r.g2;
 }
@@ -533,6 +533,7 @@ const DATA = rows.map(r => ({
    *   来源是 tools/soup-pack.mjs 写进包 meta 的实录（每粒来源的 wid），由 lineage.mjs 反查成图上的节点。*/
   pof2: LIN[r.id] ? (LIN[r.id].parentOf2 || '') : '', psrc2: LIN[r.id] ? (LIN[r.id].parentSrc2 || '') : '',
   pof3: LIN[r.id] ? (LIN[r.id].parentOf3 || '') : '', psrc3: LIN[r.id] ? (LIN[r.id].parentSrc3 || '') : '',
+  teacher: LIN[r.id] ? (LIN[r.id].teacher || '') : '',
   gl: (r.g2 === '' || r.g2 === undefined) ? null : +r.g2,
   pv: r.id in PROM ? (PROM[r.id].pass ? 1 : 0) : null, pvText: r.id in PROM ? PROM[r.id].verdict : '', pb: r.id in PROM ? PROM[r.id].b : '',
   /* §E590 池层：pt = 该枚在池里的档（hard/mid/low），不在池里 = ''；psk = 人席否决格数（-1 = 没量过）；pi = 用户点名越过门槛 */
@@ -1577,6 +1578,7 @@ function tip(d) {
     '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) +
     '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '：' + failItems(d.fshorts) : '') + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '：' + failItems(d.flongs) : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
+    (d.teacher ? '\\n蒸馏教师 ' + d.teacher : '') +
     (backOf(d) ? '\\n⛔ 父边时间倒挂：父 ' + d.pof + ' 的 ts=' + backOf(d) + ' 晚于本枚 ' + d.ts : '') +
     '\\n名次 ' + (d.rk != null ? (d.rk + '/' + NVER) : '不计入排名') +
     (d.pv === null || d.pv === undefined ? '' : '\\npromote --dry：' + (d.pv === 1 ? '✅ ' + (d.pvText || 'pass') : '⛔ ' + (d.pb || d.pvText))) +
@@ -2375,7 +2377,7 @@ function chainOf(id) {
     seen[cur] = dep; out.deep[cur] = dep;
     var i = nOf(cur); if (i < 0) continue;
     var d = P[i], ps = [];
-    if (d.pof) ps.push([d.pof, d.psrc || '']);
+    if (d.pof && d.psrc !== 'distill-v3' && d.psrc !== 'distill-v7') ps.push([d.pof, d.psrc || '']);
     if (d.pof2) ps.push([d.pof2, d.psrc2 || 'soup']);
     if (d.pof3) ps.push([d.pof3, d.psrc3 || 'soup']);
     for (var k = 0; k < ps.length; k++) {
@@ -2882,7 +2884,7 @@ function drawTree(fr) {
    *   ⚠ 网格每帧重算（平移/缩放会改密度）；代价 = 726×5 次算术 + 726 次 stroke + 3630 次 addColorStop（与改动前同量级）。
    *     ELOG=0 是页内那两条判据自己用的对照组（固定 alpha），不是给用户的开关。 */
   var EA0 = 0.30, ED0 = 25, EMIN = 0.03, EGRID = Math.max(10, Math.round(22 * devicePixelRatio));
-  var NINF = 0, NDIST = 0   /* §DS②：路径推断来源的父边条数；NDIST=行为蒸馏教师边（distill-v3 / distill-v7）*/
+  var NINF = 0   /* §DS②：路径推断来源的父边条数（与槽位接替/倒挂同型）*/
 var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 = 0; NSELF = 0;
   EDGR = { n: 0, segs: 0, amin: 1, amax: 0, hub: null, hubn: 0, probe: [], inked: 0 };
   if (st.edges !== 'off') {
@@ -2899,7 +2901,9 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
        *   ⚠ 原来这一档写的是 「psrc !== 'hash'” ⇒ 连 「hash-emb”（§E464 那批靠"嵌入后身份"才对上的）都不画，
        *     与同一文件里"实线 = hash / hash-emb"的分级自相矛盾；这次一起收进来。 */
       if (st.edges === 'hash' && dd.psrc !== 'hash' && dd.psrc !== 'hash-emb' && dd.psrc !== 'seedpack-wid') continue;
-      var bq = backOf(dd), cq = dd.psrc === 'slot-chain', sq = dd.psrc === 'soup', dstq = (dd.psrc === 'distill-v3' || dd.psrc === 'distill-v7');
+      var bq = backOf(dd), cq = dd.psrc === 'slot-chain', sq = dd.psrc === 'soup';
+      /* 蒸馏教师属于训练手段/属性（统一记在详情卡 teacher），不画成权重血统连线，避免全库近百条蒸馏线形成蜘蛛网。 */
+      if (dd.psrc === 'distill-v3' || dd.psrc === 'distill-v7') continue;
       /* §E490 融合粒的**两根父边同色**（用户 10-08：「让两根融合线都用同一个颜色。可以用红色的和蓝色区分开」）：
        *   原来第一父走普通淡蓝、只有第二父是紫 ⇒ 读起来像"一枚热启动 + 一枚额外说明"，
        *   而事实是这两条边**是同一种关系**（这枚 = 这两粒的权重平均）。所以两条一起换红、一起实线。
@@ -2921,9 +2925,9 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
       /* §2026-10-08 DS②（用户：「黄虚线比蓝线还显眼…灰点线又太虚…既然这两个都是不能完全确定的类型，
        *   你就统一成一种线，能见度跟蓝线差不多或略低」）：**三类不确定合一个 kind** ——
        *   倒挂假边(bq) / 槽位接替边(cq) / 路径推断(seedpack·arm·slot-at-time) 全部 = kind 1（淡蓝虚线）。 */
-      if (!_idenBacked && !cq && !bq && !sq && !dstq) NINF++;   /* §DS②②：路径推断来源（seedpack/arm/slot-at-time）—— 别把槽位接替或蒸馏也算进来 */
-      var kind = (sq ? 3 : (dstq ? 5 : (_idenBacked ? 0 : 1)));
-      if (bq) NBACK++; if (cq) NCHAIN++; if (kind === 3) { NSOUP++; NSOUP1++; } if (kind === 5) NDIST++;
+      if (!_idenBacked && !cq && !bq && !sq) NINF++;   /* §DS②②：路径推断来源（seedpack/arm/slot-at-time）—— 别把槽位接替也算进来 */
+      var kind = (sq ? 3 : (_idenBacked ? 0 : 1));
+      if (bq) NBACK++; if (cq) NCHAIN++; if (kind === 3) { NSOUP++; NSOUP1++; }
       var pa = pos[dd.pof], pb2 = pos[dd.id];
       /* §E469 每条边同时带**纸面坐标**（papA/papB）：密度网格建在那一层上，而不是建在投影后的屏幕上。
        *   屏幕空间网格 = 平移 1px 就可能整体换格 ⇒ 一条线的 alpha 离散跳档（实测偏航 0.05rad 跳 0.27，
@@ -2984,7 +2988,7 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
        *   上一版把整条边取一个均值 ⇒ 一条长线只要蹭到扇根那一格，整条被拉到地板（用户 10-08 11:0x：
        *   「这一版密集处确实好了，但是单根线看不见了」）。均值这件事在"根密尾疏"的边上必然冤枉尾段。
        *   渐变仍是**一次落笔** ⇒ 不会有 §E467a 那种分桶断口；密处压到地板、疏处回到全 alpha。 */
-      var ST5 = [0, 0.25, 0.5, 0.75, 1], AL5 = [], col3 = (kd === 3 || kd === 4) ? '248,81,73' : (kd === 5 ? '180,140,255' : (kd === 1 ? '104,168,214' : '120,200,255'));
+      var ST5 = [0, 0.25, 0.5, 0.75, 1], AL5 = [], col3 = (kd === 3 || kd === 4) ? '248,81,73' : (kd === 1 ? '104,168,214' : '120,200,255');
       var PA2 = EL[e2][6] || A2, PB2 = EL[e2][7] || B2, PC2 = EL[e2][8] || C2;
       for (var s2 = 0; s2 < 5; s2++) {
         var t0 = ST5[s2], i0 = 1 - t0;
@@ -3020,8 +3024,7 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
        *   §E487 融合的第二父边（kd=3，紫）**走实线**：它是一条真血统（这枚确实是那两枚的平均），
        *   只是"不是热启动" —— 用颜色分辨就够了，再加虚线会让人读成"这条更不可信"。 */
       GT.save();
-      if (kd === 5) GT.setLineDash([6 * devicePixelRatio, 3 * devicePixelRatio, 2 * devicePixelRatio, 3 * devicePixelRatio]);   /* 行为蒸馏教师边：淡紫点划线 */
-      else if (kd && kd !== 3 && kd !== 4) GT.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]);   /* §DS②：只留一种虚线 */
+      if (kd && kd !== 3 && kd !== 4) GT.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]);   /* §DS②：只留一种虚线 */
       /* §E673 新法律：**一条线一个静态 alpha**（沿程不渐变 ⇒ 你点的"一根长线不同位置亮度不同"从根上去掉；
        *   密不透的差别交给累加之后的那张对数表按**像素**处理，而不是按"这条线蹭到了哪一格"处理）*/
       GT.strokeStyle = ELOG_ON ? ('rgba(' + col3 + ',' + AL5[0].toFixed(3) + ')') : gr;
@@ -3104,7 +3107,6 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
     (NSELF ? ' ‖ 自环已剔除 ' + NSELF + ' 条（父解析成它自己，不是父边）' : '') +
     /* §E487：融合粒的第二父走紫色实线 —— 它是"两枚的权重平均"里的那一条，不是热启动 */
     (NSOUP ? ' ‖ 红线 = 融合父边 ' + NSOUP + ' 条（这枚 = 多粒的权重平均；第一/第二/第三父各自连一个父，不是热启动）' : '') +
-    (NDIST ? ' ‖ 紫点划线 = 行为蒸馏 ' + NDIST + ' 条（非权重热启动；distill-v3 同代 / distill-v7 跨代）' : '') +
     /* §E442：RUNNER-BASE 那批边现在**画得出来了**（收到时间轴最左那颗灰菱形），所以这句话从原来的"这条边上不画"
        改成说清它连的是什么。'hash'/'off' 两档不画 ⇒ 计数为 0 就整段不出现，不许承诺图上没有的东西。 */
     (NRBASE ? ' ‖ 另有 ' + NRBASE + ' 枚的父指针解析不到图上任何一枚（见页内那条血统边判据）' : '') +

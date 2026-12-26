@@ -29,7 +29,7 @@ function writeTsv(p, head, rows) {
   writeFileSync(tmp, out, 'utf8');
   renameSync(tmp, p);
 }
-const EXTRA = ['fam','famLabel','metaSeed','wid','parent','parentOf','parentName','parentSrc','parentOf2','parentName2','parentSrc2','parentOf3','parentName3','parentSrc3','lin_ts','reg_ts','reg_status','promoteVerdict','promoteBlocks','poolTier','seatKill','poolInvited','poolPromoteVerdict','poolHistory','poolHistoryWid','g2','feasTag','feasFails','skeS','skeL','_fit','_metaRulerA','_metaRulerB','_metaALabel','_metaBLabel','_metaBatchId','_metaChampCsv','_metaChampDirty'];
+const EXTRA = ['fam','famLabel','metaSeed','wid','parent','parentOf','parentName','parentSrc','parentOf2','parentName2','parentSrc2','parentOf3','parentName3','parentSrc3','teacher','lin_ts','reg_ts','reg_status','promoteVerdict','promoteBlocks','poolTier','seatKill','poolInvited','poolPromoteVerdict','poolHistory','poolHistoryWid','g2','feasTag','feasFails','skeS','skeL','_fit','_metaRulerA','_metaRulerB','_metaALabel','_metaBLabel','_metaBatchId','_metaChampCsv','_metaChampDirty'];
 
 const base = readTsv(UNI) || (SEED ? readTsv(resolve(ROOT, SEED)) : null);
 if (!base) { console.error('⛔ 没有 ' + UNI + '；否则先给一次 --seed-display=champion-map/data/display.tsv'); process.exit(2); }
@@ -127,6 +127,7 @@ for (const id of ids) {
   r.parentOf3 = lid.parentOf3 || (rg && rg.parentOf3) || r.parentOf3 || '';
   r.parentName3 = lid.parentName3 || (rg && rg.parentName3) || r.parentName3 || '';
   r.parentSrc3 = lid.parentSrc3 || (rg && rg.parentSrc3) || r.parentSrc3 || '';
+  r.teacher = lid.teacher || r.teacher || '';
   r.lin_ts = lid.ts || '';
   const ft = featById.get(id); if (ft) for (const c of FEAT_COLS) if (ft[c] !== undefined) r[c] = ft[c];
   const pj = projById.get(id); if (pj) for (const c of PROJ_COLS) if (pj[c] !== undefined) r[c] = pj[c];
