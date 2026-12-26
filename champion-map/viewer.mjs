@@ -2846,19 +2846,106 @@ function drawTree(fr) {
    *   ⚠ 格内抖动（同一秒训出的一撮）**两态都留在纵方向**：上一版把它挪去横方向，正逢地板被压扁 ⇒ 一撮点全叠成一条横线。
    *   立体态反而要它：同一格里纵向散开一点才好观察（用户点名）。*/
   var pos = {}, base = {}, pap = {};
+  /* 谱系行内纵向排布（取代原先纯哈希随机抖动）：
+   *   1) 按跨行权重父/子方向把「只接上方家族」的节点放行上侧、「只接下方家族」的节点放行下侧；
+   *   2) 做 4 轮确定性重心松弛（同行父子拉直、跨行邻点贴近对应上下缘）；
+   *   3) 对同一家族行内时间相近（<0.012×图宽）的点做轻度纵向排斥并钳回 [-0.48, +0.48]，避免重叠且不串行。 */
+  var JIT = new Array(N);
+  (function () {
+    var famRow = {}, idIdx = {};
+    for (var fi = 0; fi < fams.length; fi++) famRow[fams[fi]] = fi;
+    for (var ii = 0; ii < N; ii++) { idIdx[P[ii].id] = ii; JIT[ii] = 0; }
+    var nbrs = new Array(N);   // 每节点邻接表：[对方索引, 对方行差sign (-1上/0同/+1下), 权重]
+    for (ii = 0; ii < N; ii++) nbrs[ii] = [];
+    var addEdge = function (a, b, w) {
+      if (a < 0 || b < 0 || a === b || !VIS[a] || !VIS[b]) return;
+      var ra = famRow[P[a].fam], rb = famRow[P[b].fam];
+      if (ra === undefined || rb === undefined) return;
+      var sgn = rb > ra ? 1 : (rb < ra ? -1 : 0);
+      nbrs[a].push([b, sgn, w]);
+      nbrs[b].push([a, -sgn, w]);
+    };
+    for (ii = 0; ii < N; ii++) {
+      if (!VIS[ii]) continue;
+      var dm = P[ii];
+      if (dm.pof && dm.psrc !== 'distill-v3' && dm.psrc !== 'distill-v7' && idIdx[dm.pof] !== undefined) addEdge(idIdx[dm.pof], ii, 1.0);
+      if (dm.pof2 && idIdx[dm.pof2] !== undefined) addEdge(idIdx[dm.pof2], ii, 0.8);
+      if (dm.pof3 && idIdx[dm.pof3] !== undefined) addEdge(idIdx[dm.pof3], ii, 0.8);
+    }
+    // 初值：有跨行连接按上下方向落位；纯同行节点保留轻微确定性散开作为打破对称的种子
+    for (ii = 0; ii < N; ii++) {
+      if (!VIS[ii] || P[ii].famTop) { JIT[ii] = 0; continue; }
+      var nb = nbrs[ii], up = 0, dn = 0;
+      for (var k = 0; k < nb.length; k++) {
+        if (nb[k][1] < 0) up += nb[k][2];
+        else if (nb[k][1] > 0) dn += nb[k][2];
+      }
+      var seed = (((ii * 2654435761) % 1000) / 1000 - 0.5) * 0.22;
+      if (up + dn > 0) JIT[ii] = ((dn - up) / (up + dn)) * 0.42 + seed * 0.35;
+      else JIT[ii] = seed * 2.2;
+    }
+    // 4 轮重心松弛：跨行邻点作为 ±0.48 边界锚，同行邻点拉向彼此当前纵向位置
+    var nextJ = new Array(N);
+    for (var it = 0; it < 4; it++) {
+      for (ii = 0; ii < N; ii++) {
+        if (!VIS[ii] || P[ii].famTop) { nextJ[ii] = 0; continue; }
+        var nbs = nbrs[ii];
+        if (!nbs.length) { nextJ[ii] = JIT[ii]; continue; }
+        var sum = 0, ws = 0;
+        for (var j = 0; j < nbs.length; j++) {
+          var o = nbs[j][0], sg = nbs[j][1], wt = nbs[j][2];
+          var tgt = sg === 0 ? JIT[o] : (sg * 0.48);
+          var wEff = sg === 0 ? wt * 1.15 : wt * 1.35;
+          sum += tgt * wEff; ws += wEff;
+        }
+        var blended = ws > 0 ? (JIT[ii] * 0.25 + (sum / ws) * 0.75) : JIT[ii];
+        nextJ[ii] = blended < -0.48 ? -0.48 : (blended > 0.48 ? 0.48 : blended);
+      }
+      for (ii = 0; ii < N; ii++) JIT[ii] = nextJ[ii];
+    }
+    // 同时间窗口轻微纵向排斥，防止重叠
+    var byRow = {};
+    for (ii = 0; ii < N; ii++) {
+      if (!VIS[ii] || P[ii].famTop) continue;
+      var tv2 = Date.parse(P[ii].ts); if (!isFinite(tv2)) continue;
+      var r0 = famRow[P[ii].fam]; if (r0 === undefined) continue;
+      (byRow[r0] || (byRow[r0] = [])).push([ii, tv2]);
+    }
+    var xTol = (tmax - tmin) * 0.012;
+    for (var rk in byRow) {
+      var arr = byRow[rk];
+      if (arr.length < 2) continue;
+      for (var p2 = 0; p2 < 2; p2++) {
+        arr.sort(function (a, b) { return JIT[a[0]] - JIT[b[0]] || a[1] - b[1]; });
+        for (var a = 0; a < arr.length; a++) {
+          var ia = arr[a][0], ta = arr[a][1];
+          for (var b = a + 1; b < arr.length; b++) {
+            var ib = arr[b][0], tb = arr[b][1];
+            if (Math.abs(tb - ta) > xTol) continue;
+            var gap = JIT[ib] - JIT[ia];
+            if (gap < 0.16) {
+              var push = (0.16 - gap) * 0.5;
+              JIT[ia] = Math.max(-0.48, JIT[ia] - push);
+              JIT[ib] = Math.min(0.48, JIT[ib] + push);
+            }
+          }
+        }
+      }
+    }
+  })();
   function PT(i) {
     var d = P[i], tv = Date.parse(d.ts); if (!isFinite(tv)) return null;
     if (!VIS[i]) return null;      /* §E338 批次过滤：不在当前批次 ⇒ 不落格、不连线、不进命中表 */
     var ri = fams.indexOf(d.fam); if (ri < 0) return null;
     /* 旧槽位冠军的合成行不抖动：它是“排最上面”的参照行，抖动会让它的中位 y 与下一行
      * 只差几个像素，页内判据（旧包行中位必须比其余家族行最小中位高 10px）就会假红。 */
-    var jit = d.famTop ? 0 : (((i * 2654435761) % 1000) / 1000 - 0.5);
+    var jit = d.famTop ? 0 : JIT[i];
     /* 旧槽位合成行额外上移 12px：家族行压缩后它与下一行的中位差会掉到 <10px，页内判据要的是“明确在最上面”。 */
     var topLift = d.famTop ? -12 * devicePixelRatio : 0;
-    var px = X(tv), py = padT + (ri + 0.5) * rowH + jit * rowH * 0.66 + topLift;   /* **纸面坐标**（§E379：与底图同一套，视图变换交给 PS） */
+    var px = X(tv), py = padT + (ri + 0.5) * rowH + jit * rowH * 0.78 + topLift;   /* **纸面坐标**（§E379：与底图同一套，视图变换交给 PS） */
     var uf = Math.max(0, Math.min(1, (Fv(d) - FR3[0]) / ((FR3[1] - FR3[0]) || 1)));
     return [PS(px, py, uf * LIFT * T3), PS(px, py, 0),
-            [px, padT0 + (ri + 0.5) * rowH0 + jit * rowH0 * 0.66 + topLift]];   /* 第三项 = 挤行之前的纸面点（§E469 密度建在那一层）*/
+            [px, padT0 + (ri + 0.5) * rowH0 + jit * rowH0 * 0.78 + topLift]];   /* 第三项 = 挤行之前的纸面点（§E469 密度建在那一层）*/
   }
   for (i = 0; i < N; i++) { var q = PT(i); if (!q) continue; pos[P[i].id] = q[0]; base[P[i].id] = q[1]; pap[P[i].id] = q[2]; }
   if (T3 > 0.02) {   /* 立柱：把"浮在多高"接回底图上那一格，否则立体里读不出它属于哪一行 */
