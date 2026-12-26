@@ -65,3 +65,14 @@
   - 根因定位：`V3-AR13F`（`44.8%/1.93`）与盘上未入池强母本 **`V3-AR13`（`54.7%/2.28`）** 只在 `8:multi/5:multi` 进攻桌埋雷；`V3-D1M1F`（`3.1%/0.03`）总在 `wall/ringspam/deepsaver` 等不打它的桌埋雷导致 83/96 过期。
   - 从 `V3-AR13` 续训 `MN-AR13-P1/P3/P4` 并同盆地融合 `0.40·P3 + 0.60·P4` 得 **`MN-AR13-H60`**（`fam=28`）：`mine 29@41.4%(1.76伤/颗, 59×)`（**`soft:mine 1→2/4`**）、`miniT 87@0.690`（**`soft:miniT 1→2/4`**）、`cannon 1097@63.0%`（**`soft:cannon 4→5/4`**）、`holo 35@0.0%`（无损接棒 `soft:holo 1/4`）、`dE/B 46/0→3/0`、`2P 98.75%/78.75%`（`reflectmix 13.8→100%`）、`promote rc=0`（`G 6.31/7.32`）、人席 20/28 格 `0.0%`、`floor 31.49`（极差 `18.40pt`）、`缺口 34→32`、`diff-ladder 16/16 ≥8.61σ`。
   - 隔离退役：`V3-D1M1F.json` 已移至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`。
+
+---
+
+## 六、强带地雷冲刺收口（09:23–10:06 · `v2.4.23` · `hard:mine 1→2/4`）
+
+- **上线 `v2.4.23`（`ARM-CMB9101-V4 → MN-CM6-P11[hard]`，`poolSig=fedd1bf9ec8b`，`epirus302`）**：
+  - 血统：`V2-CMINE-ARM6-PPO`（`bagFix=0`, `MN=113@19.6%(0.52)`）→ `MN-CM6-P1/P2`（`P2: 226@23.9%(0.73), RG=76@100%, BT=40@54%, 2P=98.41%`）→ `P9`（`bagFix=1`, `minePen=0.35`, `payoffW=0.06`, 混合被动+进攻池，`138@31.9%(0.89), RG=19`）→ **`MN-CM6-P11`**（`minePen=0.40, payoffW=0.06, shapeKey=railgun:0.08, ecoMix=0.32`）：`wr=44.3%`、**`mine 72@29.2%(0.82伤/颗, eff=54.6%)`（`hard:mine 1→2/4`）**、**`railgun 29@100.0%`**、`cannon 1179@64.9%`、`sword 1708@77.2%`、`tank 85@80.0%`、`ring 41.2%/3.19/ch97`；`80g 2P PASS 95.78%/48.75%`（1 落后格，`reflectmix=97.5%`）；`promote --dry rc=0`（`G 6.27/7.96`, `座极差 4.3pt`, `G4/G5 0.3%/1.3%`, `场A 43.4%`, `场B 100%`, `防质量 8.1%`）；人席 `16/28` 格 `0.0%`、最差 `17.5%`（`seatKill=0`）；`floor` 中位 `20.75`（极差 `23.28pt`；低于退役 `ARM-CMB9101-V4` 的 `81.54`）。
+  - 关键教训：① `bagFix=0→1` 跨代需足量 LR（`lr=8e-5` 令 `reflectmix=0%`，`1.5e-4` 恢复 `100%`）；② `--shapeKey=mine:0.15` 造成纯施放刷分（`858–1641` 手，`6.7–9.8%`）；③ 仅靠进攻对手池即使去 `shapeKey` + 开 `minePen=0.12–0.18` 仍会“零 EP 彩票盲铺”（`521–1153` 手，`6.6–8.3%`），必须补回 `wall/deepsaver/baguaspam/ringspam/cursestorm` 被动对手池并配 `minePen=0.25–0.40, payoffW=0.06–0.08` 才能把 `triggerRate` 拉到 `28.6–31.9%`；④ 跨盆地 soup（`SC40/SC55/S6C50/SC50M`）与稀释 soup（`SP1011` `RG=17`）均淘汰。
+  - 终态：`OK 43 / 缺口 31`（`Δshort=-1`），`hard`/`soft` `floor` 中位 `59.24` vs `19.95`（`hard 20.75–113.29` / `soft -33.98–57.91`），`audit-register-coverage` 全绿、`check-canonical-seat 26/26` 全过、`pool-add --audit bad=[]`、`rebuild-map 105 PASS / 0 FAIL`（`1219` 行）、`diff-ladder 16/16 ≥4.90σ`（`4.90σ–21.90σ`）。
+  - 隔离退役：`ARM-CMB9101-V4.json` 已移至 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2026-12-26-retire\champion-map\data\skill-report\`。
+
