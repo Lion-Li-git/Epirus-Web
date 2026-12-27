@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Epirus 拍手游戏 — 2~8 人对战（3/4/5 血）</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23141a2e'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%237fb2ff'%3E%E3%82%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=epirus309">
+<link rel="stylesheet" href="css/style.css?v=epirus310">
 </head>
 <body>
 <div id="app">
   <header class="top">
     <h1>拍手游戏 <span class="jp">ジ Epirus</span></h1>
-    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.4.30 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
+    <span class="sub">国际拍手游戏规则制定协会 · 规则 v2.1.0 精简 · 程序 v2.4.31 （2~8 人 × 3/4/5 血 · 全人数共用一条难度阶梯）· <a href="champion-map/index.html" style="color:#7fb2ff">冠军查看器 ↗</a></span>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="页面">
@@ -45,7 +45,7 @@
           </select>
         </label>
         <label>难度
-          <!-- 全人数共用一条难度阶梯：冠军池按力度分带取成员 + 探索剂量（ε / epsK / epsMode；简单/普通档另按桌概率掺脚本席）；2 人桌换 2P 冠池。静态列表只是首屏，真列表由 ui.js:syncDiffOptions() 从 bots.js 的 DIFF_TIERS 重建（单一来源）。 -->
+          <!-- 全人数共用一条难度阶梯：冠军池按力度分带取成员 + 探索剂量（ε / epsK / epsMode；简单/普通档另按桌概率掺脚本席）；全人数共用统一冠军池。静态列表只是首屏，真列表由 ui.js:syncDiffOptions() 从 bots.js 的 DIFF_TIERS 重建（单一来源）。 -->
           <select id="sel-diff">
             <option value="lv:sparring">简单 · 陪练</option>
             <option value="lv:regular" selected>普通（默认）</option>
@@ -124,14 +124,14 @@
         </label>
         <label>起点基座包
           <select id="tr-up">
-            <option value="docs/artifacts/H6-ARMFS-HRD.bak" selected>obs6/w64 · H6-ARMFS-HRD</option>
-            <option value="docs/artifacts/PGW64-ECO3.bak">obs6/w64 · PGW64-ECO3</option>
-            <option value="docs/artifacts/V2-COMBO2P-ARM-PPO.bak">obs6/w64 · V2-COMBO2P-ARM-PPO</option>
-            <option value="docs/artifacts/V2-DG-MIR4-PPO.bak">obs6/w64 · V2-DG-MIR4-PPO</option>
-            <option value="docs/artifacts/V2-FS-CLEAN.bak">obs6/w64 · V2-FS-CLEAN</option>
-            <option value="docs/artifacts/COMBO5K-MULTI-PPO.bak">obs6/w64 · COMBO5K-MULTI-PPO</option>
-            <option value="docs/artifacts/P18AW64-MINI-PPO.bak">obs6/w64 · P18AW64-MINI-PPO</option>
-            <option value="docs/artifacts/Z0-P38-REFLECT.bak">obs6/w64 · Z0-P38-REFLECT</option>
+            <option value="docs/artifacts/CN-CS8-GS3.bak" selected>v3/obs6/w64 · CN-CS8-GS3（30/30全卡）</option>
+            <option value="docs/artifacts/SW-HP12-P1.bak">v3/obs6/w64 · SW-HP12-P1</option>
+            <option value="docs/artifacts/MN-A6-U1S55.bak">v3/obs6/w64 · MN-A6-U1S55</option>
+            <option value="docs/artifacts/PR-D1H-S65.bak">v3/obs6/w64 · PR-D1H-S65</option>
+            <option value="docs/artifacts/TN-PRO2-P2.bak">v3/obs6/w64 · TN-PRO2-P2</option>
+            <option value="docs/artifacts/MR-HL-R1.bak">v3/obs6/w64 · MR-HL-R1</option>
+            <option value="docs/artifacts/ARM-EFF3-V6.bak">v3/obs6/w64 · ARM-EFF3-V6</option>
+            <option value="docs/artifacts/V3-W2R4.bak">v3/obs6/w64 · V3-W2R4</option>
           </select>
         </label>
         <label>局数 / 步数 <input type="number" id="tr-remote-gens" value="1000" min="10" style="width:76px"></label>
@@ -209,33 +209,33 @@
 <div id="guide-root" class="modal hidden" role="dialog" aria-modal="true" aria-label="新手教学"><div class="card guide-card" id="guide-card"></div></div>
 
 <!-- 引擎（加载顺序即依赖顺序） -->
-<script src="js/core/rules.js?v=epirus309"></script>
-<script src="js/core/state.js?v=epirus309"></script>
-<script src="js/core/resolve.js?v=epirus309"></script>
-<script src="js/core/play.js?v=epirus309"></script>
-<script src="js/train/bots.js?v=epirus309"></script>
-<script src="js/train/policy.js?v=epirus309"></script>
-<script src="js/train/policy2.js?v=epirus309"></script>
-<script src="js/train/evo.js?v=epirus309"></script>
-<script src="js/train/trainer.js?v=epirus309"></script>
-<script src="js/bundled-champion.js?v=epirus309"></script>
-    <script src="js/bundled-champion-3p.js?v=epirus309"></script>
-<script src="js/champion-pack.js?v=epirus309"></script>
-<script src="js/pool-draw.js?v=epirus309"></script>
-<script src="js/ui/skill-tip.js?v=epirus309"></script>
-<script src="js/ui/bead-choice.js?v=epirus309"></script>
-<script src="js/ui/rules-panel.js?v=epirus309"></script>
-<script src="js/ui/sfx.js?v=epirus309"></script>
-<script src="js/ui/guide.js?v=epirus309"></script>
-<script src="js/ui/replay.js?v=epirus309"></script>
+<script src="js/core/rules.js?v=epirus310"></script>
+<script src="js/core/state.js?v=epirus310"></script>
+<script src="js/core/resolve.js?v=epirus310"></script>
+<script src="js/core/play.js?v=epirus310"></script>
+<script src="js/train/bots.js?v=epirus310"></script>
+<script src="js/train/policy.js?v=epirus310"></script>
+<script src="js/train/policy2.js?v=epirus310"></script>
+<script src="js/train/evo.js?v=epirus310"></script>
+<script src="js/train/trainer.js?v=epirus310"></script>
+<script src="js/bundled-champion.js?v=epirus310"></script>
+    <script src="js/bundled-champion-3p.js?v=epirus310"></script>
+<script src="js/champion-pack.js?v=epirus310"></script>
+<script src="js/pool-draw.js?v=epirus310"></script>
+<script src="js/ui/skill-tip.js?v=epirus310"></script>
+<script src="js/ui/bead-choice.js?v=epirus310"></script>
+<script src="js/ui/rules-panel.js?v=epirus310"></script>
+<script src="js/ui/sfx.js?v=epirus310"></script>
+<script src="js/ui/guide.js?v=epirus310"></script>
+<script src="js/ui/replay.js?v=epirus310"></script>
 <!-- 冠军池：懒加载清单只有 id/wid/tier/file；真源 champion-map/data/page/pool-members.tsv，由 build-pool-bundle --split 生成。
      分片权重在 js/pool-packs/<id>.js，按本局抽到的 N−1 席注入；本地 file:// 使用整表 js/bundled-champion-pool.js。 -->
-<script defer src="js/pool-manifest.js?v=epirus309"></script>
-<script defer src="js/pool-loader.js?v=epirus309"></script>
+<script defer src="js/pool-manifest.js?v=epirus310"></script>
+<script defer src="js/pool-loader.js?v=epirus310"></script>
 <!-- 2P 与多人桌共用统一冠军池；pool-members-2p.tsv 作为 2P 训练对手名册。 -->
 <!-- ui.js 在清单/loader 之后 defer 执行；newGame 按本局席位调用 EpirusPoolLoader.ensure()。
      加载期间技能按钮置灰并显示"冠军包加载中"；整表与单包入口提供本地回退。 -->
-<script defer src="js/ui/ui.js?v=epirus309"></script>
+<script defer src="js/ui/ui.js?v=epirus310"></script>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

@@ -24,7 +24,7 @@ const PORT = Math.max(1024, Math.min(65535, Number(portFlag ? portFlag.slice(7) 
 const TOKEN = tokenFlag ? tokenFlag.slice(8) : randomBytes(24).toString('hex');
 if (!TOKEN) throw new Error('--token 不能为空');
 
-const DEFAULT_UP = 'docs/artifacts/PGW64-ECO3.bak';
+const DEFAULT_UP = 'docs/artifacts/CN-CS8-GS3.bak';
 const LATEST_OUT_REL = 'scratch/arms/ui-train-latest.bak';
 
 let activeChild = null;
@@ -254,8 +254,17 @@ async function handleTrain(req, res, q) {
     const ecoMix = numParam(q, 'ecoMix', 0);
     const unlock = String(q.get('unlock') || '').trim();
     const unlockProb = numParam(q, 'unlockProb', 0);
+    const privCritic = numParam(q, 'privCritic', 1);
+    const criticHid = Math.max(16, Math.floor(numParam(q, 'criticHid', 128)));
+    const gamma = numParam(q, 'gamma', 0.985);
+    const isFix = numParam(q, 'isFix', 1);
+    const anchorKlW = numParam(q, 'anchorKlW', 0.05);
     total = games;
     cmdArgs.push('--up=' + upRaw, '--games=' + games, '--batch=' + batch, '--lr=' + lr, '--workers=' + workers, '--payoffW=' + payoffW);
+    cmdArgs.push('--criticHid=' + criticHid, '--gamma=' + gamma);
+    if (Number.isFinite(privCritic) && privCritic > 0) cmdArgs.push('--privCritic=1');
+    if (Number.isFinite(isFix) && isFix > 0) cmdArgs.push('--isFix=1');
+    if (Number.isFinite(anchorKlW) && anchorKlW > 0) cmdArgs.push('--anchorKlW=' + anchorKlW);
     if (shapeKey) cmdArgs.push('--shapeKey=' + shapeKey);
     if (Number.isFinite(ecoMix) && ecoMix > 0) cmdArgs.push('--ecoMix=' + ecoMix);
     if (unlock && Number.isFinite(unlockProb) && unlockProb > 0) cmdArgs.push('--unlock=' + unlock, '--unlockProb=' + unlockProb);

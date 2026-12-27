@@ -2280,7 +2280,7 @@ function toast(msg, ms) {
   }
   function trainParams() {
     const mode = ($('tr-mode') && $('tr-mode').value) || 'pg';
-    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/PGW64-ECO3.bak';
+    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/CN-CS8-GS3.bak';
     const defGens = mode === 'supfit' ? 60 : 1000;
     const defBatch = mode === 'ppo' ? 96 : mode === 'pg' ? 48 : 600;
     const defLr = mode === 'pg' ? 0.0003 : 0.0004;

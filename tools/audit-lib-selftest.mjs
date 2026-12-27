@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { humanPrototypes, ROOT } from './audit-lib.mjs';
-const B = { pickReflectSpam: () => 'reflect', pickDefend: () => 'defend', pickFarmer: () => 'ji', pickGunSpam: () => 'gun', pickAdaptive: () => 'gun', pickDeepSaver: () => 'deep', pickHeavyFire: () => 'heavy' };
+const B = { pickReflectSpam: () => 'reflect', pickDefend: () => 'defend', pickFarmer: () => 'ji', pickGunSpam: () => 'gun', pickAdaptive: () => 'gun', pickDeepSaver: () => 'deep', pickHeavyFire: () => 'heavy', pickDeepSaverReflect: () => 'reflect', pickHeavyFireReflect: () => 'reflect' };
 const H = humanPrototypes(B);
 let bad = 0;
 for (const [name, fn] of H) {

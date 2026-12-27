@@ -32,7 +32,7 @@ export function classifySurface(p) {
   if (/^docs\/(METHODOLOGY|RULES-2P|RULES-NP)\.md$/.test(p)) return 'ship';
   if (/^docs\/research\/evidence-2026-12-05-nightprep\/admit-sheet\.mjs$/.test(p)) return 'ship';
   /* 池装配契约的输入面（`D234` 那族读它们）⇒ ship，别让它们掉进 meta */
-  if (/^champion-map\/(pool-[^/]*|pack-[^/]*|seat-rule|slot-identity|index\.html)/.test(p)) return 'ship';
+  if (/^champion-map\/(pool-[^/]*|pack-[^/]*|seat-rule|slot-identity|index\.html|trends\.html)/.test(p)) return 'ship';
   /* 12-18 夜班补：`probe-instruments` 的 D233 腿⑧ 现读 `data/page/lineage.tsv`（ts 钟域对账）与
    *   `data/page/pool-members.tsv`（分母）⇒ 这两张表按 probe 判，不许掉在 ship 那一层（浅判 = 改了血缘表却只跑到 ship，
    *   新那条腿永远不会被 --auto 挑中）。下面的 `data/` 通则仍把同目录其余表判 ship。 */

@@ -206,6 +206,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
     R.SK.ARMOR, R.SK.PROTO, R.SK.GUN, R.SK.SWORD, R.SK.SNIPE, R.SK.TANK, R.SK.RAILGUN, R.SK.MINI_T, R.SK.BIG_T,
     R.SK.LASER_EYE, R.SK.CANNON]);
   const perCastAcc = createPerCastAcc();
+  const perCastAccScript = createPerCastAcc(), perCastAccReal = createPerCastAcc();
   const cells = [];
   for (const [oname, oppCh, isReal] of oppChoosers) {
     for (const n of NS) for (const mode of MODES) {
@@ -234,6 +235,7 @@ function stage1(W, pack, oppDesc, gamesCensus) {
         cell.games++;
         cell.win += T.rankOf(r.state, seat, gseed) === 1 ? 1 : 0;
         scoreGamePerCast(perCastAcc, R, (r.state && r.state.events) || [], seat, decSnaps, damageCreditShare);
+        scoreGamePerCast(isReal ? perCastAccReal : perCastAccScript, R, (r.state && r.state.events) || [], seat, decSnaps, damageCreditShare);
         /* 闭环按局判定（第二遍扫同一份 events，不改上面那台的任何计数 ⇒ 老读数逐字不动） */
         {
           const used = new Set(), paid = new Set(), holoTargets = new Set(), tauntTargets = new Set();
@@ -369,6 +371,10 @@ function stage1(W, pack, oppDesc, gamesCensus) {
     switchJs: pairN ? +(pairSum / pairN).toFixed(4) : null, switchJsCells: pairN,
     winRate: +(cells.reduce((a, c) => a + c.win, 0) / cells.reduce((a, c) => a + c.games, 0)).toFixed(4),
     bead, curseStats, perCast: summarizePerCast(perCastAcc),
+    holoSplit: {
+      script: summarizePerCast(perCastAccScript).holo || null,
+      real: summarizePerCast(perCastAccReal).holo || null,
+    },
     winBy, cells,
   };
 }
@@ -487,8 +493,14 @@ function runOne(stage, pack, oppDesc) {
   mkdirSync(DATA_DIR, { recursive: true });
   writeFileSync(outPath, JSON.stringify(doc, null, 1), 'utf8');
   const u = doc.stage1 ? ('并集 ' + doc.stage1.unionN + '/30（自对局 ' + doc.stage1.selfUnionN + '） 换招JS ' + doc.stage1.switchJs) : '';
+  let hs = '';
+  if (doc.stage1 && doc.stage1.holoSplit) {
+    const sc = doc.stage1.holoSplit.script, rl = doc.stage1.holoSplit.real;
+    const fmt = (o) => o && o.use ? (o.use + '@' + (o.netEffectRate != null ? o.netEffectRate + '%' : '-')) : '0@-';
+    if ((sc && sc.use > 0) || (rl && rl.use > 0)) hs = ' holo(script=' + fmt(sc) + ' / real=' + fmt(rl) + ')';
+  }
   const s2 = doc.stage2 ? (' ‖ 强度 ' + doc.stage2.results.length + ' 技（消融 ' + doc.stage2.results.filter(r => r.inUse).length + '）') : '';
-  console.log('[' + pack.id + '] stage' + stage + ' ' + u + s2 + ' ‖ ' + doc.stageSec + 's → ' + outPath);
+  console.log('[' + pack.id + '] stage' + stage + ' ' + u + hs + s2 + ' ‖ ' + doc.stageSec + 's → ' + outPath);
   return doc;
 }
 

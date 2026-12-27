@@ -103,7 +103,10 @@ export const OPP_SPECS = [
    *   `names:defend,reflectspam,guardgun` 则该格纹丝不动 15.0% —— 替补牌名要么无效要么打地鼠）。
    *   本条只是**登记名字→函数**：`DEFAULT_POOL_OPPS` / `EXAM_POOL` / `P2_NAMES` 三张表都是显式名单，
    *   不从这里推导 ⇒ 加一行不会悄然改变任何在册基线，只让 `--arenaPool=names:defreflectgun` 变得可摆。 */
-  { name: 'defreflectgun', fn: 'pickDefReflectGun' }
+  { name: 'defreflectgun', fn: 'pickDefReflectGun' },
+  /* 2026-12-27：人席门禁复合机器人（js/train/bots.js 单一真源，仅追加在尾部不动 OPP_DEFAULT）。 */
+  { name: 'deepsaver_reflect', fn: 'pickDeepSaverReflect' },
+  { name: 'heavyfire_reflect', fn: 'pickHeavyFireReflect' }
 ];
 
 /* 训练池的默认集合（名字数组）。默认**不含**四个 specialist —— 它们只在显式实验里按需加入

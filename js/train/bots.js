@@ -1376,6 +1376,27 @@
     if (me.hp <= 1 && mpAff(bk, SK.GUARD)) return { key: SK.GUARD, target: null };
     return { key: SK.JI, target: null };                     // 攒钱
   }
+  /* 2026-12-27 单一真源（自 tools/audit-lib.mjs humanPrototypes 抽出，供人席门禁与 arenaPool 共用）。 */
+  function pickDeepSaverReflect(state, pid, legal) {
+    const me = state.p[pid] || {};
+    let oppMaxEp = 0;
+    for (let i = 0; i < state.p.length; i++) if (i !== pid && state.p[i] && state.p[i].hp > 0) oppMaxEp = Math.max(oppMaxEp, state.p[i].ep || 0);
+    if (oppMaxEp === 0 || (me.ep || 0) >= 5 || ((me.hp || 0) >= 2 && (me.ep || 0) >= 3)) {
+      return pickDeepSaver(state, pid, legal);
+    }
+    return pickReflectSpam(state, pid, legal);
+  }
+  function pickHeavyFireReflect(state, pid, legal) {
+    const me = state.p[pid] || {};
+    let oppMaxEp = 0;
+    for (let i = 0; i < state.p.length; i++) if (i !== pid && state.p[i] && state.p[i].hp > 0) oppMaxEp = Math.max(oppMaxEp, state.p[i].ep || 0);
+    if ((me.ep || 0) >= 2) return pickHeavyFire(state, pid, legal);
+    if (oppMaxEp === 0 || ((me.hp || 0) >= 2 && (state.round % 2 === 1))) {
+      const byKey = {}; legal.forEach(function (l) { byKey[l.key] = l; });
+      if (byKey.ji && byKey.ji.affordable) return SK.JI;
+    }
+    return pickReflectSpam(state, pid, legal);
+  }
 
   /* ===== 10-02（用户裁定批 · 千问 P-econ-exam §2）：经济轴的**两根反向锚** =====
    * 动机（§E226 实测，32,200 局）：23 张原型桌里**没有一张能考出"随环境换花费时机"**——
@@ -2015,7 +2036,7 @@ function makeRuleHuman(W, opts, rnd) {
     pickReflectMix, pickReflectTank, pickDefReflectGun, pickToolKit, pickSwordSpam, pickPierceMix, pickPierceFocus, pickCautiousFarmer, STYLES, DIFF_TIERS, DIFF_DEFAULT, tierEps, tierEpsAt, resetBotMem,
     snapshotBotMem, restoreBotMem,
     setPlanOff, planOffOn, countPlanOff, resetPlanOffStat,   // 计划线消融旋钮（默认空集 ⇒ 出厂不变）＋**按住计数**（§E692 的下一步）
-    pickMultiEasy, pickMultiMed, pickMultiStrong, pickProtoMine, pickProtoTransfer, pickFocusFire, pickDeepSaver,
+    pickMultiEasy, pickMultiMed, pickMultiStrong, pickProtoMine, pickProtoTransfer, pickFocusFire, pickDeepSaver, pickDeepSaverReflect, pickHeavyFireReflect,
     pickMineSpam, pickCurseStorm, pickRingSpam, pickTargeter, pickSnipeSpam, pickGunSpam, pickBeadBurst, pickLaserBead, pickLaserBank,
     pickGunFocus, pickAimDefender, pickBigTFocus, pickBigTRandom, pickBigTChain, bigtHubTarget, pickKillSecure,
     pickMirrorSpam, pickDualSpam,   // v2.0.3（11-07）：多人专用卡的两条对手线（镜面 / 双枪）
