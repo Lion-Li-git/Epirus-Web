@@ -17,7 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sandbox, BEAD_LOOP_MIN_SPENT, FS_LOOP_MIN_RATE } from '../tools/audit-lib.mjs';
 import { rulesFingerprint } from '../tools/rules-fingerprint.mjs';
-import { probe, RULER, T1, T2, T4 } from '../tools/gap-lib.mjs';
+import { probe, RULER, T1, T2, T4, DOSE } from '../tools/gap-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(ROOT, 'champion-map/data/skill-report');
@@ -268,7 +268,8 @@ export function bake(opts = {}) {
         }
         const ok = have >= nn;
         if (ok) okN++; else shortSum += (nn - have);
-        const ruleTxt = R.kind === 'abs' ? ('有效票：' + (R.why || R.f) + (R.bar != null && R.f !== '__ring' ? ' ≥' + R.bar : '') + ' 且 ≥20手') : (R.kind === 'rel' ? '相对尺（数会用 cov>0）' : '仅记录（数会用 cov>0）');
+        const minD = R.minDose != null ? R.minDose : DOSE;
+        const ruleTxt = R.kind === 'abs' ? ('有效票：' + (R.why || R.f) + (R.bar != null && R.f !== '__ring' ? ' ≥' + R.bar : '') + ' 且 ≥' + minD + '手') : (R.kind === 'rel' ? '相对尺（数会用 cov>0）' : '仅记录（数会用 cov>0）');
         const cls = ok ? (R.kind === 'none' ? 'q qrec' : 'q qok') : 'q qbad';
         const nm = keyName[k] || k;
         const valTxt = R.kind === 'abs' ? (have + '/' + covN + '/' + n) : ('—/' + covN + '/' + n);

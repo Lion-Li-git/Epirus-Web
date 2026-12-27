@@ -22,7 +22,7 @@ export const RULER = {
   mirror: { kind: 'abs', f: 'effectRate', bar: 50, why: '有效复制/手' },
   rod: { kind: 'abs', f: 'effectRate', bar: 50, why: '(当回合反制+盾触发)/手' },
   proto: { kind: 'abs', f: 'effectRate', bar: 30, why: '点数/手（0.5|1|1 计分）' },
-  holo: { kind: 'abs', f: 'netEffectRate', bar: 0, why: '净点数/手（白送扣分）' },
+  holo: { kind: 'abs', f: 'netEffectRate', bar: 30, minDose: 10, why: '净点数/手（少而精：剂量≥10 且净效≥30%，白送扣分，对齐 proto）' },
   tank: { kind: 'abs', f: 'effectRate', bar: 50, why: '伤/手' },
   sword: { kind: 'abs', f: 'effectRate', bar: 50, why: '伤/手' },
   snipe: { kind: 'abs', f: 'effectRate', bar: 50, why: '伤/手' },
@@ -55,7 +55,8 @@ export function probe(st, k) {
     return { cov, uses, kind: R.kind, val: pc.abortRate, txt: '断' + pc.abortRate + '%/长' + pc.avgChainLen + '/链' + pc.chains, pass: ok };
   }
   const val = pc[R.f];
-  const dose = uses >= DOSE;
+  const minDose = R.minDose != null ? R.minDose : DOSE;
+  const dose = uses >= minDose;
   return { cov, uses, kind: R.kind, val, txt: String(val), pass: val != null && val >= R.bar && dose };
 }
 
