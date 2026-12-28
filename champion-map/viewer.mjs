@@ -1445,7 +1445,7 @@ const SHORTNAME = {
   'MSB15R-HITMIX': 'HITMIX', 'MSB15-SOUPB': 'SOUPB',
   'MSB15-LASER-R3': 'LASER-R3', 'MSB15R-GD4RAT': 'GD4RAT'
 };
-function shortOf(id) { const s = String(id || ''); return SHORTNAME[s] || s.replace(/-?S[0-9]+$/, ''); }
+function shortOf(id) { const s = String(id || ''); return SHORTNAME[s] || (s.indexOf('MSB') === 0 ? s.replace(/-?S[0-9]{6,}$/, '') : s); }
 function labOf(d) { return (d && d.sv && String(d.id).indexOf('SLOT-') === 0) ? d.sv : (d ? shortOf(d.id) : ''); }
 function famLab(d) { return FAMLAB[d.fam] || ''; }
 /* E397 DS（用户 10-08：一大堆调整数字被截掉在这里也看不清楚，尤其家族 5 / 22 这种超长标签）：
