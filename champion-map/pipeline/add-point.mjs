@@ -58,10 +58,20 @@ if (reg.rows.some((r) => r[reg.ix.pack_id] === ID)) { console.error('⛔ registr
  *   否则先按 meta.hotstartFrom 直接查图，查不到时再沿局部包目录多跳回溯至图上最近祖先（每一跳
  *   都按 widOf === hotstartFrom 逐包核过权重指纹 ⇒ 升为 `seedpack-wid` 实线；仅靠手填 --parent=
  *   且无权重链可证时才落 `seedpack` 虚线），仍找不到才保留 unknown-wid。 */
-/** Walk verified up/widOf/hotstartFrom links through local unplotted packs to find an ancestor on map. */
-function findAncestorOnMap(startWid, startUp, dirs, resolveOnMap, rootDir, targetId = '') {
-  const widParent = new Map();
-  const widUp = new Map();
+/** Walk verified up/widOf/hotstartFrom and soup.sources links through local unplotted packs to find an ancestor on map. */
+function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, targetId = '') {
+  const widLinks = new Map();
+  const addLinks = (w, m) => {
+    if (!w || !m) return;
+    let links = widLinks.get(w);
+    if (!links) { links = []; widLinks.set(w, links); }
+    if (m.hotstartFrom) links.push({ wid: String(m.hotstartFrom).trim(), up: m.up ? String(m.up).trim() : '' });
+    if (m.soup && Array.isArray(m.soup.sources)) {
+      for (const s of m.soup.sources) {
+        if (s && (s.wid || s.path)) links.push({ wid: s.wid ? String(s.wid).trim() : '', up: s.path ? String(s.path).trim() : '' });
+      }
+    }
+  };
   const seenDirs = new Set();
   for (const dir of dirs) {
     if (!dir || seenDirs.has(dir) || !existsSync(dir)) continue;
@@ -70,37 +80,47 @@ function findAncestorOnMap(startWid, startUp, dirs, resolveOnMap, rootDir, targe
       if (!name.endsWith('.bak') && !name.endsWith('.js')) continue;
       const txt = readFileSync(join(dir, name), 'utf8');
       const w = widOf(txt), m = w && parseMeta(txt);
-      if (w && m && m.hotstartFrom && !widParent.has(w)) {
-        widParent.set(w, String(m.hotstartFrom).trim());
-        widUp.set(w, m.up ? String(m.up).trim() : '');
-      }
+      if (w && m && !widLinks.has(w)) addLinks(w, m);
     }
   }
+  const queue = [];
+  const push = (wid, up) => {
+    const w = String(wid || '').trim(), u = String(up || '').trim();
+    if (w || u) queue.push({ wid: w, up: u });
+  };
+  if (startMeta.hotstartFrom) push(startMeta.hotstartFrom, startMeta.up || (startMeta.recipe && startMeta.recipe.env && startMeta.recipe.env.EPIRUS_SEEDPACK) || '');
+  if (startMeta.soup && Array.isArray(startMeta.soup.sources)) {
+    for (const s of startMeta.soup.sources) if (s) push(s.wid, s.path);
+  }
   const visited = new Set();
-  let curWid = startWid;
-  let curUp = String(startUp || '').trim();
-  for (let hop = 0; hop < 16 && curWid && !visited.has(curWid); hop++) {
-    visited.add(curWid);
-    const id = resolveOnMap(curUp, curWid, targetId);
+  let steps = 0;
+  while (queue.length && steps < 64) {
+    steps++;
+    const { wid, up } = queue.shift();
+    const key = wid + '|' + up;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    const id = resolveOnMap(up, wid, targetId);
     if (id) return id;
-    let nextWid = '', nextUp = '';
-    if (curUp) {
-      const upAbs = isAbsolute(curUp) ? curUp : join(rootDir, curUp);
+    let fileWid = '', fileMeta = null;
+    if (up) {
+      const upAbs = isAbsolute(up) ? up : join(rootDir, up);
       if (existsSync(upAbs)) {
         const txt = readFileSync(upAbs, 'utf8');
-        const m = parseMeta(txt);
-        if (m && m.hotstartFrom) {
-          nextWid = String(m.hotstartFrom).trim();
-          nextUp = m.up ? String(m.up).trim() : '';
+        fileWid = widOf(txt) || '';
+        if (!wid || !fileWid || fileWid === wid || (wid.length >= 12 && fileWid.startsWith(wid)) || (fileWid.length >= 12 && wid.startsWith(fileWid))) {
+          fileMeta = parseMeta(txt);
         }
       }
     }
-    if (!nextWid) {
-      nextWid = widParent.get(curWid) || '';
-      nextUp = widUp.get(curWid) || '';
+    if (fileMeta) {
+      if (fileMeta.hotstartFrom) push(fileMeta.hotstartFrom, fileMeta.up);
+      if (fileMeta.soup && Array.isArray(fileMeta.soup.sources)) {
+        for (const s of fileMeta.soup.sources) if (s) push(s.wid, s.path);
+      }
     }
-    curWid = nextWid;
-    curUp = nextUp;
+    const indexed = (wid && widLinks.get(wid)) || (fileWid && widLinks.get(fileWid)) || [];
+    for (const lk of indexed) push(lk.wid, lk.up);
   }
   return '';
 }
@@ -186,17 +206,18 @@ const resolveOnMap = (upPath, wid, targetId = '') => {
   return '';
 };
 let parentId = '', parentSrc = 'root';
+const hasSoupSources = Boolean(meta.soup && Array.isArray(meta.soup.sources) && meta.soup.sources.length);
 if (PARENT_ARG) {
   if (!dispIds.has(PARENT_ARG)) { console.error('⛔ --parent 指向不在图上的节点：' + PARENT_ARG); process.exit(2); }
   parentId = PARENT_ARG;
   const directOk = Boolean(parentWid && resolveOnMap(startUp, parentWid, PARENT_ARG) === PARENT_ARG);
-  const chainOk = !directOk && Boolean(parentWid && findAncestorOnMap(parentWid, startUp, ancDirs, resolveOnMap, rootDir, PARENT_ARG) === PARENT_ARG);
+  const chainOk = !directOk && Boolean((parentWid || hasSoupSources) && findAncestorOnMap(meta, widOf(packText), ancDirs, resolveOnMap, rootDir, PARENT_ARG) === PARENT_ARG);
   parentSrc = (directOk || chainOk) ? 'seedpack-wid' : 'seedpack';
-} else if (parentWid) {
-  const direct = resolveOnMap(startUp, parentWid);
+} else if (parentWid || hasSoupSources) {
+  const direct = parentWid ? resolveOnMap(startUp, parentWid) : '';
   if (direct && dispIds.has(direct)) { parentId = direct; parentSrc = 'seedpack-wid'; }
   else {
-    const anc = findAncestorOnMap(parentWid, startUp, ancDirs, resolveOnMap, rootDir);
+    const anc = findAncestorOnMap(meta, widOf(packText), ancDirs, resolveOnMap, rootDir);
     if (anc) { parentId = anc; parentSrc = 'seedpack-wid'; }
     else parentSrc = 'unknown-wid';
   }
