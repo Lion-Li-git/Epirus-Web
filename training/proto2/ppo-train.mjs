@@ -884,7 +884,7 @@ while (games < GAMES) {
         '）⇒ beadSpendW 实际发奖 ' + totStat.beadSpendBonus + ' 次' : '') +
       (LAM_EXP > 0 ? ' ‖ 花/废 ' + totStat.beadSpent + '/' + totStat.beadExp : '') +
       (CROSS_FIRE_W > 0 ? ' ‖ 集火实现 ' + (totStat.crossFireHits || 0) + ' 次（友伤合计 ' + (totStat.crossFireDmg || 0) + '）' : '') +
-      (HOLO_PEN > 0 ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
+      ((HOLO_PEN > 0 || (totStat.holoHits || 0) > 0) ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
       (MINE_PEN > 0 ? ' ‖ mine覆/罚/无incoming/有incoming但没炸=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) + '/' + (totStat.mineExpireNoArrival || 0) + '/' + (totStat.mineExpireWithArrival || 0) : '') +
       ((PIERCE_W > 0 || CLEAR_W > 0) ? ' ‖ 防穿伤害/清防=' + (totStat.pierceDmg || 0) + '/' + (totStat.clearKills || 0) : '') +
       /* 12-17：`--penDeadElec` 此前只在 worker 里累加、**从不外露**（与 `batchStat.shapeHits` 老账同族）

@@ -2080,6 +2080,10 @@ function toast(msg, ms) {
     setWrapHidden('tr-teacher', !isSup);
     setWrapHidden('tr-winonly', !isSup);
     setWrapHidden('tr-shape', isSup);
+    setWrapHidden('tr-preset', !isPpo);
+    setWrapHidden('tr-workers', !isPpo);
+    setWrapHidden('tr-payoff', !isPpo);
+    setWrapHidden('tr-anchorkl', !isPpo);
     if ($('tr-remote-gens')) $('tr-remote-gens').min = isSup ? '10' : isPpo ? '48' : '1000';
     if ($('tr-batch')) $('tr-batch').min = isSup ? '60' : '8';
   }
@@ -2279,21 +2283,26 @@ function toast(msg, ms) {
     }).catch(function () { clearTimeout(tid); return { ok: false }; });
   }
   function trainParams() {
-    const mode = ($('tr-mode') && $('tr-mode').value) || 'pg';
+    const mode = ($('tr-mode') && $('tr-mode').value) || 'ppo';
     const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/CN-CS8-GS3.bak';
     const defGens = mode === 'supfit' ? 60 : 1000;
     const defBatch = mode === 'ppo' ? 96 : mode === 'pg' ? 48 : 600;
-    const defLr = mode === 'pg' ? 0.0003 : 0.0004;
+    const defLr = mode === 'ppo' ? 0.00008 : mode === 'pg' ? 0.0003 : 0.0004;
     const gens = Math.max(10, Number(($('tr-remote-gens') && $('tr-remote-gens').value) || defGens));
     const batch = Math.max(8, Number(($('tr-batch') && $('tr-batch').value) || defBatch));
     const lr = Number(($('tr-lr') && $('tr-lr').value) || defLr) || defLr;
+    const workers = Math.max(1, Math.min(8, Math.floor(Number(($('tr-workers') && $('tr-workers').value) || 4) || 4)));
+    const rawPayoff = ($('tr-payoff') && $('tr-payoff').value);
+    const payoffW = (rawPayoff != null && rawPayoff !== '' && Number.isFinite(Number(rawPayoff))) ? Math.max(0, Number(rawPayoff)) : 0.14;
+    const rawKl = ($('tr-anchorkl') && $('tr-anchorkl').value);
+    const anchorKlW = (rawKl != null && rawKl !== '' && Number.isFinite(Number(rawKl))) ? Math.max(0, Number(rawKl)) : 0.065;
     const rawSeed = ($('tr-seed') && $('tr-seed').value) || '';
     const parsedSeed = rawSeed === '' ? 7 : Number(rawSeed);
     const seed = Number.isFinite(parsedSeed) ? parsedSeed : 7;
     const teacher = ($('tr-teacher') && $('tr-teacher').value) || 'toolkit';
     const shapeKey = ($('tr-shape') && $('tr-shape').value || '').trim();
     const winOnly = ($('tr-winonly') && $('tr-winonly').value) || '0';
-    return { mode, up, gens, batch, lr, seed, teacher, shapeKey, winOnly };
+    return { mode, up, gens, batch, lr, workers, payoffW, anchorKlW, seed, teacher, shapeKey, winOnly };
   }
   function connectRemoteTrain() {
     const generation = ++remoteGeneration;
@@ -2359,6 +2368,11 @@ function toast(msg, ms) {
     if (cfg.mode === 'pg' || cfg.mode === 'ppo') {
       qs.set('games', String(cfg.gens));
       qs.set('batch', String(cfg.batch));
+      if (cfg.mode === 'ppo') {
+        qs.set('workers', String(cfg.workers));
+        qs.set('payoffW', String(cfg.payoffW));
+        qs.set('anchorKlW', String(cfg.anchorKlW));
+      }
       if (cfg.shapeKey) qs.set('shapeKey', cfg.shapeKey);
     } else {
       qs.set('steps', String(cfg.gens));
@@ -2834,6 +2848,25 @@ function toast(msg, ms) {
     if ($('btn-remote')) $('btn-remote').onclick = resetServerTrain;
     if ($('tr-mode')) {
       syncTrainModeUI();
+      const applyPpoPreset = function (preset) {
+        if (preset === 'safe') {
+          if ($('tr-lr')) $('tr-lr').value = '0.00008';
+          if ($('tr-payoff')) $('tr-payoff').value = '0.14';
+          if ($('tr-anchorkl')) $('tr-anchorkl').value = '0.065';
+        } else if (preset === 'explore') {
+          if ($('tr-lr')) $('tr-lr').value = '0.00015';
+          if ($('tr-payoff')) $('tr-payoff').value = '0.22';
+          if ($('tr-anchorkl')) $('tr-anchorkl').value = '0.04';
+        }
+      };
+      if ($('tr-preset')) {
+        $('tr-preset').onchange = function () { applyPpoPreset($('tr-preset').value); };
+      }
+      for (const pid of ['tr-lr', 'tr-payoff', 'tr-anchorkl']) {
+        if ($(pid)) $(pid).addEventListener('input', function () {
+          if ($('tr-mode') && $('tr-mode').value === 'ppo' && $('tr-preset')) $('tr-preset').value = 'custom';
+        });
+      }
       $('tr-mode').onchange = function () {
         const m = $('tr-mode').value;
         if (m === 'supfit') {
@@ -2843,7 +2876,8 @@ function toast(msg, ms) {
         } else if (m === 'ppo') {
           if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';
           if ($('tr-batch')) $('tr-batch').value = '96';
-          if ($('tr-lr')) $('tr-lr').value = '0.0004';
+          if ($('tr-preset')) $('tr-preset').value = 'safe';
+          applyPpoPreset('safe');
         } else {
           if ($('tr-remote-gens')) $('tr-remote-gens').value = '1000';
           if ($('tr-batch')) $('tr-batch').value = '48';

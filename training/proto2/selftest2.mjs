@@ -697,5 +697,27 @@ const O3 = await import('./obs3.mjs');
      'T22 purify 账 ‖ buffs按总状态数(自增益不再扣) ‖ 封顶2单位 ‖ 空净化−0.4× ‖ chains/vampHeal/mine trigger ready ‖ cooldown0不算 ' +
      [pA.delta, pB.delta, pC.delta, pD.delta].map((x) => x.toFixed(3)).join(' '));
 }
+
+{
+  /* T23（12-29 P0 修复）：锁住 ppo-worker 三处真实状态字段与 holo 奖励解耦：
+   *   ① privCritic 不许读不存在的 q.mine（须读 q.mineArmed）；
+   *   ② --unlock=firestorm 须读 q.fireWeakNow（不许读不存在的 q.armor 或错位的 q.lastSkill===ARMOR）；
+   *   ③ --unlock=armor 不许读不存在的 me.guard/me.armor；
+   *   ④ holo 正向 payoffW 与 holoPen 负罚解耦（holoPen=0 且 payoffW>0 时 holo 仍能吃到正奖且不扣罚）。 */
+  const pwCode = readFileSync(join(import.meta.dirname, 'ppo-worker.mjs'), 'utf8').split('\n').filter((L) => {
+    const s = L.trim();
+    return s && !(s.startsWith('//') || s.startsWith('/*') || s.startsWith('*'));
+  }).join('\n');
+  const noBadMine = !/\bq\.mine\b/.test(pwCode) && pwCode.indexOf('q.mineArmed') >= 0;
+  const noBadArmor = !/\bme\?\.(guard|armor)\b/.test(pwCode) && !/\bq\.armor\b/.test(pwCode);
+  const fsUsesFireWeak = pwCode.indexOf('if (q.fireWeakNow) armorSticker = true;') >= 0;
+  const holoDecoupled = pwCode.indexOf('if ((holoPen > 0 || effPayoffW > 0) && allowPosShape)') >= 0 &&
+    pwCode.indexOf('} else if (holoPen > 0) {') >= 0;
+  ok(noBadMine && noBadArmor && fsUsesFireWeak && holoDecoupled,
+     'T23 ppo-worker P0 修复 ‖ priv12 读 mineArmed=' + noBadMine +
+     ' ‖ 无死字段 q.armor/me.guard=' + noBadArmor +
+     ' ‖ unlock=firestorm 读 fireWeakNow=' + fsUsesFireWeak +
+     ' ‖ holo 正奖与 holoPen 解耦=' + holoDecoupled);
+}
 console.log(fails.length ? '\n⛔ 自证未过 ' + fails.length + ' 条 ⇒ 结构不进下一环' : '\n⇒ ' + done + ' 条自证全过：2.0 原型可以进训练环');
 process.exit(fails.length ? 8 : 0);

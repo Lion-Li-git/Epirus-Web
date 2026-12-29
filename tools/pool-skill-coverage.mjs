@@ -11,12 +11,12 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { probe, RULER, T1, T2, T4 } from './gap-lib.mjs';
+import { rejectUnknownFlags } from './audit-lib.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
+rejectUnknownFlags(argv, ['rev', 'base', 'fail-on-drop', 'json'], 'pool-skill-coverage');
 const arg = (k, d = '') => { const h = argv.find(a => a.startsWith('--' + k + '=')); return h ? h.slice(k.length + 3) : d; };
 const has = k => argv.includes('--' + k);
-const OTHER = [...new Set(argv.map(a => a.replace(/^--/, '').split('=')[0]).filter(k => !['rev', 'base', 'fail-on-drop', 'json'].includes(k)))];
-if (OTHER.length) { console.error('⛔ 不认识的参数：' + OTHER.join(',')); process.exit(64); }
 const gs = (rev, rel) => execFileSync('git', ['show', rev + ':' + rel], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 function loadState(rev) {
   const rd = rel => rev ? gs(rev, rel) : readFileSync(join(ROOT, rel), 'utf8');

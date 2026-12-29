@@ -17,8 +17,8 @@ console.log('✅ humanPrototypes：7 个原型都是字符串动作；两个复�
 /* 伤害归因最小自检：直接执行生产文件中的记账片段，避免另抄一份判据。
  * source===to 是伤害返回来源自身（如 transfer 返回），不是该席输出。 */
 {
-  const pg = readFileSync(join(ROOT, 'training/proto2/pg-train.mjs'), 'utf8');
-  const dmgStart = pg.indexOf("        if (DMG_W > 0 && allowPosShape && e.type === 'damage'");
+  const pg = readFileSync(join(ROOT, 'training/proto2/pg-train.mjs'), 'utf8').replace(/\r/g, '');
+  const dmgStart = pg.indexOf("        if (e.type === 'damage') {\n          if (allowPosShape && e.source === seat && e.to !== seat");
   const dmgEnd = pg.indexOf('\n        }', dmgStart);
   assert.ok(dmgStart >= 0 && dmgEnd > dmgStart, 'locate pg-train dmgW block');
   const applyDmgW = new Function('e', 'seat', 'DMG_W', 'allowPosShape', 'ai', 'ds', 'shape', 'stat',

@@ -215,7 +215,7 @@ async function handleTrain(req, res, q) {
     res.end();
   };
 
-  const modeRaw = String(q.get('mode') || 'pg').trim();
+  const modeRaw = String(q.get('mode') || 'ppo').trim();
   const mode = modeRaw === 'ppo' ? 'ppo' : (modeRaw === 'supfit' || modeRaw === 'distill') ? 'supfit' : 'pg';
   const upRaw = String(q.get('up') || q.get('upstream') || DEFAULT_UP).trim();
   const upAbs = resolveInsideRoot(upRaw);
@@ -247,9 +247,9 @@ async function handleTrain(req, res, q) {
   } else if (mode === 'ppo') {
     const games = Math.max(48, numParam(q, 'games', numParam(q, 'gens', 1000)));
     const batch = Math.max(8, numParam(q, 'batch', 96));
-    const lr = numParam(q, 'lr', 0.0004);
+    const lr = numParam(q, 'lr', 0.00008);
     const workers = Math.max(1, Math.min(8, Math.floor(numParam(q, 'workers', 4))));
-    const payoffW = numParam(q, 'payoffW', 0.35);
+    const payoffW = numParam(q, 'payoffW', 0.14);
     const shapeKey = String(q.get('shapeKey') || '').trim();
     const ecoMix = numParam(q, 'ecoMix', 0);
     const unlock = String(q.get('unlock') || '').trim();
@@ -258,7 +258,7 @@ async function handleTrain(req, res, q) {
     const criticHid = Math.max(16, Math.floor(numParam(q, 'criticHid', 128)));
     const gamma = numParam(q, 'gamma', 0.985);
     const isFix = numParam(q, 'isFix', 1);
-    const anchorKlW = numParam(q, 'anchorKlW', 0.05);
+    const anchorKlW = numParam(q, 'anchorKlW', 0.065);
     total = games;
     cmdArgs.push('--up=' + upRaw, '--games=' + games, '--batch=' + batch, '--lr=' + lr, '--workers=' + workers, '--payoffW=' + payoffW);
     cmdArgs.push('--criticHid=' + criticHid, '--gamma=' + gamma);

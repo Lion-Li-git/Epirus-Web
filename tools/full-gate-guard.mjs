@@ -15,6 +15,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { rejectUnknownFlags } from './audit-lib.mjs';
 
 export const FULL_REASON_ARG = '--full-reason=';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,7 +82,9 @@ function run(args) {
   return spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
 }
 
-if (process.argv[1] && process.argv[1].endsWith('full-gate-guard.mjs') && process.argv.includes('--selftest')) {
+if (process.argv[1] && process.argv[1].endsWith('full-gate-guard.mjs')) {
+  rejectUnknownFlags(process.argv.slice(2), ['selftest'], 'full-gate-guard');
+  if (process.argv.includes('--selftest')) {
   const fails = [];
   const ok = function (cond, msg) { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails.push(msg); };
   ok(isFullNpInvocation([]), 'np-test 无参数 = 整轮');
@@ -108,4 +111,5 @@ if (process.argv[1] && process.argv[1].endsWith('full-gate-guard.mjs') && proces
   ok(fullGateReason(['--full-reason=用户点名：认证']).length >= 4, '确认理由可读且非空');
   if (fails.length) { console.error('⛔ 全量守卫自检 ' + fails.length + ' 项失败'); process.exit(1); }
   console.log('✔ 全量守卫自检通过：入口拦截 / 定向不误伤 / 确认放行');
+  }
 }

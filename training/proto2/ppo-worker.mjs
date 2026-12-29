@@ -450,7 +450,7 @@ export function createRolloutEnv(opts) {
           if (qe > 0 || qb > 0) oppWithBeadCnt++;
           if (q.hp < oppMinHp) oppMinHp = q.hp;
           oppHpSqSum += q.hp * q.hp;
-          oppMineSum += (q.mine || 0);
+          oppMineSum += (q.mineArmed ? 1 : 0);
           if (qep >= 1 || qe > 0 || qb > 0) oppCanHitCnt++;
           if (qep >= 3) oppHighEpCnt++;
           if (q.hp > myHpVal) higherHpCnt++;
@@ -486,7 +486,7 @@ export function createRolloutEnv(opts) {
             const cannonSoon = (state.p || []).some((q, qi) => qi !== pid && q && q.hp > 0 && ((q.cannonCount || 0) % 3) === 2);
             if (threat.incoming >= 2 || threat.attackers >= 2 || cannonSoon || (threat.incoming >= 1 && (me?.hp || 0) <= 2)) unlockIdxs.push(i);
           }
-          else if (c.key === R.SK.ARMOR && aliveLen >= 3 && chipOppCnt >= 2 && (me?.hp || 0) >= 2 && !(me?.guard || me?.armor)) unlockIdxs.push(i);
+          else if (c.key === R.SK.ARMOR && aliveLen >= 3 && chipOppCnt >= 2 && (me?.hp || 0) >= 2 && c.target != null && !(state.p[c.target]?.fireWeakNow)) unlockIdxs.push(i);
           else if (c.key === R.SK.CANNON && c.target != null && ((ccMod === 2 && (state.p[c.target]?.ep || 0) >= 3 && (state.p[c.target]?.ep || 0) >= oppMaxEp) || (ccMod < 2 && (me?.ep || 0) >= 2 && aliveLen <= 4 && (oppMaxEp >= 3 || state.p[c.target]?.lastSkill === R.SK.REFLECT || R.GUARD_FAMILY.includes(state.p[c.target]?.lastSkill))))) unlockIdxs.push(i);
           else if (c.key === R.SK.MINE && aliveLen >= 4 && threat.attackers >= 1 && (me?.hp || 0) >= 2 && !(me?.mineArmed)) unlockIdxs.push(i);
           else if (c.key === R.SK.TAUNT && c.target != null) {
@@ -515,7 +515,7 @@ export function createRolloutEnv(opts) {
             for (let qi = 0; qi < state.p.length; qi++) {
               const q = state.p[qi];
               if (qi === pid || !q || q.hp <= 0 || !Array.isArray(q.stickers)) continue;
-              for (const st of q.stickers) if (st.owner === pid && st.age <= 3) { liveStickers++; if (q.armor || q.lastSkill === R.SK.ARMOR) armorSticker = true; }
+              for (const st of q.stickers) if (st.owner === pid && st.age <= 3) { liveStickers++; if (q.fireWeakNow) armorSticker = true; }
             }
             if (liveStickers >= 2 || armorSticker) unlockIdxs.push(i);
           }
@@ -611,7 +611,7 @@ export function createRolloutEnv(opts) {
           if (ci >= 0) { pairIdx = ci; pairTape = P.forwardCands(cf, pid, cfCands, pv, { temp, wantTape: 1 }).tape; }
         }
       }
-      const ev0Base = holoPen > 0 && state.events ? state.events.length : null;
+      const ev0Base = (holoPen > 0 || payoffW > 0) && state.events ? state.events.length : null;
       curGame.decs.push({
         push: false,
         condIdx, pairTape, pairIdx,
@@ -639,7 +639,7 @@ export function createRolloutEnv(opts) {
         hctx: Float64Array.from(hctxVec),
         feat16,
         ...(priv12 ? { priv12 } : {}),
-        ...(holoPen > 0 ? { targetHp: target ? (target.hp || 0) : 0, ev0: ev0Base } : {}),
+        ...((holoPen > 0 || payoffW > 0) ? { targetHp: target ? (target.hp || 0) : 0, ev0: ev0Base } : {}),
       });
       return asAct(cands[idx]);
     }
@@ -742,7 +742,7 @@ export function createRolloutEnv(opts) {
           }
         }
       }
-      if (holoPen > 0 && allowPosShape) {
+      if ((holoPen > 0 || effPayoffW > 0) && allowPosShape) {
         const HOLO_PREP = new Set([R.SK.RING, R.SK.CHARGE, R.SK.CURSE, R.SK.FIRESTORM, R.SK.MINE, R.SK.ROD, R.SK.BIG_T, R.SK.CANNON]);
         const HOLO_HIGH = new Set([R.SK.SNIPE, R.SK.RAILGUN, R.SK.CANNON, R.SK.FIRESTORM]);
         for (let i = 0; i < ds.length; i++) {
@@ -791,7 +791,7 @@ export function createRolloutEnv(opts) {
               shape[i] += effPayoffW * (Math.min(2, pts) + (lethal ? 0.5 : 0));
             }
             batchStat.holoHits = (batchStat.holoHits || 0) + 1;
-          } else {
+          } else if (holoPen > 0) {
             const isPrep = HOLO_PREP.has(tKey);
             const isDef = tKey && R.byKey[tKey] && R.byKey[tKey].cat === R.CAT.DEFENSE;
             if (selfProto || ambiguous || (!isPrep && !isDef)) {
