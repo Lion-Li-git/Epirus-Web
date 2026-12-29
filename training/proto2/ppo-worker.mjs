@@ -431,7 +431,7 @@ export function createRolloutEnv(opts) {
       const me = state.p[pid];
       const modeHp = (state.mode && state.mode.hp) || 3;
       let aliveLen = 0, leadHp = 0, sumOppHp = 0, oppN = 0, oppMaxEp = 0, oppStickers = 0, chipOppCnt = 0;
-      let oppElecTot = 0, oppBoomTot = 0, oppWithBeadCnt = 0, oppMinHp = 99, oppHpSqSum = 0, oppMineSum = 0, oppCanHitCnt = 0, oppHighEpCnt = 0, higherHpCnt = 0;
+      let oppElecTot = 0, oppBoomTot = 0, oppWithBeadCnt = 0, oppMinHp = 99, oppHpSqSum = 0, oppMineSum = 0, oppCanHitCnt = 0, oppHighEpCnt = 0, higherHpCnt = 0, oppRingMax = 0, oppFireWeakCnt = 0;
       const myHpVal = me ? (me.hp || 0) : 0;
       for (let i = 0; i < state.p.length; i++) {
         const q = state.p[i];
@@ -454,8 +454,11 @@ export function createRolloutEnv(opts) {
           if (qep >= 1 || qe > 0 || qb > 0) oppCanHitCnt++;
           if (qep >= 3) oppHighEpCnt++;
           if (q.hp > myHpVal) higherHpCnt++;
+          if ((q.ringStreak || 0) > oppRingMax) oppRingMax = q.ringStreak || 0;
+          if (q.fireWeakNow) oppFireWeakCnt++;
         }
       }
+      const sdStart = (state.mode && state.mode.suddenDeath) || 45;
       const priv12 = privCritic ? Float64Array.from([
         oppElecTot / 4,
         oppBoomTot / 4,
@@ -469,6 +472,12 @@ export function createRolloutEnv(opts) {
         (me ? ((me.elec || 0) + (me.boom || 0)) : 0) / 4,
         oppN > 0 ? (1 - higherHpCnt / oppN) : 1,
         Math.min(1, oppMaxEp / 12),
+        state.round >= sdStart ? 1 : 0,
+        Math.max(0, Math.min(1, (sdStart - state.round) / Math.max(1, sdStart))),
+        (me && me.mineArmed) ? 1 : 0,
+        (me && me.fireWeakNow) ? 1 : 0,
+        Math.min(1, oppRingMax / 3),
+        oppFireWeakCnt / Math.max(1, oppN),
       ]) : null;
       const threat = protoThreat(state, pid);
       let sampleProbs = fr.probs;

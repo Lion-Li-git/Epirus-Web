@@ -545,7 +545,7 @@ const anchorBuf = buildAnchorBuffer();
 const t0 = Date.now();
 const DIM = pv.length;
 const adam = { m: new Float64Array(DIM), v: new Float64Array(DIM), t: 0 };
-const CRITIC_PRIV_DIM = PRIV_CRITIC ? 12 : 0;
+const CRITIC_PRIV_DIM = PRIV_CRITIC ? 18 : 0;
 const critic = new MlpCritic(ly.hid + 16 + CRITIC_PRIV_DIM, CRITIC_HID, Math.max(16, Math.floor(CRITIC_HID / 2)), (SEED * 9973 + 17) >>> 0);
 const mbRng = mulberry32((SEED * 65537 + 11) >>> 0);
 

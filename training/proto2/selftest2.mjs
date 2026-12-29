@@ -713,11 +713,18 @@ const O3 = await import('./obs3.mjs');
   const fsUsesFireWeak = pwCode.indexOf('if (q.fireWeakNow) armorSticker = true;') >= 0;
   const holoDecoupled = pwCode.indexOf('if ((holoPen > 0 || effPayoffW > 0) && allowPosShape)') >= 0 &&
     pwCode.indexOf('} else if (holoPen > 0) {') >= 0;
-  ok(noBadMine && noBadArmor && fsUsesFireWeak && holoDecoupled,
-     'T23 ppo-worker P0 修复 ‖ priv12 读 mineArmed=' + noBadMine +
+  const ptCode = readFileSync(join(import.meta.dirname, 'ppo-train.mjs'), 'utf8');
+  const dm = /CRITIC_PRIV_DIM\s*=\s*PRIV_CRITIC\s*\?\s*(\d+)\s*:\s*0/.exec(ptCode);
+  const pm = /const priv12 = privCritic \? Float64Array\.from\(\[([\s\S]*?)\]\)/.exec(pwCode);
+  const privTrainDim = dm ? Number(dm[1]) : -1;
+  const privWorkerDim = pm ? pm[1].split('\n').map((s) => s.trim()).filter(Boolean).length : -1;
+  const privSynced = privTrainDim === 18 && privWorkerDim === privTrainDim;
+  ok(noBadMine && noBadArmor && fsUsesFireWeak && holoDecoupled && privSynced,
+     'T23 ppo-worker P0/Critic 修复 ‖ priv 读 mineArmed=' + noBadMine +
      ' ‖ 无死字段 q.armor/me.guard=' + noBadArmor +
      ' ‖ unlock=firestorm 读 fireWeakNow=' + fsUsesFireWeak +
-     ' ‖ holo 正奖与 holoPen 解耦=' + holoDecoupled);
+     ' ‖ holo 正奖与 holoPen 解耦=' + holoDecoupled +
+     ' ‖ privCritic 维度同步=' + privTrainDim + '/' + privWorkerDim);
 }
 console.log(fails.length ? '\n⛔ 自证未过 ' + fails.length + ' 条 ⇒ 结构不进下一环' : '\n⇒ ' + done + ' 条自证全过：2.0 原型可以进训练环');
 process.exit(fails.length ? 8 : 0);

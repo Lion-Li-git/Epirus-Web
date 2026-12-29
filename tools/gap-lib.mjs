@@ -6,7 +6,7 @@ import { rulesFingerprint } from './rules-fingerprint.mjs';
 
 export const T1 = ['ji', 'gun', 'sword', 'snipe', 'guard', 'reflect', 'bagua'];
 export const T2 = ['ring', 'bigT', 'railgun', 'tank'];
-export const T4 = ['rod', 'purify', 'dualGun', 'mirror'];
+export const T4 = ['rod', 'purify', 'dualGun', 'mirror', 'holo'];
 
 // kind: abs = 分母含卡面上限或语义是"每手兑现率"，可判绝对票；rel = 尺子自证只配相对排序；none = 无按次尺
 export const RULER = {
