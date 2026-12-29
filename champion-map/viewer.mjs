@@ -784,7 +784,7 @@ var PROBE_MAX = 96;   /* 12-08 加密（48→96）：家族重划（30→27）�
                        *   视口/DPR 早已钉死（shot.mjs --window-size=1600,900 ‖ --force-device-scale-factor=1），
                        *   两边的差只剩 Chrome 版本间几像素的排版差，却足以把绝对地板 12 撞穿。
                        *   ⇒ 按 11-06 那条同一处方：**加密量具，不动判据**（≥12 与 ≥30 两个数一个没改）。 */
-var EDGR = { n: 0, segs: 0, amin: 1, amax: 0, hub: null, hubn: 0, probe: [], inked: 0 };
+var EDGR = { n: 0, segs: 0, amin: 1, amax: 0, hub: null, hubn: 0, probe: [], inked: 0, shortLiftMax: 0, longLiftMax: 0, capS: 0 };
 /* ===== §E363 / §E367 时间倒挂的父边（用户 10-06 点名：e35prod807 比现役还早，父却写着现役）=====
  *   §E363 当时我给的诊断是"槽位节点的 ts 是进槽时刻，边是真的" —— **那个诊断是错的**，§E367 查翻了：
  *   现役那份权重（d490dc13）自己 META.ts = 09-27T08:55Z，最早可证的 git 实体是提交 3c17e23 @09-27T10:42Z，
@@ -2973,8 +2973,23 @@ function drawTree(fr) {
   var EA0 = 0.30, ED0 = 25, EMIN = 0.03, EGRID = Math.max(10, Math.round(22 * devicePixelRatio));
   var NINF = 0   /* §DS②：路径推断来源的父边条数（与槽位接替/倒挂同型）*/
 var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 = 0; NSELF = 0;
-  EDGR = { n: 0, segs: 0, amin: 1, amax: 0, hub: null, hubn: 0, probe: [], inked: 0 };
+  EDGR = { n: 0, segs: 0, amin: 1, amax: 0, hub: null, hubn: 0, probe: [], inked: 0, shortLiftMax: 0, longLiftMax: 0, capS: 0 };
   if (st.edges !== 'off') {
+    /* 谱系图父边二次贝塞尔向上抬升按两点距离平滑饱和：近点小拱避免尖刺，超长跨行/跨时段连线受 cap 上限封顶不爆表；
+     * 纸面密度网格使用不含缩放因子 TKY 的 edgeCapP，保持 §E469 平移/缩放/偏航下透明度不跳档。 */
+    var edgeCapS = Math.min(rowH * 1.35 * TKY, 110 * devicePixelRatio, h * 0.20);
+    var edgeCapP = Math.min(rowH0 * 1.35, 110 * devicePixelRatio, h * 0.20);
+    EDGR.capS = edgeCapS;
+    function edgeCtrl(a, b, cap, track) {
+      var dx = b[0] - a[0], dy = b[1] - a[1], dist = Math.sqrt(dx * dx + dy * dy);
+      var s = dist * 0.72;
+      var lift = (s > 0 && cap > 0) ? (s * cap) / (s + cap) : 0;
+      if (track) {
+        if (dist <= 12 * devicePixelRatio && lift > EDGR.shortLiftMax) EDGR.shortLiftMax = lift;
+        if (lift > EDGR.longLiftMax) EDGR.longLiftMax = lift;
+      }
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - lift];
+    }
     var EL = [];
     for (i = 0; i < N; i++) { var dd = P[i]; if (!dd.pof || !pos[dd.id] || !pos[dd.pof]) continue;
       /* 自父不是父：pof === id 时 pa 与 pb2 是同一个坐标 ⇒ 下面那条二次贝塞尔的控制点被抬到
@@ -3020,9 +3035,9 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
        *   屏幕空间网格 = 平移 1px 就可能整体换格 ⇒ 一条线的 alpha 离散跳档（实测偏航 0.05rad 跳 0.27，
        *   0.030→0.300 差十倍）= 用户点的"平移旋转时抽搐"。纸面网格只随布局（窗口/尺寸）变，不随视图变。 */
       var ua = pap[dd.pof], ub = pap[dd.id];
-      EL.push([pa, pb2, [(pa[0] + pb2[0]) / 2, (pa[1] + pb2[1]) / 2 - rowH * 0.5 * TKY],
+      EL.push([pa, pb2, edgeCtrl(pa, pb2, edgeCapS, 1),
         kind ? 0.62 : EA0, kind, dd.id, ua, ub,
-        ua && ub ? [(ua[0] + ub[0]) / 2, (ua[1] + ub[1]) / 2 - rowH0 * 0.5 * TKY] : null]); }
+        ua && ub ? edgeCtrl(ua, ub, edgeCapP, 0) : null]); }
     /* ===== §E487/§E490 融合粒的**第二父边**（kind=3，与第一父同色同线型：红、实线）=====
      *   融合粒天生有两个父（tools/soup-pack.mjs 把每粒来源的 wid 写进包 meta，lineage.mjs 反查成节点），
      *   两条边是同一种关系 ⇒ 同色（用户 10-08：「让两根融合线都用同一个颜色。可以用红色的和蓝色区分开」）。
@@ -3031,17 +3046,17 @@ var NBACK = 0; NEDG = 0; NCHAIN = 0; NSOUP = 0; NSOUP1 = 0; NSOUP2 = 0; NSOUP3 =
       if (st.edges === 'hash') continue;
       var q2a = pos[d2.pof2], q2b = pos[d2.id], v2a = pap[d2.pof2], v2b = pap[d2.id];
       NSOUP++; NSOUP2++;
-      EL.push([q2a, q2b, [(q2a[0] + q2b[0]) / 2, (q2a[1] + q2b[1]) / 2 - rowH * 0.5 * TKY],
+      EL.push([q2a, q2b, edgeCtrl(q2a, q2b, edgeCapS, 1),
         0.62, 3, d2.id, v2a, v2b,
-        v2a && v2b ? [(v2a[0] + v2b[0]) / 2, (v2a[1] + v2b[1]) / 2 - rowH0 * 0.5 * TKY] : null]); }
+        v2a && v2b ? edgeCtrl(v2a, v2b, edgeCapP, 0) : null]); }
     /* 三粒融合的第三父边（kind=4，同红、实线；用户 11-12：三包融合就画三条线） */
     for (i = 0; i < N; i++) { var d3 = P[i]; if (!d3.pof3 || !pos[d3.id] || !pos[d3.pof3]) continue;
       if (st.edges === 'hash') continue;
       var q3a = pos[d3.pof3], q3b = pos[d3.id], v3a = pap[d3.pof3], v3b = pap[d3.id];
       NSOUP++; NSOUP3++;
-      EL.push([q3a, q3b, [(q3a[0] + q3b[0]) / 2, (q3a[1] + q3b[1]) / 2 - rowH * 0.5 * TKY],
+      EL.push([q3a, q3b, edgeCtrl(q3a, q3b, edgeCapS, 1),
         0.62, 4, d3.id, v3a, v3b,
-        v3a && v3b ? [(v3a[0] + v3b[0]) / 2, (v3a[1] + v3b[1]) / 2 - rowH0 * 0.5 * TKY] : null]); }
+        v3a && v3b ? edgeCtrl(v3a, v3b, edgeCapP, 0) : null]); }
     NEDG = EL.length; EDGR.n = NEDG;
     /* 网格尺寸按**纸面**范围算：纸面 = 未经 PS 投影的那一层（X() 与行高都在 device px 上），
      *   所以范围就是 w×h，格子仍是 22 CSS px 一档 —— 只是原点不跟着平移走。 */
@@ -7022,6 +7037,7 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
     ELOG = 1; st.elaw = 'attr'; draw();
     var hubA = EDGR.hub, hnA = EDGR.hubn, dAttr = grab4();
     st.elaw = 'log'; draw(); var dLog = grab4(), inked = EDGR.inked;
+    var sLift = EDGR.shortLiftMax, lLift = EDGR.longLiftMax, cLift = EDGR.capS;
     st.edges = 'off'; draw(); var dOff4 = grab4();
     for (var k5 in SN4) st[k5] = SN4[k5];
     NOPTS = 0; recomputeVIS(); draw();
@@ -7040,6 +7056,10 @@ if (HCL) { st.color = HCL; var _cs = document.getElementById('color'); if (_cs) 
       inked > 0 && dif > 0 && covL >= 0.6 * covA && ceilL <= 1.35 * ceilA + 2,
       '累加器涂到 ' + inked + ' 格（要 >0）‖ 与 attr 帧差别像素 ' + dif + '（要 >0）‖ 扇根窗 ±40px（那格压 ' + hnA + ' 条）'
         + '到顶 attr ' + ceilA + ' → log ' + ceilL + '（线 ≤1.35×）‖ 有墨 ' + covA + ' → ' + covL + '（线 ≥60%）');
+    T('谱系连线拱高按距离自适应且封顶：近邻不拉尖拱 ‖ 超长连线不爆表',
+      cLift > 0 && sLift <= 9 * devicePixelRatio && lLift > sLift && lLift <= cLift + 0.01 && lLift <= 110 * devicePixelRatio + 0.01,
+      '近邻(≤12px)最大控制点抬升 ' + (sLift / devicePixelRatio).toFixed(2) + 'px（线 ≤9px）‖ 全图最大抬升 '
+        + (lLift / devicePixelRatio).toFixed(2) + 'px ‖ 封顶 ' + (cLift / devicePixelRatio).toFixed(2) + 'px');
   })();
   /* ===== §E466 家族行序必须与"这一行真显示的那些枚"的训练时刻同向 =====
    *   用户 10-08：「怎么有几个后期的点飞到家族 1 去了，是不是哪里写错了」—— 写错的地方在 lineage.mjs 的聚类：

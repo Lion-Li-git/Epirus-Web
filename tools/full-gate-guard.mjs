@@ -83,7 +83,8 @@ function run(args) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('full-gate-guard.mjs')) {
-  rejectUnknownFlags(process.argv.slice(2), ['selftest'], 'full-gate-guard');
+  const SELFTEST_FLAGS = ['selftest'];
+  rejectUnknownFlags(process.argv.slice(2), SELFTEST_FLAGS, 'full-gate-guard');
   if (process.argv.includes('--selftest')) {
   const fails = [];
   const ok = function (cond, msg) { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails.push(msg); };
