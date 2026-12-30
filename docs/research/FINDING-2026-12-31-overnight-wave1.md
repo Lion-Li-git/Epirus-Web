@@ -39,7 +39,7 @@
   3. CHANGELOG 记"页面先验换尺"一句，历史 `exam4n-arena-page` 读数加 vintage 注（不回改）；
   4. 重跑定向腿 `ui-contract + meta-repo + ship-feas` 即可，无需全库重测（本审计已证 24 枚零敏感）。
 
-## 六、soft:bigT 第 6 票：五条路一夜全闭（01:3x–02:0x）
+## 六、soft:bigT 第 6 票：五条路一夜全闭（00:5x–01:1x）
 
 | 路 | 件 | 死因 |
 |---|---|---|
@@ -49,3 +49,19 @@
 | 新软载体 | — | 今晚未开（剩 4.5h 优先 hard:miniT——miniT 在 payoffW 名单，同剂量必可动） |
 
 **账**：`soft:bigT 5/6` 缺口保留；FINDING §二.2 的"payoffW 名单"墙在 bigT 上再获三例。转攻 `hard:miniT`（`AR13F-MT5` 在飞：up=AR13F-H3-MT1，payoffW 0.22 + unlock=miniT@0.06 + 零 wastePen 零 holoPen，避开 MT4 的 immune 证伪路）。
+
+## 七、hard:miniT 第 3 票攻坚（01:0x–01:2x，MT5→MT8 四臂）
+
+**票面底数（本段现查）**：`hard:miniT 2/3` 的两票主 = **P4C-HF4（31@0.516）+ ECO-CL-S50（67@0.343）**——AR13F-H3-MT1 自己那 44@0.227 **从来不是票**。所以第 3 票 = 任意非票主 hard 成员补 `≥20 手 @ ≥0.30`。
+
+| 臂 | 配方 | miniT | 代价 | 判定 |
+|---|---|---|---|---|
+| MT5 | MT1 续训 `unlock=miniT@0.06` + payoffW .22，零 wastePen | 54 手但 **0.13** | **兑现被稀释**（0.227→0.13） | unlock 只扩菜单第二证（首证 12-20 激光眼） |
+| MT6 | supfit-gd R1220 同款，teacher2=BT1@miniT rareFrac .5 | **170@0.229** 剂量打开 | 兑现不动 + **bigT cov=0**（rareOnly 抢标签预算） | 注入开剂量不条件化（与 §六 AR13F-BT1 同形） |
+| MT7 | MT6 续 `wastePen=.08` | **235@0.383 过线** | **bigT 票没了** + 2P 成片落后 3 格（reflectmix/reflecttank…全是反弹格） | 一步过线但两处拆账 |
+| MT7F | 母子融合 MT7×MT1 t=.55 | 114@**1.009** 翻倍 | **mine 21.4/ring/bigT(12@53) 三票全拆** | 母子同谱也挡不住标签预算挤占 |
+| MT8 | MT1 直训 `shapeKey=miniT:0.22` + `wastePen=.08` + payoffW .22 温和 lr | 在飞 | 目标=不动 bigT/mine/ring 直上 20@0.30 | 本班最后一手 |
+
+**机制合账**：miniT 兑现走"花珠纪律"（wastePen 通道，BT1 谱系三度证实）；**剂量竞争是零和的**——`rareOnly` 与 `shapeKey` 都会从别的键抽出手数预算，"补第 N 票"与"保既有的票"在同一枚上天然打架。若 MT8 再不成，hard:miniT 留给白班做"票主以外第三成员"的新盆地基（候选 ARM-LES2-S60/SW-HP12-P1，都非票主）。
+
+**MT8 终判（01:2x）**：`shapeKey=miniT:0.22 + wastePen=.08` 温和直训——miniT **57@0.228**（剂量与兑现都没上去），且 **mine 51@19.6 与 bigT 38@37.9 双双跌破票线**（母本 MT1 是 30.6/51.6 双票主）——若强推不仅补不到第 3 票，还倒贴 2 票。**四臂全灭，hard:miniT 挂白班**：唯一未穷尽方向 = "票主以外第三成员"从新盆地基（ARM-LES2-S60 / SW-HP12-P1，均非票主且可训）做 miniT 定向，避免 MT1 的"补票即拆票"零和。
