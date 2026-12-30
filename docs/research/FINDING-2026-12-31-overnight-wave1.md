@@ -38,3 +38,14 @@
   2. `tools/gates/ui-contract.mjs` 若有"先验已开"断言需同步换口径（grep `setSupportPrior`）；
   3. CHANGELOG 记"页面先验换尺"一句，历史 `exam4n-arena-page` 读数加 vintage 注（不回改）；
   4. 重跑定向腿 `ui-contract + meta-repo + ship-feas` 即可，无需全库重测（本审计已证 24 枚零敏感）。
+
+## 六、soft:bigT 第 6 票：五条路一夜全闭（01:3x–02:0x）
+
+| 路 | 件 | 死因 |
+|---|---|---|
+| BT1 原位加剂量 | `MT-CM6-BT6/7/8`（照方 3000/4800 + BT7 续 4800） | 剂量曲线 **10→11→16→22**（末档达标）**但 miniT 兑现 0.115/mine 7.7 塌票**，whatif **ΔOK −1**（`soft:miniT OK→short`）——BT2/3 同病第三次 |
+| MR-HL-R1 提效率（477 手@49.5 只差 0.5pt） | `MR-BT60`/`MR-F656`（×LEW-CR17/×EH-F65 t=0.6） | **融合塌并集 13/30、10/30**（JS 0.0008/0.013）——"行为对立父本毁优侧"第三次同形（BB70 为第二次）；R1 只可作教师不可作融合父 |
+| 注入面（supfit-gd R1220 同款，teacher2=LEW-CR17@bigT + rareOnly 0.5） | `AR13F-BT1` | **bigT cov=0**——transfer 注入三度可复现，bigT 不行：**bigT 不在 payoffW 名单**（§151 输入面墙），rareOnly 只收标签不造先验；AR13F 其余票全保（并集 22/30） |
+| 新软载体 | — | 今晚未开（剩 4.5h 优先 hard:miniT——miniT 在 payoffW 名单，同剂量必可动） |
+
+**账**：`soft:bigT 5/6` 缺口保留；FINDING §二.2 的"payoffW 名单"墙在 bigT 上再获三例。转攻 `hard:miniT`（`AR13F-MT5` 在飞：up=AR13F-H3-MT1，payoffW 0.22 + unlock=miniT@0.06 + 零 wastePen 零 holoPen，避开 MT4 的 immune 证伪路）。
