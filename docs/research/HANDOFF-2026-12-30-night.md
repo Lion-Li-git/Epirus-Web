@@ -60,3 +60,11 @@
   - 全枚举 55 对无锚 `hard` 直退组合确认 `V3-D1221-CS-DG`（`mirror` 独票）与 `KD-CAN4`（`purify` 独票）不可摘；选用唯一 **`ΔOK=+2`** 且保留 `mine/cannon` 的 **`retire MN-A6-U1S55, PR-D1H-BT6`**。
   - **终态**：`OK 55 / 缺口 6`（`hard OK 26 / short 5`：`mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`；`soft OK 29 / short 1`，仅余 `soft:bigT 5/6`；**`hard:railgun 6/6 OK` 与 `hard:transfer 3/3 OK` 双翻绿**）、`negHolo=245`、`hard med 71.5 (min 40.7) vs soft med 28.5`（`gapR=43.0pt`）、`bundle 24 分片 (7689 KB)`（`--prune` 清 2 枚过期分片）、`diff-ladder 16/16 ≥4.61σ`（`4.61σ–17.90σ`）；退役 `raw JSON` 已隔离至仓外 `Epirus-Web-artifacts-quarantine/cleanup-2026-12-30-retire/`（两枚 `.bak` 仍留 `docs/artifacts/`）。
 - **下轮建议**：① 在 `hard=12` 尺下，`cannon/miniT/laserEye` 各差 1 票、`mine` 差 2 票、`soft:bigT` 差 1 票——可优先给 `CN-CAN4.bak` 或 `ECO-CL-S50`/`BT-AR15-S30` 补 1–2 票翻绿；② 用低 `lr` + `swordspam` 样本救 `T1B2-CL6`（`holo 41@+2.4%`）；③ `negHolo` 继续压低后做 `SUPPORT_PRIOR=0` vs `2` 对照。
+
+### 2026-12-30 晚班第 2 轮（完成 · 22:21 · `v2.4.40` / `epirus319`）
+- **池更新**（`pool-batch-swap.mjs --ver=epirus319 --ladder=full --jobs=6`，增量 `fx-pool1229a`，`poolSig: e529b70135a0 → 22b4e5f1ad8f`，`invited=0`）：
+  - **`P4C-HF2 → P4C-HF4[hard]`**：`holo 45→30`（真包 `6@+66.7%`）、五强全保、`arenaB rAll 49.0→63.3`（6 种子 `arR=44.4`）、`G4=3.7%/3.7%`、`G5=7%/2%`、反制期望损失 `0.5%`、`2P 80g 97.69% / min 62.50%`、`seatKill=0`。
+  - **`MT-CM6-S65 → MT-CM6-BT1[soft]`**：`holo 6→3`、`bigT 4→10@80%`、`railgun 28→41@100%`、`miniT 22→25@0.36`、`mine 30@26.7%`、`cannon 1224@64.9%`、`arR=41.6`（`arenaB rAll=24.8`）、`G4=2%/15.7%`、`G5=0%/0%`、天火闭环 `100%`、`2P 80g 95.88% / min 37.50%`、`seatKill=0`。
+- **终态**：`24 = hard 12 / soft 12`、`OK 55 / 缺口 6`（`hard OK 26 / short 5`：`mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`；`soft OK 29 / short 1`：`soft:bigT 5/6`）、**`negHolo 245 → 227`（`-18`，累降 `-71.9%`）**、`hard med 71.5 (min 40.7) vs soft med 31.8`（`gapR=39.7pt`）、`diff-ladder 16/16 ≥5.27σ`（`5.27σ–15.32σ`）、`rebuild-map 106 PASS / 0 FAIL`、`bundle 24 分片 (7853 KB)`（`--prune` 清 2 枚过期分片）。
+- **淘汰/留档**：`T1B2-CL6F` 与 `TCL42/TCL35`（`holo 25/44/50`）均卡 `G4[long] 激光剑连刺 ~70%/60%`；`AR13F-H3-MT4` `miniT immune` 飙至 `58.9%`；`MT-UP1-BT2/BT4/BT5` 与 `MB42` 未同时过 `bigT≥20@50%` 与 `soft:holo 1/1`；`MT-CM6-BT2/BT3` 掉 `mine/miniT`。
+- **下轮建议**：① 给 `T1B2-CL4` 定向加 `swordspam` 对手重练洗 `holo 67`（头号 `negHolo` 大户，占全池 `29.5%`！）；② `hard:cannon/miniT/laserEye/mine` 与 `soft:bigT` 可改从高净值盆地新训补位；③ 确认 `negHolo` 目标值后做 `SUPPORT_PRIOR=0` vs `2` 对照。
