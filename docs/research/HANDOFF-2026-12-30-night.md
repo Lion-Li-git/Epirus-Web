@@ -47,3 +47,16 @@
   - **`T1B2-CL4[soft]`**：`holo 96→67 (-29)`、`railgun 20→25@100%`、10/10 技能全保、`promote EXIT=0`、`human-seat 11/14` 零胜。
 - **终态**：`OK 53 / 缺口 11`（`hard OK 24 / short 10`；`soft OK 29 / short 1`）、`negHolo 274 → 245`（累降 `-69.6%`）、`diff-ladder 16/16 ≥7.33σ`（`7.33σ–22.92σ`）、`rebuild-map 106 PASS / 0 FAIL`、`bundle --prune` 清理 2 分片。
 - **下一轮要点**：① `T1B2-CL6`（`holo 41@+2.4%`、`real=0`）仅差 `G4[long] 激光剑连刺 72%/60%`，值得以低 `lr` 加对 `swordspam` 样本洗下来；② 剩余 7 处缺口：`hard:railgun 6/7 | mine 2/4 | cannon 2/4 | miniT 2/4 | transfer 3/4 | laserEye 2/4 | soft:bigT 5/6`。
+
+### 2026-12-30 晚班续跑（完成 · 21:23 · `v2.4.39` / `epirus318`）
+- **目标**：用户令保持 `soft=12`，将 `hard` 从 `14` 缩至 **`12`**（全池 `26 → 24`）。
+- **跨盆地实验留档（`scratch/arms/PR-RG-*`，未入池）**：
+  - `PR-RG-KD2`（`PR-D1H-BT6 + SW-HP12-P1`）打通 `railgun 85@71.8%`；
+  - `PR-RG-P2C`：`railgun 29@86.2%` / `bigT 30@42.7%` / `armor 4(c0)` / `tank 77.7%` / `sword 71.7%` / `holo=0`；
+  - `PR-RG-Q1`：`armor 5(c1)` / `railgun 9@77.8%` / `bigT 79@36.5%` / `tank 77.1%` / `sword 53.2%` / `holo=0`；
+  - `PR-RG-R2`（多键 `railgun:0.18,charge:0.06,bigT:0.12`）：**`bigT 34@54.1% PASS`** / `railgun 4@50%` / `armor 4(c0)` / `tank 75.2%` / `sword 52.5%` / `holo=0`；
+  - 多组 `pack-fuse`（`CF55/CF65/CP55/CA60/KF50/KF35/CP75/CP65/CB65/CF80/RP50/RP35/RQ50/R2P65`）未能在同枚权重同时收齐 `railgun+bigT+armor+tank+sword`。
+- **池更新**（`pool-batch-swap.mjs --ver=epirus318 --ladder=full --jobs=6`，增量 `fx-pool1229a`，`poolSig: a23913a656fb → e529b70135a0`，`invited=0`）：
+  - 全枚举 55 对无锚 `hard` 直退组合确认 `V3-D1221-CS-DG`（`mirror` 独票）与 `KD-CAN4`（`purify` 独票）不可摘；选用唯一 **`ΔOK=+2`** 且保留 `mine/cannon` 的 **`retire MN-A6-U1S55, PR-D1H-BT6`**。
+  - **终态**：`OK 55 / 缺口 6`（`hard OK 26 / short 5`：`mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`；`soft OK 29 / short 1`，仅余 `soft:bigT 5/6`；**`hard:railgun 6/6 OK` 与 `hard:transfer 3/3 OK` 双翻绿**）、`negHolo=245`、`hard med 71.5 (min 40.7) vs soft med 28.5`（`gapR=43.0pt`）、`bundle 24 分片 (7689 KB)`（`--prune` 清 2 枚过期分片）、`diff-ladder 16/16 ≥4.61σ`（`4.61σ–17.90σ`）；退役 `raw JSON` 已隔离至仓外 `Epirus-Web-artifacts-quarantine/cleanup-2026-12-30-retire/`（两枚 `.bak` 仍留 `docs/artifacts/`）。
+- **下轮建议**：① 在 `hard=12` 尺下，`cannon/miniT/laserEye` 各差 1 票、`mine` 差 2 票、`soft:bigT` 差 1 票——可优先给 `CN-CAN4.bak` 或 `ECO-CL-S50`/`BT-AR15-S30` 补 1–2 票翻绿；② 用低 `lr` + `swordspam` 样本救 `T1B2-CL6`（`holo 41@+2.4%`）；③ `negHolo` 继续压低后做 `SUPPORT_PRIOR=0` vs `2` 对照。
