@@ -73,3 +73,20 @@
 `67` 是现役最大单包 negHolo。累计六臂：`CL5`（砍 payoffW→railgun 饿死 + G4[multi] 无一可破）、`CL6/CL6F/TCL42/TCL35`（12-30 晚班账：卡 G4[long] 激光剑连刺 ~70/60%）、`SW1`（G4[multi] 66.7 + railgun 掉 7）、**本班 `CL9`**（holoPen .40 + wastePen .10 + payoffW .10 保剂量——holo 67→55 有效、railgun 17 手由 7→6 余量吸收、白得 laserEye 第 5 票，**但 charge/laserEye 4557 手把 G4[multi] 顶成"无一可破"（最克仅 86% 基线 21%）**）。
 
 **机制合账**：该盆地的全息行为与"charge→laserEye 龟壳"共生——压 holo 必抬 charge 面，G4 两翼（multi 无一可破 / long 激光剑）双向封死。**盆地级结论：T1B2 的 67 不换盆地基不可洗**；替代路线=白班以 CL4 票面（bigT/taunt/transfer/railgun 四票，需逐一保票的 whatif）从更广场地重训一枚"第二 T1B2"再换。挂账 `negHolo 229` 内 T1B2 占 24%。
+
+## 九、ECO-CL-S50（21）洗涤六臂全记录（03:0x–03:5x）与 E 闸新账
+
+| 臂 | 配方 | holo | miniT | promote | 判定 |
+|---|---|---|---|---|---|
+| ECO-HF1 | holoPen .30 payoffW .14 | 21→**10** ✓ | 45@**0.40** ✓ | **红：E 摆架势 75%>60** | 洗涤最强但龟壳化 |
+| ECO-HF2 | holoPen .18 payoffW .16 | →13 ✓ | 59@0.254 ✗ | **0 过** | E 安全但兑现塌 |
+| ECO-HF3 | HF2×HF1 t=.45 融合 | 12 | 52@0.346 ✓ | **红：E 75%**（继承 HF1） | 融合救不了 E 闸 |
+| ECO-HF4 | HF2 回灌 shapeKey miniT .22+wastePen .06 | 13 | 49@0.245 ✗ | 0 | 回灌在 ECO 盆地不发芽 |
+| ECO-S1 | CL1 原档（holoPen .14 + wastePen .04） | 14 | 59@0.237 ✗ | **红：G4[multi] 无一可破** | 最温和档也塌兑现 |
+
+**新闸账（E）**：`E 无威胁摆架势` 与 **holoPen 强度同向**（0.30/融合必塌 75%，0.18 安全）——全息洗涤存在 **E 闸天花板**，P4C 系能连洗三轮（0.09→0.14→0.34+0.45 混合档）是因为它底子进攻面厚。**盆地判决（第三条）**：ECO 的 holo21 与 miniT 兑现 0.343 **共生**（任何 holoPen≥0.14 的续训把兑现拉到 ≤0.254），且 ECO 是 hard:miniT 仅有的两票主之一——**不换盆不可洗**；若将来第 3 票主补上（ARM-LES2/SW-HP12 路线），ECO 降为普通件再洗才安全。
+
+## 十、hard:laserEye 第 3 票首发判死（03:5x）+ 本班总账
+
+- `FSTR-LE1`（up=FS-TR-BT2，payoffW .18 + wastePen .04，3000 局）：**laserEye cov=0**——0.8×payoffW 的按次奖在 BT2 盆地完全发不出芽（charge 结构不同源），且 **transfer 从 41.7→38.1 跌破票线**（拆票副证）。 ⇒ W2-3 三个目标（laserEye/miniT/mine）全部撞"盆地互斥"墙：本班 13 臂唯一成功模式 = **同型回灌**（P4C HF5→HF6），跨型教学（laserEye←BT2、bigT←AR13F、miniT←ECO）零成活。**方向账：想要 X 票就在已有 X 芽的盆地加纪律，别指望换键**。
+- **本班总账**：三连发 v2.4.41/42/43（EH-F65/CSDG-H1/P4C-HF6），`negHolo 243→213（−12.3%）`，`OK 55/缺口 6` 维持零退化；W3 SUPPORT_PRIOR 判"可关"（清单 §五）；W4 全库重算+111 件仓外隔离；计划复核抓到 5 处硬错（起点账 227、railgun↔payoffW 互斥、BT1 漏 wastePen、proj-tsne 死路、MR 融合禁父），全部落账。**白班三拍板**：先验关档、克隆对换血、三个"盆地锁"格的换盆重训立项。
