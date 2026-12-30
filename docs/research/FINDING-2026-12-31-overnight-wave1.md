@@ -90,3 +90,10 @@
 
 - `FSTR-LE1`（up=FS-TR-BT2，payoffW .18 + wastePen .04，3000 局）：**laserEye cov=0**——0.8×payoffW 的按次奖在 BT2 盆地完全发不出芽（charge 结构不同源），且 **transfer 从 41.7→38.1 跌破票线**（拆票副证）。 ⇒ W2-3 三个目标（laserEye/miniT/mine）全部撞"盆地互斥"墙：本班 13 臂唯一成功模式 = **同型回灌**（P4C HF5→HF6），跨型教学（laserEye←BT2、bigT←AR13F、miniT←ECO）零成活。**方向账：想要 X 票就在已有 X 芽的盆地加纪律，别指望换键**。
 - **本班总账**：三连发 v2.4.41/42/43（EH-F65/CSDG-H1/P4C-HF6），`negHolo 243→213（−12.3%）`，`OK 55/缺口 6` 维持零退化；W3 SUPPORT_PRIOR 判"可关"（清单 §五）；W4 全库重算+111 件仓外隔离；计划复核抓到 5 处硬错（起点账 227、railgun↔payoffW 互斥、BT1 漏 wastePen、proj-tsne 死路、MR 融合禁父），全部落账。**白班三拍板**：先验关档、克隆对换血、三个"盆地锁"格的换盆重训立项。
+
+## 十一、收口巡检臂（04:4x）
+
+- `BTAR-CN1`（BT-AR15-S30 + payoffW .20 补 cannon 剂量）：cannon 12→**17 仍不足 20**、效率保 62.5，但 **bigT 48.2 跌破自己票线**（该件是 hard:bigT 票主）——低垂果摘取也遵守"预算零和"。**第二形态补账**：拆票既发生在 shapeKey/rareOnly（标签预算），也发生在 **payoffW 抬档**（奖励预算向别键倾斜）⇒ 加剂量臂必须同带"回灌纪律"（wastePen/shapeKey 护旧票），下次试 `payoffW↑ + shapeKey=bigT 护票` 组合。
+- `FS-TR-BT2` 教训同型（LE1 抬 payoffW 拆 transfer）。**今夜第 14 臂，判发板收线**。
+
+**终账**：v2.4.41/42/43 三发、`negHolo 243→213`、覆盖缺口 6→6 零退化、W3/W4 全收、111 件隔离、14 臂全记账（成功 3、判死 11、五处计划硬修正）。CI 全绿至 `d2105b9d`。
