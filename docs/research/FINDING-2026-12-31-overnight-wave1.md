@@ -67,3 +67,9 @@
 **MT8 终判（01:2x）**：`shapeKey=miniT:0.22 + wastePen=.08` 温和直训——miniT **57@0.228**（剂量与兑现都没上去），且 **mine 51@19.6 与 bigT 38@37.9 双双跌破票线**（母本 MT1 是 30.6/51.6 双票主）——若强推不仅补不到第 3 票，还倒贴 2 票。**四臂全灭，hard:miniT 挂白班**：唯一未穷尽方向 = "票主以外第三成员"从新盆地基（ARM-LES2-S60 / SW-HP12-P1，均非票主且可训）做 miniT 定向，避免 MT1 的"补票即拆票"零和。
 
 **ZPF 线终账（01:5x）**：第四迭代 `ZPF66D`（MT 教训后改默认分层桌 + `wastePen=0.06`）2P **guardgun 1.25% / beadburst 17.5%** 双格崩——比 66C 更差。五臂（66/66B/66C/66D/BB70）全灭，`ARM-Z0P38-V8` 的 negHolo 26 与 railgun 第 7 票**今晚无解**：ZPF 盆地"高穿反主动面"与"多基准 2P 稳健"结构性互斥，白班若再碰需换盆地基而非换剂量。
+
+## 八、T1B2 盆地洗涤六臂全灭（02:0x 终账）
+
+`67` 是现役最大单包 negHolo。累计六臂：`CL5`（砍 payoffW→railgun 饿死 + G4[multi] 无一可破）、`CL6/CL6F/TCL42/TCL35`（12-30 晚班账：卡 G4[long] 激光剑连刺 ~70/60%）、`SW1`（G4[multi] 66.7 + railgun 掉 7）、**本班 `CL9`**（holoPen .40 + wastePen .10 + payoffW .10 保剂量——holo 67→55 有效、railgun 17 手由 7→6 余量吸收、白得 laserEye 第 5 票，**但 charge/laserEye 4557 手把 G4[multi] 顶成"无一可破"（最克仅 86% 基线 21%）**）。
+
+**机制合账**：该盆地的全息行为与"charge→laserEye 龟壳"共生——压 holo 必抬 charge 面，G4 两翼（multi 无一可破 / long 激光剑）双向封死。**盆地级结论：T1B2 的 67 不换盆地基不可洗**；替代路线=白班以 CL4 票面（bigT/taunt/transfer/railgun 四票，需逐一保票的 whatif）从更广场地重训一枚"第二 T1B2"再换。挂账 `negHolo 229` 内 T1B2 占 24%。
