@@ -39,3 +39,11 @@
   1. 剩余 `negHolo` 头号目标已变成 `ARM-T1B2-V2`（`96`，`soft`，需同时保 `railgun≥20`）与 `TN-PRO3`（`34`，`fx-pool1229a` 锚，真包已 `+94.4%`）；其余仅 `ARM-Z0P38-V8 (26)` / `ECO-CL-S50 (21)` / `ARM-EFF3-V6 (17)` / `V3-D1221-CS-DG (14)`。
   2. `hard` 覆盖缺口集中在 `mine 2/4`、`cannon 2/4`、`miniT 2/4`、`laserEye 2/4`、`transfer 3/4`、`bigT 6/7`、`railgun 6/7`；`scratch/arms/CN-CAN4.bak` 仍可作 `cannon` 备选（`rAll=93.5`, `holo=0`）；`FS-TR-BT3.bak` 过 `transfer 41.7%` 但差 `bigT` 5 手。
   3. 仅待 `MT-UP1-MN1` 若想再上，需先把 `real holo` 补回 `≥10` 且非负（或改练 `mine` 到 `hard`）。
+
+### 2026-12-30 早班续跑（完成 · 08:18 · `v2.4.38` / `epirus317`）
+- **池更新**（`pool-batch-swap.mjs --ladder=full --jobs=6`，增量 `fx-pool1229a`，`poolSig: 16974176bf08 → a23913a656fb`，`invited=0`）：
+  - 退 `PR-D1H-S65` / `ARM-T1B2-V2` → 进 **`PR-D1H-BT6[hard]`** / **`T1B2-CL4[soft]`**。
+  - **`PR-D1H-BT6[hard]`**：`bigT 54@44.4%→60@50.7% PASS`（翻绿 **`hard:bigT 7/7 OK`**，**`ΔOK=+1`**）、保 `armor cov=1`、`holo=0`、`unified arR 110.2→127.1`（`arenaB rAll=144.3`）、`G4=1%/2.3%`、`human-seat 10/14` 零胜。
+  - **`T1B2-CL4[soft]`**：`holo 96→67 (-29)`、`railgun 20→25@100%`、10/10 技能全保、`promote EXIT=0`、`human-seat 11/14` 零胜。
+- **终态**：`OK 53 / 缺口 11`（`hard OK 24 / short 10`；`soft OK 29 / short 1`）、`negHolo 274 → 245`（累降 `-69.6%`）、`diff-ladder 16/16 ≥7.33σ`（`7.33σ–22.92σ`）、`rebuild-map 106 PASS / 0 FAIL`、`bundle --prune` 清理 2 分片。
+- **下一轮要点**：① `T1B2-CL6`（`holo 41@+2.4%`、`real=0`）仅差 `G4[long] 激光剑连刺 72%/60%`，值得以低 `lr` 加对 `swordspam` 样本洗下来；② 剩余 7 处缺口：`hard:railgun 6/7 | mine 2/4 | cannon 2/4 | miniT 2/4 | transfer 3/4 | laserEye 2/4 | soft:bigT 5/6`。
