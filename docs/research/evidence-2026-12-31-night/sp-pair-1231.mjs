@@ -19,14 +19,14 @@ let ids = pool.map(r => ({ id: r[0], tier: r[3], path: r[2] }));
 if (ONLY) ids = ids.filter(x => ONLY.includes(x.id));
 
 const runOne = (p, support) => {
-  const out = execFileSync('node', ['tools/eval-5p.mjs', String(GAMES), '5', '77000', p.path, '--support=' + support, '--quiet'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
-  const grab = (re) => { const m = out.match(re); return m ? m[1] : null; };
-  return {
-    first: grab(/1st\s*=?\s*([\d.]+)%/) ?? grab(/first[^%]*?([\d.]+)%/),
-    draw: grab(/平局率[^0-9]*([\d.]+)%/) ?? grab(/draw[^0-9]*([\d.]+)%/),
-    holo: grab(/holo[^0-9]*([\d.]+)/),
-    lines: out.trim().split('\n').slice(-3),
-  };
+  const out = execFileSync('node', ['tools/eval-5p.mjs', String(GAMES), '5', '77000', p.path, '--support=' + support], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const champ = out.match(/\[冠军\][^\n]*/)?.[0] ?? '';
+  const first = champ.match(/1st=([\d.]+)%/)?.[1] ?? null;
+  const mech = out.match(/机制:[^\n]*/)?.[0] ?? '';
+  const draw = mech.match(/平局率=([\d.]+)%/)?.[1] ?? null;
+  const holo = out.match(/全息屏障\s+([\d.]+)%/)?.[1] ?? '0';
+  const reflect = mech.match(/被弹回=([\d.]+) 次\/局/)?.[1] ?? null;
+  return { first, draw, holo, reflect };
 };
 
 const results = [];
@@ -38,7 +38,7 @@ function tick() {
   try {
     const r = { id: p.id, tier: p.tier, p0: runOne(p, 0), p2: runOne(p, 2) };
     r.dDraw = Number(r.p2.draw ?? 0) - Number(r.p0.draw ?? 0);
-    console.log(`${p.tier} ${p.id}: 1st ${r.p0.first}%→${r.p2.first}% ‖ 平局 ${r.p0.draw}%→${r.p2.draw}% ‖ holo ${r.p0.holo}→${r.p2.holo}`);
+    console.log(`${p.tier} ${p.id}: 1st ${r.p0.first}%→${r.p2.first}% ‖ 平局 ${r.p0.draw}%→${r.p2.draw}% ‖ holo占比 ${r.p0.holo}%→${r.p2.holo}% ‖ 弹回/局 ${r.p0.reflect}→${r.p2.reflect}`);
     results.push(r);
   } catch (e) {
     console.log(`${p.id}: 失败 ${(e.stderr || e.message).toString().slice(0, 120)}`);
@@ -54,8 +54,10 @@ const iv = setInterval(() => {
   if (results.length >= ids.length) {
     clearInterval(iv);
     writeFileSync(join(import.meta.dirname, 'sp-pair-1231.json'), JSON.stringify(results, null, 1));
-    const bad = results.filter(r => !r.error && Number(r.p2.holo ?? 0) > 2);
-    console.log('\n== 汇总 ==  枚数', results.length, '‖ 页面档 holo/局>2 的枚数', bad.length, bad.map(b => b.id).join(','));
+    const bad = results.filter(r => !r.error && Number(r.p2.holo) - Number(r.p0.holo) > 2);
+    console.log('\n== 汇总 ==  枚数', results.length, '‖ 页面档 holo 占比抬升 >2pt 的枚数', bad.length, bad.map(b => b.id + '(' + b.p0.holo + '→' + b.p2.holo + '%)').join(','));
+    const lost = results.filter(r => !r.error && Number(r.p2.first) < Number(r.p0.first) - 5);
+    console.log('页面档掉 1st >5pt 的枚数', lost.length, lost.map(l => l.id + '(' + l.p0.first + '→' + l.p2.first + '%)').join(','));
     process.exit(0);
   }
 }, 2000);

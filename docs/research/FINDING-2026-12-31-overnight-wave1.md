@@ -21,3 +21,20 @@
 - **W2-2 自强化路线 `ECO-CL-C1`**（ECO-CL-S50 + `shapeKey=cannon3:0.35` + payoffW 0.16，3600 局）：holo 21→15 ✓、railgun/miniT/ring 票全保，但 **cannon cov=0 没学上**（cannon3 变体在 ECO 盆地不发芽，与 §150.11"低频键补不回"同族），且 **G4[multi] 无一可破**（最克仅 81% 基线断档）⇒ promote 红，弃。⇒ `hard:cannon` 第 3 票今晚两条路全黑，剩"新训 cannon 专臂"（多小时）留给白班。
 - **W2-1 `soft:bigT` 清零未成**：BT1 真方含 `wastePen=0.08`（计划文书漏写——BT5 省掉它 bigT 直接 cov 0，§二.2 的 payoffW 名单账之外再加一条：**bigT/cannon 类按次奖走"花珠通道"**，`wastePen` 是开关）。BT6（3000 局照方）bigT=11、BT7（4800 局照方）bigT=16——**剂量=局数×权重的亚线性曲线**，BT1 当时 4→10 也用了 4800 局；10→20 段可能需要双倍预算或 `shapeW` 通道。BT6/7 未跑 2P（已知剂量不达标即停，§训练空转早停账）。
 - **Wave 3 预备**：`probe-support-prior` 九腿全绿（120 局×6 趟）；配对审计脚本 `sp-pair-1231.mjs` 已冒烟（EH-F65：1st 20→20%、平局 0→0、holo 2→2——页面档对裸包无差），全池 24 枚跑批在 v2.4.41 提交后启动。
+
+## 四、Wave 4 只读审计段（00:5x）
+
+- `audit-register-coverage` 全绿（fp 账 151 枚、无 fp 欠账 0）；`check-lineage` OK（586 行、池 24/24 ts 钟域与 META 同瞬时）。
+- `map-audit`：结构全过；两项"数据缺口"均为**已归档既有账**——registry 22 枚路径不在盘（11-19 清理件，池成员 0 枚，见 `docs/ARTIFACT-LOSS-1119.md`）+ 148 枚 quarantine 恢复件 sha256 与字节不符（wid 一致⇒权重等价，同文书）。非本班新增，不动。
+- **池卫生新账（本段唯一发现）**：现役 24 枚行为距离里 **`MT-CM6-BT1 ↔ MT-UP1 = 0.0058`** 低于近重复闸 0.02（12-08"母女同桌"同族残留，MT 家族内部）；次对 `AR13F-H3-MT1 ↔ V3-AR13F = 0.0174`（跨带血亲，危害低）。**本班不摘**：`MT-UP1` 持 `soft:holo` 独票不可动，摘 `BT1` 需一枚更远亲且保 `railgun41/miniT25/mine30` 票面的替代件（BT7 与 BT1 同盆地，不达标）。白班若换血：从 `MT-UP1` 的 NN 视角看候选必须 >0.02。
+- 待跑：全库 `proj-tsne` + `rebuild-version-projections`（长耗时，W3 结束后串行）；`scratch/arms` 过期件仓外隔离（对账 registry 后）。
+
+## 五、Wave 3 判词：`SUPPORT_PRIOR=0 vs 2` 全池配对审计（`sp-pair-1231.mjs`，同 seed 77000，eval-5p 24 局/组合，jobs=3）
+
+- **结论：可关。** 24 枚池包全部四指标零显著差：**holo 出手占比 Δ 最大 <0.2pt**（无一枚 >2pt 线）、**1st Δ ≤1pt**、平局率与"被弹回/局"逐枚几乎同值。与 `probe-support-prior` 九腿账一致（§E644"桌上没有长招生态，先验大部分时间无事可做"——谓词挑得到的仅 10/2445 手）。
+- **执行边界（按计划书 §三.W3 原文，不越权）**：`js/ui/ui.js:21` 的 `Trainer.setSupportPrior(2)` 属**面向玩家的现网部署口径**，且 `exam4n-arena-page` 系页面门禁联动账挂在旧档——本班只交数据与清单，**不改 ui.js**。
+- **一键改动清单（用户点头即生效）**：
+  1. `js/ui/ui.js:21` 附近：`setSupportPrior(2)` → `setSupportPrior(0)`（或整段移除并保留函数存在性守卫）；
+  2. `tools/gates/ui-contract.mjs` 若有"先验已开"断言需同步换口径（grep `setSupportPrior`）；
+  3. CHANGELOG 记"页面先验换尺"一句，历史 `exam4n-arena-page` 读数加 vintage 注（不回改）；
+  4. 重跑定向腿 `ui-contract + meta-repo + ship-feas` 即可，无需全库重测（本审计已证 24 枚零敏感）。
