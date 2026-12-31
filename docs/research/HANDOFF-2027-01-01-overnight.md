@@ -75,3 +75,9 @@
 
 - `node --check training/proto2/supfit-gd.mjs tools/pool-add.mjs` ✓；`node training/knobs.mjs --check`：全集 38、暗键 0 ✓；`node training/train.mjs --selftest` exit 0 ✓；`meta-repo` 12/12 ✓、`meta-lint` 3/3 ✓、`ship-pool` 1/1 ✓。未跑整轮门禁。
 - 工作区干净（阶段一表/FINDING/机制/计划均已提交）；`scratch/` 与临时目录不入仓。
+
+## 追加（04:25 · 阶段三加深与阶段四预演，详见 FINDING）
+
+- 阶段三再测 C–G（见 [`FINDING-2027-01-01-stage3-window-and-band.md`](FINDING-2027-01-01-stage3-window-and-band.md)）：`rareOnly=cannon` + `winKeys=cannon` + 锚 1.0，3 seed 复现下**掩码 3/3 稳保广度与母本键**（unionN 18/24/24 vs 无掩码 11/11/13；ring/drain/bigT 留存好），但 `cannon` 有效票只在 1/3 seed（seed31：3591 手@64.3% PASS；无掩码 2/3 seed 拿到 cannon 却洗掉母本键）⇒ 机制方向成立、目标键落地不稳，下一步多 seed 取优 + 锚权/onlySeg 中间档。
+- 阶段四分带对调只读模拟：15 组边界单换全部 `ΔOK ≤ −1`（最佳 `EH-F65⇄V3-CMBS` `OK 56 / miss 4 / short 5`），**不建议单枚分带对调**；分模式抽签/换锚提案留待用户拍板。
+- 单种子 `s82200` vs 6seed 表：`|Δ|` 中位 6.30pt、P90 15.57pt、`>10pt` 占 29.1%、单种子偏乐观 729/1280；池 24 平均 −3.25pt（最大 ±18.8pt）。
