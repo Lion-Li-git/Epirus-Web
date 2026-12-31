@@ -67,3 +67,18 @@
      - **`BTCM-77`**（`0.77*BTCS-MT1 + 0.23*BTCS-MT2`，源于 `MT-CM6-BT1 × FS-CS7-MT2`）：**`vsUP=0.0937`（49×！）**、**`holo=0`**、`bigT 563@61.0%`（`soft:bigT 6→7`）、`miniT 245@0.302`、`mine 138@25.2%`、`railgun 27@85.2%`、`ring 2209@176.1%`、`sword 2971@57.2%`、`whatif ΔOK=0`、`promote --dry EXIT=0`；**唯一卡 canonical 人席 `seatKill=1`**（几乎全格 `0–1.5%`，仅 `重火力+反弹 37.5–55.5% / long 攒钱+反弹 48.5–50%` 偏高）。
      - **下班直通配方**：对 `BTCM-77` 跑 `heavyfire + deepsaver + reflectspam` 混合桌 + `defTax=0.03` + `shapeKey=miniT:0.25`（保留 `railgun/mine/miniT`），压平 `重火力+反弹` 即可一次打掉 `MT-CM6-BT1 ↔ MT-UP1` 且稳守 **`SOFT 30/30`**。
   3. **余下 `hard` 4 缺口**：`laserEye 2/3 | cannon 2/3 | mine 1/3`（门槛：`cannon scaledEff≥62.5%`, `mine triggerRate≥25%`, `laserEye effectRate≥50%`）。
+
+---
+
+## 九、晚班收口（2026-12-31 19:30 · `v2.4.47 / epirus326` · **`JSD<0.02` 克隆 `2 → 0` 清零**）
+- 终态：**`v2.4.47 / epirus326 / poolSig=085451be02ef / fx-pool1231a / 24=hard12/soft12 / invited=0 / SUPPORT_PRIOR=0`**。
+- **已落地（`pool-batch-swap` 全链，零绕闸）**：
+  1. **`GMS-78[hard]`** 替 `P14-35`（经 `PD3P-65` 中间站再收口；`0.78×G2D-MP1 + 0.22×P14-SW1`，`wid=6907a86d3b9fcbdd`）：`vs AP4V-80 JSD=0.0210`（**105×**），**`holo=0/0`**（`≤0` `146→142`），稳保 `hard:mine 1/3` 独票（`stage1.closure.mine 67@40.3%`）及 `bigT 31@64.5% / miniT 63@87.3% / cannon 399@92.0% / sword 1038@93.9%`；`unified arR 28.5→42.6`、`2P 80g 96.63%/78.75%`、`promote --dry --support=0 EXIT=0`、canonical `seatKill=0`。
+  2. **`M4U-55[soft]`** 替 `MT-UP1`（`0.55×MT-U4 + 0.45×MT-UP1`，`wid=a99ae99978c36a2b`）：`vs MT-CM6-BT1 JSD=0.0236`（**4.1×**），保住 `MT-CM6-BT1`（`soft:mine`/`soft:miniT`/`holo=0`）与 `soft:holo 1/1`（`11@95.5% / 7@-50%`），`bigT 127@64.6% / miniT 44@68.2% / railgun 44@100%`；`unified arR=37.0`、`2P 80g 98.81%/80.00%`、`promote --dry --support=0 EXIT=0`、canonical `seatKill=0`。
+- **关键方法学复盘（下班勿重踩）**：
+  - **`ring` 诱发地雷泛滥**：在 `P14-35` 推 `ring` 会印出过量免费 EP 倾倒进 `mine`（即使无 `mine` shapeKey 与开 `wastePen=0.20`）；改走去 `ring` + 复启用既有配方 `--minePen=0.40` + 被动/主动混合池（`CHANGELOG.md:233`），一次性将 `mine` 压回健康有效区间（`PD3P-65: 1370 → GMS-78` 健康独票）。
+  - **`BTCM-*` 整条线弃用**：`BTCM-77`、`BTCM-2P5`、`BTCM-HS1/2` 均在 `long 攒钱+反弹` / `long 重火力+反弹` 输 `41.7%–60.0%`（即使补训 `5:long` PPO），改由 `MT-UP1` 侧直发散（`MT-U4 → M4U-55`）一次过关。
+  - **克隆判断只信 `pool-behavior-distance.mjs` 真 JSD**（`stage1.closure[键].uses` log2 基），不信 `totalUses` 近似估算。
+- **失败/中间地标已补入图（均未入池、留档对照）**：`PD3P-65`、`BTCM-2P5`、`BTCM-77`、`P14-DIV3`、`ZW-35`（加既有 `Z0P38-W1` 共 6 枚），`unified.tsv` 升至 **`1304` 行**。
+- **终态账**：**`JSD<0.02 = 0` 对**（`<0.05` 共 8 对 / 276 对）；**`OK 57 / 缺口 4`**（`SOFT 30/30` 零缺口）；`negHolo(<0)=123`（`≤0=142`）；`arR` 中位 `hard 71.5 / soft 38.4`（`gapR=33.1pt`）；`bundle --prune` 24 分片（`6,946 KB`）；`diff-ladder full 16/16 ≥3.40σ`（`3.40σ–21.00σ`，最窄 `pool:multi hard→reg 2.70±0.79`）。
+- **下一主目标**：集中攻克**最后 4 个 `hard` 技能缺口**：`laserEye 2/3 | cannon 2/3 | mine 1/3`（不再单开全息洗涤线，保持 `24 = hard 12 / soft 12`）。
