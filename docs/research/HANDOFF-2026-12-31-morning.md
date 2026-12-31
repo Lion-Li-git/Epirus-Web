@@ -20,3 +20,16 @@
 - 链 ⑨ 硬闸"清单变而戳不变"两次生效——**先抬 index.html 戳再 bundle**（顺序：抬戳→bundle→probe→rebuild→ladder）。
 - 后台任务"failed 且日志不存在" ⇒ 查链首之前的 cp/git-add 前置（CSDG 首启 128 教训：臂落 `scratch/arms/`，不是 w1-screen）。
 - 凡带时刻的账，落笔前 `date`（本班初记快 1.5h，已按提交时间戳全线修正）。
+
+---
+
+## 五、白班更新（2026-12-31 12:20 · `v2.4.44 / epirus323`）
+- 终态：**`v2.4.44 / epirus323 / poolSig=3e625dfe4b18 / fx-pool1229a / 24=hard12/soft12 / invited=0 / SUPPORT_PRIOR=0`**。
+- **已落地**：
+  1. **正式关闭部署层全息注入 `SUPPORT_PRIOR=2→0`**：补齐 `5P long` 24 枚配对（`sp-pair-1231-long.json`：`max|Δdraw|=0.0pt`、`max|Δ1st|=1.1pt`、`max|Δholo%|=0.6pt`）、头部 10 枚 `promote --dry --support=0`（`9/10` 为 `0.0–0.1/g`、`draw=0%`）与真池 `probe-pool --support=0 vs 2`；同步 `js/ui/ui.js`、`tools/probe-pool.mjs`、`tools/promote-champion.mjs`、`D236`（真 Chrome 回读 `RESULT 0` 绿）。
+  2. **攻破 `T1B2-CL4` 盆地换入 `EL24-50[soft]`**（`0.50*EL2 + 0.50*EL4`，`wid=dce675f1c920aaa3`，配方保留 `stratified` + `dmgW=0.14 / pierceW=0.14 / lamC=0.12 / lamF=0.22 / payoffW=0.04`）：`holo 67@-9.0% → 35@0.0%`（`real=1@-100%`），**严格 `<0` `negHolo` `197 → 130`（`-67`，较 `807` 累降 `-83.9%`）**；四关全绿（`promote --dry --support=0 EXIT=0`、`2P 80g 97.38%/min 61.25%`、`human-seat 10/12=0.0%`、canonical `24/24`、`ΔOK=0`）；`rebuild-map 106/106`、`diff-ladder full 16/16 ≥4.06σ`（`4.06σ–31.99σ`）。
+  3. **卫生修复**：隔离误跟踪 `scratch/w1-screen/EH-F65.bak` 至仓外并修复 `README.md` 反引号闭合。
+- **待发下一发 `v2.4.45 / epirus324`（现货已就绪）**：
+  - `scratch/arms/AP4V-80.bak`（`0.80*AR13F-BT-P4 + 0.20*V3-AR13F`）：`bigT 39@82.1% / miniT 61@0.377 / mine 135@40% / holo=2`、`promote --dry --support=0 EXIT=0`、`human-seat 12/12=0.0%`、`whatif` 替 `V3-AR13F` **`ΔOK=+1`（`soft:bigT 5→6/6` = SOFT 30/30！）**。
+  - 因 `V3-AR13F` 为 `fx-pool1229a` 锚，需换锚 `fx-pool1231a` 并全池 24 枚重扫 Stage-1。
+- **余下硬账**：`negHolo(<0)=130`（`TN-PRO3 34 / Z0P38 26 / ECO-CL-S50 21 / P4C-HF6 14 / EH-F65 11 / CSDG-H1 6`）、`hard` 缺口 5（`mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`）、克隆对 `MT-CM6-BT1↔MT-UP1=0.0058`。

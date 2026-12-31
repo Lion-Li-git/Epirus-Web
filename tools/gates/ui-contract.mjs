@@ -560,29 +560,26 @@ t('D166 大雷连带**被挡下时 UI 不许说"造成伤害"**（v1.5.253 用�
     '`evText` 的 bigTChain 分支必须委托给 `bigTChainText`（不许再内联硬编码）');
 });
 
-/* ===== v1.7.115（用户 10-19 裁「页面默认开档要不要门腿」= 要）：页面必须把送盾先验开起来 =====
- * 为什么需要这条腿：`js/ui/ui.js` 里那一行 `setSupportPrior(2)` 是**产品行为的开关**——删掉它，
- *   `v7beadseed-82` 这类包在真机上就是 17.3 次/局送盾刷屏（我 v1.7.111 开的就是它）。
- *   而它此前**没有任何门覆盖**（`grep tools/gates/ tools/np-test.mjs` 对 `SUPPORT_PRIOR` 零命中）⇒ 删了没人拦。
- * 形状：**接线腿**（源码里那条调用在）+ **反静默腿**（不许再用 `catch (e) { void e; }` 吞掉回读失败）。
- *   行为面已由 `tools/probe-support-prior.mjs` 的 9 条自证腿覆盖，这里只管"页面有没有接上"。 */
-t('D236 页面必须把送盾先验开档 2 并且**不许静默吞**回读失败（v1.7.115 · 接线腿）', function () {
+/* ===== 2026-12-31：页面正式关闭部署层全息注入（SUPPORT_PRIOR=0）=====
+ * 全池 24 枚 multi+long + promote --support=0 + probe-pool 真池对照验证零退化后切回裸包口径。
+ * 仍保留接线腿与反静默腿，并锁死真页面回读必须是 0（防止意外重新注入）。 */
+t('D236 页面必须关闭送盾先验（SUPPORT_PRIOR=0）且**不许静默吞**回读失败（12-31 · 接线腿）', function () {
   const uiRaw = readFileSync('js/ui/ui.js', 'utf8');
-  /* ⚠ 先剥注释：ui.js 的 §E648 注释里就写着「原来那个 catch(e){void e;}」，不剥会自己踩自己。 */
+  /* ⚠ 先剥注释：ui.js 注释里可能含旧写法，不剥会自己踩自己。 */
   const ui = uiRaw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  ok(/setSupportPrior\(2\)/.test(ui), '页面必须在拿到 Trainer 之后调 `setSupportPrior(2)`（实测没有该调用 ⇒ 送盾先验在真机上等于关闭）');
+  ok(/setSupportPrior\(0\)/.test(ui) && !/setSupportPrior\(2\)/.test(ui),
+    '页面必须在拿到 Trainer 之后显式调 `setSupportPrior(0)` 且不得再留 `setSupportPrior(2)`（产品 = 引擎裸包）');
   ok(!/catch\s*\(\s*e\s*\)\s*\{\s*void\s+e;\s*\}/.test(ui),
     '回读失败不许用 `catch (e) { void e; }` 静默吞（那会把"设失败"变成"看不出"）—— 必须回读 + 响亮警告');
   const T = readFileSync('js/train/evo.js', 'utf8');
   ok(/function setSupportPrior\(/.test(T) && /setSupportPrior,\s*supportPriorOn/.test(T),
     '引擎必须导出 `setSupportPrior`（页面的调用要真有落点，不能是死名）');
-  ok(/supportPriorOn,/.test(T) || /supportPriorOn\s*,/.test(T), '引擎必须同时导出只读回读口 `supportPriorOn`（否则页面无法自证\'真的设成了 2\'）');
-  /* ⚑ 10-22 行为腿（CDP 试点）：文本钉只能证明「写了调用」，这条真起页面读 Trainer 的回读值 ——
-   *   证明「设成了 2」在运行时成立。工具：`tools/page-chrome.mjs`（cdp-boot + 最小 CDP 客户端）。 */
+  ok(/supportPriorOn,/.test(T) || /supportPriorOn\s*,/.test(T), '引擎必须同时导出只读回读口 `supportPriorOn`（否则页面无法自证\'真的设成了 0\'）');
+  /* 行为腿：真起页面读 Trainer 的回读值 —— 证明运行时真为 0。 */
   const pr = spawnSync(process.execPath, ['tools/page-chrome.mjs', '--expr=window.EpirusTrainer.supportPriorOn()'], { encoding: 'utf8', timeout: 90000 });
   if (pr.status === 4) throw new Skip('本机没有 Chrome ⇒ 页面行为腿跳过（环境限制，不是页面红）');
   eq(pr.status, 0, '页面必须能起并求值 `supportPriorOn()`：' + String(pr.stderr || '').slice(0, 160));
-  ok(/RESULT 2/.test(String(pr.stdout)), '真页面里 Trainer 的送盾先验必须**真回读成 2**（实测 ' + String(pr.stdout).trim().slice(0, 80) + '）');
+  ok(/RESULT 0/.test(String(pr.stdout)), '真页面里 Trainer 的送盾先验必须**真回读成 0**（实测 ' + String(pr.stdout).trim().slice(0, 80) + '）');
 });
 
 t('D259 战报统计：个人分数与辅助次数记录激光眼破盾/过载炮耗ep/全息等并均摊合破（v2.3.x）', function () {

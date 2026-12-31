@@ -160,7 +160,7 @@ const W = sandbox();
  *   ⚠ 只透传，不改默认、不改门槛值（门槛由 `audit-lib` 单点定义；10-20 用户裁定把它重定成 **1.5/席 ⇒ 5 席 7.5**，
  *   ⇒ 那句"`HOLO_GIFT_MAX = 6`"已过期，别再照它读：值现在写的是 `HOLO_GIFT_PER_SEAT * 5`，本工具一行没动）。 */
 /* v1.7.112（用户 10-18「都改成默认 2」）：页面已默认开档 2 ⇒ 本工具**默认也按 2 体检**（`--support=0` 才回到出厂口径）。 */
-const SUPPORT_ARG = flag('support', '2');
+const SUPPORT_ARG = flag('support', '0');
 if (SUPPORT_ARG !== '') {
   const n = Number(SUPPORT_ARG);
   if (W.EpirusTrainer && typeof W.EpirusTrainer.setSupportPrior === 'function') W.EpirusTrainer.setSupportPrior(n);

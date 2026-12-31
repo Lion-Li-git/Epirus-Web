@@ -7,25 +7,21 @@
   const Play = window.EpirusPlay, Bots = window.EpirusBots;
   const P = window.EpirusPolicy, Trainer = window.EpirusTrainer, Champ = window.EpirusChampion;
 
-  /* v1.7.111（用户 10-18 裁定「页面开先验」）：**送盾先验默认开档 2**（改目标 + 挑不到就改攒，按概率）。
-   *   为什么要在页面开：`v7beadseed-82` 这类包**靠它才不刷屏**（裸包 17.3 次/局，开档 4.2/5.4），
-   *   而先验原先只接在评测/训练工具里（`eval-5p` / `promote-champion`），页面零调用 ⇒ 产品行为与测量口径不一致。
-   *   这里只是**把部署层开关打开**，不改引擎规则；开关本身不消耗 `state.rng`（`evo.js` 那份实现已自证）。
-   * §E648：这一行现在是**现网默认值的唯一来源**（引擎常数仍是 0），原来那个 `catch(e){void e;}` 会把
-   *   "加载顺序被调后 `EpirusTrainer` 还没就绪"吞成**静默回裸包**——页面照样能玩、CHANGELOG 却写着已开，
-   *   只有去量行为才发现。⇒ 现在**回读引擎**并逐条响亮报（控制台没这两行之一就是没接上，不是"没问题"）。 */
+  /* 2026-12-31（全池 24 枚 multi+long + promote --support=0 + 真池 probe-pool 实测零退化）：
+   *   现役 24 枚 2.0 池包已压降废全息至 197（较 807 降 -75.6%），关先验后 5P long max|Δdraw|=0pt、
+   *   max|Δ1st|=1.1pt、max|Δholo%|=0.6pt，真池各原型指标误差 ≤0.001，promote 10/10 头部全息包
+   *   holo/局 ≤1.3（9/10 为 0.0–0.1）⇒ 正式关闭部署层全息注入（setSupportPrior(0)），让页面与引擎完全干净统一。
+   *   仍显式调用并回读自证（不吞错误），保留 setter 供历史 v7 导入包/实验对照显式开启。 */
   try {
     if (!Trainer || typeof Trainer.setSupportPrior !== 'function') {
-      console.warn('[support-prior] ⛔ `EpirusTrainer.setSupportPrior` 不存在 ⇒ **页面没开先验**（产品口径退回裸包，而账上写着已开）');
+      console.warn('[support-prior] ⛔ `EpirusTrainer.setSupportPrior` 不存在 ⇒ 无法显式校验关档');
     } else {
-      Trainer.setSupportPrior(2);
+      Trainer.setSupportPrior(0);
       const PRIOR_BACK = typeof Trainer.supportPriorOn === 'function' ? Trainer.supportPriorOn() : null;
-      const PRIOR_KNOBS = typeof Trainer.supportPriorKnobs === 'function' ? Trainer.supportPriorKnobs() : null;
-      if (PRIOR_BACK !== 2) console.warn('[support-prior] ⛔ 声明开档 2，引擎回读 `' + PRIOR_BACK + '` ⇒ setter 没生效，产品与测量已分叉');
-      else console.info('[support-prior] 页面档 = ' + PRIOR_BACK + ' ‖ knobs 引擎回读 = pick=' + (PRIOR_KNOBS && PRIOR_KNOBS.pick)
-        + ' skipP=' + (PRIOR_KNOBS && PRIOR_KNOBS.skipP) + ' minEp=' + (PRIOR_KNOBS && PRIOR_KNOBS.minEp));
+      if (PRIOR_BACK !== 0) console.warn('[support-prior] ⛔ 声明关档 0，引擎回读 `' + PRIOR_BACK + '` ⇒ setter 没生效，产品与引擎已分叉');
+      else console.info('[support-prior] 页面档 = ' + PRIOR_BACK + '（已关闭部署层全息注入，产品 = 引擎裸包）');
     }
-  } catch (e) { console.warn('[support-prior] ⛔ 开档抛错：' + ((e && e.message) || e)); }
+  } catch (e) { console.warn('[support-prior] ⛔ 关档抛错：' + ((e && e.message) || e)); }
 
   const $ = function (id) { return document.getElementById(id); };
   const NAME = ['你', '电脑'];
