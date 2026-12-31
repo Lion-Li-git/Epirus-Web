@@ -1863,22 +1863,31 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
   let best = { ll: sentinelLl, pv: Float64Array.from(pvStart) };
   for (let it = 1; it <= STEPS; it++) {
     const grad = new Float64Array(DIM);
-    let nContrib = 0;
+    /* 掩码路径：窗口 CE 与窗口外 KL 锚**分账**归一（早期版混在同 denom 里 ⇒ 锚项按组数×0.3 压死 1/类频 的 CE，
+     *   实测 600 组/60 步窗口内教师一致仍 0%；现在 CE 按窗口组均值、锚按锚组均值×winAnchorW，默认路径不进此块） */
+    let winN = 0, winWSum = 0, anchorN = 0;
+    if (WIN_KEYS.size) {
+      for (const gr of trainList) {
+        if (gr._win) { winN++; winWSum += WKEY[cls(gr)]; }
+        else if (WIN_ANCHOR_W > 0 && gr._mK) anchorN++;
+      }
+    }
+    const winWScale = (winN > 0 && winWSum > 0) ? winN / winWSum : 1;   /* 让窗口组权重均值=1（保留类频平衡的相对比例） */
+    const gradKL = (WIN_KEYS.size && WIN_ANCHOR_W > 0) ? new Float64Array(DIM) : null;
     for (const gr of trainList) {
       const tp = SEAT_DROP > 0 ? dropObs6Tape(gr.tape, SEAT_DROP, rnd) : gr.tape;
       const act = tapeForward(tp, pvR, ly);
       const t = tailOf(act.logits, gr.keys, 1);
       if (WIN_KEYS.size) {
         if (gr._win) {
-          /* 窗口内：目标键教师交叉熵（与默认路径同式同权） */
+          /* 窗口内：目标键教师交叉熵（权重按窗口组均值=1 归一） */
           const p = OBJ === 'cand' ? t.probs[gr.wantIdx] : t.kProb[gr.wantKey];
           if (!(p > 0)) continue;
-          const w = WKEY[cls(gr)] * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
+          const w = WKEY[cls(gr)] * winWScale * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
           const u = (OBJ === 'cand' ? dLogPi(gr.wantIdx, act.logits, gr.keys, 1, t) : dLogKeyP(gr.wantKey, act.logits, gr.keys, 1, t));
           for (let j = 0; j < u.length; j++) u[j] *= -w;
           tapeBackward(tp, pvR, ly, act, u, grad);
-          nContrib++;
-        } else if (WIN_ANCHOR_W > 0 && gr._mK) {
+        } else if (gradKL && gr._mK) {
           /* 窗口外：不对新教师反传，只对冻结母本 up 的分布做 KL 锚：loss=α·KL(p_up‖p_student) ⇒ ∇=−α·Σ pm·∇log p */
           const u = new Float64Array(act.logits.length);
           if (OBJ === 'cand') {
@@ -1886,17 +1895,16 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
             for (let i = 0; i < gr.keys.length; i++) {
               const pm = mP[i]; if (!(pm > 0)) continue;
               const gi = dLogPi(i, act.logits, gr.keys, 1, t);
-              for (let j = 0; j < u.length; j++) u[j] -= WIN_ANCHOR_W * pm * gi[j];
+              for (let j = 0; j < u.length; j++) u[j] -= pm * gi[j];
             }
           } else {
             for (const k in gr._mK) {
               const pm = gr._mK[k]; if (!(pm > 0)) continue;
               const gk = dLogKeyP(k, act.logits, gr.keys, 1, t);
-              for (let j = 0; j < u.length; j++) u[j] -= WIN_ANCHOR_W * pm * gk[j];
+              for (let j = 0; j < u.length; j++) u[j] -= pm * gk[j];
             }
           }
-          tapeBackward(tp, pvR, ly, act, u, grad);
-          nContrib++;
+          tapeBackward(tp, pvR, ly, act, u, gradKL);
         }
         continue;
       }
@@ -1907,8 +1915,12 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
       for (let j = 0; j < u.length; j++) u[j] *= -w;
       tapeBackward(tp, pvR, ly, act, u, grad);
     }
-    /* 缺省路径 denom=组数（逐位不变）；掩码路径按**实际贡献组数**平均（否则窗口只占小比例时步长被静默缩到 1/N） */
-    const denom = WIN_KEYS.size ? Math.max(1, nContrib) : Math.max(1, trainList.length);
+    let denom = Math.max(1, trainList.length);   /* 缺省路径逐位不变 */
+    if (WIN_KEYS.size) {
+      const dCE = Math.max(1, winN), dKL = Math.max(1, anchorN);
+      for (let d = 0; d < DIM; d++) grad[d] = grad[d] / dCE + (gradKL ? WIN_ANCHOR_W * gradKL[d] / dKL : 0);
+      denom = 1;
+    }
     for (let d = 0; d < DIM; d++) {
       if (ONLY_MASK && !ONLY_MASK[d]) continue;   // onlySeg：冻结段坐标（动量/参数都不动）
       const g = grad[d] / denom;

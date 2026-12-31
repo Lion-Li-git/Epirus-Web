@@ -43,7 +43,7 @@
 
    - **包派条件教师四件（11-30 夜 · 12-01 夜补全）**：`pack:<包>` = 保留原包轨迹（内含 `closeCurseStorm` 贴爆纠偏，但那一类纠偏**不计入覆写统计**）；`packNoCurse:<包>` = 只在原包选诅咒时改选**可执行**的非诅咒候选（过滤后只剩一张时直选）；`packBeadSpend:<包>` = 只在持电珠时改选可执行的电磁炮；`packGrabFs:<包>` = 只在「自己贴出的符咒还活着 ∧ 天火可执行 ∧ 原包没选它」时改选天火。后三件的覆写都进 `teacherConditionalStats`，并受 `--condWeight` 加权。
      **⚠ 用之前先数覆写的绝对枚数**：幕面本来就稀时（`TM-S5-a40` 自访里天火只占 0.2–0.3% 的决策）加权再大也教不动，`--teacher2keys` 还会把第二教师饿死——机制与四档剂量账见 [METHODOLOGY §153](../METHODOLOGY.md)。
-   - **窗口掩码蒸馏（2027-01-01 通宵班 · 路线 B）**：`--winKeys=<键,...>` + 可选 `--winAnchorW=<0..1>`。只有「教师标签键 ∈ winKeys 且该键的引擎口径窗口成立」的组走教师交叉熵（窗口谓词单一真源 `WIN_PREDS`，已登记 `laserEye`/`cannon`/`firestorm`/`purify`/`railgun`/`mine`，逐条对照 `js/core/state.js rawCost`）；窗口外不对新教师反传，`--winAnchorW>0` 时改为对冻结母本 `up` 的 KL 锚；掩码路径 `denom` 按实际贡献组数平均。缺省（不给 `--winKeys`）路径逐位不变（同 seed 参数段 md5 已验）。
+   - **窗口掩码蒸馏（2027-01-01 通宵班 · 路线 B）**：`--winKeys=<键,...>` + 可选 `--winAnchorW=<0..1>`。只有「教师标签键 ∈ winKeys 且该键的引擎口径窗口成立」的组走教师交叉熵（窗口谓词单一真源 `WIN_PREDS`，已登记 `laserEye`/`cannon`/`firestorm`/`purify`/`railgun`/`mine`，逐条对照 `js/core/state.js rawCost`）；窗口外不对新教师反传，`--winAnchorW>0` 时改为对冻结母本 `up` 的 KL 锚；窗口 CE 与窗口外 KL 锚**两路分别归一**（CE 按窗口组权重均值=1、锚按锚组均值×`winAnchorW`；混同一分母会把 CE 压死，600 组初测窗口内一致仍是 0%）。缺省（不给 `--winKeys`）路径逐位不变（同 seed 参数段 md5 已验）。
 
    - **seed 契约**：显式 `--seed=N` 同时改变采集 LCG 与局 salt，sidecar 记 `collectionSeed/collectionSalt`；不传时仍走历史 `20261030/4242`，旧配方权重不变。
    - **DAgger（`--dagger=R`）**：第 0 轮只采教师自访轨迹；后续每轮改由**当前学生自己走出来的局面**请教师重标并入训练集再训，消除上线后走偏到陌生局面的协变量漂移。
