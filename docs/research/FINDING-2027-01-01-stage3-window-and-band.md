@@ -24,8 +24,19 @@ G 行为画像（`game-availability` 40 局、prod=false）：母本 `gkMed 4 / 
 
 - **广度/母本保护：掩码 3/3 胜**——`unionN` 掩码 `18/24/24` vs 无掩码 `11/11/13`；母本招牌键 `ring/drain/bigT` 在掩码臂 3/3 至少大部分保留，无掩码臂基本全洗（ring 0/0/0 手、drain 0/0、bigT 0/4/0）。
 - **目标键 `cannon` 有效票：掩码 1/3 seed（seed31）成立**（3591 手@64.3% PASS，且不是空打），无掩码 2/3 seed 成立（seed32/33 约 111–114 手@64–72%）——无掩码更容易靠“收窄成全炮/枪包”拿到 cannon，代价是洗掉母本与广度；掩码的锚权 1.0 在高样本（seed31）能同时过 cannon 与保广度，但 seed32/33 窗口内一致只有 16–17%，目标键被锚压到 1–5 手。
-- **机制判定**：窗口掩码 + KL 锚“少洗母本、保广度”**方向成立且跨 3 seed 稳定**；`cannon` 有效票落地**不稳定（1/3）**，属 seed 依赖，不能写成“机制已交付”。下一步若要稳：多 seed 取优（与仓库经验一致）、锚权/窗口键权重中间档（0.7–1.0）、靶向采集配额按 `--onlySeg`（只训输出头）或分阶段冷冻主干试验、用正式 stage1 有效票账做验收。
+- **机制判定（旧配方 anchor1.0/lr4e-4）**：窗口掩码 + KL 锚“少洗母本、保广度”方向成立且跨 3 seed 稳定；`cannon` 有效票落地不稳定（1/3）。**统一配方（lr8e-4+anchor0.7，见 §一.3）已把 `cannon` 拉到 3/3 且广度 18/18/18**，结论以 §一.3 为最终口径。
 - 训练脚本默认路径未被这些实验改动（`--winKeys` 缺省时参数 md5 逐位不变，见上一份 HANDOFF）。
+
+### 3. 统一配方三 seed 同剂量镜像（`groups=2400 / steps=120 / lr=8e-4 / rareFrac=.5 / 锚=0.7`；无掩码镜像同参数只去 `--winKeys/--winAnchorW`）
+
+| seed | 无掩码 窗口一致(测) | 无掩码 unionN / 效键 / cannon | 掩码 窗口一致(测) | 掩码 unionN / 效键 / cannon |
+|---|---:|---|---:|---|
+| 20261031 | — | 10 / 3 [taunt,cannon,snipe] / 1154@65.8% PASS | 87.5% | 18 / 6 [cannon,sword,drain,mirror,dualGun,bigT] / 1943@64.7% PASS |
+| 20261032 | — | 11 / 2 [snipe,taunt] / 743@57.5% fail | 84.1% | 18 / 7 [transfer,cannon,drain,sword,mirror,dualGun,bigT] / 2011@65.3% PASS |
+| 20261033 | — | 13 / 4 [snipe,sword,taunt,railgun] / 743@44.5% fail | 87.2% | 18 / 5 [cannon,sword,mirror,dualGun,proto] / 2169@64.3% PASS |
+
+- 母本键留存：无掩码 3 seed 的 ring/bigT/drain 全失（ring 无、bigT 40.6/null/null 不过、drain 全 false）；掩码 3 seed 的 bigT 69.7/69.1 pass（seed33 未现）、drain pass（seed31/32）、mirror/dualGun/sword 保留；两边都丢 ring，母本其余 eff（transfer/laserEye/railgun 等）也未全保（母本 unionN 22/eff 9）。
+- **结论（最终口径）**：统一配方下窗口掩码臂 **3/3 seed** 达成目标键 `cannon` 有效票 PASS（约 1943–2169 手@64–65%），广度 `unionN` 18/18/18 远高于同剂量无掩码（10/11/13）；无掩码仅 1/3 seed cannon PASS 且洗掉 bigT/drain 等母本票。⇒ **窗口掩码 + 锚在同 seed 同剂量镜像对照下成立**（比早期 anchor1.0/lr4e-4 只有 1/3 seed 稳）；缺口是 ring/transfer/laserEye/railgun 未全保，需下一班在锚权/窗口键/分阶段冻结上继续。本批为机制研究产物，未跑 2P/promote/人席、不入池。
 
 ## 二、单种子 `s82200` → 6 种子 `rAllMean` 漂移（用 1,280 表量化）
 

@@ -34,12 +34,12 @@
 
 ## 阶段二B（已完成筛选与预演 · 不改池 · 待用户裁）
 
-- 对 84 枚高分盘外候选全量现跑 `pool-skill-report --stage=1 --candidate=... --jobs=6 --out=scratch/2b-skill`（84/84，fp=7da4f9a6，fail=0）。**mine 有效**（`uses≥20` 且 `triggerRate≥25%`）者仅 2 枚：
+- 对 84 枚高分盘外候选全量现跑 `pool-skill-report --stage=1 --candidate=... --jobs=6 --out=scratch/2b-skill`（84/84，fp=7da4f9a6，fail=0）。先用 `closure.mine` 粗筛得 2 枚；按正式 `gap-lib.probe`（`perCast.triggerRate≥25%` 且 `uses≥20`）复核后**仅 1 枚**（`DG-PG2-ECO-A6` 的 `triggerRate` 只有 9.6%，不算 mine 有效）：
 
-| 候选 | 6seed rAll/rShort/rLong | mine | promote `--dry --support=0` | 2P 80g | 结论 |
+| 候选 | 6seed rAll/rShort/rLong | mine（`gap-lib.probe`） | promote `--dry --support=0` | 2P 80g | 结论 |
 |---|---|---|---:|---|---|
-| `MN-A6-U1S55`（前 hard 池成员，12-30 瘦身退池，`.bak` 仍在盘） | **128.8 / 116.5 / 142.0** | **77@28.6%** | **EXIT 0 过**（场A 61.2%，场B 2.0%） | **gateOk=true / gate2P pass**（avg 98.81%，min 80%） | 唯一合强度/mine 的候选；**但换入路径受阻**（见下） |
-| `DG-PG2-ECO-A6`（12-09 退池隔离） | 74.0 / 76.0 / 72.7 | 137@30.7% | EXIT 0 过（场A 55.1%） | **gate2P block**（tankline/heavyfire/reflectmix/reflecttank/beadburst 5 格落后；min 45%） | **2P 不过 ⇒ 淘汰** |
+| `MN-A6-U1S55`（前 hard 池成员，12-30 瘦身退池，`.bak` 仍在盘） | **128.8 / 116.5 / 142.0** | **probe PASS：79 用@27.8%**（closure 77@28.6%） | **EXIT 0 过**（场A 61.2%，场B 2.0%） | **gateOk=true / gate2P pass**（avg 98.81%，min 80%） | 唯一合强度/mine 的候选；**但换入路径受阻**（见下） |
+| `DG-PG2-ECO-A6`（12-09 退池隔离） | 74.0 / 76.0 / 72.7 | **probe FAIL：437 用@9.6%**（closure 137@30.7% 是另一把尺，不能当有效票） | EXIT 0 过（场A 55.1%） | **gate2P block**（tankline/heavyfire/reflectmix/reflecttank/beadburst 5 格落后；min 45%） | **mine 有效票不过 + 2P 不过 ⇒ 淘汰** |
 
 - `MN-A6-U1S55` 其余门槛：
   - 行为距离（`pool-behavior-distance --candidate=scratch/2b-skill/MN-A6-U1S55.json`）：vs `AP4V-80` **0.1574** ✓；全池最近邻 **CSDG-H1 0.0221**（高于仓库克隆线 0.02、全池现有最小对 0.0210，但**低于计划自设的“最近邻 >0.04”**；<0.05 对现为 8 对）→ 多样性上属“偏近但非克隆”。
@@ -81,3 +81,5 @@
 - 阶段三再测 C–G（见 [`FINDING-2027-01-01-stage3-window-and-band.md`](FINDING-2027-01-01-stage3-window-and-band.md)）：`rareOnly=cannon` + `winKeys=cannon` + 锚 1.0，3 seed 复现下**掩码 3/3 稳保广度与母本键**（unionN 18/24/24 vs 无掩码 11/11/13；ring/drain/bigT 留存好），但 `cannon` 有效票只在 1/3 seed（seed31：3591 手@64.3% PASS；无掩码 2/3 seed 拿到 cannon 却洗掉母本键）⇒ 机制方向成立、目标键落地不稳，下一步多 seed 取优 + 锚权/onlySeg 中间档。
 - 阶段四分带对调只读模拟：15 组边界单换全部 `ΔOK ≤ −1`（最佳 `EH-F65⇄V3-CMBS` `OK 56 / miss 4 / short 5`），**不建议单枚分带对调**；分模式抽签/换锚提案留待用户拍板。
 - 单种子 `s82200` vs 6seed 表：`|Δ|` 中位 6.30pt、P90 15.57pt、`>10pt` 占 29.1%、单种子偏乐观 729/1280；池 24 平均 −3.25pt（最大 ±18.8pt）。
+- **阶段三统一配方补测（04:45 追加）**：`groups=2400/steps=120/lr=8e-4/rareFrac=0.5/anchor=0.7` 同剂量三 seed 镜像——掩码臂 **3/3 seed 窗内一致 84–87%、`cannon` 有效票 PASS（1943/2011/2169 手@64–65%）、unionN 18/18/18**；同剂量无掩码 unionN 10/11/13、仅 1/3 seed cannon PASS 且洗掉 bigT/drain；母本 ring 两边都丢、transfer/laserEye/railgun 未全保。详见 FINDING §一.3。
+- **2B 训练补强失败尝试（不进池/留档）**：从 `MR-HL-R1` 与 `GMS-78` 各训 2 seed（`--minePen=0.40 --payoffW=0.08`，4800 局）：`MINE-MR-*` mine 0 手（fail）；`MINE-GMS-*` mine 163/191 手但 triggerRate 仅 8%/11%（fail）且丢 armor/bigT 票 ⇒ 两路都未产出可替槽位的新 mine 载体；产物仅在 `scratch/arms/`。
