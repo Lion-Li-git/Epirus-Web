@@ -33,3 +33,12 @@
   - `scratch/arms/AP4V-80.bak`（`0.80*AR13F-BT-P4 + 0.20*V3-AR13F`）：`bigT 39@82.1% / miniT 61@0.377 / mine 135@40% / holo=2`、`promote --dry --support=0 EXIT=0`、`human-seat 12/12=0.0%`、`whatif` 替 `V3-AR13F` **`ΔOK=+1`（`soft:bigT 5→6/6` = SOFT 30/30！）**。
   - 因 `V3-AR13F` 为 `fx-pool1229a` 锚，需换锚 `fx-pool1231a` 并全池 24 枚重扫 Stage-1。
 - **余下硬账**：`negHolo(<0)=130`（`TN-PRO3 34 / Z0P38 26 / ECO-CL-S50 21 / P4C-HF6 14 / EH-F65 11 / CSDG-H1 6`）、`hard` 缺口 5（`mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`）、克隆对 `MT-CM6-BT1↔MT-UP1=0.0058`。
+
+---
+
+## 六、午班更新（2026-12-31 13:10 · `v2.4.45 / epirus324` · **软带首次 `SOFT 30/30` 清零**）
+- 终态：**`v2.4.45 / epirus324 / poolSig=5952e3d23e78 / fx-pool1231a / 24=hard12/soft12 / invited=0 / SUPPORT_PRIOR=0`**。
+- **已落地**：`fixtures.tsv` 换锚 `fx-pool1229a → fx-pool1231a`（`V3-AR13F → AP4V-80`），全池 24 枚 Stage-1 重扫；`AP4V-80[soft]`（`wid=9f4e85f50554bc63`，`bigT 39@80.0% / miniT 60@0.383 / mine 132@38.6% / cannon 1499@65.6% / holo=3@0.0%`）四关全绿入池（`promote --dry --support=0 EXIT=0`、`2P 80g 98.87%/81.25%` 18/20 满分、canonical `24/24 seatKill=0`）。
+- **覆盖汇总**：**`OK 55 / 缺口 6`（`hard OK 25 / short 6；soft OK 30 / short 0` 软带首次清零！）**；新锚下 `FS-TR-BT2 bigT` 由 `20` 微幅波动到 `17@94.1%`（差 3 手），`hard:bigT 5/6` 列入下轮顺手回补项。
+- **余下账**：`negHolo(<0)=129`（`≤0` `181→148, -33`；`EL24-50` 在新锚转正 `+2.9%`），`hard` 6 缺口（`bigT 5/6 | mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`），克隆对 `MT-CM6-BT1↔MT-UP1=0.0058`。
+- **验证**：`rebuild-map 106/106`、`bundle --prune` 24 分片、`diff-ladder full 16/16 ≥4.20σ`（`4.20σ–20.50σ`）。
