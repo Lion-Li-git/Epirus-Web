@@ -42,3 +42,12 @@
 - **覆盖汇总**：**`OK 55 / 缺口 6`（`hard OK 25 / short 6；soft OK 30 / short 0` 软带首次清零！）**；新锚下 `FS-TR-BT2 bigT` 由 `20` 微幅波动到 `17@94.1%`（差 3 手），`hard:bigT 5/6` 列入下轮顺手回补项。
 - **余下账**：`negHolo(<0)=129`（`≤0` `181→148, -33`；`EL24-50` 在新锚转正 `+2.9%`），`hard` 6 缺口（`bigT 5/6 | mine 1/3 | cannon 2/3 | miniT 2/3 | laserEye 2/3`），克隆对 `MT-CM6-BT1↔MT-UP1=0.0058`。
 - **验证**：`rebuild-map 106/106`、`bundle --prune` 24 分片、`diff-ladder full 16/16 ≥4.20σ`（`4.20σ–20.50σ`）。
+
+---
+
+## 七、午班续推（2026-12-31 14:15 · `v2.4.46 / epirus325` · **`OK 57 / 缺口 4`**）
+- 终态：**`v2.4.46 / epirus325 / poolSig=e1d81d9a7a29 / fx-pool1231a / 24=hard12/soft12 / invited=0 / SUPPORT_PRIOR=0`**。
+- **已落地**：`FS-TR-BT3[hard]` 替 `FS-TR-BT2`（`hard:bigT 5→6/6`、`2P 98.31%/83.75%`）、`P14-35[hard]` 替 `AR13F-H3-MT1`（`hard:miniT 2→3/3`、`mine 123@39%`、`cannon 1496@66.3%`、`holo 4@0%`、`2P 98.75%/82.50%`）、`HF68-50[hard]` 替 `P4C-HF6`（`holo 13→9, real=0`、`laserEye 29@82.8%`、`2P 96.81%/61.25%`）。
+- **未入池留档**：`Z0P38-W1`（`holo 27→4`, `promote --dry EXIT=0`）因 canonical 人席 `seatKill=2` 被拦，仅作 `registry` 非池测量点。
+- **终态账**：`OK 57 / 缺口 4`（`hard OK 27 / short 4`：`laserEye 2/3 | cannon 2/3 | mine 1/3`；`soft OK 30 / short 0`），`negHolo(<0)=123`（`≤0` `146`），`diff-ladder full 16/16 ≥5.56σ`（`5.56σ–21.09σ`），`rebuild-map 106/106`。
+- **下轮待办**：① `Z0P38` 同盆融合（`ARM-Z0P38-V8 × Z0P38-W1`）降 `seatKill=0` 压 `holo`；② `MT-CM6-BT1 ↔ MT-UP1 (0.0057)` 克隆拆解（`MT-DIV2` 近似 JSD 已放大 2.8×，需守住 `mine+miniT`）；③ `P14-35 ↔ AP4V-80 (0.0002)` 与 `hard` 余下 4 缺口。
