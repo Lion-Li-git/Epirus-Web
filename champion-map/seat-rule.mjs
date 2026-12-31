@@ -15,7 +15,11 @@ import { createHash } from 'node:crypto';
  *   症状是基准行自己就乱（现役"全程刷反弹"印成 5/7%，而表里那格明明是 2/1）。
  *   **列偏移要靠基准行自检**，基准值在 §E506/§E560 里有在册读数，一比就穿。
  *   2026-12-20 已修复 `tools/audit-lib.mjs` 的 `deepsaver+reflect` 与 `heavyfire+reflect` 两处死兜底，
- *   7 个人类原型现已全部独立（旧 `pool-seat-90210/90211.tsv` 归旧考卷代次，待批量重训后统一重烘）。 */
+ *   7 个人类原型现已全部独立（上述两函数 2026-12-27 已原样迁入 `bots.js`）。
+ * ⚠ 判据格数实况（2026-12-31 核实留痕）：`audit-lib.humanPrototypes` 与表列已有 **7 格**，但下方 `CELLS` 只列 **前 6 格**——
+ *   `seatKill`（`killOfBand`/`bandMeans` 等）只数这 6 格，第 7 格「重火力+反弹」不进 `seatKill`（表内「六格均值」列是历史标签，值实为 7 格均值）。
+ *   改 `CELLS` 属改在册判据（AGENTS §10），须用户明确授权并重测基线，勿当 typo 顺手加第 7 项。
+ * ⚠ 另注：`pool-seat-canonical.mjs --incremental` 复用未变 wid 的旧行（同 seed 确定性测量、行值与池内其它成员无关，复用数值有效）时会把这些行的 `poolSig` 刷成当前池签名 ⇒ `seatPairVintageErrors` 的 `poolSig` 一致性检查对增量表恒真，判断代次须同时看 `measuredAt` 与 `rulesFingerprint`（后者暂不含 `bots.js`/`evo.js`，改人席脚本/探索层时须 `--force` 不带 `--incremental` 全量重测）。 */
 export const CELL_OFFSET = 5;
 export const CELLS = ['全程刷反弹', '全程只防御', '只攒不打(农民)', '只枪压制', '规则理解·自适应', '攒钱+反弹(会玩)'];
 export const LINE = 20;                       // §E531 的注册否决线（pt）

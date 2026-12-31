@@ -105,7 +105,7 @@ function analyticGrad(pt, idx, temp = 0.15) {
   tapeBackward(fr.tape, params, ly, act, g, grad);
   return grad;
 }
-let cN = 0, cBad = 0, cSkip = 0, cFloor = 0, cRes = 0, cFull = 0, cFullRes = 0, worst = 0;
+let cN = 0, cBad = 0, cSkip = 0, cFloor = 0, cRes = 0, cFull = 0, cFullRes = 0, worst = 0, cKink = 0;
 const EPS = 1e-5; // 1e-6 会把 ulp(logπ)/ε 舍入噪声放大成假红；真漏项仍在 O(1e-2) 量级。
 /* ⚑ 全扫点（逐坐标查）挑的不是"最好看"的格子，而是**这条腿自己分得出真假**的格子：
  *   ① 该候选 π∈[0.05,0.95]（政策在这一格没决定死 ⇒ 梯度不是 1e-51 那种纯噪声）；
@@ -161,7 +161,29 @@ for (const [pi, cell] of [[0, fullPt ? { pt: fullPt, idx: fullIdx } : null],
     const floor = 4 * Number.EPSILON * Math.max(Math.abs(lp), Math.abs(lm), 1) / EPS;
     const tiny = Math.max(Math.abs(num), Math.abs(ana)) < 1e-5;
     const tol = floor + 1e-3 * Math.max(Math.abs(num), Math.abs(ana));
-    if (!tiny && adiff > tol) { cBad++; if (cBad <= 5) console.log('   ✘ 参数 ' + k + ' 解析 ' + ana.toExponential(3) + ' vs 数值 ' + num.toExponential(3) + ' (rel ' + err.toExponential(2) + ' ‖ 地板 ' + floor.toExponential(2) + ')'); }
+    if (!tiny && adiff > tol) {
+      /* 12-31 双步长复核（治单点 kink 假红，不放松真漏项判据）：
+       * 固定 EPS=1e-5 的中心差分跨过 ReLU 折点时，x 与 x-eps 分处两侧、而 x+eps 与 x 同侧
+       * （实测 MR-HL-R1 参数 6963：解析 -1.51425e-2，EPS=1e-5 差分 -1.5120e-2 超 1e-3 容差，
+       * 但前向单侧差分 -1.51425e-2 精确吻合，EPS=1e-6 中心差分亦七位小数全同 ⇒ 整网仅 1 格超差被误杀）。
+       * 复核规则：换 EPS2=1e-6 重算中心差分，仍用同一 1e-3 相对容差 + 重算 ulp 地板；真漏项在任意步长仍稳定超差。
+       * 豁免上限 cKink≤50：若整网大量坐标对步长敏感，说明夹缝不可导区太密，仍判红。 */
+      const EPS2 = 1e-6;
+      const q2 = Float64Array.from(params), n2 = Float64Array.from(params);
+      q2[k] += EPS2; n2[k] -= EPS2;
+      const lp2 = logPiOf(q2, pt, idx, cTemp), lm2 = logPiOf(n2, pt, idx, cTemp);
+      const num2 = (lp2 - lm2) / (2 * EPS2);
+      const floor2 = 4 * Number.EPSILON * Math.max(Math.abs(lp2), Math.abs(lm2), 1) / EPS2;
+      const tol2 = floor2 + 1e-3 * Math.max(Math.abs(num2), Math.abs(ana));
+      const okKink = Number.isFinite(num2) && (Math.abs(num2 - ana) <= tol2 || Math.max(Math.abs(num2), Math.abs(ana)) < 1e-5);
+      if (okKink && cKink < 50) {
+        cKink++;
+        if (cKink <= 3) console.log('   ℹ 步长复核豁免（折点跨界）参数 ' + k + '：EPS=1e-5 数值 ' + num.toExponential(4) + ' → EPS=1e-6 数值 ' + num2.toExponential(6) + ' vs 解析 ' + ana.toExponential(6));
+      } else {
+        cBad++;
+        if (cBad <= 5) console.log('   ✘ 参数 ' + k + ' 解析 ' + ana.toExponential(3) + ' vs 数值 ' + num.toExponential(3) + '（复核 EPS=1e-6 数值 ' + num2.toExponential(3) + '）' + (okKink ? ' [豁免超 50 上限]' : ' (rel ' + err.toExponential(2) + ' ‖ 地板 ' + floor.toExponential(2) + ')'));
+      }
+    }
     if (!tiny && adiff > tol && err > worst) worst = err;
     if (tiny || Math.max(Math.abs(num), Math.abs(ana)) <= floor) cFloor++; else cRes++;
     cN++;
@@ -169,7 +191,7 @@ for (const [pi, cell] of [[0, fullPt ? { pt: fullPt, idx: fullIdx } : null],
   }
 }
 const cResolvable = cRes;
-console.log('腿C 数值梯度:   ' + (cBad === 0 ? '✔ ' : '✘ ') + cN + ' 个参数对账 ‖ 全扫点 π=' + fullPi.toFixed(3) + (cTemp !== 0.15 ? '(@T=' + cTemp + ')' : '') + '（逐坐标 ' + cFull + ' 里可分辨 ' + cFullRes + '）‖ 判定 ' + cResolvable + ' ‖ 不进判定 ' + cFloor + '（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 ' + worst.toExponential(2) + (cSkip ? ' ‖ 跳过非有限 ' + cSkip : ''));
+console.log('腿C 数值梯度:   ' + (cBad === 0 ? '✔ ' : '✘ ') + cN + ' 个参数对账 ‖ 全扫点 π=' + fullPi.toFixed(3) + (cTemp !== 0.15 ? '(@T=' + cTemp + ')' : '') + '（逐坐标 ' + cFull + ' 里可分辨 ' + cFullRes + '）‖ 判定 ' + cResolvable + ' ‖ 不进判定 ' + cFloor + '（训练尺度 <1e-5 或被 ulp(logπ)/ε 盖住）‖ 最坏相对误差 ' + worst.toExponential(2) + (cKink ? ' ‖ 步长复核豁免 ' + cKink + ' 格' : '') + (cSkip ? ' ‖ 跳过非有限 ' + cSkip : ''));
 if (cResolvable < 60) { cBad++; console.log('   ✘ 可分辨格不足 60 ⇒ 这条腿在这枚包上分不出真假，不许当过（换未饱和的起点再跑）'); }
 
 /* —— 腿 D：部署栈对账（chooser 的真实 probs 与 tailOf 同源）—— */

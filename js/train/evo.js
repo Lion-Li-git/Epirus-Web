@@ -618,14 +618,12 @@
   }
 
   function econBase(state, pid, legal) {
-    /* 菜单级"严格必废"闸门（v1.5.139 扩第二项，用户实机报"空爆"）：
-     * ① ep<2 不蓄能（v1.5.82 原裁定，注释见 policyChooserN 上方）；
-     * ② 全场无人带符咒 ⇒ 天火必然 0 引爆（花 2 ジ 放空气）——从菜单摘掉。
-     * ③ v1.5.199：自己身上没有任何持续状态 ⇒ 净化必然"清除 0 枚"（花 3 ジ 放空气）——同样摘掉。
-     * 与①②同性质：这是"恒亏动作"的门禁，不是新的规则语义（README 净化的作用对象就是自身持续状态）；
-     * 键级探索（下面 epsK）因此永远不会把净化采进 top-K。训练/浏览器同享此菜单。 */
-    // v1.5.139：天火引爆的是**施法者自己贴出、age≤3** 的符咒（resolve `case SK.FIRESTORM` 的
-    // owner/age 判定）——闸门必须与它同判据：数"pid 拥有的存活符咒"，不是"场上任何符咒"。
+    /* 菜单级"严格必废"闸门（v1.5.139 扩第二项；2026-12-31 注释按 state.js R64 与 purgeSelf 现状对齐，逻辑未改）：
+     * ① CHARGE（蓄能）：`ep < CHARGE_MIN_EP`（默认 2）时从菜单摘掉；
+     * ② FIRESTORM（天火）：`legal` 来自 `legalActions` 时已先经 `computeCost`（state.js R64：存在自己贴在**别的存活玩家**身上且 `age<=3` 的符咒才 `ok`）过滤，此处 `myLiveStickers>0` 为冗余保险——注意下方计数未排除自身/死亡持有者（统计值恒 ≥ 引擎 live 数，故不会误杀 `legal` 内合法天火）；
+     * ③ PURIFY（净化）：`hasPurgeable`（等价于 `purgeSelf` 将清的 14 类状态项数 n≥1）为 false 时从菜单摘掉。
+     * ⚠ 实现位置须知：本函数在候选打分**之前**从列表删项 ⇒ 训练（ppo/pg/supfit）与蒸馏的 softmax 候选集不含被删键，
+     *   这些状态对被删键不给梯度（训练/产品共享此菜单，`econBase` 改动能同时改变两侧候选分布）。 */
     let myLiveStickers = 0;
     for (let i = 0; i < state.p.length; i++) {
       const tk = state.p[i].stickers || [];

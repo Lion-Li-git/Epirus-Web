@@ -680,6 +680,10 @@
 
 ## 155. 池级覆盖要求（唯一权威；2026-12-05 提级）
 
+> **⚠ 现行执行口径指针（2026-12-31 核账补注，先读这段再看下方历史表）**：
+> 下方 `§155.2` 的比例表是 12-06 / 12-22 的政策原文快照，**池换包链与日常交接实际执行的分带门槛**已由 2026-12-20 晚裁定改为 **T1=`2/3`、T2=`1/2`、T3=`1/4`、T4=每带 1 枚**（出处：`docs/research/PLAN-2026-12-20-night-qoder.md` §二；唯一代码真源 `tools/gap-lib.mjs` 的 `T1/T2/T4/RULER` 与 `pool-skill-coverage.mjs` 的 `RATIO`）。差异示例：`cannon`/`mine`/`laserEye` 现行属 **T3**（12 枚带需 `ceil(12/4)=3` 票），`armor` 也在 **T3** 而非 1/2；`holo` 在 **T4**（需 1 票）；`firestorm` 虽在 T3 但其 `RULER.kind='none'`，达标只数 `coverage>0`（不验天火真闭环），`charge` 闭环同样不在覆盖表判据里。
+> 另注意 `pool-skill-coverage.mjs` 输出的两个量单位不同：`OK` 是**达标格数**，旧 `short`（`Δshort` / `--fail-on-drop` 判据）是**未达标格共欠的票数**；未达标格数看新增字段 `miss`（终端已并排印出「OK x 格 / 未达标 y 格（共欠 z 票）」）。
+
 > 这条是**产品/方法论政策**，不是代码常量。以前它散在 `HANDOFF-2026-12-03-skill-coverage.md`、
 > `PREREG-2026-12-05-env-coverage-dqueue.md`、`PROPOSAL-2026-12-05-coverage-caliber.md` 等处，
 > 导致后续把“研究提案的尺”误当成“用户要求”。以后**以本节为准**。

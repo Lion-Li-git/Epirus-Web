@@ -4,7 +4,7 @@
  * 为什么要有这一台（用户 2026-10-11 23:0x：「做成冠军池之后自然没有 promote 这个东西了，你可以新做一个"加入冠军池"的机制」）：
  *   `promote` 的语义是"**把这枚包写进那颗槽**"⇒ 它一次只能安置一枚，且它的判据（体检/当选/换包）全绑在"整桌四席同一枚"上。
  *   池的语义是"**这枚成为某档里可被抽到的成员之一**"⇒ 需要的新事实是：身份按权重、成员必须在册、两道闸（体检 + 人席）都要留痕。
- *   所以这台工具不写 `js/**`（那是 `tools/build-pool-bundle.mjs` 的活），它只维护**真源表** `champion-map/pool-members.tsv`。
+ *   所以这台工具不写 `js/**`（那是 `tools/build-pool-bundle.mjs` 的活），它只维护**真源表** `champion-map/data/page/pool-members.tsv`。
  *
  * 硬规矩（①–⑥，每条都对得上一次真实的坑）：
  *   ① **身份只按权重**（`pack-id.mjs` 的 `widOf`）：同 wid 已有成员就拒绝 ⇒ 表里出现两枚同权重 = 抽签会连着抽到同一颗，
@@ -85,7 +85,7 @@ const rd = p => { const L = readFileSync(p, 'utf8').replace(/\r/g, '').replace(/
 function loadMap() {
   if (!existsSync(MAP)) return { h: Object.fromEntries(COLS.map((c, i) => [c, i])), rows: [] };
   const t = rd(MAP);
-  for (const c of COLS) if (t.h[c] === undefined) { console.error('⛔ ' + 'champion-map/pool-members.tsv' + ' 缺列 ' + c + '（表头被人改了？）'); process.exit(2); }
+  for (const c of COLS) if (t.h[c] === undefined) { console.error('⛔ ' + 'champion-map/data/page/pool-members.tsv' + ' 缺列 ' + c + '（表头被人改了？）'); process.exit(2); }
   return t;
 }
 function saveMap(t) { writeFileSync(MAP, [COLS.join('\t')].concat(t.rows.map(r => r.join('\t'))).join('\n') + '\n'); }
@@ -431,7 +431,7 @@ if (has('refresh')) {
     if (before !== r[t.h.promoteVerdict] + '/' + r[t.h.seatKill]) changes.push(r[t.h.id] + ' ' + before + ' → ' + r[t.h.promoteVerdict] + '/' + r[t.h.seatKill]);
   }
   if (has('dry')) { console.log('（--dry）要改 ' + changes.length + ' 行：\n   ' + (changes.join('\n   ') || '无')); }
-  else { saveMap(t); console.log('✔ 已刷 champion-map/pool-members.tsv：改了 ' + changes.length + ' 行 ‖ 人席仍没量过的 ' + unknown + ' 枚');
+  else { saveMap(t); console.log('✔ 已刷 champion-map/data/page/pool-members.tsv：改了 ' + changes.length + ' 行 ‖ 人席仍没量过的 ' + unknown + ' 枚');
     for (const c of changes) console.log('   · ' + c);
     if (changes.length) { syncChart(); syncSkillPage(); } }
   process.exit(0);
@@ -657,7 +657,7 @@ t.rows.push(row);
 t.rows.sort((a, b) => (TIERS.indexOf(a[3]) - TIERS.indexOf(b[3])) || a[0].localeCompare(b[0]));
 saveMap(t);
 syncPoolHistory(ID, WID, TIER, row[7], '');
-console.log('✔ 已写 champion-map/pool-members.tsv（现 ' + t.rows.length + ' 枚）');
+console.log('✔ 已写 champion-map/data/page/pool-members.tsv（现 ' + t.rows.length + ' 枚）');
 if (has('run-promote')) {
   const ps = spawnSync(process.execPath, [join(ROOT, 'champion-map', 'promscan.mjs')], { cwd: ROOT, encoding: 'utf8' });
   if (ps.status === 0) console.log('   ✔ 已同步 champion-map/data/page/promote.tsv');

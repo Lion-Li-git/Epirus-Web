@@ -47,7 +47,7 @@
 ## 2. 真源与派生物（派生物不许手改）
 
 ```
-champion-map/pool-members.tsv        ← 真源（人读机写；由 tools/pool-add.mjs 维护）
+champion-map/data/page/pool-members.tsv  ← 真源（人读机写；由 tools/pool-add.mjs 维护；注：旧文与部分旧脚本注释曾写 champion-map/pool-members.tsv，实际文件在 data/page/ 下）
         │  tools/build-pool-bundle.mjs [--split]
         ▼
 js/pool-manifest.js                  ← 派生物（committed，约 5KB；只有元数据，页面默认读它）

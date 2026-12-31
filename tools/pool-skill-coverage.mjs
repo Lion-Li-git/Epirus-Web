@@ -39,28 +39,30 @@ const TIERS = { T1, T2, T3, T4 }; const RATIO = { T1: 2 / 3, T2: 0.5, T3: 0.25 }
 const need = (t, n) => t === 'T4' ? 1 : Math.max(1, Math.ceil(RATIO[t] * n));
 function evalState(rev) {
   const label = rev || 'worktree'; const { rows, docs } = loadState(rev || null);
-  const out = { rev: label, members: rows.length, tiers: {}, ok: 0, short: 0, shortfalls: [] };
+  /* 单位说明（2026-12-31 对齐显示，不改判据）：ok = 达标格数；miss = 未达标格数；short = 未达标格共欠的票数（旧字段，供 Δshort / --fail-on-drop 判据兼容保留） */
+  const out = { rev: label, members: rows.length, tiers: {}, ok: 0, miss: 0, short: 0, shortfalls: [] };
   for (const band of ['hard', 'soft']) {
-    const ids = rows.filter(r => r.tier === band).map(r => r.id); const n = ids.length; let ok = 0, short = 0; const shortItems = [];
+    const ids = rows.filter(r => r.tier === band).map(r => r.id); const n = ids.length; let ok = 0, miss = 0, short = 0; const shortItems = [];
     for (const t of ['T1', 'T2', 'T3', 'T4']) for (const k of TIERS[t]) {
       const R = RULER[k] || { kind: 'none' }, nn = need(t, n);
       let have = 0; for (const id of ids) { const p = probe(docs[id], k); if (R.kind === 'abs' ? p.pass === true : p.cov > 0) have++; }
-      if (have >= nn) ok++; else { short += nn - have; shortItems.push(k + ' ' + have + '/' + nn); }
+      if (have >= nn) ok++; else { miss++; short += nn - have; shortItems.push(k + ' ' + have + '/' + nn); }
     }
-    out.tiers[band] = { n, ok, short, shortfalls: shortItems }; out.ok += ok; out.short += short;
+    out.tiers[band] = { n, ok, miss, cells: ok + miss, short, shortfalls: shortItems }; out.ok += ok; out.miss += miss; out.short += short;
     for (const x of shortItems) out.shortfalls.push(band + ':' + x);
   }
   return out;
 }
 const cur = evalState(arg('rev', '') || null);
 const base = arg('base', '') ? evalState(arg('base', '')) : null;
-const d = (cur, base) => ({ ok: cur.ok - base.ok, short: cur.short - base.short });
+const d = (cur, base) => ({ ok: cur.ok - base.ok, miss: cur.miss - base.miss, short: cur.short - base.short });
 const out = { current: cur, base }; if (base) out.delta = d(cur, base);
 if (has('json')) console.log(JSON.stringify(out));
 else {
-  console.log('覆盖汇总 [' + cur.rev + '] ' + cur.members + ' 枚：OK ' + cur.ok + ' 项，缺口 ' + cur.short + '（hard OK ' + cur.tiers.hard.ok + ' / short ' + cur.tiers.hard.short + '；soft OK ' + cur.tiers.soft.ok + ' / short ' + cur.tiers.soft.short + '）');
-  if (base) console.log('对比 base=' + base.rev + '：ΔOK ' + out.delta.ok + '，Δshort ' + out.delta.short);
-  console.log('SHORT: ' + cur.shortfalls.join(' | '));
+  const fmtBand = (b) => b.ok + '/' + b.cells + ' 格达标、' + b.miss + ' 格未达标（欠 ' + b.short + ' 票）';
+  console.log('覆盖汇总 [' + cur.rev + '] ' + cur.members + ' 枚：OK ' + cur.ok + ' 格 / 未达标 ' + cur.miss + ' 格（共欠 ' + cur.short + ' 票；hard ' + fmtBand(cur.tiers.hard) + '；soft ' + fmtBand(cur.tiers.soft) + '）');
+  if (base) console.log('对比 base=' + base.rev + '：ΔOK ' + out.delta.ok + '，Δ未达标格 ' + out.delta.miss + '，Δshort(欠票) ' + out.delta.short);
+  console.log('SHORT: ' + (cur.shortfalls.join(' | ') || '（无）'));
 }
 if (base && has('fail-on-drop') && (out.delta.ok < 0 || out.delta.short > 0)) {
   console.error('⛔ 池换件后全池覆盖退步：ΔOK=' + out.delta.ok + ' Δshort=' + out.delta.short + ' ⇒ 未达标技能补回后才许继续；若用户明确接受覆盖退步，须显式 --allow-coverage-drop 并留账。');
