@@ -51,3 +51,19 @@
 - **未入池留档**：`Z0P38-W1`（`holo 27→4`, `promote --dry EXIT=0`）因 canonical 人席 `seatKill=2` 被拦，仅作 `registry` 非池测量点。
 - **终态账**：`OK 57 / 缺口 4`（`hard OK 27 / short 4`：`laserEye 2/3 | cannon 2/3 | mine 1/3`；`soft OK 30 / short 0`），`negHolo(<0)=123`（`≤0` `146`），`diff-ladder full 16/16 ≥5.56σ`（`5.56σ–21.09σ`），`rebuild-map 106/106`。
 - **下轮待办**：① `Z0P38` 同盆融合（`ARM-Z0P38-V8 × Z0P38-W1`）降 `seatKill=0` 压 `holo`；② `MT-CM6-BT1 ↔ MT-UP1 (0.0057)` 克隆拆解（`MT-DIV2` 近似 JSD 已放大 2.8×，需守住 `mine+miniT`）；③ `P14-35 ↔ AP4V-80 (0.0002)` 与 `hard` 余下 4 缺口。
+
+---
+
+## 八、克隆拆解实测账与全息线正式收口（2026-12-31 15:30 · 池稳态仍为 `v2.4.46 / epirus325` `51165525`）
+- **用户裁定**：全息浪费已降 **`-84.8%`（`807 → 123`）**，**本波结束后不再单独开全息洗涤线**。`Z0P38-W1`（`seatKill=2`）与 `ZW-35`（`holo 27→11`, `promote EXIT=0`, 但仍 `seatKill=2`）均未入池、不绕闸。
+- **两对 `JSD<0.02` 已验证出精确拉开配方与卡点（全部现货留在 `scratch/arms/`，已将未入池的 `docs/artifacts/*.bak` 副本按 §24 隔离出仓，工作树已恢复洁净 `51165525`）**：
+  1. **`P14-35 ↔ AP4V-80 (0.0002)`（已有 `2P 20/20` 底座 + `whatif=0` 底座）**：
+     - **`P14-DIV3`**（`P14-35→DIV1→DIV2→DIV3`）：近似 `vsAP=0.0096`（**96×**！），`whatif ΔOK=0`（`hard:ring 6→7`），`promote --dry EXIT=0`，**canonical `seatKill=0`**；唯一卡 `2P` 三格（`breakdef 3% / tankline 13% / heavyfire 8%`）。
+     - **`P14D-50`**（`0.50*P14-DIV3 + 0.50*P14-DIV4`）：`vsAP=0.0067`（**67×**），`holo 3@+16.7%`（转正！），`whatif ΔOK=0`，`promote EXIT=0`，`seatKill=0`；`2P` 三格大幅拉回至 `breakdef 20% / tankline 48% / heavyfire 46%`。
+     - **`P14-DIV5`**（`P14D-50` + `2:multi@12` `breakdef/tankline/heavyfire`）：`2P 80g` 三格全拉满 **`100% / 100% / 100%`**（`16/20` 满分），仅 `beadburst 0%`。
+     - **`P56-50`**（`0.50*P14-DIV5 + 0.50*P14-DIV6[含 beadburst]`）：**`2P 80g 20/20 gateOk: true`（`均 94.5% / 最差 55%`）**、`vsAP=0.0073`（**73×**）、`holo 2@+25%`、`bigT 24@56.7%`、`cannon 998@65%`、`ring 361@114.6%`、`sword 2621@56.7%`；仅差 **`mine 78@24.4%`（-0.6pt）** 与 **`miniT 158@0.158`**。
+     - **下班直通配方（1–2 分钟）**：基于 `scratch/arms/P56-50.bak` 跑轻 `wastePen=0.08 + payoffW=0.18 + shapeKey=miniT:0.25` 并保留 `2:multi@6`（含 `breakdef/tankline/heavyfire/beadburst`），过 `2P` + `Stage-1` + `seatKill=0` 即可彻底消灭 `P14-35 ↔ AP4V-80`。
+  2. **`MT-CM6-BT1 ↔ MT-UP1 (0.0057)`（已有 `vsUP=0.0937` 49× 全票现货）**：
+     - **`BTCM-77`**（`0.77*BTCS-MT1 + 0.23*BTCS-MT2`，源于 `MT-CM6-BT1 × FS-CS7-MT2`）：**`vsUP=0.0937`（49×！）**、**`holo=0`**、`bigT 563@61.0%`（`soft:bigT 6→7`）、`miniT 245@0.302`、`mine 138@25.2%`、`railgun 27@85.2%`、`ring 2209@176.1%`、`sword 2971@57.2%`、`whatif ΔOK=0`、`promote --dry EXIT=0`；**唯一卡 canonical 人席 `seatKill=1`**（几乎全格 `0–1.5%`，仅 `重火力+反弹 37.5–55.5% / long 攒钱+反弹 48.5–50%` 偏高）。
+     - **下班直通配方**：对 `BTCM-77` 跑 `heavyfire + deepsaver + reflectspam` 混合桌 + `defTax=0.03` + `shapeKey=miniT:0.25`（保留 `railgun/mine/miniT`），压平 `重火力+反弹` 即可一次打掉 `MT-CM6-BT1 ↔ MT-UP1` 且稳守 **`SOFT 30/30`**。
+  3. **余下 `hard` 4 缺口**：`laserEye 2/3 | cannon 2/3 | mine 1/3`（门槛：`cannon scaledEff≥62.5%`, `mine triggerRate≥25%`, `laserEye effectRate≥50%`）。
