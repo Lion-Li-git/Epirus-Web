@@ -21,9 +21,10 @@ import { printNetworkBanner, requireWidened, requireLiveStart } from './net-bann
 import { pickChain, pickKey } from './chain-lib.mjs';
 import { scanChargeRounds, GUARD_FAMILY } from './skill-mastery.mjs';   // 预示式代理 + 防席名单的单一来源（千问 §二十三/11-01）
 import { rosterFromArg, shapesFromArg } from './roster-lib.mjs';   // 对手表/桌形的单一来源（见该文件头注）
+import { purifyStateOf } from './purify-shape-lib.mjs';   // 窗口掩码的净化可清状态口径（与引擎 purgeSelf 同清单）
 
 const argv = process.argv.slice(2);
-rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher', 'allowLegacyWidth', 'allowDeadWidth', 'seqOutV2', 'bagFix'], 'supfit-gd');
+rejectUnknownFlags(argv, ['upstream', 'up', 'obs', 'groups', 'lr', 'steps', 'seed', 'out', 'tag', 'objective', 'dagger', 'defWeight', 'oracleSubset', 'dagtemp', 'pool', 'shapeBal', 'classPow', 'classCap', 'keySplit', 'teacher', 'teacher2', 'teacher2frac', 'teacher2keys', 'teacher2Shapes', 'teacher2shapes', 'teacher3', 'teacher3frac', 'teacher3keys', 'teacher3Shapes', 'teacher4', 'teacher4frac', 'teacher4keys', 'teacher4Shapes', 'shapeTeachers', 'rolloutMode', 'arenaPool', 'arenaShapes', 'rareOnly', 'rareFrac', 'condWeight', 'labelKindsMin', 'labelSupportMin', 'smoke', 'regen', 'detDose', 'seatDrop', 'seatL2', 'snapEvery', 'segEvery', 'onlySeg', 'winOnly', 'teacherGate', 'teacherGateT', 'teacherGateHp', 'selfTeacher', 'allowLegacyWidth', 'allowDeadWidth', 'seqOutV2', 'bagFix', 'winKeys', 'winAnchorW'], 'supfit-gd');
 const arg = (k, d) => { const a = argv.find((x) => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const UP = String(arg('upstream', arg('up', 'docs/artifacts/obs6-coldstart/MX8-R6C-KL.bak')));
 const OBS_SPEC = String(arg('obs', '')).trim();
@@ -1460,6 +1461,33 @@ const RARE_FRAC = Math.min(0.95, Math.max(0, Number(arg('rareFrac', 0)) || 0));
 if (RARE.length && !(RARE_FRAC > 0)) { console.error('⛔ --rareOnly 要配 --rareFrac>0'); process.exit(2); }
 const COND_WEIGHT = Number(arg('condWeight', 1));
 if (!Number.isFinite(COND_WEIGHT) || COND_WEIGHT < 1) { console.error('⛔ --condWeight 需 ≥ 1（收到 ' + arg('condWeight', '') + '）'); process.exit(2); }
+/* ⚑ 2027-01-01 通宵班 · 窗口掩码蒸馏（路线 B）：
+ *   动机（TR-I / TR-II）：全场状态都教新教师 ⇒ 母本低频键与场 B 被一起洗掉。
+ *   机制：只有「教师标签键 ∈ --winKeys 且该键的引擎口径有利窗口成立」的组走教师交叉熵；
+ *        其余组不对新教师反传；--winAnchorW>0 时改为对冻结母本 up 的 KL 锚（保住母本动作分布）。
+ *   缺省（不给 --winKeys）= 原路径逐字不变（AGENTS §17 同 seed 参数段逐位回归）。
+ *   ⚠ 窗口条件逐条对照 `js/core/state.js rawCost`；不自己发明规则口径。 */
+const WIN_KEYS = new Set(parseSkList('winKeys'));
+const WIN_ANCHOR_W = Number(arg('winAnchorW', 0));
+if (!Number.isFinite(WIN_ANCHOR_W) || WIN_ANCHOR_W < 0 || WIN_ANCHOR_W > 1) { console.error('⛔ --winAnchorW 需落在 [0,1]（收到 ' + arg('winAnchorW', '') + '）'); process.exit(2); }
+if (WIN_ANCHOR_W > 0 && !WIN_KEYS.size) { console.error('⛔ --winAnchorW 需要同时给 --winKeys（不许单独改默认路径）'); process.exit(2); }
+/* 窗口谓词单一真源：键 → (state, pid) => bool */
+const WIN_PREDS = {
+  /* R32：首次要 1 枚爆破珠；连发看上一手是否激光眼（rawCost LASER_EYE） */
+  laserEye: (st, pid) => { const m = st.p[pid] || {}; return !!m.infiniteEnergy || (m.boom || 0) >= 1 || (m.lastEffSkill || m.lastSkill) === R.SK.LASER_EYE; },
+  /* 过载炮相位（rawCost CANNON）：1 相需 2 ジ；2 相需 ≥1 ジ；3 相自损 1 血（合法即可） */
+  cannon: (st, pid) => { const m = st.p[pid] || {}; if (m.infiniteEnergy) return true; const ph = ((m.cannonCount || 0) % 3) + 1; return ph === 1 ? (m.ep || 0) >= 2 : ph === 2 ? (m.ep || 0) >= 1 : true; },
+  /* R64：需有自己贴出、age≤3、持有者存活且非自己的符咒（rawCost FIRESTORM 逐字同款） */
+  firestorm: (st, pid) => { for (let v = 0; v < st.p.length; v++) { if (v === pid) continue; const h = st.p[v]; if (!h || h.hp <= 0) continue; for (const s2 of (h.stickers || [])) if (s2.owner === pid && s2.age <= 3) return true; } return false; },
+  /* 净化：可清持续状态 ≥1 项（purifyStateOf 与引擎 purgeSelf 同清单） */
+  purify: (st, pid) => purifyStateOf(st.p[pid] || {}).ready,
+  /* 电磁炮：需 1 枚电珠（rawCost RAILGUN） */
+  railgun: (st, pid) => { const m = st.p[pid] || {}; return !!m.infiniteEnergy || (m.elec || 0) >= 1; },
+  mine: () => true,
+};
+for (const k of WIN_KEYS) {
+  if (!WIN_PREDS[k]) { console.error('⛔ --winKeys 含无窗口谓词的键 "' + k + '"（已登记：' + Object.keys(WIN_PREDS).join(',') + '）'); process.exit(2); }
+}
 /* oracleDef（DS · 11-02 晚）：事后先知的「打过来什么→该出哪张防」标签表（与用户口径一致）。 */
 const ORC_ATTACKS = new Set([R.SK.GUN, R.SK.TANK, R.SK.SWORD, R.SK.SNIPE, R.SK.RAILGUN, R.SK.DUAL_GUN]);
 const DEFW = Number(arg('defWeight', 1)) || 1;   /* oracleDef：防御类标签的权重（校准用；1=均匀） */
@@ -1535,8 +1563,19 @@ function collectInto(dst, srcParams, idBase) {
       ? (!forceNormalForShape && (nOut() - shapeStart) >= Math.floor(shapeQuota * (1 - RARE_FRAC)))
       : (nOut() >= Math.floor(NGRP * (1 - RARE_FRAC)));
     if (RARE.length && inRare && RARE.indexOf(again.key) < 0) { LABEL.rare++; return; }   /* 稀有期：只收稀有键组 */
+    /* 窗口掩码（缺省 WIN_KEYS 空 ⇒ 不进此分支，默认路径逐位不变）：窗口内 = 标签键∈winKeys 且引擎口径窗口成立 */
+    let winAttach = {};
+    if (WIN_KEYS.size) {
+      const winHit = WIN_KEYS.has(again.key) && WIN_PREDS[again.key](cl, pid);
+      let mK = null, mP = null;
+      if (!winHit && WIN_ANCHOR_W > 0) {
+        const mt0 = tailOf(fr.logits, keys, 1);   /* fr 是 up 参数前向（冻结母本）⇒ 直接取母本分布，无需重算 */
+        mK = mt0.kProb; mP = mt0.probs;
+      }
+      winAttach = { _win: winHit ? 1 : 0, _mK: mK, _mP: mP };
+    }
     pend.push({ tape: fr.tape, keys, beads: cs2.map((c) => c.bead || null), wantKey: keys[wIdx], want0: t0.key, shp: curShp,
-      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0, _condOv: condOv, _round: state.round });
+      wantIdx: wIdx, wantBead: again.bead || null, _acctKey: again.key, _acctOk: again.key === t0.key, _rare: inRare ? 1 : 0, _condOv: condOv, _round: state.round, ...winAttach });
     lastG = pend[pend.length - 1];
     /* keys/byKey/ok/moved 记账挪到 flushPend（X1）：采到 ≠ 留下 */
     if (_activeShapeSlot) {
@@ -1824,10 +1863,43 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
   let best = { ll: sentinelLl, pv: Float64Array.from(pvStart) };
   for (let it = 1; it <= STEPS; it++) {
     const grad = new Float64Array(DIM);
+    let nContrib = 0;
     for (const gr of trainList) {
       const tp = SEAT_DROP > 0 ? dropObs6Tape(gr.tape, SEAT_DROP, rnd) : gr.tape;
       const act = tapeForward(tp, pvR, ly);
       const t = tailOf(act.logits, gr.keys, 1);
+      if (WIN_KEYS.size) {
+        if (gr._win) {
+          /* 窗口内：目标键教师交叉熵（与默认路径同式同权） */
+          const p = OBJ === 'cand' ? t.probs[gr.wantIdx] : t.kProb[gr.wantKey];
+          if (!(p > 0)) continue;
+          const w = WKEY[cls(gr)] * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
+          const u = (OBJ === 'cand' ? dLogPi(gr.wantIdx, act.logits, gr.keys, 1, t) : dLogKeyP(gr.wantKey, act.logits, gr.keys, 1, t));
+          for (let j = 0; j < u.length; j++) u[j] *= -w;
+          tapeBackward(tp, pvR, ly, act, u, grad);
+          nContrib++;
+        } else if (WIN_ANCHOR_W > 0 && gr._mK) {
+          /* 窗口外：不对新教师反传，只对冻结母本 up 的分布做 KL 锚：loss=α·KL(p_up‖p_student) ⇒ ∇=−α·Σ pm·∇log p */
+          const u = new Float64Array(act.logits.length);
+          if (OBJ === 'cand') {
+            const mP = gr._mP || [];
+            for (let i = 0; i < gr.keys.length; i++) {
+              const pm = mP[i]; if (!(pm > 0)) continue;
+              const gi = dLogPi(i, act.logits, gr.keys, 1, t);
+              for (let j = 0; j < u.length; j++) u[j] -= WIN_ANCHOR_W * pm * gi[j];
+            }
+          } else {
+            for (const k in gr._mK) {
+              const pm = gr._mK[k]; if (!(pm > 0)) continue;
+              const gk = dLogKeyP(k, act.logits, gr.keys, 1, t);
+              for (let j = 0; j < u.length; j++) u[j] -= WIN_ANCHOR_W * pm * gk[j];
+            }
+          }
+          tapeBackward(tp, pvR, ly, act, u, grad);
+          nContrib++;
+        }
+        continue;
+      }
       const p = OBJ === 'cand' ? t.probs[gr.wantIdx] : t.kProb[gr.wantKey];
       if (!(p > 0)) continue;
       const w = WKEY[cls(gr)] * (gr._condOv && COND_WEIGHT > 1 ? COND_WEIGHT : 1);
@@ -1835,7 +1907,8 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
       for (let j = 0; j < u.length; j++) u[j] *= -w;
       tapeBackward(tp, pvR, ly, act, u, grad);
     }
-    const denom = Math.max(1, trainList.length);
+    /* 缺省路径 denom=组数（逐位不变）；掩码路径按**实际贡献组数**平均（否则窗口只占小比例时步长被静默缩到 1/N） */
+    const denom = WIN_KEYS.size ? Math.max(1, nContrib) : Math.max(1, trainList.length);
     for (let d = 0; d < DIM; d++) {
       if (ONLY_MASK && !ONLY_MASK[d]) continue;   // onlySeg：冻结段坐标（动量/参数都不动）
       const g = grad[d] / denom;
@@ -1873,6 +1946,7 @@ function writeSnap(r, pvSnap) {
     teacher4shapes: T4SHAPES.size ? [...T4SHAPES].join(',') : null,
     shapeTeachers: SHAPE_TEACHERS_RAW || null,
     objective: OBJ, keySplit: KS, detDose: DET_CURSE_DOSE_RAW,
+    ...(WIN_KEYS.size ? { winKeys: [...WIN_KEYS].join(','), winAnchorW: WIN_ANCHOR_W } : {}),
   }) + ';\n' + 'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(P.pack(pvSnap)) + ';\n', 'utf8');
   console.log('  ⚑ 轮 ' + r + ' 快照 → ' + sp);
 }
@@ -1921,6 +1995,15 @@ const finalPv = pvCur;
 const fin = like(finalPv, test);
 const finTrain = like(finalPv, trainList);
 const finStudent = stuTest.length ? like(finalPv, stuTest) : null;
+/* 窗口掩码报告（仅 --winKeys 非空时打印；默认路径零新输出） */
+if (WIN_KEYS.size) {
+  const winAll = groups.filter((g) => g._win).length;
+  const wTr = trainList.filter((g) => g._win), wTe = test.filter((g) => g._win);
+  console.log('  ⚑ 窗口掩码：窗口内组 ' + winAll + '/' + groups.length + ' ‖ 键 ' + [...WIN_KEYS].join(',') + ' ‖ 锚权 ' + WIN_ANCHOR_W +
+    ' ‖ 窗口内训/测 ' + wTr.length + '/' + wTe.length);
+  if (wTr.length) { const a = like(finalPv, wTr), b = like(up, wTr); console.log('  ⚑ 窗口内教师一致（训 ' + a.n + ' 组）：' + (100 * a.agree).toFixed(1) + '%（起点 ' + (100 * b.agree).toFixed(1) + '%）'); }
+  if (wTe.length) { const a = like(finalPv, wTe), b = like(up, wTe); console.log('  ⚑ 窗口内教师一致（测 ' + a.n + ' 组）：' + (100 * a.agree).toFixed(1) + '%（起点 ' + (100 * b.agree).toFixed(1) + '%）'); }
+}
 const byKeyLine = Object.keys(fin.byKey).filter((k) => fin.byKey[k].n >= 3).sort((x, y) => fin.byKey[y].n - fin.byKey[x].n).slice(0, 8)
   .map((k) => k + ' ' + (100 * fin.byKey[k].hit / fin.byKey[k].n).toFixed(0) + '%(' + fin.byKey[k].n + ')').join(' ‖ ');
 const secs = (Date.now() - t0) / 1000;
@@ -2043,6 +2126,7 @@ writeFileSync(OUT, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify({
   up: UP, hotstartFrom: HF || UP, seed: SEED, steps: STEPS, lr: LR,
   teacher: TEACHER, objective: OBJ, keySplit: KS, detDose: DET_CURSE_DOSE_RAW,
   teacherConditionalStats: PACK_CONDITIONAL_STATS,
+  ...(WIN_KEYS.size ? { winKeys: [...WIN_KEYS].join(','), winAnchorW: WIN_ANCHOR_W } : {}),
 }) + ';\n' + 'window.EPIRUS_CHAMPION_3P = ' + JSON.stringify(packed) + ';\n', 'utf8');
 writeFileSync(OUT + '.meta.json', JSON.stringify({
   tool: 'supfit-gd', tag: TAG || null, parent: UP, seed: SEED, collectionSeed: COLLECTION_SEED, collectionSalt: COLLECTION_SALT, lr: LR, steps: STEPS, groups: groups.length, trainG: cut, testG: test.length,
@@ -2059,6 +2143,7 @@ writeFileSync(OUT + '.meta.json', JSON.stringify({
   teacher4: TEACHER4 || null, teacher4frac: TEACHER4 ? TEACHER4_FRAC : null, teacher4keys: T4KEYS.size ? [...T4KEYS].join(',') : null,
       teacher4shapes: T4SHAPES.size ? [...T4SHAPES].join(',') : null,
   shapeTeachers: SHAPE_TEACHERS_RAW || null,
+  ...(WIN_KEYS.size ? { winKeys: [...WIN_KEYS].join(','), winAnchorW: WIN_ANCHOR_W } : {}),
   playedAgree: { n: PLAY.n, hit: PLAY.hit, stuckCharge: PLAY.stuckCharge, missCharge: PLAY.missCharge, missFire: PLAY.missFire },
   label: LABEL, supfitGd: { objective: OBJ, dagger: DAG, rounds: ROUNDS, roundsMoved: ROUNDS_MOVED, startAgree: base.agree, startLl: base.ll, agree: fin.agree, ll: fin.ll, wAgree: fin.wAgree, nTest: fin.n, nTrain: finTrain.n, testClassNotInTrain: fin.noW || 0, startClassNotInTrain: base.noW || 0,
     studentAgree: finStudent ? finStudent.agree : null, studentN: finStudent ? finStudent.n : 0,
