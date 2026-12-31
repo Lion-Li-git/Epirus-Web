@@ -36,6 +36,9 @@ G 行为画像（`game-availability` 40 局、prod=false）：母本 `gkMed 4 / 
 | 20261033 | — | 13 / 4 [snipe,sword,taunt,railgun] / 743@44.5% fail | 87.2% | 18 / 5 [cannon,sword,mirror,dualGun,proto] / 2169@64.3% PASS |
 
 - **锚权 1.0 复核（同 `lr=8e-4/groups=2400/steps=120/rareFrac=.5`，3 seed）**：`cannon` 2665/2268/2287 手@63.3/65.6/63.7% **3/3 PASS**；`unionN` 19/17/18、`eff` 7/6/7；**bigT 75.6/76.6/75.5 pass 与 drain pass 在 3/3 seed 都保住**（比锚 0.7 更稳），seed31 还保住 transfer 有效票；ring 仍失（3/3 false）。⇒ 最终推荐默认锚权用 **1.0**（保留率更稳）；ring 的丢失是已知缺口。
+- **扩到 5 seed（同统一配方锚 1.0：groups=2400/steps=120/lr=8e-4/rareFrac=.5，追加 seed 20261034/35）**：掩码臂 `unionN` **19/17/18/18/18**、`eff` 7/6/7/7/6、`cannon` **5/5 PASS**（2665/2268/2287/2604/2748 手@63.3–65.6%）、bigT 73–77 pass 5/5、drain pass 5/5（seed31/34 还保 transfer 有效）；同剂量无掩码 `unionN` **10/11/13/13/14**、`eff` 3/2/4/5/2、`cannon` 仅 **2/5 PASS**（seed31 1154@65.8、seed34 331@65.6；32/33/35 fail）、bigT 40.6/null/null/34.3/45.7 全不过、drain 全 false。⇒ 5 seed 口径：**目标键有效票 5/5 vs 2/5；广度 17–19 vs 10–14；bigT/drain 5/5 vs 0/5**。
+- **只训头部失败（反例）**：同配方 seed31 加 `--onlySeg=cand,policyHead`（冻结主干，仅 4993/19681 可训）⇒ 窗口内教师一致 0.0%、cannon 0 手、union 17（ll 反比起点差）——120 步下冻结主干学不动 cannon，**不推荐**。
+- 备注：教师 `KD-CAN4` 自身 `ring` 0 手（probe cov=0），无法用 `winKeys=cannon,ring` 教 ring（且 `ring` 未登记进 `WIN_PREDS` 时会被 fail-fast 拒绝，机制正常）；`ring` 缺口需要换懂 ring 的教师或其它手段。
 - 母本键留存：无掩码 3 seed 的 ring/bigT/drain 全失（ring 无、bigT 40.6/null/null 不过、drain 全 false）；掩码 3 seed 的 bigT 69.7/69.1 pass（seed33 未现）、drain pass（seed31/32）、mirror/dualGun/sword 保留；两边都丢 ring，母本其余 eff（transfer/laserEye/railgun 等）也未全保（母本 unionN 22/eff 9）。
 - **结论（最终口径）**：统一配方下窗口掩码臂 **3/3 seed** 达成目标键 `cannon` 有效票 PASS（约 1943–2169 手@64–65%），广度 `unionN` 18/18/18 远高于同剂量无掩码（10/11/13）；无掩码仅 1/3 seed cannon PASS 且洗掉 bigT/drain 等母本票。⇒ **窗口掩码 + 锚在同 seed 同剂量镜像对照下成立**（比早期 anchor1.0/lr4e-4 只有 1/3 seed 稳）；缺口是 ring/transfer/laserEye/railgun 未全保，需下一班在锚权/窗口键/分阶段冻结上继续。本批为机制研究产物，未跑 2P/promote/人席、不入池。
 

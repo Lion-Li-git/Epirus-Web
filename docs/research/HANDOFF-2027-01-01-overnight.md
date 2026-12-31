@@ -82,4 +82,6 @@
 - 阶段四分带对调只读模拟：15 组边界单换全部 `ΔOK ≤ −1`（最佳 `EH-F65⇄V3-CMBS` `OK 56 / miss 4 / short 5`），**不建议单枚分带对调**；分模式抽签/换锚提案留待用户拍板。
 - 单种子 `s82200` vs 6seed 表：`|Δ|` 中位 6.30pt、P90 15.57pt、`>10pt` 占 29.1%、单种子偏乐观 729/1280；池 24 平均 −3.25pt（最大 ±18.8pt）。
 - **阶段三统一配方补测（04:45 追加）**：`groups=2400/steps=120/lr=8e-4/rareFrac=0.5/anchor=0.7` 同剂量三 seed 镜像——掩码臂 **3/3 seed 窗内一致 84–87%、`cannon` 有效票 PASS（1943/2011/2169 手@64–65%）、unionN 18/18/18**；同剂量无掩码 unionN 10/11/13、仅 1/3 seed cannon PASS 且洗掉 bigT/drain；母本 ring 两边都丢、transfer/laserEye/railgun 未全保。详见 FINDING §一.3。
+- **阶段三 5-seed 扩证（05:00 追加）**：锚 1.0 统一配方扩到 5 seed——掩码 `cannon` **5/5 PASS**、`unionN` 17–19、`bigT/drain` 5/5 保留；无掩码镜像 `cannon` 2/5、`unionN` 10–14、bigT/drain 0/5；`--onlySeg=cand,policyHead` 冻结主干反例失败（窗内一致 0%、cannon 0 手）。
+- **2A 底座归因证实**：`PD3P-65` 自身 `promote --dry --support=0` 即 BLOCK（G4/G5 long+multi「只防御不还手」，场A 34.8%）⇒ 2A 八臂阻断为继承底座破口，不是实验配方造成（实验臂 exp102 只剩 1 条阻断 G5 long 56%）。
 - **2B 训练补强失败尝试（不进池/留档）**：从 `MR-HL-R1` 与 `GMS-78` 各训 2 seed（`--minePen=0.40 --payoffW=0.08`，4800 局）：`MINE-MR-*` mine 0 手（fail）；`MINE-GMS-*` mine 163/191 手但 triggerRate 仅 8%/11%（fail）且丢 armor/bigT 票 ⇒ 两路都未产出可替槽位的新 mine 载体；产物仅在 `scratch/arms/`。
