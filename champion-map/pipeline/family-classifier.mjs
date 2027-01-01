@@ -21,7 +21,9 @@ export function methodOf(meta = {}) {
 }
 
 export function regimeOf(meta = {}, method = methodOf(meta)) {
+  if (method === 'supfit' && meta.winKeys) return 'supfit-winmask';
   if (method !== 'ppo') return method;
+  if (Number(meta.entW || 0) >= 0.02 && Number(meta.anchorKlW || 0) > 0 && Number(meta.anchorKlW || 0) <= 0.02) return 'ppo-win2stage';
   const n2 = Number(meta.arenaShare && meta.arenaShare.n2) || 0;
   if ((n2 >= 50 && Number(meta.wastePen || 0) > 0 && !meta.pfsp)
     || Number(meta.holoPen || 0) > 0 || Number(meta.minePen || 0) > 0) return 'ppo-eff2p';
@@ -31,6 +33,7 @@ export function regimeOf(meta = {}, method = methodOf(meta)) {
 }
 
 function methodLabel(method, regime = '') {
+  if (regime === 'supfit-winmask' || regime === 'ppo-win2stage') return '窗口掩码蒸馏·高熵轻锚二段 PPO';
   if (method === 'ppo' && regime) {
     const r = {
       // 2026-12-24：地图左侧缩短家族名后，这里同步用短标签作唯一标识，不再依赖整句。
