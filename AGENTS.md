@@ -60,3 +60,11 @@
 
 34. **带内平均值只在进池时判**：池本来就是不断优化的。新包入池时按当时带内同伴均值过 `seatKill=0` 闸；旧包不得因后续同伴均值下移而在 `pool-batch-swap` / `check-canonical-seat` / `pool-add --refresh` 被阻断、被迫保留低效包、或被迫调整分带。漂移仅印 `ℹ` 提示，不改写旧包入池记录（仍拦新件 `seatKill>0` 与缺读数 `seatKill=-1`）。
 
+
+
+## 进图谱系与纯中间节点取舍（2027-01-01 用户令「进图整条链一起进、非初始包都要有父」+「纯中间节点未必要进图省空间」）
+
+35. **进图谱系三档规则（以 `registry.tsv` 为血统唯一真源）**：
+  - **底线**：非初始随机/根包不许留空父 `unknown-wid`；父边必须有 `hotstartFrom` wid 实证或合法豁免（`soup`/`distill-v3`），不许虚标 `seedpack`/`seedpack-wid`。中间包链证据要可读（`pipeline-audit` `WALK_PARENT` 只扫 `scratch/arms`、`docs/artifacts/obs6-coldstart`、`docs/artifacts/2p0-pool`、`docs/artifacts` 四个目录的**顶层** `.bak`/".js"，不递归子目录）。
+  - **必须落成图节点的父链环节**：①现役池成员及钉定夹具本身；②`soup`/`fusedFrom` 双父融合的直接源包（缺源会导致子代 `parentOf2` 为空、`parentSrc=soup` 与 `parentOf2` 脱钩被 `pipeline-audit` ⑤ / `D233` 判红，或两父坍缩成同一节点）；③多支在图后代共享的分叉枢纽。这类包按拓扑序 `measure-point` 落图（纯图节点不要求入池）。
+  - **可不落图节点的纯线性 pass-through 中间包**：单父单孩线性链上、非池非夹具、不被任何融合双父边引用的中转包，**允许不进图省空间**——其 `.bak` 作为链证据放在 `docs/artifacts/` 顶层（不登记进 `registry`/`unified`/`readings`），子代 `parent` 直连最近的图上祖先并用 `chainOk` 实证（`parentSrc=seedpack-wid`，须通过 `pipeline-audit` ④），同时避开 `add-point` 全套图行/测点/`promote`/`skE` 开销。注意：任何进 `registry` 的图节点都受 `pipeline-audit` ⑥⑦⑧⑩ 约束，必须有 `readings`、`skE`、`promote` 行，不存在「只挂个空名不测量」的图节点。
