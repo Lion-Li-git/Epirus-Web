@@ -1492,6 +1492,8 @@ const WIN_PREDS = {
   mine: () => true,
   /* 蓄能（含爆破珠 charge#boom 等前提链，如配合 laserEye 时必须同步解冻 charge）：合法即可 */
   charge: () => true,
+  /* 小雷（配合 pack: 教师精准挑靶时机）：合法即可 */
+  miniT: () => true,
 };
 for (const k of WIN_KEYS) {
   if (!WIN_PREDS[k]) { console.error('⛔ --winKeys 含无窗口谓词的键 "' + k + '"（已登记：' + Object.keys(WIN_PREDS).join(',') + '）'); process.exit(2); }

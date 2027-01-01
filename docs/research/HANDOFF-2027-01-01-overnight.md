@@ -109,3 +109,13 @@
 - **三处根因修复**：`supfit-gd.mjs`（`mapPackGot` 保留 `got.bead` 解锁 `charge#boom → laserEye`；窗口掩码 `best` 改在 `_win` 子集选型；`WIN_PREDS` 补 `charge`）；`measure-point.mjs`（`RID_BX` 将 `b-arena6-page-1214` 映回 `b-arena-pl-1214`）。
 - **`switchJs` 机理证实**：`entW=0.025 + anchorKlW=0.004 + lrDecay=cosine` 修复 Stage-2 PPO 换招率磨损（`S3-1034`: `0.0281→0.0341→0.0444`，`FS-CAN-R1`: `0.0521→0.1059`）。
 - **下一步**：只剩 **`hard` 最后 3 格（`cannon 2/3 | miniT 1/3 | mine 1/3`）**。优先攻 **`cannon 2→3/3`**（`FS-TR-BT3` 线上 `FS-CAN-R1` 已 `promote EXIT=0` + `swJs=0.1059` + `cannon 1720@61.4`，仅需把 `2P` 5 格和 `railgun/tank` 拉回）与 **`miniT 1→3/3`**（`HF68-50` 仅差 `0.018`），再收 `mine 1→3/3`（`MN-A6-U1S55` 仅差 `0.3pt`），即可冲击 **`60/60`（`hard 30/30 + soft 30/30`）**！
+
+## 晚间收口（2027-01-01 17:32 · `v2.4.50 / epirus329`）
+
+- **`ARM-D1F50[hard]` 原地升级替 `ARM-LES2-S60[hard]`**（`poolSig=b237c2024aa1`，`invited=0`）：
+  - **单包 `ΔOK=+1`**：翻绿 **`hard:cannon 2→3/3`**（`2794@68.2✓`），稳保 `laserEye 1575@51.1✓` / `transfer 26@61.5✓`；`holo=0/0`、`swJs=0.0926`、`unionN 15→17`、`wr 56.9%→58.1%`。
+  - **历史级四关**：`promote --dry --support=0 EXIT=0`（`G4[long] 8.3%/G4[multi] 4.3%`、`G5 0%/0%`、`珠经济闭环 96.9%`、`场A 26.8%` 胜率 `74%`、`零伤害局 0%`）；`2P 98.00%/min 77.50%`；`human-seat` 双种子 **28/28 格 `≤5.0%`**；`JSD≥0.1321`；**`diff-ladder full` 16/16 `≥7.18σ`（`7.18σ–22.10σ`，历史最高！）**。
+  - **全池覆盖**：**`OK 58 格 / 未达标 2 格（共欠 4 票）`**（`SOFT 30/30` 清零；**`hard` 仅剩 `miniT 1/3 | mine 1/3`！**）。
+- **关键方法学收获**：
+  - `ARM-AG2` 验证 **`--zeroThreatDefPen=0.08 --dmgW=0.10 --clearW=0.10` + `defend/reflectspam/deepsaver`** 可一步打破自对局被动僵局（`零伤害局 80%→0%`、`场A 13.2%→32.5%`、`G 2.52/1.54→6.26/6.62`）。
+  - `supfit-gd.mjs` `WIN_PREDS` 已补 `miniT`；`HF-CAN-P2`（基于 `HF68-50`）已把 `miniT` 拉至 `66@0.561✓`（因丢 `laserEye` 未替入），下班聚焦 **`miniT 1→3/3` + `mine 1→3/3` 冲刺 `60/60`**！
