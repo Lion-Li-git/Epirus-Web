@@ -2765,12 +2765,7 @@ function drawTree(fr) {
    *   切到一批就只剩这一批碰过的家族（实测 09-28 那批 6 行 vs 全库 24 行 ⇒ 行带从 29px 涨回 100+px，
    *   左栏那两行字不再互相压）。冠军行永远保留（分界参照物不能被批次切没）。 */
   for (i = 0; i < N; i++) if ((P[i].fam || P[i].famTop) && VIS[i] && !fset[P[i].fam]) { fset[P[i].fam] = 1; fams.push(P[i].fam); }
-  fams.sort(function (a, b) {
-    /* 12-25 v7 跨线软蒸馏(家族 23)为短命旁支，无后续子代；仅在谱系行序上移到主线 PPO-v2(22) 上方，
-     * 使 22 与紧邻融合支(24)贴身相邻、消除跨行穿线。数字族号与 §E466 首次时刻序保持不动。 */
-    var ra = a === 23 ? 21.5 : a, rb = b === 23 ? 21.5 : b;
-    return ra - rb;
-  });
+  fams.sort(function (a, b) { return a - b; });
   LASTFAMS = fams.slice();   /* §E448 交给页内判据：窗口切到"家族 0 一行里一枚都没有"时，像素上读不到行序了，
                                  但行表本身就是"谁排在最上面"这件事的主语 ⇒ 判据可以退到这一层，而不是整条跳过 */
   var tmin = Infinity, tmax = -Infinity;

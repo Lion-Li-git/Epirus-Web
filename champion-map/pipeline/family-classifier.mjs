@@ -136,6 +136,15 @@ export function classifyFamily({ id, dims, meta, parentId, parentMethod, feature
   }).sort((a, b) => a.distance - b.distance);
   const sameRegime = (m) => m.method === method && (method !== 'ppo' || m.regime === regime);
   const parentFam = String(profiles.find((p) => p.members.some((m) => m.id === parentId))?.fam || '');
+  /* 2027-01-01：融合(fuse)是衍生算子而非独立训练范式（fam=13..23 都有，红线已编码双父）；
+   * 若未显式指定 --fam，fuse 直接继承父包所在族（防止重开独立融合行造成 22↔24 上下穿线）。 */
+  if (method === 'fuse' && parentFam && !methodOverride) {
+    const pf = profiles.find((p) => p.fam === parentFam);
+    if (pf) {
+      return { status: 'matched', fam: pf.fam, label: pf.label, method, regime, transition, tier: 'parent-fuse',
+        distance: null, candidates: [] };
+    }
+  }
   // 同父族同范式优先，其次同父族 PPO 主线、显式方法/范式标签（不向更早的冻结旧族倒吸）、方法转变、同范式；行为距离同时看质心与最近成员。
   const tiers = [
     { name: 'parent', matches: scored.filter((s) => s.fam === parentFam
