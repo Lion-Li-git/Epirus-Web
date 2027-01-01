@@ -135,17 +135,24 @@ export function classifyFamily({ id, dims, meta, parentId, parentMethod, feature
       centroidDistance, nearestDistance, n: count };
   }).sort((a, b) => a.distance - b.distance);
   const sameRegime = (m) => m.method === method && (method !== 'ppo' || m.regime === regime);
-  // 同父族同范式优先，其次显式方法/范式标签、方法转变、同范式；行为距离同时看质心与最近成员。
+  const parentFam = String(profiles.find((p) => p.members.some((m) => m.id === parentId))?.fam || '');
+  // 同父族同范式优先，其次同父族 PPO 主线、显式方法/范式标签（不向更早的冻结旧族倒吸）、方法转变、同范式；行为距离同时看质心与最近成员。
   const tiers = [
-    { name: 'parent', matches: scored.filter((s) => s.fam === String(profiles.find((p) => p.members.some((m) => m.id === parentId))?.fam || '')
+    { name: 'parent', matches: scored.filter((s) => s.fam === parentFam
       && compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
+    { name: 'parent-ppo', matches: method === 'ppo' && parentFam
+      ? scored.filter((s) => s.fam === parentFam && compatible.find((p) => p.fam === s.fam).members.some((m) => m.method === 'ppo'))
+      : [] },
     { name: 'method-label', matches: scored.filter((s) => {
+      if (parentFam && Number(s.fam) < Number(parentFam)) return false;
       const label = compatible.find((p) => p.fam === s.fam).label;
       const lbl = methodLabel(method, regime);
       return label.includes(lbl);
     }) },
-    { name: 'transition', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some((m) => m.transition === transition && sameRegime(m))) },
-    { name: 'method', matches: scored.filter((s) => compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
+    { name: 'transition', matches: scored.filter((s) => (!parentFam || Number(s.fam) >= Number(parentFam))
+      && compatible.find((p) => p.fam === s.fam).members.some((m) => m.transition === transition && sameRegime(m))) },
+    { name: 'method', matches: scored.filter((s) => (!parentFam || Number(s.fam) >= Number(parentFam))
+      && compatible.find((p) => p.fam === s.fam).members.some(sameRegime)) },
   ];
   for (const tier of tiers) {
     if (!tier.matches.length) continue;
