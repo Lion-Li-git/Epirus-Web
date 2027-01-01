@@ -825,7 +825,7 @@ OBS6-SHAPEDIST-V3H3	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-15T14:25:00	11
 OBS6-UNIFIED-U1	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T02:58:44	2026111601	U1	OBS6-SHAPEDIST-V3S2	OBS6-SHAPEDIST-V3S2	OBS6-SHAPEDIST-V3S2	ccfb8317ad4d31c4	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							chain
 OBS6-UNIFIED-U2S0	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T02:59:10	2026111602	U2S0	OBS6-SHAPEDIST-V3H3	OBS6-SHAPEDIST-V3H3	OBS6-SHAPEDIST-V3H3	1a4421734d810370	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							chain
 OBS6-UNIFIED-U4S0	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T03:06:10	2026111604	U4S0	OBS6-UNIFIED-U2S0	OBS6-UNIFIED-U2S0	OBS6-UNIFIED-U2S0	5439223bbd7cfce5	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	hash							chain
-OBS6-UNIFIED-U4	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T03:11:38	2026111604	U4	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	71560b13f79b6ccb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	hash							chain
+OBS6-UNIFIED-U4	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T03:11:38	2026111604	U4	OBS6-UNIFIED-U2S0	OBS6-UNIFIED-U2S0	OBS6-UNIFIED-U2S0	71560b13f79b6ccb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							chain
 OBS6-UNIFIED-US1	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T03:12:10	2026111601	US1	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	122ee611fd400ec1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 OBS6-UNIFIED-US5	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T03:12:30	2026111605	US5	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	OBS6-UNIFIED-U4S0	a54cea429c9263e9	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 EQ-E9-A1	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-16T06:21:16	2026111601	A1	BASE-E9-MB5	BASE-E9-MB5	BASE-E9-MB5	14b123421c6d9d9b	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							MSB14-railgun-R1S175656469
@@ -859,7 +859,7 @@ TZT2D	14	obs6.5 蒸馏·MX/协同/R3E（11-16→26）	2026-11-17T19:22:52	202611
 RINGB11	9	蒸馏根 L5/CB/D + gen3（11-01→05）	2026-11-17T23:23:52	2026112902	RINGB11	DEF-s16	DEF-s16	DEF-s16	764f0b92c696fc62	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 DIV-V3-PRESSURE-S2	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-18T06:04:19	11181	S2	OBS6-SHAPEDIST-V3S2	OBS6-SHAPEDIST-V3S2	OBS6-SHAPEDIST-V3S2	1c726b7bfaf2f345	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	hash							
 DIV-V3-ANTIDEF	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-18T06:18:41	11186	ANTIDEF	DIV-V3-PRESSURE-S2	DIV-V3-PRESSURE-S2	DIV-V3-PRESSURE-S2	0c31e13f5ab6ba9c	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	hash							
-DIV-LH6-HEAVY-S2	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-18T06:04:27	11182	S2	OBS6-LH6P	OBS6-LH6P	OBS6-LH6P	6b7b5fc2dcba1834	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	hash							
+DIV-LH6-HEAVY-S2	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-18T06:04:27	11182	S2	OBS6-LH6	OBS6-LH6	OBS6-LH6	6b7b5fc2dcba1834	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 RING-MINIT-CONT	14	obs6.5 蒸馏·MX/协同/R3E（11-16→26）	2026-11-18T06:37:29	11189	CONT	RINGB9	RINGB9	RINGB9	225404c8e4454cf0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 P9-CN-MINI-CONT	13	obs6 冷启/V3·EQ（11-14→18）	2026-11-18T08:12:38	77206	CONT	OBS6P9-S4000	OBS6P9-S4000	OBS6P9-S4000	70a2a6bc27cc64c7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							
 night2-S6	14	obs6.5 蒸馏·MX/协同/R3E（11-16→26）	2026-11-18T19:27:55	20261031	S6	MX8-R6C-KL	MX8-R6C-KL	MX8-R6C-KL	d12c18baca6c1eab	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	seedpack-wid							night1119-A1-tank-band3
@@ -926,7 +926,7 @@ TA-S2	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T09:09:55.309Z
 TN-S5	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T10:30:04.828Z	202611286		TN-S2	TN-S2	TN-S2	4039c918f4cb171b																		seedpack-wid							
 TA-S3	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T10:27:24.458Z	202611283		TA-S2	TA-S2	TA-S2	4a533551923d12dd																		seedpack-wid							TA-S2
 TM-S5-a40	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T10:33:37.172Z	unknown					922277a50709854e																		root							
-TA-S3-R8	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T14:13:27.316Z	202611283		TA-S3	TA-S3	TA-S3	bbab49f37978aae3																		seedpack							TA-S2
+TA-S3-R8	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-28T14:13:27.316Z	202611283		TA-S2	TA-S2	TA-S2	bbab49f37978aae3																		seedpack-wid							TA-S2
 MT-H2-S600	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-29T03:48:57.928Z	20261161		PG-DR	PG-DR	PG-DR	c26cb4db5d5131b2																		seedpack-wid							
 DG-PG2	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-29T03:53:24.207Z	20261162		RD-PG	RD-PG	RD-PG	56b5149bd92f2fb5																		seedpack							
 TA-R9	15	2.0 obs6.5 PG 珠闭环载体线（11-26→）	2026-11-29T04:06:16.391Z	20261165		TA-S3-R8	TA-S3-R8	TA-S3-R8	d940327eeb477271																		seedpack-wid							
@@ -1293,7 +1293,7 @@ P4C-HF6	22	PPO-v2·正则续训与解禁（12-25）	2026-12-30T17:57:58.473Z	202
 EL24-50	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T03:41:09.452Z	unknown		T1B2-EL2	T1B2-EL2	T1B2-EL2	dce675f1c920aaa3																		soup	T1B2-EL4	T1B2-EL4	soup				
 AP4V-80	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T03:41:47.483Z	unknown		AR13F-BT-P4	AR13F-BT-P4	AR13F-BT-P4	9f4e85f50554bc63																		soup	V3-AR13F	V3-AR13F	soup				
 FS-TR-BT3	22	PPO-v2·正则续训与解禁（12-25）	2026-12-31T05:28:00.305Z	20271302		FS-TR-BT2	FS-TR-BT2	FS-TR-BT2	6be09cf5caf3e6de																		seedpack-wid							
-P14-35	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T05:31:50.713Z	unknown		AR13F-H3-MT1	AR13F-H3-MT1	AR13F-H3-MT1	8402b257fe6b62a0																		seedpack							
+P14-35	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T05:31:50.713Z	unknown		V3-AR13F	V3-AR13F	V3-AR13F	8402b257fe6b62a0																		seedpack-wid							
 HF68-50	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T05:35:26.488Z	unknown		P4C-HF6	P4C-HF6	P4C-HF6	693d405099e271cd																		seedpack-wid							
 Z0P38-W1	22	PPO-v2·正则续训与解禁（12-25）	2026-12-31T05:33:01.977Z	20271306		ARM-Z0P38-V8	ARM-Z0P38-V8	ARM-Z0P38-V8	4d061ff287a555a5																		seedpack-wid							
 PD3P-65	24	同盆插值融合（pack-fuse 权重插值）	2026-12-31T09:25:27.512Z	unknown		P14-35	P14-35	P14-35	81f1b9a0cdee9883																		seedpack-wid							

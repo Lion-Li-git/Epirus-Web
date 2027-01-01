@@ -181,7 +181,7 @@ if (ONLY) ids = [ONLY];
 else if (!ALL) ids = ids.filter((id) => cooOf[id]);
 
 const problems = {};
-const infoItems = { lineageOnlyArchived: [], replayParentUnverifiable: [], nonPoolNoPromote: [], preV7Legacy: [], naiveRegistryTs: [] };
+const infoItems = { lineageOnlyArchived: [], replayParentUnverifiable: [], nonPoolNoPromote: [], preV7Legacy: [], naiveRegistryTs: [], legacyLineageTsOffset: [], legacyResoupStaleMetaTs: [] };
 const add = (id, station, msg) => { problems[id] = problems[id] || []; problems[id].push(station + ': ' + msg); };
 const addInfo = (id, bucket) => { infoItems[bucket].push(id); };
 let checked = 0;
@@ -267,7 +267,11 @@ for (const id of ids) {
           const swOnMap = s.wid && mapIdOfWid(String(s.wid));
           const swInEvidence = s.wid && DISK_WIDS && (DISK_WIDS.has(String(s.wid)) || DISK_WIDS.has(String(s.wid).slice(0, 12)));
           if (sp && !existsSync(sp) && !swOnMap && !swInEvidence) add(id, 'soup', '来源文件不存在且 wid 不在图/链证据库：' + sp);
-          if (s.ts && meta.ts && tsMs(s.ts) > tsMs(meta.ts)) add(id, 'soup', '来源 ts(' + s.ts + ') 晚于本包 ⇒ 时间倒挂');
+          if (s.ts && meta.ts && tsMs(s.ts) > tsMs(meta.ts)) {
+            /* 历史重融补源未更新 META.ts（如 OBS6-SHAPEDIST-V3S2 有后续图内子代，改晚会撞 §E487 倒挂）：只对带子代的老包归信息项 */
+            if (lf && tsMs(meta.ts) < tsMs('2026-11-18T00:00:00Z') && lin.rows.some((r) => r[lin.ix.parentOf] === id || r[lin.ix.parentOf2] === id)) addInfo(id, 'legacyResoupStaleMetaTs');
+            else add(id, 'soup', '来源 ts(' + s.ts + ') 晚于本包 ⇒ 时间倒挂');
+          }
         }
         const srcs = meta.soup.sources || [];
         const sw1 = String((srcs[0] && srcs[0].wid) || ''), sw2 = String((srcs[1] && srcs[1].wid) || '');
@@ -286,9 +290,11 @@ for (const id of ids) {
         } else {
           const fPaths = Array.isArray(meta.fusedPaths) ? meta.fusedPaths : [];
           for (let i = 0; i < 2; i++) {
+            const fw = String(meta.fusedFrom[i] || '');
             const fp = fPaths[i] ? join(ROOT, fPaths[i]) : '';
-            const fwOk = !!(fp && existsSync(fp) && (() => { try { const w = packLib.widOf(readFileSync(fp, 'utf8')); return w === meta.fusedFrom[i]; } catch (e) { return false; } })());
-            if (!mapIdOfWid(meta.fusedFrom[i]) && !fwOk) add(id, 'soup', 'fusedFrom[' + i + '] 既不在图也无法由 fusedPaths 文件证实：' + (fPaths[i] || meta.fusedFrom[i]));
+            const fwFileOk = !!(fp && existsSync(fp) && (() => { try { const w = packLib.widOf(readFileSync(fp, 'utf8')); return w === fw; } catch (e) { return false; } })());
+            const fwDiskOk = !!(fw && DISK_WIDS && (DISK_WIDS.has(fw) || (fw.length > 12 && DISK_WIDS.has(fw.slice(0, 12)))));
+            if (!mapIdOfWid(fw) && !fwFileOk && !fwDiskOk) add(id, 'soup', 'fusedFrom[' + i + '] 既不在图也不在链证据库/fusedPaths：' + (fPaths[i] || fw));
           }
           if (lf && lf[lin.ix.parentSrc] === 'soup' && (!lf[lin.ix.parentOf2] || lf[lin.ix.parentSrc2] !== 'soup')) {
             add(id, 'soup', 'lineage parentSrc=soup 但第二父边残缺');
@@ -300,8 +306,11 @@ for (const id of ids) {
       /* ⑥⑦ 站点 */
       if (!cooOf[id]) add(id, 'coords', '未进图（coords 无行）');
       if (!rdCount[id]) add(id, 'readings', '无测量读数');
-      /* lineage.mjs 写 ts 只保留整秒（截掉毫秒），比对容差 ±1000ms；超过 1s 才是真差值 */
-      if (lf && meta.ts && lf[lin.ix.ts] && Math.abs(tsMs(lf[lin.ix.ts]) - tsMs(meta.ts)) > 1000) add(id, 'lineage', 'lineage ts(' + lf[lin.ix.ts] + ') 与 META.ts(' + meta.ts + ') 差 >1s（非毫秒截断）');
+      /* lineage.mjs 写 ts 只保留整秒（截掉毫秒），比对容差 ±1000ms；1.8 冻结老包的历史批次 ts 差归信息项，2.0 仍严格拦截 */
+      if (lf && meta.ts && lf[lin.ix.ts] && Math.abs(tsMs(lf[lin.ix.ts]) - tsMs(meta.ts)) > 1000) {
+        if (rr[reg.ix.ver] !== '2.0') addInfo(id, 'legacyLineageTsOffset');
+        else add(id, 'lineage', 'lineage ts(' + lf[lin.ix.ts] + ') 与 META.ts(' + meta.ts + ') 差 >1s（非毫秒截断）');
+      }
       const pr = poolOf[id];
       if (pr) {
         const lw = lf ? String(lf[lin.ix.wid] || '') : '';
