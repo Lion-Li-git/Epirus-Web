@@ -7,9 +7,12 @@ export const FAMILY_FEATURES = [
 ];
 export const FAMILY_DISTANCE_MAX = 0.32; // 现有 obs6 家族最近/质心距离约 95% 落在此线内，超过才开新族。
 
-export const FAMILY_METHODS = ['pg-mean', 'pg-ridge', 'supfit', 'ga', 'ppo'];
+export const FAMILY_METHODS = ['pg-mean', 'pg-ridge', 'supfit', 'ga', 'ppo', 'fuse'];
 
 export function methodOf(meta = {}) {
+  /* pack-fuse.mjs 同盆插值融合产物（无 solver/teacher/games，曾一律返回 unknown 迫使人肉 --fam）；
+   * 后续经 PPO 微调的子代 meta 由 ppo-train 重写为 parent 而不带 fusedFrom，仍归 ppo，语义准确。 */
+  if (Array.isArray(meta.fusedFrom) && meta.fusedFrom.length >= 2) return 'fuse';
   if (meta.solver && /PPO/i.test(String(meta.solver))) return 'ppo';
   if (meta.baseline === 'ridge' || meta.baseline === 'mean') return 'pg-' + meta.baseline;
   if (meta.teacher || meta.teacher2 || meta.teacher3 || meta.steps) return 'supfit';
@@ -38,7 +41,7 @@ function methodLabel(method, regime = '') {
     }[regime];
     if (r) return r;
   }
-  return ({ 'pg-mean': 'PG 均值基线', 'pg-ridge': 'PG 岭基线', supfit: '多教师蒸馏', ga: 'GA 强化', ppo: 'PPO 强化', root: '冷启动', unknown: '未知方法' })[method] || method;
+  return ({ 'pg-mean': 'PG 均值基线', 'pg-ridge': 'PG 岭基线', supfit: '多教师蒸馏', ga: 'GA 强化', ppo: 'PPO 强化', fuse: '同盆插值融合', root: '冷启动', unknown: '未知方法' })[method] || method;
 }
 
 export function packDims(txt) {
