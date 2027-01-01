@@ -111,8 +111,10 @@ mkdirSync(rawDir, { recursive: true });
 mkdirSync(OUT_DIR, { recursive: true });
 
 async function runSeed(seed, index) {
-  const rawPath = join(rawDir, 'pool-seat-canonical-' + seed + '-' + stamp + '.txt');
-  const chunkDir = join(rawDir, 'pool-seat-canonical-' + seed + '-' + stamp);
+  /* 并发跑多组 canonical（不同 --pool/--out-dir）同秒启动时会撞同一 stamp 的 chunk 目录/临时 tsv ⇒ 本地工作名带 pid 隔离 */
+  const uniq = stamp + '-p' + process.pid;
+  const rawPath = join(rawDir, 'pool-seat-canonical-' + seed + '-' + uniq + '.txt');
+  const chunkDir = join(rawDir, 'pool-seat-canonical-' + seed + '-' + uniq);
   mkdirSync(chunkDir, { recursive: true });
   const packIdOf = p => p.split(/[\\/]/).pop().replace(/\.(bak|js)$/, '');
   const baseRel = relFromRoot(BASE);
@@ -189,7 +191,7 @@ async function runSeed(seed, index) {
       stdout = stdoutParts.join('');
     }
     writeFileSync(rawPath, stdout, 'utf8');
-    const tmpOut = join(tmpdir(), 'pool-seat-' + seed + '-' + stamp + '.tsv');
+    const tmpOut = join(tmpdir(), 'pool-seat-' + seed + '-' + uniq + '.tsv');
     await runNode([
       join(ROOT, 'champion-map', 'seat-parse.mjs'),
       '--in=' + rawPath,
@@ -210,7 +212,7 @@ async function runSeed(seed, index) {
     if (!has('keep-raw')) {
       const archiveDir = join(ROOT, 'scratch', 'seat-raw');
       mkdirSync(archiveDir, { recursive: true });
-      const archiveRaw = join(archiveDir, 'seat-raw-' + seed + '-' + stamp + '.txt');
+      const archiveRaw = join(archiveDir, 'seat-raw-' + seed + '-' + uniq + '.txt');
       renameSync(rawPath, archiveRaw);
       rmSync(chunkDir, { recursive: true, force: true });
     }
