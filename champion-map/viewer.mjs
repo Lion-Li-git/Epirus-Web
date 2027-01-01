@@ -491,6 +491,13 @@ const DATA = rows.map(r => ({
   arR: r.arR === '' || r.arR === undefined ? null : +r.arR,
   arS: r.arS === '' || r.arS === undefined ? null : +r.arS,
   arL: r.arL === '' || r.arL === undefined ? null : +r.arL,
+  arR6: r.arR6 === '' || r.arR6 === undefined ? null : +r.arR6,
+  arMed6: r.arMed6 === '' || r.arMed6 === undefined ? null : +r.arMed6,
+  arSD6: r.arSD6 === '' || r.arSD6 === undefined ? null : +r.arSD6,
+  arS6: r.arS6 === '' || r.arS6 === undefined ? null : +r.arS6,
+  arSSD6: r.arSSD6 === '' || r.arSSD6 === undefined ? null : +r.arSSD6,
+  arL6: r.arL6 === '' || r.arL6 === undefined ? null : +r.arL6,
+  arLSD6: r.arLSD6 === '' || r.arLSD6 === undefined ? null : +r.arLSD6,
   /* E393 DS（丙·投影）：坐标由 --proj 选（t-SNE 列 xt/yt/xt3/yt3/zt3 由 proj-tsne.mjs 写进 coords.tsv）。
    *   判据 kNN@10 保住率：旧力导向布局 0.08 → t-SNE 0.52（同一个 12 维招法空间；用户：不用死磕实际意义）。 */
   x2: PROJTSNE ? +r.xt : +r.x2, y2: PROJTSNE ? +r.yt : +r.y2,
@@ -831,6 +838,7 @@ var NSEL = 0;
 /* 按当前桌形计数：有效技能(ske) / 当选键(sc) / Arena(ar) / 部署脆弱性(De) */
 function deOf(d) { return st.ftab === 'long' ? d.DeL : d.De; }
 function arOf(d) { return st.ftab === 'long' ? d.arL : d.arS; }
+function ar6Of(d) { return st.ftab === 'long' ? d.arL6 : d.arS6; }
 function gOf(d) { return st.ftab === 'long' ? d.gl : d.Ge; }
 function skeOf(d) { return st.ftab === 'long' ? d.skeL : d.skeS; }
 function scOf(d) { return st.ftab === 'long' ? d.mxcl : d.mxc; }
@@ -1345,6 +1353,7 @@ function fieldVal(d) {
   if (c === 'sc') return scOf(d);
   if (c === 'ske') return skeOf(d);
   if (c === 'arena') return arOf(d);
+  if (c === 'arena6') return ar6Of(d);
   return Fv(d);
 }
 function pctlRange(getter, def, minSpan) {
@@ -1355,12 +1364,13 @@ function pctlRange(getter, def, minSpan) {
   if (hi - lo < (minSpan || 1e-6)) { var m = (lo + hi) / 2, h = (minSpan || 0.02) / 2; lo = m - h; hi = m + h; }
   return [lo, hi];
 }
-var _SCR = { k: '', v: [-0.25, 0.30] }, _SKER = { k: '', v: [3, 12] }, _GR = { k: '', v: [1, 8] }, _ARR = { k: '', v: [-0.35, 0.25] }, _DER = { k: '', v: [-0.1, 0.1] };
+var _SCR = { k: '', v: [-0.25, 0.30] }, _SKER = { k: '', v: [3, 12] }, _GR = { k: '', v: [1, 8] }, _ARR = { k: '', v: [-0.35, 0.25] }, _ARR6 = { k: '', v: [-0.6, 1.0] }, _DER = { k: '', v: [-0.1, 0.1] };
 function _rk() { return FKEY() + '@' + st.flo.toFixed(3) + ',' + st.fhi.toFixed(3) + '@' + st.batch; }
 function SCR() { var k = _rk(); if (_SCR.k !== k) { _SCR.k = k; _SCR.v = pctlRange(scOf, [-0.25, 0.30]); } return _SCR.v; }
 function SKER() { var k = _rk(); if (_SKER.k !== k) { _SKER.k = k; _SKER.v = pctlRange(skeOf, [3, 12]); } return _SKER.v; }
 function GR() { var k = _rk(); if (_GR.k !== k) { _GR.k = k; _GR.v = pctlRange(gOf, [1, 8]); } return _GR.v; }
 function ARR() { var k = _rk(); if (_ARR.k !== k) { _ARR.k = k; _ARR.v = pctlRange(arOf, [-0.35, 0.25]); } return _ARR.v; }
+function ARR6() { var k = _rk(); if (_ARR6.k !== k) { _ARR6.k = k; _ARR6.v = pctlRange(ar6Of, [-0.6, 1.0]); } return _ARR6.v; }
 function DER() {
   var k = _rk();
   if (_DER.k !== k) {
@@ -1385,6 +1395,7 @@ function fieldSpec() {
   if (c === 'sc') return { id: c, kind: 'scalar', r: SCR() };
   if (c === 'ske') return { id: c, kind: 'scalar', r: SKER() };
   if (c === 'arena') return { id: c, kind: 'scalar', r: ARR() };
+  if (c === 'arena6') return { id: c, kind: 'scalar', r: ARR6() };
   return { id: c, kind: 'F', bnd: colBand() };
 }
 function fieldT(v, sp) {
@@ -1413,6 +1424,7 @@ function colorTitle() {
   var h = st.ftab === 'long' ? '长程' : '短程';
   if (st.color === 'F') return 'F（' + h + '）';
   if (st.color === 'arena') return 'Arena·' + h + '（实测 ' + countValid(arOf) + ' 枚）';
+  if (st.color === 'arena6') return 'Arena 6种子·' + h + '（实测 ' + countValid(ar6Of) + ' 枚）';
   if (st.color === 'de') return 'Δε·' + h + '（实测 ' + countValid(deOf) + ' 枚）';
   if (st.color === 'G') return '自对局广度 G(' + h + '·实测 ' + countValid(gOf) + ' 枚)';
   if (st.color === 'sc') return '当选键·' + h + '（实测 ' + countValid(scOf) + ' 枚）';
@@ -1588,6 +1600,7 @@ function tip(d) {
       ' ‖ 体检 ' + (d.ppv || '未记') : '') +
     /* §E600-A：'对现役配对决斗 A−B' 那一行从明细撤掉 —— 它的主语是"某一枚参照包"（'duel-run.mjs' 的默认参照
      *   至今是已退役的 Ldemo），而 'METHODOLOGY.md' 110 条量过 A−B 不传递。'da/db/dm/ds' 四列留表里当账。 */
+    (d.arR6 === null || d.arR6 === undefined ? '' : '\\nArena 6种子 ' + (d.arR6 >= 0 ? '+' : '') + (d.arR6 * 100).toFixed(1) + '±' + (d.arSD6 * 100).toFixed(1) + 'pt（中位 ' + (d.arMed6 >= 0 ? '+' : '') + (d.arMed6 * 100).toFixed(1) + '）‖ 短 ' + (d.arS6 == null ? '—' : ((d.arS6 >= 0 ? '+' : '') + (d.arS6 * 100).toFixed(1) + '±' + (d.arSSD6 * 100).toFixed(1))) + ' · 长 ' + (d.arL6 == null ? '—' : ((d.arL6 >= 0 ? '+' : '') + (d.arL6 * 100).toFixed(1) + '±' + (d.arLSD6 * 100).toFixed(1)))) +
     '\\n──── 特性剖面 ────' + prof(d);
 }
 /* §E574 两件事都必须在这条函数里成立（用户报"缩小范围的瞬间整张黑一下"，实测在他机器上一次拖拽触发了 9 次 fit0）：
@@ -4033,6 +4046,10 @@ function paintLegend(fr) {
     var nAr = countValid(arOf);
     s1.textContent = 'Arena·' + hTag + ' 强 ' + SPB.r[1].toFixed(3) + '（红）· 实测 ' + nAr + ' 枚';
     s2.textContent = 'Arena·' + hTag + ' 低 ' + SPB.r[0].toFixed(3) + '（蓝）· 灰 = 未测（' + (N - nAr) + ' 枚）';
+  } else if (st.color === 'arena6') {
+    var nAr6 = countValid(ar6Of);
+    s1.textContent = 'Arena6·' + hTag + ' 强 ' + (SPB.r[1] * 100).toFixed(1) + 'pt（红）· 6种子 ' + nAr6 + ' 枚';
+    s2.textContent = 'Arena6·' + hTag + ' 低 ' + (SPB.r[0] * 100).toFixed(1) + 'pt（蓝）· 灰 = 未测（' + (N - nAr6) + ' 枚）';
   } else {
     s1.textContent = '红 = 好（F 顶 ' + CB.hi.toFixed(2) + (CB.mode === 'win' ? ' = 窗内最高' : '') + ' ‖ 针 = ' + BANDLBL + '）';
     s2.textContent = '蓝 = 地板（F 底 ' + CB.lo.toFixed(2) + (CB.mode === 'win' ? ' = 窗内最低' : ' ‖ 灰 = 库内中位') + '）';
@@ -4045,7 +4062,8 @@ function paintLegend(fr) {
     de: 'Δε = C_page − C_greedy（随右上桌形切短/长程）',
     sc: '当选键 = mixed 夹具 C̄（随右上桌形切 MxC / MxCL）',
     ske: '有效技能数 = 对 mixed 夹具 ≥3手且≥3格（随右上桌形切短/长）',
-    arena: 'Arena = 24锚多元 PL 超额胜率（随右上桌形切 arS / arL）'
+    arena: 'Arena = 24锚多元 PL 超额胜率（随右上桌形切 arS / arL）',
+    arena6: 'Arena 6种子 = s82200–s87200 均值 r（fp=7da4f9a6 · 随桌形切短/长程）'
   };
   var _nt = LEG_NOTE[st.color] || '';
   if (st.mode === 'map' && st.color !== 'fam') _nt = (_nt ? _nt + ' · ' : '') + '地图点 = 自动素点（灰 = 未测）';
@@ -7795,7 +7813,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '<button id="reset">复位视图</button>' +
 '<button id="mobBarBtn" title="展开/收起全部筛选、着色、搜索与外链选项">更多 ▾</button>' +
 '<label id="ftabrow" class="mob-opt" title="§E617 头号尺 F 用哪张桌的读数（全局口径，不是颜色的一档）。&#10;四格卷：短程 = X2..X8 列（3血）‖ 长程 = X2L..X8L 列（5血），同一批 seed=77000 · R=100；旧 H5 参照系已撤场（历史读数在表与 git 史里）；新四格卷(X2/X3/X5/X8)上线后旧 H5 系列整列退出。&#10;长程（5血）= 同 seed、同档 exam=120、同剂量 lv:regular，只换 --mode=long 重测的那一版（Flong5 = Hplong5/100 + T·S）。&#10;换的是**整张图**：谱系点色、三维高度与颜色、一维位置与名次、立体、冠军序列都跟着 Fv 走。&#10;实测两桌 Spearman(F, Flong)=0.910 但 |Δrank| 中位 51/798 ⇒ 全局像同一把尺，逐枚不是。&#10;⚠ 绿环（过线）不随这一档变 —— 那是另一道闸的判据，见日志 #47。"><span id="ftabl">桌形</span> <select id="ftab"><option value="multi">短程（3血）</option><option value="long">长程（5血）</option></select></label>' +
-'<label id="colorrow" class="mob-opt"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F" title="F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）">F（标尺势）</option><option value="arena" title="Arena 多人超额胜率（24锚 · 随桌形分短/长）">Arena 超额胜率</option><option value="de" title="部署脆弱性 Δε（随桌形分短/长）">部署脆弱性 Δε</option><option value="G" title="自对局广度 G（镜像熵 · 随桌形分短/长）">自对局广度 G</option><option value="ske" title="有效技能数（实战混桌 · 随桌形分短/长）">有效技能数</option><option value="sc" title="当选键（mixed 复合 C · 随桌形分短/长）">当选键（mixed C）</option></select></label>' +
+'<label id="colorrow" class="mob-opt"><span id="colorlbl">颜色</span> <select id="color"><option value="fam">训练方法家族</option><option value="F" title="F（标尺势 · 随权重滑杆动 · 四格卷=X̄₄+T·S）">F（标尺势）</option><option value="arena" title="Arena 多人超额胜率（24锚 · 随桌形分短/长）">Arena 超额胜率</option><option value="arena6" title="Arena 6种子均值 r（s82200–s87200 · fp=7da4f9a6 · 随桌形分短/长）">Arena 6种子</option><option value="de" title="部署脆弱性 Δε（随桌形分短/长）">部署脆弱性 Δε</option><option value="G" title="自对局广度 G（镜像熵 · 随桌形分短/长）">自对局广度 G</option><option value="ske" title="有效技能数（实战混桌 · 随桌形分短/长）">有效技能数</option><option value="sc" title="当选键（mixed 复合 C · 随桌形分短/长）">当选键（mixed C）</option></select></label>' +
 '<label class="mob-opt">标签 <select id="labels"><option value="champ">上槽 + 池（避让）</option><option value="pool">只标池冠军（避让）</option><option value="all">尽量全标（避让）</option><option value="off">不标（选中仍标）</option></select></label>' +
 '<label id="batchrow" class="mob-opt" title="§G3（11-05 用户令，退役 §E338 的训出日期批次）：版本三模式——1.8 及以前 = 旧池全部；2.0 系 = 只画 2.0 精选点（严格模式，v7 冠军行不钉住）；全部 = 两代并绘。强度列 Hp 的口径两代不同（2.0 = 5P long 200 局 ε=0；1.8 = 35 组合 120 局带剂量）⇒ 跨版本比强度只看方向不看小数">版本 <select id="batch"></select></label>' +
 '<label class="mob-opt">找 <input type="search" id="q" size="10" placeholder="包名片段"></label>' +
