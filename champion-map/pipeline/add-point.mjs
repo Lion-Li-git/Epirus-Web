@@ -191,7 +191,7 @@ if (LINEAGE === 'new') LINEAGE = '';
 const parentWid = String(meta.hotstartFrom || '').trim();
 const startUp = normRel(meta.up || (meta.recipe && meta.recipe.env && meta.recipe.env.EPIRUS_SEEDPACK) || '');
 const dispIds = new Set(display.rows.map((r) => r[display.ix.id]));
-const ancDirs = [dirname(PACK), join(rootDir, 'scratch/arms'), join(rootDir, 'docs/artifacts/obs6-coldstart')];
+const ancDirs = [dirname(PACK), join(rootDir, 'scratch/arms'), join(rootDir, 'docs/artifacts/obs6-coldstart'), join(rootDir, 'docs/artifacts'), join(rootDir, 'champion-map/chain-evidence')];
 const widMatch = (a, b) => Boolean(a && b && (a === b || (a.length >= 12 && b.startsWith(a)) || (b.length >= 12 && a.startsWith(b))));
 const resolveOnMap = (upPath, wid, targetId = '') => {
   const rel = normRel(upPath);
@@ -279,12 +279,29 @@ if (Array.isArray(meta.fusedFrom) && meta.fusedFrom.length >= 2) {
   const f2 = String(meta.fusedFrom[1] || '').trim();
   const up2 = normRel(fPaths[1] || '');
   const p2Direct = resolveOnMap(up2, f2);
-  const p2Id = (p2Direct && dispIds.has(p2Direct)) ? p2Direct : (f2 ? findAncestorOnMap(f2, up2, ancDirs, resolveOnMap, rootDir) : '');
+  const p2Id = (p2Direct && dispIds.has(p2Direct)) ? p2Direct : (f2 ? findAncestorOnMap({ hotstartFrom: f2, up: up2 }, f2, ancDirs, resolveOnMap, rootDir) : '');
   if (p2Id && p2Id !== ID && p2Id !== parentId) {
     lrow.parentOf2 = p2Id;
     lrow.parentName2 = p2Id;
     lrow.parentSrc2 = 'soup';
     if (lrow.parentOf) lrow.parentSrc = 'soup';
+  }
+} else if (hasSoupSources && meta.soup.sources.length >= 2) {
+  /* soup.sources 两位直接源都在图上时，按实录写 soup 双父边（第一父对齐 primary 源，第二父写 parentOf2），
+   * 不再退化成单父 seedpack-wid 让第二父边静默丢失。 */
+  const s1 = meta.soup.sources[0] || {}, s2 = meta.soup.sources[1] || {};
+  const w1 = String(s1.wid || '').trim(), w2 = String(s2.wid || '').trim();
+  const tsNum = (s) => { if (!s) return NaN; return Date.parse(/Z$|[+-]\d{2}:\d{2}$/.test(s) ? s : s + 'Z'); };
+  const selfTs = String(meta.ts || statSync(PACK).mtime.toISOString());
+  const nonInv = (mapId) => { if (!mapId) return false; const lr = linMain.rows.find(x => x[linMain.ix.id] === mapId); return lr ? tsNum(lr[linMain.ix.ts]) <= tsNum(selfTs) + 2000 : false; };
+  const p1Id = resolveOnMap(s1.path || s1.file || '', w1);
+  const p2IdRaw = resolveOnMap(s2.path || s2.file || '', w2);
+  const p2Id = nonInv(p2IdRaw) ? p2IdRaw : '';   /* §E487：源在图 ts 晚于本枚 ⇒ 不画第二父边（防历史 META.ts 漂移造成倒挂） */
+  if (p1Id && p2Id && p1Id !== p2Id && p1Id !== ID && p2Id !== ID && dispIds.has(p1Id) && dispIds.has(p2Id)) {
+    parentId = p1Id;
+    lrow.parent = p1Id; lrow.parentOf = p1Id; lrow.parentName = p1Id;
+    lrow.parentSrc = 'soup';
+    lrow.parentOf2 = p2Id; lrow.parentName2 = p2Id; lrow.parentSrc2 = 'soup';
   }
 }
 const ltab = linMain;

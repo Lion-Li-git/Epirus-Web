@@ -66,7 +66,7 @@ if (OUT) {
   full.a = out;
   let meta = metaM ? JSON.parse(metaM[1]) : {};
   if (!process.argv.includes('--meta-keep')) { delete meta.hotstartFrom; delete meta.up; }
-  meta.ts = arg('meta-ts', meta.ts || new Date().toISOString());
+  meta.ts = arg('meta-ts', '') || new Date().toISOString();   /* 默认记本次融合的真实落盘时刻，不抄模板源包的 meta.ts（历史 13 枚因此抄源 ts 造成假时间倒挂） */
   meta.tag = arg('meta-tag', 'soup');
   meta.soup = { sources };
   writeFileSync(OUT, 'window.EPIRUS_CHAMPION_3P_META = ' + JSON.stringify(meta) + ';\nwindow.EPIRUS_CHAMPION_3P = ' + JSON.stringify(full) + ';\n');

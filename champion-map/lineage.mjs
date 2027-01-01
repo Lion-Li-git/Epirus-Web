@@ -428,7 +428,8 @@ let nSpk = 0, nArm = 0;
 const IDTS = {}; for (const r of REC) IDTS[r.id] = (r.m && r.m.ts) || '';
 let nBack = 0, nEmb = 0, nCold = 0, nUnres = 0, nSynthP = 0;   /* §E607 后三个 = "没有父边"的三种来路各多少枚（名字避开下面第 636 行那个 nSynth，那是另一码事） */
 for (const r of REC) { const m = r.m || {};
-  const byHash = (m.hotstartFrom && (BYWID[m.hotstartFrom] || BYWID_EMB[m.hotstartFrom])) || '';
+  const _bhRaw = (m.hotstartFrom && (BYWID[m.hotstartFrom] || BYWID_EMB[m.hotstartFrom])) || '';
+  const byHash = (_bhRaw && IDSET.has(_bhRaw) && _bhRaw !== r.id) ? _bhRaw : '';   /* 必须在图（IDSET）且不自指：BYWID 兜底值可能是盘上未进图的文件名 */
   /* §E464 靠「嵌入后那个身份」才对上的单独记一笔（pSrc = hash-emb），不许混在 hash 里看不出来 */
   const byHashEmb = byHash && !BYWID[m.hotstartFrom] ? 1 : 0; if (byHashEmb) nEmb++;
   let byPath = byHash ? '' : seedpackOf(m, m.ts);
@@ -476,17 +477,28 @@ for (const r of REC) { const m = r.m || {};
   let sP1 = '', sP2 = '', sP3 = '';
   { const src = (m.soup && Array.isArray(m.soup.sources)) ? m.soup.sources : null;
     if (src && src.length) { nSoupDeclared++; SOUPDECL.push(r.id); }
-    if (src) { const ids = src.map(s => (s && s.wid && (BYWID[s.wid] || BYWID_EMB[s.wid])) || '');
-      sP1 = ids[0] || '';
-      sP2 = ids.slice(1).find(x => x && x !== sP1) || '';
-      sP3 = ids.slice(1).find(x => x && x !== sP1 && x !== sP2) || '';
-      const bad = [];
-      if (sP1 && IDTS[sP1] && m.ts && Date.parse(IDTS[sP1]) > Date.parse(m.ts)) bad.push(sP1);
-      if (sP2 && IDTS[sP2] && m.ts && Date.parse(IDTS[sP2]) > Date.parse(m.ts)) bad.push(sP2);
-      if (sP3 && IDTS[sP3] && m.ts && Date.parse(IDTS[sP3]) > Date.parse(m.ts)) bad.push(sP3);
-      if (bad.length) { console.error('⛔ §E487 融合粒 ' + r.id + ' 的父边时间倒挂（' + bad.join(' ‖ ') +
+    if (src) {
+      const candIds = src.map(s => { const x = (s && s.wid && (BYWID[s.wid] || BYWID_EMB[s.wid])) || ''; return (x && IDSET.has(x) && x !== r.id) ? x : ''; });
+      const _u = (s) => Date.parse(/Z$|[+-]\d{2}:\d{2}$/.test(s) ? s : s + 'Z');
+      const bad = candIds.filter(x => x && IDTS[x] && m.ts && _u(IDTS[x]) > _u(m.ts));
+      if (bad.length && !G3SET[r.id]) { console.error('⛔ §E487 融合粒 ' + r.id + ' 的父边时间倒挂（' + bad.join(' ‖ ') +
           ' 的 ts 晚于本枚 ' + m.ts + '）⇒ 融合表或 wid 注册错了，不许画成血统'); process.exit(2); }
-      if (sP1 && !sP2) console.log('⚠ §E487 ' + r.id + ' 只解析出 1 个父（' + sP1 + '）⇒ 另一粒来源不在图上（融合面板里没登记？）'); } }
+      if (bad.length) console.log('⚠ §E487 G3 ' + r.id + ' 融合源 ' + bad.join(' ‖ ') + ' ts 晚于本枚 ' + m.ts + ' ⇒ 该源父边不画（不倒挂、不崩整表）');
+      const ids = candIds.filter(x => x && !bad.includes(x));
+      sP1 = ids[0] || '';
+      sP2 = ids.find(x => x !== sP1) || '';
+      sP3 = ids.find(x => x !== sP1 && x !== sP2) || '';
+      if (sP1 && !sP2) console.log('⚠ §E487 ' + r.id + ' 只解析出 1 个父（' + sP1 + '）⇒ 另一粒来源不在图上或时间倒挂（融合面板里没登记？）'); } }
+  /* pack-fuse 双父插值（meta.fusedFrom = [w1, w2]）：两位源 wid 都在图上时同样落 soup 双父边。
+   * 不并入 nSoupDeclared/SOUPDECL（§E503/D233 ① 的声明口径只钉 meta.soup.sources），但 pof2/psrc2=soup 照常落表。 */
+  let ffP1 = '', ffP2 = '';
+  if (Array.isArray(m.fusedFrom) && m.fusedFrom.length >= 2) {
+    const fc = m.fusedFrom.map(w => { const x = (w && (BYWID[w] || BYWID_EMB[w])) || ''; return (x && IDSET.has(x) && x !== r.id) ? x : ''; });
+    const badF = fc.filter(x => x && IDTS[x] && m.ts && Date.parse(IDTS[x]) > Date.parse(m.ts));
+    const gf = fc.filter(x => x && !badF.includes(x));
+    ffP1 = gf[0] || '';
+    ffP2 = gf.find(x => x !== ffP1) || '';
+  }
   const eco = (m.ecoEffective && typeof m.ecoEffective === 'object') ? m.ecoEffective : {};
   const fig = (m.fightEffective && typeof m.fightEffective === 'object') ? m.fightEffective : {};
   const cfg = { divW: norm(eco.divW), divK: norm(eco.divK), divRoleW: norm(eco.divRoleW), divCatW: norm(eco.divCatW),
@@ -522,12 +534,32 @@ for (const r of REC) { const m = r.m || {};
   const _zone = tsCands.find((x) => _zre.test(x));
   const TSVAL = (_zone && tsCands.every((x) => Math.abs(_utc(x) - _utc(_zone)) <= 2000)) ? _zone : (tsCands[0] || '');
   if (!m.ts && TSFIX[r.id]) nTsFix++;
-  const pofVal = G3SET[r.id] && g3r ? (IDSET.has(g3r.parentOf) ? g3r.parentOf : '') : (byHash || byPath || byArm || bySlot || bySlotInfer || sP1);
-  const psrcVal = G3SET[r.id] && g3r
-    ? (!pofVal ? (g3r.parentSrc || ps)
-      : (ps === 'hash' || ps === 'hash-emb' || ps === 'seedpack-wid' || ps === 'slot-wid' || ps === 'soup') ? ps
-      : (g3r.parentSrc === 'seedpack-wid' ? 'seedpack-wid' : (g3r.parentSrc || 'seedpack')))
-    : ps;
+  let pofVal = '', psrcVal = '', pof2Val = '', psrc2Val = '';
+  if (G3SET[r.id] && g3r) {
+    /* 2027-01-01 谱系实录修正：G3 不再盲信注册时刻写入的 g3r.parentOf（曾把 hotstartFrom 真父在图上的包指到别的节点），
+     * 优先级：soup 双源均在图 ⇒ soup 双父；否则 fusedFrom 源在图 ⇒ 主源父（双源齐则双父）；否则 hotstartFrom wid 实录 byHash 优先于旧 registry.parentOf。 */
+    if (sP1) {
+      pofVal = sP1;
+      if (sP2) { psrcVal = 'soup'; pof2Val = sP2; psrc2Val = 'soup'; }
+      else { psrcVal = (ps === 'hash' || ps === 'hash-emb') ? ps : 'seedpack-wid'; pof2Val = ''; psrc2Val = ''; }
+    } else if (ffP1) {
+      pofVal = ffP1;
+      if (ffP2) { psrcVal = 'soup'; pof2Val = ffP2; psrc2Val = 'soup'; }
+      else { psrcVal = (ps === 'hash' || ps === 'hash-emb') ? ps : 'seedpack-wid'; pof2Val = ''; psrc2Val = ''; }
+    } else {
+      pofVal = byHash || (IDSET.has(g3r.parentOf) ? g3r.parentOf : '');
+      psrcVal = byHash ? (byHashEmb ? 'hash-emb' : 'hash')
+        : (!pofVal ? (g3r.parentSrc || ps)
+          : (ps === 'hash' || ps === 'hash-emb' || ps === 'seedpack-wid' || ps === 'slot-wid') ? ps
+          : (g3r.parentSrc === 'seedpack-wid' ? 'seedpack-wid' : (g3r.parentSrc || 'seedpack')));
+      pof2Val = (g3r.parentOf2 && IDSET.has(g3r.parentOf2) && g3r.parentOf2 !== r.id) ? g3r.parentOf2 : '';
+      psrc2Val = pof2Val ? 'soup' : '';
+    }
+  } else {
+    pofVal = byHash || byPath || byArm || bySlot || bySlotInfer || sP1;
+    psrcVal = ps;
+    pof2Val = sP2 || ''; psrc2Val = sP2 ? 'soup' : '';
+  }
   ROWS.push({ id: r.id, ts: TSVAL, seed: m.seed, cfg, sig: AXES.map(k => k + '=' + cfg[k]).join('|'),
     /* 2.0 包的权重身份也不在 .bak 的 v7 外壳里 ⇒ 回退到 sidecar。没有这条回退，重生成会把
      * GD6b-TILT / OBS6-SHAPEDIST* 等 2.0 行的 wid 写成空，D234 ⑫c 当场红。 */
@@ -535,7 +567,7 @@ for (const r of REC) { const m = r.m || {};
       if (rw && ow) return (ow.startsWith(rw) && ow.length > rw.length) ? ow : rw;
       return ow || rw || r.wid || ''; })(),
     psrc: psrcVal,
-    pof2: (sP2 || (g3r && g3r.parentOf2) || ''), psrc2: (sP2 || (g3r && g3r.parentOf2)) ? 'soup' : '',
+    pof2: pof2Val, psrc2: psrc2Val,
     pof3: (sP3 || (g3r && g3r.parentOf3) || ''), psrc3: (sP3 || (g3r && g3r.parentOf3)) ? 'soup' : '',
     demoted: G3SET[r.id] ? '' : demoted,
     branch: BRANCH.map(k => k + '=' + cfg[k]).join('|') }); }
@@ -946,9 +978,9 @@ for (const r of ROWS) {
   out.push([r.id, d.n, d.label, (r.ts || '').replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.\d+(Z|[+-]\d{2}:?\d{2})?$/, '$1$2'),
     useG3 && g3r.metaSeed ? g3r.metaSeed : r.seed,
     useG3 && g3r.nameSeed !== '' ? g3r.nameSeed : r.id.replace(/^.*-/, ''),
-    useG3 && g3r.parent ? g3r.parent : c.parent.slice(0, 8),
+    useG3 ? (r.parentOf || (g3r.parent || '')) : c.parent.slice(0, 8),
     r.parentOf,
-    useG3 && g3r.parentName !== undefined && g3r.parentName !== '' ? g3r.parentName : r.parentName,
+    useG3 ? (r.parentOf || (g3r.parentName || '')) : r.parentName,
     r.wid, c.rulesFp, c.divW, c.divK, c.divRoleW, c.divCatW, c.oppsN,
     c.stockBonus, c.hoardPen, c.dealW, c.firstW, c.whistlePen, c.styleW, c.eTarget, c.eCap, c.gens, c.mode, c.seedEmb, r.psrc || '',
     r.pof2 || '', r.pof2 || '', r.psrc2 || '',

@@ -13,6 +13,11 @@
   - `DK2P-B.bak[hard]` 替 `KD-CAN4`：从 `0.65×D-mineK + 0.35×KD-CAN4` 母本（`D-mineK-F0.65`：`mine 146@29.2%` 已过但 2P 卡 4 格）做「2P 弱项定向 + 全 20 基准广覆盖」PPO 抛光（`γ=0.985 / lr=1e-4 / anchorKlW=0.008 / temp=0.35 / payoffW=0.12 / poolOppFrac=0.2 / selfPlayFrac=0.15 / 6000 局`，seed `20271002`）——2P 从 `block` 修到 `gate2P=pass`（`behind` 4→2 格、结构零 0 格），同时 `mine` 提质到 `234@33.0% PASS`、`cannon 2384@63.8 PASS`、`purify 243@100 PASS` 全保。
   - **入池前预检（全部在最终目标换后池上验证）**：两枚 `promote-champion --dry --support=0` 均 **EXIT 0**；`promote-champion2p --games=80` 两枚均 **`gate2P=pass`**（DP-P3 avg 98.63%/behind 0；DK2P-B avg 94.0%/behind 2）；官方 `pool-swap-whatif` **`ΔOK=0` EXIT 0**；双种子 canonical `seatKillIndexBand` 预检两枚均 **`seatKill=0`**。
   - 版本号严格保持 `2.4.x`（用户裁定：只有 60/60 全覆盖才升 v2.5.0）。
+- **谱系完整链与时间倒挂根因修复（不动池、不动权重 wid、版本保持 `v2.4.52`）**：
+  - 补齐现役池直接父链：并发批模式（6 路 `measure-point --no-add` + 8 路并发 `promote --dry` + 拓扑序 `--from-staging` 零重测入册）将 16 枚池直接母本/双父源落为纯图节点；链上纯微调中转 `.bak`（23 枚）统一归入 `champion-map/chain-evidence/` 作链证据（不入 registry），`add-point` 与 `pipeline-audit` 均按 wid 扫该目录。
+  - 时间倒挂根因查明并修源头：`tools/pack-soup.mjs` 默认 `meta.ts` 抄模板源包旧 `ts`，导致 13 枚在图汤包（含池内 `BT-AR15-S30`、`MN-A6-U1S55`）自报时间早于其另一源包；已改工具默认 `new Date().toISOString()`，并用文件真实落盘 `mtime` 恢复这 13 枚的 `META.ts`/`lineage.ts`（权重 wid 逐枚验证不变、文件 mtime 还原），据此为 7 枚池融合/汤包及 14 枚非池 `fusedFrom` 补画真实非倒挂的双父边。
+  - `pipeline-audit` 校准（`archived-pack-meta` 谱系专用留图节点豁免、多跳 `chainOk` DAG 可达与重放复刻 wid 无存证信息归类、毫秒截断容差、时区域一致、非池 promote 信息项）：真问题包由 **665 → 77**（剩余均为非池历史行），**现役池 24 枚真问题 = 0**。
+  - 验证：`rebuild-map` `106 PASS / 0 FAIL`、`check-lineage` OK（2.0 626 行、池 24/24 ts 一致）、`D233` 1/1、`meta-repo` 12/12、`meta-lint` 3/3、`ship-pool` 1/1。
 - **终态指标与验证（如实入账强度与相似度变化）**：
   - `poolSig=d8e5aaa54900`，全池 `invited=0`，24/24 入池记录 `seatKill=0`（旧包漂移 0 枚）；官方覆盖 `OK 58 / 未达标 2（共欠 2 票）`，`SHORT: hard:mine 2/3 | hard:miniT 2/3`（`mine` 两票 = `DP-P3` + `DK2P-B`；`miniT` 两票 = `DP-P3` + `HF-MTQ4`）。
   - **A / B / C 三列同看**（A=`a-v2coop-page-1213` 8 格均值，B=6 种子主 B `b-arena6-page-1214` `arR`，C=(A+B)/2）：退役对 `GMS-78`（31.3/37.9/34.6）+ `KD-CAN4`（63.0/82.9/73.0）均值 `47.1 / 60.4 / 53.8`；新入对 `DP-P3`（30.9/24.5/27.7）+ `DK2P-B`（60.1/73.4/66.8）均值 `45.5 / 49.0 / 47.2`——**覆盖欠票减少 1 票（mine 1→2/3）的代价是对均强度 C −6.5pt**（主要来自 `DP-P3` 偏软带风格），后续巩固满覆盖或提质时需回收强度。

@@ -62,9 +62,12 @@
 
 
 
-## 进图谱系与纯中间节点取舍（2027-01-01 用户令「进图整条链一起进、非初始包都要有父」+「纯中间节点未必要进图省空间」）
+## 进图谱系与纯中间节点取舍（2027-01-01 用户令「进图整条链一起进、非初始包都要有父」+「纯中间节点未必要进图省空间」+「纯中转可结合前后包时差判定」）
 
-35. **进图谱系三档规则（以 `registry.tsv` 为血统唯一真源）**：
-  - **底线**：非初始随机/根包不许留空父 `unknown-wid`；父边必须有 `hotstartFrom` wid 实证或合法豁免（`soup`/`distill-v3`），不许虚标 `seedpack`/`seedpack-wid`。中间包链证据要可读（`pipeline-audit` `WALK_PARENT` 只扫 `scratch/arms`、`docs/artifacts/obs6-coldstart`、`docs/artifacts/2p0-pool`、`docs/artifacts` 四个目录的**顶层** `.bak`/".js"，不递归子目录）。
-  - **必须落成图节点的父链环节**：①现役池成员及钉定夹具本身；②`soup`/`fusedFrom` 双父融合的直接源包（缺源会导致子代 `parentOf2` 为空、`parentSrc=soup` 与 `parentOf2` 脱钩被 `pipeline-audit` ⑤ / `D233` 判红，或两父坍缩成同一节点）；③多支在图后代共享的分叉枢纽。这类包按拓扑序 `measure-point` 落图（纯图节点不要求入池）。
-  - **可不落图节点的纯线性 pass-through 中间包**：单父单孩线性链上、非池非夹具、不被任何融合双父边引用的中转包，**允许不进图省空间**——其 `.bak` 作为链证据放在 `docs/artifacts/` 顶层（不登记进 `registry`/`unified`/`readings`），子代 `parent` 直连最近的图上祖先并用 `chainOk` 实证（`parentSrc=seedpack-wid`，须通过 `pipeline-audit` ④），同时避开 `add-point` 全套图行/测点/`promote`/`skE` 开销。注意：任何进 `registry` 的图节点都受 `pipeline-audit` ⑥⑦⑧⑩ 约束，必须有 `readings`、`skE`、`promote` 行，不存在「只挂个空名不测量」的图节点。
+35. **进图谱系与节点经济性规则**：
+  - **t-SNE 展示探索广度本身重要**：现役冠军/池成员、钉定夹具、同批的失败代表（以及有广度的新探索叶）要留在图上；**不可**把非池叶节点一概当冗余。
+  - **底线**：非初始随机/根包不许留空父 `unknown-wid`；父边必须有 `hotstartFrom` wid 实证（直接命中或多跳 `chainOk` 可达）或合法豁免（`soup`/`distill-v3`），不许虚标 `seedpack`/`seedpack-wid`。
+  - **关键父链节点该落图**：用于训练了在图（尤其池内）包、且需要独立双父边的直接母本 / `soup.sources` 源 / `fusedFrom` 融合源落为纯图节点（不要求入池）；其中若再隔着纯微调中转，中间中转不必落图。
+  - **可摘出 / 不落图的纯中转判据**：未用于训练其它在图节点（无任何图内 `parentOf`/`parentOf2`/`parentOf3` 引用、非池非夹具），且满足「相对母本权重距离很小（如 `<3%`）」或「与**直接 `hotstartFrom` 母本**时间差很近（如 `≤15–30 min` 且 `rel<5%`）」的局部打转节点，可摘出图或干脆不落图。注意：①时差要沿**直接 `hotstartFrom` 母本**算（图上 `parentOf` 可能已跳过中转连到几小时前的祖父，时差被放大）；②剔除 `dt<=0` 的补录/重存时间戳异常；③不许摘丢失权重的 `status=archived` 谱系专用中间节点（那批只在谱系图使用，`pipeline-audit` 走 `archived-pack-meta.tsv` 豁免）。
+  - **非图节点的链证据统一目录 = `champion-map/chain-evidence/`**：纯中转 `.bak` 放这里（**不放** `docs/artifacts` 内，避免被 `D233` 的 `soupMeta` 目录扫描或 `lineage.mjs` `allBak` 按文件名误登记；且不受 `.gitignore` 的 `*.bak` 屏蔽，直接入 git 跟踪）。`add-point` `ancDirs` 与 `pipeline-audit` 链索引均已扫该目录并按 `wid` 匹配，不依赖散落在 `scratch/` 的历史路径。已入 `registry` 的图节点必须有 `readings`/`coords`/`skE` 行；`promote` 硬要求只针对池成员。
+  - **多枚补落图必须用并发批模式，禁止串行 `measure-point --audit` 逐个磨**：单枚 `measure-point --audit` 的大头是单进程 `promote-champion --dry`（130–170s/枚），串行 N 枚会浪费几十分钟。标准做法（`measure-point.mjs` 内建 `--no-add` / `--from-staging` 设计）：① 6 路并发 `measure-point --no-add --skip-proj --jobs=3`（各写 `${ID}-*` staging，不写共享表；重跑前清理或隔离目标 ID 的旧 staging，防 `ruler-measure` 因旧文件报「已量 N 待量 0」）→ ② 8 路并发 `promote-champion --dry --games=10 --exam-games=20 --json` 写 `staging/<id>-audit.json` → ③ 拓扑序 `measure-point --from-staging --skip-proj --audit` 串行零重测入册 → ④ 统一 `project-batch` + `rebuild-map`（需要重生成 `lineage.tsv` 时跑 `lineage.mjs --soup-thin-ok` 并把 G3 血缘列回写同步 `registry.tsv`，保证 `check-lineage.mjs` 与 `D233` 过）。

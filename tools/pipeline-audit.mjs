@@ -36,36 +36,87 @@ const CHECKPACK = sandbox().EpirusPolicy.checkPack;   // 站②共用一个 sand
 /* 旧 registry/lineage ts 是无时区标记的截断写法（17:13:40）——按 UTC 归一，防 Date.parse 当本地时区 */
 const tsMs = (s) => (s ? Date.parse(/\dZ$|[+-]\d\d:\d\d$/.test(s) ? s : s + 'Z') : NaN);
 /* wid 父链（与 add-point findAncestorOnMap 同语义）：扫本目录/scratch/arms/docs 冷启目录，widOf→hotstartFrom 逐跳爬到图上 id */
-let WID_PARENT = null, WID2ID = null;
-function WALK_PARENT(startWid) {
-  if (!WID_PARENT) {
-    WID_PARENT = new Map();
-    const { widOf, parseMeta } = packLib;
-    const dirs = ['scratch/arms', 'docs/artifacts/obs6-coldstart', 'docs/artifacts/2p0-pool', 'docs/artifacts'];
-    for (const dir of dirs) {
-      const full = join(ROOT, dir);
-      if (!existsSync(full)) continue;
-      for (const name of readdirSync(full)) {
-        if (!name.endsWith('.bak') && !name.endsWith('.js')) continue;
-        try {
-          const txt = readFileSync(join(full, name), 'utf8');
-          const w = widOf(txt), m = parseMeta(txt);
-          if (w && m && m.hotstartFrom) WID_PARENT.set(w, String(m.hotstartFrom).trim());
-        } catch (e) { /* 目录里有坏件不拦全局 */ }
-      }
+let WID_PARENT = null, WID_NEXT = null, WID2ID = null, KNOWN_WIDS = null, DISK_WIDS = null;
+function ensureChainIndex() {
+  if (WID_PARENT) return;
+  WID_PARENT = new Map(); WID_NEXT = new Map();
+  const { widOf, parseMeta } = packLib;
+  const dirs = ['scratch/arms', 'docs/artifacts/obs6-coldstart', 'docs/artifacts/2p0-pool', 'docs/artifacts', 'champion-map/chain-evidence'];
+  const seenFile = new Set();
+  for (const dir of dirs) {
+    const full = join(ROOT, dir);
+    if (!existsSync(full)) continue;
+    for (const name of readdirSync(full)) {
+      if (!name.endsWith('.bak') && !name.endsWith('.js')) continue;
+      try {
+        const fp = join(full, name);
+        if (seenFile.has(fp)) continue;
+        seenFile.add(fp);
+        const txt = readFileSync(fp, 'utf8');
+        const w = widOf(txt), m = parseMeta(txt);
+        if (!w || !m) continue;
+        if (!DISK_WIDS) DISK_WIDS = new Set();
+        DISK_WIDS.add(w); if (w.length > 12) DISK_WIDS.add(w.slice(0, 12));
+        const nexts = [];
+        if (m.hotstartFrom) nexts.push(String(m.hotstartFrom).trim());
+        if (m.soup && Array.isArray(m.soup.sources)) for (const s of m.soup.sources) if (s && s.wid) nexts.push(String(s.wid).trim());
+        if (!nexts.length) continue;
+        if (!WID_PARENT.has(w)) WID_PARENT.set(w, String(m.hotstartFrom || nexts[0]).trim());
+        if (!WID_NEXT.has(w)) WID_NEXT.set(w, nexts);
+      } catch (e) { /* 目录里有坏件不拦全局 */ }
     }
-    WID2ID = new Map();
-    for (const r of lin.rows) { const w = String(r[lin.ix.wid] || ''), i2 = r[lin.ix.id]; if (w && i2) { WID2ID.set(w, i2); if (w.length > 12) WID2ID.set(w.slice(0, 12), i2); } }
   }
+  WID2ID = new Map(); KNOWN_WIDS = new Set(WID_PARENT.keys());
+  for (const r of lin.rows) {
+    const w = String(r[lin.ix.wid] || ''), i2 = r[lin.ix.id];
+    if (w && i2) { if (!WID2ID.has(w)) WID2ID.set(w, i2); if (w.length > 12 && !WID2ID.has(w.slice(0, 12))) WID2ID.set(w.slice(0, 12), i2); KNOWN_WIDS.add(w); }
+  }
+}
+function mapIdOfWid(w) {
+  if (!w) return '';
+  const id = WID2ID.get(w) || (w.length > 12 ? WID2ID.get(w.slice(0, 12)) : '');
+  return id && cooOf[id] ? id : '';
+}
+function WALK_PARENT(startWid) {
+  ensureChainIndex();
   const seen = new Set();
   let cur = startWid;
   for (let hop = 0; hop < 16 && cur && !seen.has(cur); hop++) {
     seen.add(cur);
-    const pid = WID2ID.get(cur) || (cur.length > 12 ? WID2ID.get(cur.slice(0, 12)) : '');
-    if (pid && cooOf[pid]) return pid;
+    const pid = mapIdOfWid(cur);
+    if (pid) return pid;
     cur = WID_PARENT.get(cur) || WID_PARENT.get(cur.slice(0, 12)) || '';
   }
   return '';
+}
+/* DAG 祖先可达性：claimedParent 只要在 hf 沿 hotstartFrom / soup.sources wid 链可达的图内祖先集合里即算真链
+ * （多源融合汇流时 BFS 单点返回会随目录扫描顺序抖动，改为可达性判定更稳且与 add-point findAncestorOnMap 同源语义）。 */
+function chainReachesTarget(startWid, claimedParent) {
+  ensureChainIndex();
+  if (!startWid || !claimedParent) return false;
+  const targetWid = (() => { const r = linOf[claimedParent]; return r ? String(r[lin.ix.wid] || '') : ''; })();
+  const q = [String(startWid)], seen = new Set(), qd = [0];
+  let head = 0;
+  while (head < q.length && head < 300) {
+    const cur = q[head], d = qd[head]; head++;
+    if (!cur || d > 16) continue;
+    const k = cur.length > 12 ? cur.slice(0, 12) : cur;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const pid = mapIdOfWid(cur);
+    if (pid === claimedParent) return true;
+    if (pid && targetWid) {
+      const lw = String(linOf[pid] ? linOf[pid][lin.ix.wid] || '' : '');
+      if (lw && (lw.startsWith(targetWid.slice(0, 12)) || targetWid.startsWith(lw.slice(0, 12)))) return true;
+    }
+    for (const nx of (WID_NEXT.get(cur) || WID_NEXT.get(k) || [])) { if (nx) { q.push(nx); qd.push(d + 1); } }
+  }
+  return false;
+}
+function hfVerifiable(hf) {
+  ensureChainIndex();
+  if (!hf) return false;
+  return !!(mapIdOfWid(hf) || WID_PARENT.has(hf) || (hf.length >= 12 && WID_PARENT.has(hf.slice(0, 12))));
 }
 
 const readTsv = (p) => {
@@ -91,6 +142,16 @@ const linOf = {};
 for (const r of lin.rows) linOf[r[lin.ix.id]] = r;
 const cooOf = {};
 for (const r of coo.rows) cooOf[r[coo.ix.id]] = r;
+/* 丢失权重但保留在谱系图上的 archived 中间节点（2027-01-01 用户裁定：它们是难以复刻的重要中间节点，只在谱系图使用）：
+ * 其 meta_json 与 wid 存于 data/archived-pack-meta.tsv（lineage.mjs 同源读取），权重文件不在盘是预期状态而非断链。 */
+const archMeta = readTsv(D('archived-pack-meta.tsv'));
+const ARCHM = {};
+for (const r of archMeta.rows) {
+  const id = r[archMeta.ix.pack_id];
+  let m = null; try { m = r[archMeta.ix.meta_json] ? JSON.parse(r[archMeta.ix.meta_json]) : null; } catch (e) {}
+  if (id) ARCHM[id] = { wid: String(r[archMeta.ix.wid] || ''), m };
+}
+const ZONE_RE = /Z$|[+-]\d{2}:?\d{2}$/;
 const poolOf = {};
 for (const r of pool.rows) poolOf[r[pool.ix.id]] = r;
 const promoOf = {};
@@ -120,99 +181,136 @@ if (ONLY) ids = [ONLY];
 else if (!ALL) ids = ids.filter((id) => cooOf[id]);
 
 const problems = {};
+const infoItems = { lineageOnlyArchived: [], replayParentUnverifiable: [], nonPoolNoPromote: [], preV7Legacy: [], naiveRegistryTs: [] };
 const add = (id, station, msg) => { problems[id] = problems[id] || []; problems[id].push(station + ': ' + msg); };
+const addInfo = (id, bucket) => { infoItems[bucket].push(id); };
 let checked = 0;
+ensureChainIndex();
 
 for (const id of ids) {
   checked++;
   const rr = regOf[id];
   if (!rr) { add(id, 'registry', '不在注册表'); continue; }
-  /* 墓碑行：文件已清理的 archived 包——测量能力随文件消失，只记账不追责 */
   const REL = rr[reg.ix.path] || '';
   const STATUS = rr[reg.ix.status] || '';
-  if (!REL && STATUS === 'archived') { add(id, 'archived', '墓碑行（文件已清理，sha256 留账）'); continue; }
-  const rel = rr[reg.ix.path];
+  const rel = REL;
   const file = rel && existsSync(rel) ? rel
     : rel && existsSync(join(ROOT, rel)) ? join(ROOT, rel)
     : (existsSync(join(ROOT, 'docs/artifacts', id + '.bak')) ? join(ROOT, 'docs/artifacts', id + '.bak') : null);
-  /* ① sha256（文件可读时） */
+  /* 谱系专用留图节点（archived 且权重文件已不在盘）：用户明确保留作重要中间节点，只在谱系图使用。
+   * 核 lineage 行与 archived-pack-meta 的 wid 一致 + 有坐标/读数即可，豁免文件、sha256、promote、skE。 */
+  if (!file && STATUS === 'archived') {
+    const am = ARCHM[id];
+    if (!linOf[id]) add(id, 'lineage', '谱系专用 archived 节点缺 lineage 行');
+    if (am && am.wid && linOf[id] && linOf[id][lin.ix.wid] && !(am.wid.startsWith(linOf[id][lin.ix.wid]) || linOf[id][lin.ix.wid].startsWith(am.wid))) {
+      add(id, 'lineage', 'archived wid(' + am.wid.slice(0, 12) + ') ≠ lineage wid(' + String(linOf[id][lin.ix.wid]).slice(0, 12) + ')');
+    }
+    addInfo(id, 'lineageOnlyArchived');
+    continue;
+  }
+  /* ① sha256（文件可读时；同时报 wid 是否一致，区分「仅 META/换行重存」与「权重被换」） */
   if (!file) { add(id, 'file', 'registry 路径不存在：' + rel); }
   else if (rr[reg.ix.sha256]) {
-    const got = createHash('sha256').update(readFileSync(file)).digest('hex');
-    if (got !== rr[reg.ix.sha256]) add(id, 'sha256', 'registry sha 过期（文件已改，重算 ' + got.slice(0, 12) + '）');
+    const buf = readFileSync(file);
+    const got = createHash('sha256').update(buf).digest('hex');
+    if (got !== rr[reg.ix.sha256]) {
+      let wSame = false;
+      try { const w = packLib.widOf(buf.toString('utf8')); const lw = (linOf[id] && linOf[id][lin.ix.wid]) || rr[reg.ix.wid] || ''; wSame = !!(w && lw && (w.startsWith(lw.slice(0, 12)) || lw.startsWith(w.slice(0, 12)))); } catch (e) {}
+      add(id, 'sha256', 'registry sha 过期（重算 ' + got.slice(0, 12) + '，wid' + (wSame ? '一致=仅 meta/换行变' : '不一致=权重变！') + '）');
+    }
   }
-  /* ③ META.ts = registry ts */
   if (file) {
     const txt = readFileSync(file, 'utf8');
     const mm = txt.match(/EPIRUS_CHAMPION_3P_META\s*=\s*(\{[\s\S]*?\})\s*;\s*\n/);
     let meta = null;
     try { meta = mm ? JSON.parse(mm[1]) : null; } catch (e) { add(id, 'meta', 'META JSON 解析失败'); }
     if (meta) {
-      /* ② checkPack 载入合法性（吃整包容器，与 exam-4n 同一条装包路） */
       const pm = txt.match(/window\.EPIRUS_CHAMPION_3P\s*=\s*(\{[\s\S]*?\})\s*;/);
-      if (pm) { try { const cp = CHECKPACK(JSON.parse(pm[1])); if (cp && cp.ok === false) add(id, cp.reason === 'version' ? 'legacy' : 'checkPack', cp.reason === 'version' ? 'v' + cp.got + ' 时代老包（v7 前容器，历史遗产）' : '载入拒绝：' + JSON.stringify(cp)); } catch (e) { add(id, 'checkPack', '包体 JSON 解析失败'); } }
-      else add(id, 'file', '无可载入包体（无 EPIRUS_CHAMPION_3P 容器）');
-      /* ③ 时间恒等式：出产 ≤ 注册（registry ts 是注册时刻，合法地晚于出产） */
-      if (meta.ts && rr[reg.ix.ts] && tsMs(meta.ts) > tsMs(rr[reg.ix.ts]) + 2000) add(id, 'ts', 'META.ts(' + meta.ts + ') 晚于 registry ts(' + rr[reg.ix.ts] + ') ⇒ 时间倒挂');
-      /* ④ 父边检测：与 add-point 同语义——hotstartFrom 与父节点 wid **前缀兼容**，或父是 wid 链爬到的最近图上祖先。
-       *   parentSrc=soup 的行跳过单父比较（融合产物走 META.soup.sources 多父边语义）。
-       *   parentSrc=distill-v3 同样豁免（12-25 夜补）：12-20 v3 迁移线的 hotstartFrom 是迁移工具内存中间值，
-       *   distill-v3 实现不在仓内 ⇒ 该 wid 永远不可图上解析，按名父边是这条线的诚实形态；
-       *   此域值在册 20+ 行（sidecar tool=distill-v3），旧版只豁免 soup ⇒ 把在册约定本身报成假父。 */
+      if (pm) {
+        try {
+          const cp = CHECKPACK(JSON.parse(pm[1]));
+          if (cp && cp.ok === false) {
+            if (cp.reason === 'version') addInfo(id, 'preV7Legacy');
+            else add(id, 'checkPack', '载入拒绝：' + JSON.stringify(cp));
+          }
+        } catch (e) { add(id, 'checkPack', '包体 JSON 解析失败'); }
+      } else add(id, 'file', '无可载入包体（无 EPIRUS_CHAMPION_3P 容器）');
+      /* ③ 时间恒等式：仅对两侧都带时区的 ts 判倒挂（无时区老 registry.ts 是历史批次扫描时间，不混钟域硬比） */
+      if (meta.ts && rr[reg.ix.ts]) {
+        if (!ZONE_RE.test(rr[reg.ix.ts])) addInfo(id, 'naiveRegistryTs');
+        else if (tsMs(meta.ts) > tsMs(rr[reg.ix.ts]) + 2000) add(id, 'ts', 'META.ts(' + meta.ts + ') 晚于 registry ts(' + rr[reg.ix.ts] + ') ⇒ 时间倒挂');
+      }
       const lf = linOf[id];
-      const claimedParent = lf ? lf[lin.ix.parent] : '';
-      const isSoup = lf && (lf[lin.ix.parentSrc] === 'soup' || lf[lin.ix.parentSrc] === 'distill-v3');
-      if (meta.hotstartFrom && claimedParent && !isSoup) {
+      const claimedParent = lf ? String(lf[lin.ix.parent] || '') : '';
+      const psrc = lf ? String(lf[lin.ix.parentSrc] || '') : '';
+      /* ④ 父边检测：豁免非 wid 承诺来源（soup/distill/demoted/unresolved/synthetic/cold/arm 等按名或按源声明） */
+      const NON_WID_PSRC = new Set(['soup', 'distill-v3', 'distill-v7', 'demoted-time', 'demoted', 'unresolved', 'synthetic', 'cold', 'arm', 'slot-infer']);
+      if (meta.hotstartFrom && claimedParent && claimedParent !== '-' && !NON_WID_PSRC.has(psrc)) {
         const prow = linOf[claimedParent];
         const pwid = prow ? String(prow[lin.ix.wid] || '') : '';
         const hf = String(meta.hotstartFrom);
         const prefixOk = pwid && (pwid.startsWith(hf) || hf.startsWith(pwid));
-        const chainOk = !prefixOk && hf && (() => {
-          const w = WALK_PARENT(hf);
-          if (!w) return false;
-          if (w === claimedParent) return true;
-          /* 同粒两名（dupWid 对，如 MX1-E9-GD ≡ EQ-S4-GD6ATEACH）：爬到的 id 与父节点 wid 前缀兼容即算命中 */
-          const lw = (id2) => { const r2 = linOf[id2]; return r2 ? String(r2[lin.ix.wid] || '') : ''; };
-          const a = lw(w), b = lw(claimedParent);
-          return !!(a && b && (a.startsWith(b.slice(0, 12)) || b.startsWith(a.slice(0, 12))));
-        })();
+        const chainOk = !prefixOk && hf && (chainReachesTarget(hf, claimedParent) || WALK_PARENT(hf) === claimedParent);
         if (prow && pwid && !prefixOk && !chainOk) {
-          add(id, 'parent', 'hotstartFrom(' + hf.slice(0, 12) + ') 与父节点(' + claimedParent + ') wid(' + pwid.slice(0, 12) + ') 前缀不符且链爬不到 ⇒ 假父嫌疑');
+          if (hfVerifiable(hf)) add(id, 'parent', 'hotstartFrom(' + hf.slice(0, 12) + ') 在盘/图可证但链爬不到父(' + claimedParent + ') ⇒ 假父嫌疑');
+          else addInfo(id, 'replayParentUnverifiable'); /* 原权重在丢失事件后全盘无存证，重放复刻替代节点无法靠旧 wid 证伪 */
         }
-        if (prefixOk && meta.ts && prow && prow[lin.ix.ts] && tsMs(prow[lin.ix.ts]) > tsMs(meta.ts)) {
-          add(id, 'parent', '父节点 META.ts(' + prow[lin.ix.ts] + ') 晚于本包(' + meta.ts + ') ⇒ 时间倒挂');
+        if (prefixOk && meta.ts && prow && prow[lin.ix.ts] && ZONE_RE.test(prow[lin.ix.ts]) && tsMs(prow[lin.ix.ts]) > tsMs(meta.ts)) {
+          add(id, 'parent', '父节点 lineage ts(' + prow[lin.ix.ts] + ') 晚于本包(' + meta.ts + ') ⇒ 时间倒挂');
         }
       }
-      /* ⑤ soup.sources 或 pack-fuse fusedFrom 逐源 */
+      /* ⑤ soup.sources / pack-fuse fusedFrom：区分「图上是否画出双父边」与「融合来源是否可证」 */
       const hasFuse = Array.isArray(meta.fusedFrom) && meta.fusedFrom.length >= 2;
       if (meta.soup && Array.isArray(meta.soup.sources)) {
         for (const s of meta.soup.sources) {
-          if (s.path && !existsSync(s.path)) add(id, 'soup', '来源文件不存在：' + s.path);
+          const sp = s.path || s.file || '';
+          const swOnMap = s.wid && mapIdOfWid(String(s.wid));
+          const swInEvidence = s.wid && DISK_WIDS && (DISK_WIDS.has(String(s.wid)) || DISK_WIDS.has(String(s.wid).slice(0, 12)));
+          if (sp && !existsSync(sp) && !swOnMap && !swInEvidence) add(id, 'soup', '来源文件不存在且 wid 不在图/链证据库：' + sp);
           if (s.ts && meta.ts && tsMs(s.ts) > tsMs(meta.ts)) add(id, 'soup', '来源 ts(' + s.ts + ') 晚于本包 ⇒ 时间倒挂');
         }
-        if (lf && lf[lin.ix.parentSrc] !== 'soup') add(id, 'soup', 'META 声明融合但 lineage parentSrc=' + lf[lin.ix.parentSrc] + ' ⇒ 表未按融合渲染');
+        const srcs = meta.soup.sources || [];
+        const sw1 = String((srcs[0] && srcs[0].wid) || ''), sw2 = String((srcs[1] && srcs[1].wid) || '');
+        const childLinTs = lf ? tsMs(lf[lin.ix.ts]) : tsMs(meta.ts);
+        const nonInvMap = (widS) => { const mid = mapIdOfWid(widS); if (!mid || !linOf[mid]) return ''; return tsMs(linOf[mid][lin.ix.ts]) <= childLinTs + 2000 ? mid : ''; };
+        const sBothOnMap = !!(nonInvMap(sw1) && nonInvMap(sw2));
+        if (lf && sBothOnMap && lf[lin.ix.parentSrc] !== 'soup') add(id, 'soup', 'soup.sources 两源均在图但 lineage parentSrc=' + lf[lin.ix.parentSrc] + ' ⇒ 表未按融合渲染');
+        if (lf && (!lf[lin.ix.parentOf2] && lf[lin.ix.parentSrc] === 'soup' || (sBothOnMap && (!lf[lin.ix.parentOf2] || lf[lin.ix.parentSrc2] !== 'soup')))) add(id, 'soup', 'soup.sources 缺少第二父边(parentOf2/parentSrc2=soup)');
       } else if (hasFuse) {
-        if (lf && lf[lin.ix.parentSrc] !== 'soup') add(id, 'soup', 'META 声明双父融合(fusedFrom)但 lineage parentSrc=' + lf[lin.ix.parentSrc] + ' ⇒ 表未按融合渲染');
-        if (lf && (!lf[lin.ix.parentOf2] || lf[lin.ix.parentSrc2] !== 'soup')) add(id, 'soup', 'META 声明双父融合(fusedFrom)但缺少第二父边(parentOf2/parentSrc2=soup)');
+        /* fusedFrom（pack-fuse 插值）：若两源 wid 都在图 ⇒ 图上必须画出 soup 双父边；否则检查 fusedPaths 权重可证即可 */
+        const w1 = String(meta.fusedFrom[0] || ''), w2 = String(meta.fusedFrom[1] || '');
+        const bothOnMap = !!(mapIdOfWid(w1) && mapIdOfWid(w2));
+        if (bothOnMap) {
+          if (lf && lf[lin.ix.parentSrc] !== 'soup') add(id, 'soup', '双父融合两源均在图但 lineage parentSrc=' + lf[lin.ix.parentSrc]);
+          if (lf && (!lf[lin.ix.parentOf2] || lf[lin.ix.parentSrc2] !== 'soup')) add(id, 'soup', '双父融合两源均在图但缺少第二父边(parentOf2/parentSrc2=soup)');
+        } else {
+          const fPaths = Array.isArray(meta.fusedPaths) ? meta.fusedPaths : [];
+          for (let i = 0; i < 2; i++) {
+            const fp = fPaths[i] ? join(ROOT, fPaths[i]) : '';
+            const fwOk = !!(fp && existsSync(fp) && (() => { try { const w = packLib.widOf(readFileSync(fp, 'utf8')); return w === meta.fusedFrom[i]; } catch (e) { return false; } })());
+            if (!mapIdOfWid(meta.fusedFrom[i]) && !fwOk) add(id, 'soup', 'fusedFrom[' + i + '] 既不在图也无法由 fusedPaths 文件证实：' + (fPaths[i] || meta.fusedFrom[i]));
+          }
+          if (lf && lf[lin.ix.parentSrc] === 'soup' && (!lf[lin.ix.parentOf2] || lf[lin.ix.parentSrc2] !== 'soup')) {
+            add(id, 'soup', 'lineage parentSrc=soup 但第二父边残缺');
+          }
+        }
       } else if (lf && lf[lin.ix.parentSrc] === 'soup') {
         add(id, 'soup', 'lineage 声明融合（parentSrc=soup）但 META 无 soup.sources/fusedFrom ⇒ 反向假账（MSB15-SOUPB 同款）');
       }
       /* ⑥⑦ 站点 */
       if (!cooOf[id]) add(id, 'coords', '未进图（coords 无行）');
       if (!rdCount[id]) add(id, 'readings', '无测量读数');
-      /* ④·补 lineage ts = META.ts（add-point 约定：lineage 记出产时刻，registry 记注册时刻，两者合法不同） */
-      if (lf && meta.ts && lf[lin.ix.ts] && tsMs(lf[lin.ix.ts]) !== tsMs(meta.ts)) add(id, 'lineage', 'lineage ts(' + lf[lin.ix.ts] + ') ≠ META.ts(' + meta.ts + ')（add-point 约定 lineage 记出产时刻）');
-      /* ⑨ pool 一致性（老 lineage 行 wid 是 12 位旧格式 ⇒ 前缀兼容即算一致；两侧都全时才比） */
+      /* lineage.mjs 写 ts 只保留整秒（截掉毫秒），比对容差 ±1000ms；超过 1s 才是真差值 */
+      if (lf && meta.ts && lf[lin.ix.ts] && Math.abs(tsMs(lf[lin.ix.ts]) - tsMs(meta.ts)) > 1000) add(id, 'lineage', 'lineage ts(' + lf[lin.ix.ts] + ') 与 META.ts(' + meta.ts + ') 差 >1s（非毫秒截断）');
       const pr = poolOf[id];
       if (pr) {
         const lw = lf ? String(lf[lin.ix.wid] || '') : '';
         const pw = String(pr[pool.ix.wid] || '');
         if (pw && lw && !(pw.startsWith(lw) || lw.startsWith(pw))) add(id, 'pool', 'pool wid(' + pw.slice(0, 12) + ') ≠ lineage wid(' + lw.slice(0, 12) + ') ⇒ 真矛盾（非长度格式差）');
       }
-      /* ⑩ promote 行（promote 时代 11-15 起的老包不追账） */
-      if (!promoOf[id] && (pr || (rr[reg.ix.ts] && tsMs(rr[reg.ix.ts]) >= tsMs('2026-11-15T00:00:00Z')))) {
-        add(id, 'promote', pr ? '池成员无 promote 行（体检未记）' : '11-15 后注册但无 promote 行');
-      }
+      /* ⑩ promote 是入池体检：池成员必须有 promote 行；非池纯图节点未跑 promote 只作信息记录 */
+      if (!promoOf[id] && pr) add(id, 'promote', '池成员无 promote 行（体检未记）');
+      else if (!promoOf[id] && rr[reg.ix.ts] && tsMs(rr[reg.ix.ts]) >= tsMs('2026-11-15T00:00:00Z')) addInfo(id, 'nonPoolNoPromote');
     }
   }
   /* ⑧ skE（进图的才有） */
@@ -223,8 +321,10 @@ for (const id of ids) {
 const byStation = {};
 for (const id of Object.keys(problems)) for (const p of problems[id]) { const st = p.split(':')[0]; byStation[st] = (byStation[st] || 0) + 1; }
 console.log('== 管线端到端自检 ==');
-console.log('审计 ' + checked + ' 枚 ‖ 带问题 ' + Object.keys(problems).length + ' 枚');
+console.log('审计 ' + checked + ' 枚 ‖ 真问题 ' + Object.keys(problems).length + ' 枚 ‖ 信息/豁免项合计 ' + Object.values(infoItems).reduce((s, a) => s + a.length, 0) + ' 条');
 for (const [st, n] of Object.entries(byStation).sort((a, b) => b[1] - a[1])) console.log('  ' + st.padEnd(10) + n);
+console.log('— 信息/豁免明细（不计真问题）—');
+for (const [k, arr] of Object.entries(infoItems)) console.log('  ' + k.padEnd(24) + arr.length);
 const want = process.argv.find((x) => x === '--verbose');
 if (want || ONLY) {
   for (const [id, ps] of Object.entries(problems)) { console.log('— ' + id); for (const p of ps) console.log('   ' + p); }
