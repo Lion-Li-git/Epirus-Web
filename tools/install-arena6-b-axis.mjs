@@ -19,13 +19,16 @@ import { join, resolve } from 'node:path';
 import { ROOT, rejectUnknownFlags } from './audit-lib.mjs';
 import { rulesFingerprint } from './rules-fingerprint.mjs';
 
-rejectUnknownFlags(process.argv.slice(2), ['in', 'ruler', 'dry', 'allow-partial'], 'install-arena6-b-axis');
+rejectUnknownFlags(process.argv.slice(2), ['in', 'ruler', 'dry', 'allow-partial', 'secondary'], 'install-arena6-b-axis');
 const arg = (k, d) => {
   const a = process.argv.find((x) => x.indexOf('--' + k + '=') === 0);
   return a ? a.slice(('--' + k + '=').length) : d;
 };
 const DRY = process.argv.includes('--dry');
 const ALLOW_PARTIAL = process.argv.includes('--allow-partial');
+/* --secondary（01-02 夜 · 用户令"b 轴贪心也 6 种子化"）：只登记账（rulers/batches/readings），
+ * 不降级现行主 B 轴、不动 unified 的 arS/arL/arR —— 供 Δε 配对尺消费（build-unified 的 GB6 列）。 */
+const SECONDARY = process.argv.includes('--secondary');
 
 const IN = resolve(ROOT, arg('in', 'champion-map/data/arena-6seed-cells-page-1214.tsv'));
 const RULER_ID = String(arg('ruler', 'b-arena6-page-1214')).trim();
@@ -90,46 +93,50 @@ if (DRY) { console.log('✅ --dry 模式，未写任何文件'); process.exit(0)
 /* 1) rulers.tsv */
 const ru = readTsv(RULERS_FILE);
 let hasNew = false;
-ru.rows = ru.rows.filter((r) => !(r.ruler_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101'));
+if (!SECONDARY) ru.rows = ru.rows.filter((r) => !(r.ruler_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101'));
 for (const r of ru.rows) {
-  if (r.axis === 'B' && r.status === 'current' && r.ruler_id !== RULER_ID) r.status = 'reference';
-  if (r.ruler_id === RULER_ID) { r.status = 'current'; hasNew = true; }
+  if (!SECONDARY && r.axis === 'B' && r.status === 'current' && r.ruler_id !== RULER_ID) r.status = 'reference';
+  if (r.ruler_id === RULER_ID) { r.status = SECONDARY ? 'reference' : 'current'; hasNew = true; }
 }
 if (!hasNew) {
   ru.rows.push({
     ruler_id: RULER_ID,
     axis: 'B',
-    label: 'Arena 多人 Plackett-Luce · 页面剂量（lv:regular · 6种子均值）',
-    status: 'current',
+    label: SECONDARY ? 'Arena 多人 Plackett-Luce · ε=0 贪心剂量（6种子均值）' : 'Arena 多人 Plackett-Luce · 页面剂量（lv:regular · 6种子均值）',
+    status: SECONDARY ? 'reference' : 'current',
     unit: 'excess',
-    fixture: 'ARENA24-PL-1214-PAGE-6S',
+    fixture: SECONDARY ? 'ARENA24-PL-1214-EXAM-6S' : 'ARENA24-PL-1214-PAGE-6S',
     batch_id: RULER_ID,
     formula: '',
-    note: '2027-01-01：6 粒 seedBase (82200..87200) × 528 局 = 3,168 局/包，fp=' + FP + '；8 格均值写入 readings/current.tsv，旧单种子 b-arena-page-1214 转 reference 留档。',
+    note: SECONDARY
+      ? '01-02 夜（用户令"b 轴贪心也跑 6 种子"）：6 粒 seedBase (82200..87200) × 528 局/粒，ε=0 贪心 chooser，fp=' + FP + '；8 格均值写入 readings，作为 Δε 贪心侧新列族（De6/DeL6）的 B 边；旧单种子 b-arena-pl-1214 留档不降级主轴。'
+      : '2027-01-01：6 粒 seedBase (82200..87200) × 528 局 = 3,168 局/包，fp=' + FP + '；8 格均值写入 readings/current.tsv，旧单种子 b-arena-page-1214 转 reference 留档。',
   });
 }
 writeAtomic(RULERS_FILE, ru.h, ru.rows);
 
 /* 2) batches.tsv */
 const ba = readTsv(BATCHES_FILE);
-ba.rows = ba.rows.filter((r) => r.batch_id !== RULER_ID && !(r.batch_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101'));
+ba.rows = ba.rows.filter((r) => r.batch_id !== RULER_ID && (SECONDARY || !(r.batch_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101')));
 ba.rows.push({
   batch_id: RULER_ID,
   ruler_id: RULER_ID,
   axis: 'B',
-  fixture: 'ARENA24-PL-1214-PAGE-6S',
-  champ: '24锚多元联盟(multi+long统一·页面剂量·6种子)',
+  fixture: SECONDARY ? 'ARENA24-PL-1214-EXAM-6S' : 'ARENA24-PL-1214-PAGE-6S',
+  champ: SECONDARY ? '24锚多元联盟(multi+long统一·ε=0贪心剂量·6种子)' : '24锚多元联盟(multi+long统一·页面剂量·6种子)',
   run: RULER_ID.slice(-4),
   source: IN.replace(ROOT + '\\', '').replace(/\\/g, '/'),
   rows: String(srcMap.size),
   created: new Date().toISOString().slice(0, 10),
-  note: 'Arena 页面剂量全库 6 种子均值（' + srcMap.size + ' 枚 × 3,168 局，s82200–s87200，fp=' + FP + '）',
+  note: SECONDARY
+    ? 'Arena ε=0 贪心剂量全库 6 种子均值（' + srcMap.size + ' 枚 × 3,168 局，s82200–s87200，fp=' + FP + '）'
+    : 'Arena 页面剂量全库 6 种子均值（' + srcMap.size + ' 枚 × 3,168 局，s82200–s87200，fp=' + FP + '）',
 });
 writeAtomic(BATCHES_FILE, ba.h, ba.rows);
 
 /* 3) readings/current.tsv（幂等替换该 ruler_id 行，保留所有旧尺历史行） */
 const rd = readTsv(READINGS_FILE);
-rd.rows = rd.rows.filter((r) => r.ruler_id !== RULER_ID && !(r.ruler_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101'));
+rd.rows = rd.rows.filter((r) => r.ruler_id !== RULER_ID && (SECONDARY || !(r.ruler_id === 'b-arena6-page-0101' && RULER_ID !== 'b-arena6-page-0101')));
 for (const [id, s] of srcMap) {
   for (const n of CELLS) {
     rd.rows.push({
@@ -144,16 +151,20 @@ for (const [id, s] of srcMap) {
 }
 writeAtomic(READINGS_FILE, rd.h, rd.rows);
 
-/* 4) unified.tsv：更新 arS/arL/arR 为 6 种子口径（旧单种子仍在 readings b-arena-page-1214 与 exam4n-arena-page-1214.tsv） */
-const un = readTsv(UNI_FILE);
-let updU = 0;
-for (const r of un.rows) {
-  const s = srcMap.get(r.id);
-  if (!s) continue;
-  r.arS = s.arS; r.arL = s.arL; r.arR = s.arR;
-  updU++;
+/* 4) unified.tsv：更新 arS/arL/arR 为 6 种子口径（旧单种子仍在 readings b-arena-page-1214 与 exam4n-arena-page-1214.tsv）
+ *    ⚠ 副轴模式（--secondary）**不碰这三列**——主 B 轴仍是页面剂量 6 种子，贪心账只走 readings + build-unified 的 De6/DeL6。 */
+if (!SECONDARY) {
+  const un = readTsv(UNI_FILE);
+  let updU = 0;
+  for (const r of un.rows) {
+    const s = srcMap.get(r.id);
+    if (!s) continue;
+    r.arS = s.arS; r.arL = s.arL; r.arR = s.arR;
+    updU++;
+  }
+  writeAtomic(UNI_FILE, un.h, un.rows);
+  console.log('✅ 已切换主 B 轴为 ' + RULER_ID + '（写入 readings ' + (srcMap.size * 8) + ' 行，更新 unified ' + updU + ' 行）');
+} else {
+  console.log('✅ 副轴登记完成：' + RULER_ID + '（写入 readings ' + (srcMap.size * 8) + ' 行；主 B 轴与 unified ar* 三列未动）');
 }
-writeAtomic(UNI_FILE, un.h, un.rows);
-
-console.log('✅ 已切换主 B 轴为 ' + RULER_ID + '（写入 readings ' + (srcMap.size * 8) + ' 行，更新 unified ' + updU + ' 行）');
-console.log('   下一步：node champion-map/rebuild-map.mjs（将用新 B 轴重算 P*R / C*R / F 势场并烘焙 index.html）');
+console.log('   下一步：node champion-map/rebuild-map.mjs' + (SECONDARY ? '（Δε 新列族 De6/DeL6 生效）' : '（将用新 B 轴重算 P*R / C*R / F 势场并烘焙 index.html）'));

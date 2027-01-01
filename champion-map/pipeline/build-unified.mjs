@@ -29,7 +29,7 @@ function writeTsv(p, head, rows) {
   writeFileSync(tmp, out, 'utf8');
   renameSync(tmp, p);
 }
-const EXTRA = ['fam','famLabel','metaSeed','wid','parent','parentOf','parentName','parentSrc','parentOf2','parentName2','parentSrc2','parentOf3','parentName3','parentSrc3','teacher','lin_ts','reg_ts','reg_status','promoteVerdict','promoteBlocks','poolTier','seatKill','poolInvited','poolPromoteVerdict','poolHistory','poolHistoryWid','g2','feasTag','feasFails','skeS','skeL','arR6','arMed6','arSD6','arS6','arSSD6','arL6','arLSD6','ar6N','ar6Fp','_fit','_metaRulerA','_metaRulerB','_metaALabel','_metaBLabel','_metaBatchId','_metaChampCsv','_metaChampDirty'];
+const EXTRA = ['fam','famLabel','metaSeed','wid','parent','parentOf','parentName','parentSrc','parentOf2','parentName2','parentSrc2','parentOf3','parentName3','parentSrc3','teacher','lin_ts','reg_ts','reg_status','promoteVerdict','promoteBlocks','poolTier','seatKill','poolInvited','poolPromoteVerdict','poolHistory','poolHistoryWid','g2','feasTag','feasFails','skeS','skeL','arR6','arMed6','arSD6','arS6','arSSD6','arL6','arLSD6','ar6N','ar6Fp','De6','DeL6','_fit','_metaRulerA','_metaRulerB','_metaALabel','_metaBLabel','_metaBatchId','_metaChampCsv','_metaChampDirty'];
 
 const base = readTsv(UNI) || (SEED ? readTsv(resolve(ROOT, SEED)) : null);
 if (!base) { console.error('⛔ 没有 ' + UNI + '；否则先给一次 --seed-display=champion-map/data/display.tsv'); process.exit(2); }
@@ -87,6 +87,9 @@ const CELLS = [2, 3, 5, 8], W4 = { 2: 0.15, 3: 0.25, 5: 0.45, 8: 0.15 };
  * 贪心 B 用当前全量 1214（1063 包）。不再按包动态挑“同名存在”或覆盖度；集内每格取该包所在批次的值。 */
 const GA = ['a-v2coop-exam-1118', 'a-v2coop-exam-1213'];
 const GB = ['b-arena-pl-1214'];
+/* 01-02 夜 新列族（AGENTS §8）：贪心 B 的 6 种子版（b-arena6-pl-1214，install-arena6-b-axis --secondary 登记）。
+ * De6/DeL6 = 页面侧同前，贪心 B 边换 6 种子均值；旧 De/DeL 逐字保留，表缺该尺读数时留空不回退混用。 */
+const GB6 = ['b-arena6-pl-1214'];
 function getvg(id, rids, cell, hor) { for (const rid of rids) { const v = getv(id, rid, cell, hor); if (v !== null) return v; } return null; }
 function complete(id, rids, hor) { return CELLS.every((c) => getvg(id, rids, c, hor) !== null); }
 function deOf(id, hor) {
@@ -94,6 +97,17 @@ function deOf(id, hor) {
   let acc = 0, sw = 0;
   for (const c of CELLS) {
     const ap = getv(id, A, c, hor), bp = getv(id, B, c, hor), ag = getvg(id, GA, c, hor), bg = getvg(id, GB, c, hor);
+    if (ap === null || bp === null || ag === null || bg === null) continue;
+    acc += W4[c] * (((+ap + +bp) / 2) - ((+ag + +bg) / 2)); sw += W4[c];
+  }
+  return sw > 0 ? (acc / sw).toFixed(4) : '';
+}
+/* Δε 的 6 种子贪心 B 边版（新列族）：缺新表读数的枚留空，不与旧单种子混用 */
+function deOf6(id, hor) {
+  if (!complete(id, GA, hor) || !complete(id, GB6, hor)) return '';
+  let acc = 0, sw = 0;
+  for (const c of CELLS) {
+    const ap = getv(id, A, c, hor), bp = getv(id, B, c, hor), ag = getvg(id, GA, c, hor), bg = getvg(id, GB6, c, hor);
     if (ap === null || bp === null || ag === null || bg === null) continue;
     acc += W4[c] * (((+ap + +bp) / 2) - ((+ag + +bg) / 2)); sw += W4[c];
   }
@@ -156,6 +170,7 @@ for (const id of ids) {
   }
   /* 统一口径：固定贪心尺算不出就留空，不继承旧混合口径的 Δε。 */
   r.De = deOf(id, 'short'); r.DeL = deOf(id, 'long');
+  r.De6 = deOf6(id, 'short'); r.DeL6 = deOf6(id, 'long');
   const fr = feasById.get(id);
   if (fr) { r.okLong = fr.okLong || ''; r.failsLong = fr.failsLong || ''; r.okShort = fr.okShort || ''; r.failsShort = fr.failsShort || ''; r.g2 = fr.g2 || ''; r.feasTag = fr.tag || ''; r.feasFails = fr.fails || ''; }
   const pr = poolById.get(id);

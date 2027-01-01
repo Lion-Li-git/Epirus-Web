@@ -444,6 +444,7 @@ const DATA = rows.map(r => ({
   C5L: (r.C5L === '' || r.C5L === undefined) ? null : +r.C5L,
   C8L: (r.C8L === '' || r.C8L === undefined) ? null : +r.C8L,
   De: (r.De === '' || r.De === undefined) ? null : +r.De, DeL: (r.DeL === '' || r.DeL === undefined) ? null : +r.DeL,
+  De6: (r.De6 === '' || r.De6 === undefined) ? null : +r.De6, DeL6: (r.DeL6 === '' || r.DeL6 === undefined) ? null : +r.DeL6,
   /* F2 滚动夹具族（11-11 转正 · 新尺新列族）：P·R = B 轴单侧读数，C·R = (P + P·R)/2 = 现在的显示主尺。
    *   这一族**自带计数列 m·R**（X4T 的"有格"判定读它，不再借 n 族 —— 借别的尺的分母就是 R8 那条"算不出当算过"）。
    *   ⚠ 名单必须显式：DATA 是白名单，表里有列不等于 d 上有字段，漏一个 = 那一格静默变未测。 */
@@ -836,7 +837,9 @@ var NSEL = 0;
 (function () { for (var i = 0; i < N; i++) { var v = P[i].mxsc;
   if (v === null || v === undefined || !isFinite(v)) continue; NSEL++; } })();
 /* 按当前桌形计数：有效技能(ske) / 当选键(sc) / Arena(ar) / 部署脆弱性(De) */
-function deOf(d) { return st.ftab === 'long' ? d.DeL : d.De; }
+function deOf(d) { const L = st.ftab === 'long'; return (L ? d.DeL6 : d.De6) ?? (L ? d.DeL : d.De); }
+/* Δε 显示主口径 = 6 种子贪心 B（b-arena6-pl-1214）；缺新表读数才回退旧单种子列（01-02 夜换代） */
+function deIs6(d) { return (st.ftab === 'long' ? d.DeL6 : d.De6) !== null; }
 function arOf(d) { return st.ftab === 'long' ? d.arL : d.arS; }
 function gOf(d) { return st.ftab === 'long' ? d.gl : d.Ge; }
 function skeOf(d) { return st.ftab === 'long' ? d.skeL : d.skeS; }
@@ -1582,7 +1585,7 @@ function tip(d) {
         : (d.psrc === 'synthetic' ? '（合成锚点）'
           : (d.psrc === 'unresolved' ? '（不可考）' : '')))) +
     '\\n短程四格 ' + H4STR(d, '') + ' ‖ 长程四格 ' + H4STR(d, 'L') + ' ‖ 长−短 ' + X4D(d) +
-    '\\nΔε(短) ' + (d.De == null ? '未测' : d.De.toFixed(3)) + ' ‖ Δε(长) ' + (d.DeL == null ? '未测' : d.DeL.toFixed(3)) +
+    '\\nΔε(短) ' + (d.De6 != null ? d.De6.toFixed(3) + '·6s' : d.De == null ? '未测' : d.De.toFixed(3) + '·旧1s') + ' ‖ Δε(长) ' + (d.DeL6 != null ? d.DeL6.toFixed(3) + '·6s' : d.DeL == null ? '未测' : d.DeL.toFixed(3) + '·旧1s') +
     '\\n环/过线：短程 ' + RYESNO(d.oks) + (d.oks === 0 && d.fshorts ? '：' + failItems(d.fshorts) : '') + ' ‖ 长程 ' + RYESNO(d.okl) + (d.okl === 0 && d.flongs ? '：' + failItems(d.flongs) : '') +
     (d.pof2 ? '\\n融合的另一粒父 ' + d.pof2 + (d.pof3 ? ' ‖ 第三粒父 ' + d.pof3 : '') : '') +
     (d.teacher ? '\\n蒸馏教师 ' + d.teacher : '') +
@@ -7830,7 +7833,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '</div>\n' +
 '<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
-'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。全腿 = 同一条 feasibility 的所有阻断腿（G、长程 G、反弹墙伤害、场A 还手、座位等）同时判；不是平均值。<br>势场均势：当前可见活跃点的 F 做 min–max 归一化后的平均；不是胜率，也不保证 50%（分布偏斜或筛选变化都会变）。过线场标签旁的百分比是全库过线率。<br>失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena6-page-1214（6种子均值）；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
+'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。全腿 = 同一条 feasibility 的所有阻断腿（G、长程 G、反弹墙伤害、场A 还手、座位等）同时判；不是平均值。<br>势场均势：当前可见活跃点的 F 做 min–max 归一化后的平均；不是胜率，也不保证 50%（分布偏斜或筛选变化都会变）。过线场标签旁的百分比是全库过线率。<br>失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena6-page-1214（6种子均值）；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = **b-arena6-pl-1214（6种子均值 · 01-02 换代）**，缺新表读数回退旧单种子 b-arena-pl-1214（卡片标 ·旧1s）。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +
 '<div id="fam"></div>\n' +
