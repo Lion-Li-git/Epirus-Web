@@ -85,3 +85,18 @@
 - **阶段三 5-seed 扩证（05:00 追加）**：锚 1.0 统一配方扩到 5 seed——掩码 `cannon` **5/5 PASS**、`unionN` 17–19、`bigT/drain` 5/5 保留；无掩码镜像 `cannon` 2/5、`unionN` 10–14、bigT/drain 0/5；`--onlySeg=cand,policyHead` 冻结主干反例失败（窗内一致 0%、cannon 0 手）。
 - **2A 底座归因证实**：`PD3P-65` 自身 `promote --dry --support=0` 即 BLOCK（G4/G5 long+multi「只防御不还手」，场A 34.8%）⇒ 2A 八臂阻断为继承底座破口，不是实验配方造成（实验臂 exp102 只剩 1 条阻断 G5 long 56%）。
 - **2B 训练补强失败尝试（不进池/留档）**：从 `MR-HL-R1` 与 `GMS-78` 各训 2 seed（`--minePen=0.40 --payoffW=0.08`，4800 局）：`MINE-MR-*` mine 0 手（fail）；`MINE-GMS-*` mine 163/191 手但 triggerRate 仅 8%/11%（fail）且丢 armor/bigT 票 ⇒ 两路都未产出可替槽位的新 mine 载体；产物仅在 `scratch/arms/`。
+
+## 午班收口（2027-01-01 14:35 · `v2.4.48 / epirus327`）
+
+- **主 B 轴 6 种子切换完成（`b5bc0286` → `01c7490a` → `2de1ce88`）**：重写 `tools/arena-6seed-backfill.mjs` 保存全部 8 格均值/SD（`1280×6=7680`，116.7 min，自检 `0.0000pt`）→ `champion-map/data/arena-6seed-cells-page-1214.tsv`；主 B 轴切至 `b-arena6-page-1214`（旧聚合表已仓外隔离），冗余 `arena6` 颜色下拉已移除。
+- **阶段三两段式管线验证（`scratch/stage3-val/`，未入仓）**：证实窗口掩码蒸馏裸包（`S3-1031`、`S3-1034`）不可直接入池（`2P 65–68%`、人席 `multi` 刷反弹 `85.5–90%`、`promote` 3 阻断），但**「窗口掩码蒸馏 → 轻锚(`0.01–0.02`) + 定向对手池 PPO」两段式成立**：`S3-1034 → R3` 达成 `wr 51.6%`、`cannon 215@99.5%`、`bigT 210@93.3%`、`holo 0`、`2P 90.38%/50.63% (gateOk: true)`、`场A 28.5% PASS`、`G4[multi] 50.7% PASS`（仅剩 `G4[long] 72.3%` 单阻断；`S3-1031-R3` 同向复现）。副作用实测：PPO 收口会压低 `switchJs`（`0.0571 → 0.0281`）并压缩 `unionN`（`18 → 14`）。
+- **`v2.4.48 / epirus327` 换锚落盘（`MN-A6-U1S55[hard]` 替 `CN-CS8-GS3[hard]`）**：
+  - `CN-CS8-GS3` 实测 `switchJs=0.0416`（池内倒数第 5）、`top4=86.5%`（最偏科），其 30/30 由 10 张小众卡（1–8 次）凑出；换入 **`MN-A6-U1S55`**（`arR 128.8±8.7` vs `78.5±4.7` **`+50.3pt`**、`switchJs 0.0547` **`+31.5%`**、`holo 0/0`）。
+  - `poolSig=ce018146b34c`、`fx-pool0101a` 全池 24/24 重扫完成、`2P 98.81%/min 80%`、canonical `24/24`（`0` 新 `seatKill`、`0` 漂移）、`JSD<0.02 = 0` 对（`<0.05 = 11` 对）、`bundle 24` 分片 `6,948 KB`、`rebuild-map 106 PASS / 0 FAIL`；退役 `CN-CS8-GS3.json` 已仓外隔离。
+  - **阶梯大幅拉开**：`diff-ladder`（8 组 × 8 seed × 1000 局）**16/16 正序分离且 `≥6.14σ`（`6.14σ–23.02σ`）**；最窄由 `3.40σ` 升至 **`6.14σ`**，`pool:multi hard→reg` 由 `2.70±0.79 (3.40σ)` 暴涨至 **`5.55±0.4 (13.98σ)`**。
+  - **全池技能与全息账**：`OK 55 格 / 未达标 5 格（共欠 6 票）`（`SOFT 30/30` 零退化；`hard 25/30`），3 处换锚贴线抖动：`MN-A6-U1S55 mine 24.7%`（差 `0.3pt`）、`FS-TR-BT3 bigT 19@101.1%`（差 `1` 手）、`HF68-50 miniT 0.282`（差 `0.018`）；per-pack `perCast.holo` 口径 `tot 287→212`、`negHolo(<0) 123→118`、`≤0: 142→137`。
+- **下一步高 ROI 顺序**：
+  1. 用已证两段式管线收掉 `hard` 5 个缺口（3 个贴线：`bigT 5/6`、`mine 1/3`、`miniT 2/3`；2 个真缺口：`laserEye 2/3`、`cannon 2/3`；若打 `mine` 先检查/修 `WIN_PREDS.mine`）。
+  2. 在两段式 PPO 收口阶段验证提升 **`switchJs`（换招率）**（如 `entW` / 多样性项），评估时同步看 `switchJs + top4Share + prod gkMed` 与 `OK/short`。
+  3. `pool-draw.js` 分模式抽签现已降为低优先级润色（`pool:multi` 已 `13.98σ`，主要仅剩 `MR-HL-R1` 短/长程差）。
+  4. `b-arena-pl-1214`（`Δε` 的 greedy exam 半边）仍为单种子，仅在确需降 `Δε` 噪声时再补跑 6 种子。
