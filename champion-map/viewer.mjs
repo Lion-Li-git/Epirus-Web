@@ -4062,8 +4062,8 @@ function paintLegend(fr) {
     de: 'Δε = C_page − C_greedy（随右上桌形切短/长程）',
     sc: '当选键 = mixed 夹具 C̄（随右上桌形切 MxC / MxCL）',
     ske: '有效技能数 = 对 mixed 夹具 ≥3手且≥3格（随右上桌形切短/长）',
-    arena: 'Arena = 24锚多元 PL 超额胜率（随右上桌形切 arS / arL）',
-    arena6: 'Arena 6种子 = s82200–s87200 均值 r（fp=7da4f9a6 · 随桌形切短/长程）'
+    arena: 'Arena = 24锚多元 PL 超额胜率（现役 B 轴 · 6种子均值 · 随桌形切 arS / arL）',
+    arena6: 'Arena 6种子 = s82200–s87200 均值评分 r（fp=7da4f9a6 · 随桌形切短/长程）'
   };
   var _nt = LEG_NOTE[st.color] || '';
   if (st.mode === 'map' && st.color !== 'fam') _nt = (_nt ? _nt + ' · ' : '') + '地图点 = 自动素点（灰 = 未测）';
@@ -7840,7 +7840,7 @@ const html = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta n
 '</div>\n' +
 '<div id="wrap"><canvas id="cv"></canvas><div id="stat"></div><button id="mobLegBtn" title="展开/收起图例与 F 窗口滑杆">图例 ▾</button><div id="legend"></div>' +
 '<div id="card"></div><div id="side"></div>' +
-'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。全腿 = 同一条 feasibility 的所有阻断腿（G、长程 G、反弹墙伤害、场A 还手、座位等）同时判；不是平均值。<br>势场均势：当前可见活跃点的 F 做 min–max 归一化后的平均；不是胜率，也不保证 50%（分布偏斜或筛选变化都会变）。过线场标签旁的百分比是全库过线率。<br>失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena-page-1214；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
+'<div id="help" style="display:none"><b>口径说明</b><br>环/过线：短程 = 全腿短程闸（3血）；长程 = 全腿长程闸（5血）。全腿 = 同一条 feasibility 的所有阻断腿（G、长程 G、反弹墙伤害、场A 还手、座位等）同时判；不是平均值。<br>势场均势：当前可见活跃点的 F 做 min–max 归一化后的平均；不是胜率，也不保证 50%（分布偏斜或筛选变化都会变）。过线场标签旁的百分比是全库过线率。<br>失败项只写具体门槛；括号里是注释，放在这里：<br>· G：有效技能数不足线 3（会用的招不止两三种）；<br>· 反弹墙伤害：4 席都摆反弹时它主动伤害 ≤ 0.5/局（对面都摆反弹时不是一枪不发）；<br>· 场A 还手：主动+反弹等还手占比不足 20%。<br>Δε = C 页面 − C 贪心；四格 2/3/5/8 人按 0.15/0.25/0.45/0.15 加权，短/长分别算。<br>四格卷：页面 A = a-v2coop-page-1213，B = b-arena6-page-1214（6种子均值）；贪心 A = a-v2coop-exam-1118 + a-v2coop-exam-1213（同一把尺的两批），贪心 B = b-arena-pl-1214。<br>特性剖面：P = 本屏 N 枚里 ≤ 该读数的占比；未测不参与分位。<br>名次：当前桌形 F 的排名。<br>热启动父：冷启动 = 无父边；合成锚点 = 盘上无留档；不可考 = 权重解不出。<br>进池体检：promote --dry 的原始 verdict；冠军池档位与人席否决来自池源表。</div>' +
 '<div id="fit" style="display:none">' + (fit.length ? '本图坐标与判据（' + 'fit.tsv ← e287-fit.mjs' + ' 实测，随机排点当地板）：<br>' +
   fit.map(l => l.split('\t').join(' · ')).join('<br>').replace(/</g, '&lt;') : '') + '</div></div>\n' +
 '<div id="fam"></div>\n' +

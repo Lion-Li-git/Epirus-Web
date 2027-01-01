@@ -47,7 +47,7 @@ const projs = readTsv(join(SRC, 'projections.tsv'));
 const projById = new Map((projs ? projs.rows : []).map((r) => [r.pack_id, r]));
 const h5 = readTsv(join(SRC, 'readings/h5-frozen.tsv'));
 const h5ById = new Map((h5 ? h5.rows : []).map((r) => [r.pack_id, r]));
-const ar6 = readTsv(join(SRC, 'arena-6seed-1214.tsv'));
+const ar6 = readTsv(join(SRC, 'arena-6seed-cells-page-1214.tsv'));
 const ar6ById = new Map((ar6 ? ar6.rows : []).map((r) => [r.pack_id, r]));
 const div100 = (v) => (v !== undefined && v !== '' && Number.isFinite(Number(v))) ? (Number(v) / 100).toFixed(4) : '';
 const feas = readTsv(join(SRC, 'feasibility.tsv'));
@@ -135,11 +135,11 @@ for (const id of ids) {
   const ft = featById.get(id); if (ft) for (const c of FEAT_COLS) if (ft[c] !== undefined) r[c] = ft[c];
   const pj = projById.get(id); if (pj) for (const c of PROJ_COLS) if (pj[c] !== undefined) r[c] = pj[c];
   const h5r = h5ById.get(id); if (h5r) for (const c of H5_COLS) if (h5r[c] !== undefined) r[c] = h5r[c];
-  /* 新列族（AGENTS §8）：arena-6seed-1214.tsv（×100 pt）换算为与 arR 同量纲小数，绝不覆写 arR/arS/arL */
+  /* 新列族（AGENTS §8）：优先读 arena-6seed-cells-page-1214.tsv（nCells=6），换算为与 arR 同量纲小数 */
   const a6 = ar6ById.get(id);
   if (a6) {
     r.arR6 = div100(a6.rAllMean); r.arMed6 = div100(a6.rAllMed); r.arSD6 = div100(a6.rAllSD);
-    const shOk = a6.nShort === '6'; const lgOk = a6.nLong === '6';
+    const shOk = a6.nCells === '6' || a6.nShort === '6'; const lgOk = a6.nCells === '6' || a6.nLong === '6';
     r.arS6 = shOk ? div100(a6.rShortMean) : ''; r.arSSD6 = shOk ? div100(a6.rShortSD) : '';
     r.arL6 = lgOk ? div100(a6.rLongMean) : ''; r.arLSD6 = lgOk ? div100(a6.rLongSD) : '';
     r.ar6N = a6.seeds || ''; r.ar6Fp = a6.fp || '';

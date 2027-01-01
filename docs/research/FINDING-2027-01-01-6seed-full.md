@@ -1,6 +1,6 @@
 # FINDING — 2027-01-01 通宵阶段一：全库 Arena 6 种子对齐（`--recompute-nf`）
 
-> 提交点：`fix`/`feat` 之后，阶段一产物落盘即记。产物：[`champion-map/data/arena-6seed-1214.tsv`](../../champion-map/data/arena-6seed-1214.tsv)（1,280 行 · 353 KB）。
+> 提交点：`fix`/`feat` 之后，阶段一产物落盘即记。原聚合-only 产物 `champion-map/data/arena-6seed-1214.tsv` 已于 2027-01-01 午班由含 8 格明细的 [`champion-map/data/arena-6seed-cells-page-1214.tsv`](../../champion-map/data/arena-6seed-cells-page-1214.tsv) 严格超集取代并隔离至仓外（主 B 轴已切至 `b-arena6-page-1214`）。
 > 工具：`node tools/arena-6seed-backfill.mjs --jobs=12 --recompute-nf`；启动接线自证 3/3 最大偏差 `0.0000pt`；总耗时 **158.5 min**（实测吞吐 0.78–0.86 seed/s，`7459` 个种子任务）。
 
 ## 一、验收（脚本化只读核对，全绿）
