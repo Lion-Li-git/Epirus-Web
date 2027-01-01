@@ -42,7 +42,7 @@ export function buildView(opts) {
   const AX_CAND = A.replace('-page-', '-exam-');
   const BX_CAND = B.replace('-page-', '-pl-');
   const AX = rulerSet.has(AX_CAND) ? AX_CAND : 'a-v2coop-exam-1118';
-  const BX = rulerSet.has(BX_CAND) ? BX_CAND : 'b-arena-pl-1118';
+  const BX = rulerSet.has(BX_CAND) ? BX_CAND : rulerSet.has('b-arena-pl-1214') ? 'b-arena-pl-1214' : 'b-arena-pl-1118';
   const X = '';   /* X 轴已退役：不填 X 列 */
   for (const c of ['pack_id', 'ruler_id', 'cell', 'horizon', 'value']) if (rd.ix[c] === undefined) throw new Error('readings 缺列 ' + c);
   const vals = new Map(), nvals = new Map();
@@ -153,7 +153,7 @@ export function buildCoordsView(opts) {
   const AX_CAND = A.replace('-page-', '-exam-');
   const BX_CAND = B.replace('-page-', '-pl-');
   const AX = rulerSet.has(AX_CAND) ? AX_CAND : 'a-v2coop-exam-1118';
-  const BX = rulerSet.has(BX_CAND) ? BX_CAND : 'b-arena-pl-1118';
+  const BX = rulerSet.has(BX_CAND) ? BX_CAND : rulerSet.has('b-arena-pl-1214') ? 'b-arena-pl-1214' : 'b-arena-pl-1118';
   const X = '';   /* X 轴已退役：不填 X 列 */
   const head = tpl.header.slice();
   const ix = Object.fromEntries(head.map((h, i) => [h, i]));
