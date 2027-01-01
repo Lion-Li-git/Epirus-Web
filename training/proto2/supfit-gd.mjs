@@ -968,10 +968,16 @@ function buildTeacherPick(name) {
     const ptChooser = W0.EpirusTrainer.policyChooserN(ptParams, 0.05, 0, 5, 'soft');
     const mapPackGot = (got, cs) => {
       const gk = got && (got.key || got);
-      const exactTgt = (got && got.target != null)
-        ? cs.find((c) => c.key === gk && c.target === got.target && (got.target2 == null || c.target2 === got.target2))
-        : null;
-      return exactTgt || keyToCand(cs, gk) || null;
+      /* 保留教师选中的目标与蓄能珠种（如 charge#boom）：此前忽略 got.bead ⇒ keyToCand 硬编码回退 elec，
+       * 所有 pack: 教师（EL24-50 / ARM-LES2-S60）都无法教会蓄爆珠与激光眼链。 */
+      if (got && (got.target != null || (got.bead != null && got.bead !== ''))) {
+        const exact = cs.find((c) => c.key === gk
+          && (got.target == null || c.target === got.target)
+          && (got.target2 == null || c.target2 === got.target2)
+          && (got.bead == null || got.bead === '' || c.bead === got.bead));
+        if (exact) return exact;
+      }
+      return keyToCand(cs, gk) || null;
     };
     const packLegal = (cs, legalIn) => (legalIn && legalIn.length >= 2)
       ? legalIn : cs.map((c) => ({ key: c.key, affordable: c.affordable !== false }));
@@ -989,7 +995,7 @@ function buildTeacherPick(name) {
       const legal = packLegal(cs, legalIn).filter((c) => c.affordable !== false).filter(predicate);
       if (!legal.length) return null;
       /* 包选择器至少要有两张牌；过滤后仅剩一张合法替代牌时必须直选，不能靠不可执行牌凑数。 */
-      if (legal.length === 1) return mapPackGot({ key: legal[0].key, target: legal[0].target, target2: legal[0].target2 }, cs);
+      if (legal.length === 1) return mapPackGot({ key: legal[0].key, target: legal[0].target, target2: legal[0].target2, bead: legal[0].bead }, cs);
       return mapPackGot(ptChooser(state, pid, legal), cs);
     };
   }
@@ -1484,6 +1490,8 @@ const WIN_PREDS = {
   /* 电磁炮：需 1 枚电珠（rawCost RAILGUN） */
   railgun: (st, pid) => { const m = st.p[pid] || {}; return !!m.infiniteEnergy || (m.elec || 0) >= 1; },
   mine: () => true,
+  /* 蓄能（含爆破珠 charge#boom 等前提链，如配合 laserEye 时必须同步解冻 charge）：合法即可 */
+  charge: () => true,
 };
 for (const k of WIN_KEYS) {
   if (!WIN_PREDS[k]) { console.error('⛔ --winKeys 含无窗口谓词的键 "' + k + '"（已登记：' + Object.keys(WIN_PREDS).join(',') + '）'); process.exit(2); }
@@ -1860,7 +1868,10 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
   }
   const pvR = Float64Array.from(pvStart);
   const m = new Float64Array(DIM), v = new Float64Array(DIM);
-  let best = { ll: sentinelLl, pv: Float64Array.from(pvStart) };
+  /* 掩码模式下，全集 tr.ll 把窗口外锚组也按新教师算似然，会导致正确守锚的步被丢弃、退回未训起点 up；
+   * 改为在窗口内子集（_win）上选最优 checkpoint。缺省 !WIN_KEYS.size 路径逐位不变。 */
+  const winEvalList = WIN_KEYS.size ? trainList.filter((gr) => gr._win) : null;
+  let best = { ll: (winEvalList && winEvalList.length) ? like(pvStart, winEvalList).ll : sentinelLl, pv: Float64Array.from(pvStart) };
   for (let it = 1; it <= STEPS; it++) {
     const grad = new Float64Array(DIM);
     /* 掩码路径：窗口 CE 与窗口外 KL 锚**分账**归一（早期版混在同 denom 里 ⇒ 锚项按组数×0.3 压死 1/类频 的 CE，
@@ -1932,8 +1943,9 @@ function adamFit(pvStart, trainList, sentinelLl, roundTag) {
     }
     if (it % 50 === 0 || it === STEPS) {
       const tr = like(pvR, trainList);
-      if (tr.ll > best.ll) { best = { ll: tr.ll, pv: Float64Array.from(pvR) }; }
-      console.log('  步 ' + it + (roundTag ? '（轮 ' + roundTag + '）' : '') + ' ‖ 训练加权似然 ' + tr.ll.toFixed(4) + ' ‖ 训练' + (OBJ === 'cand' ? '同枚' : '同键') + ' top-1 ' + (100 * tr.agree).toFixed(1) + '%');
+      const selLl = (winEvalList && winEvalList.length) ? like(pvR, winEvalList).ll : tr.ll;
+      if (selLl > best.ll) { best = { ll: selLl, pv: Float64Array.from(pvR) }; }
+      console.log('  步 ' + it + (roundTag ? '（轮 ' + roundTag + '）' : '') + ' ‖ 训练加权似然 ' + tr.ll.toFixed(4) + (winEvalList && winEvalList.length ? ' (win ' + selLl.toFixed(4) + ')' : '') + ' ‖ 训练' + (OBJ === 'cand' ? '同枚' : '同键') + ' top-1 ' + (100 * tr.agree).toFixed(1) + '%');
     }
   }
   return Float64Array.from(best.pv);

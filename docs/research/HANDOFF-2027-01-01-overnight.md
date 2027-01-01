@@ -100,3 +100,12 @@
   2. 在两段式 PPO 收口阶段验证提升 **`switchJs`（换招率）**（如 `entW` / 多样性项），评估时同步看 `switchJs + top4Share + prod gkMed` 与 `OK/short`。
   3. `pool-draw.js` 分模式抽签现已降为低优先级润色（`pool:multi` 已 `13.98σ`，主要仅剩 `MR-HL-R1` 短/长程差）。
   4. `b-arena-pl-1214`（`Δε` 的 greedy exam 半边）仍为单种子，仅在确需降 `Δε` 噪声时再补跑 6 种子。
+
+## 午后收口（2027-01-01 16:16 · `v2.4.49 / epirus328`）
+
+- **1+2 战果（原地两段式+融合+2P 抛光全链打通）**：
+  - **`ECO-F15-P4[hard]` 替 `ECO-CL-S50[hard]`**（`poolSig=e7c6ee188b1f`，`invited=0`）：单包 **`ΔOK=+2`**，同时翻绿 **`hard:laserEye 2→3/3`**（`858@50.1✓`）与 **`hard:bigT 5→6/6`**（`310@54.5✓`），稳保 `proto 3/3` / `drain` / `railgun` / `ring`；**`S=2.439 / G_eff=11.46`**（`long` 最大单卡仅 `15.6%`）、`unionN 22→26`、`swJs=0.0459`；**`negHolo(<0) 118→107` / `≤0: 137→126`**；`2P 97.06%/min 58.75%`（16/20 满分）、`human-seat` 双种子近乎全零、`JSD≥0.1081`、`diff-ladder 16/16 ≥5.43σ`。
+  - **全池覆盖**：**`OK 57 格 / 未达标 3 格（共欠 5 票）`**（`SOFT 30/30` 零退化；`hard` 仅剩 **`cannon 2/3 | miniT 1/3 | mine 1/3`**）。
+- **三处根因修复**：`supfit-gd.mjs`（`mapPackGot` 保留 `got.bead` 解锁 `charge#boom → laserEye`；窗口掩码 `best` 改在 `_win` 子集选型；`WIN_PREDS` 补 `charge`）；`measure-point.mjs`（`RID_BX` 将 `b-arena6-page-1214` 映回 `b-arena-pl-1214`）。
+- **`switchJs` 机理证实**：`entW=0.025 + anchorKlW=0.004 + lrDecay=cosine` 修复 Stage-2 PPO 换招率磨损（`S3-1034`: `0.0281→0.0341→0.0444`，`FS-CAN-R1`: `0.0521→0.1059`）。
+- **下一步**：只剩 **`hard` 最后 3 格（`cannon 2/3 | miniT 1/3 | mine 1/3`）**。优先攻 **`cannon 2→3/3`**（`FS-TR-BT3` 线上 `FS-CAN-R1` 已 `promote EXIT=0` + `swJs=0.1059` + `cannon 1720@61.4`，仅需把 `2P` 5 格和 `railgun/tank` 拉回）与 **`miniT 1→3/3`**（`HF68-50` 仅差 `0.018`），再收 `mine 1→3/3`（`MN-A6-U1S55` 仅差 `0.3pt`），即可冲击 **`60/60`（`hard 30/30 + soft 30/30`）**！

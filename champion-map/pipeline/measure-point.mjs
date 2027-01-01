@@ -85,7 +85,7 @@ const curRuler = (axis) => {
 const RID_A = curRuler('A'), RID_B = curRuler('B');
 const ARENA_EPOCH = (/(\d{4})$/.exec(RID_B) || ['', '1118'])[1];
 const RID_AX = RID_A.replace('-page-', '-exam-');
-const RID_BX = RID_B.replace('-page-', '-pl-');
+const RID_BX = RID_B.replace(/^b-arena6-page-/, 'b-arena-pl-').replace('-page-', '-pl-');
 const _xrow = rul.rows.find((r) => r[rul.ix.axis] === 'X' && r[rul.ix.status] === 'current');
 const RID_X = _xrow ? String(_xrow[rul.ix.ruler_id]) : '';   /* X 轴退役后为空 ⇒ 不跑 x 复测 */
 const bRow = rul.rows.find((r) => r[rul.ix.axis] === 'B' && r[rul.ix.status] === 'current');
