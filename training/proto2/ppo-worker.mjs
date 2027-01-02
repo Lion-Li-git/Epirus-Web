@@ -362,7 +362,7 @@ export function createRolloutEnv(opts) {
     }
 
     let tauntOppCasts = 0;
-    if (tauntOppProb > 0) {
+    if (tauntOppProb > 0 && n >= 3) {
       const tauntRng = mulberry32((seed * 2654435761 ^ gameSeq * 1597334677 ^ 0x517cc1b7) >>> 0);
       for (let pi = 0; pi < oppPids.length; pi++) {
         const oppPid = oppPids[pi];
@@ -659,11 +659,22 @@ export function createRolloutEnv(opts) {
           if (cp > bestP) { bestP = cp; tauntGuideIdx = ci; }
         }
       }
-      const quietDefTurn = quietDefPen > 0 && (threat.incoming || 0) === 0;
+      const oppAnyBead = quietDefPen > 0 && (state.p || []).some((q, qi) => qi !== pid && q && q.hp > 0 && ((q.elec || 0) > 0 || (q.boom || 0) > 0));
+      const quietDefTurn = quietDefPen > 0 && aliveLen >= 3 && (threat.incoming || 0) === 0 && oppMaxEp <= 1 && !oppAnyBead;
+      let quietAltCandIdx = -1;
+      if (quietDefTurn) {
+        let bestAltP = -1;
+        for (let ci = 0; ci < cands.length; ci++) {
+          const ck = cands[ci].key;
+          if (PURE_DEF_KEYS.has(ck) || (holoPen > 0 && ck === R.SK.HOLO)) continue;
+          const cp = fr.probs[ci] || 0;
+          if (cp > bestAltP) { bestAltP = cp; quietAltCandIdx = ci; }
+        }
+      }
       const ev0Base = (holoPen > 0 || payoffW > 0) && state.events ? state.events.length : null;
       curGame.decs.push({
         push: false,
-        condIdx, tauntCanSat, tauntGuideIdx, tauntLowEp, quietDefTurn, pairTape, pairIdx,
+        condIdx, tauntCanSat, tauntGuideIdx, tauntLowEp, quietDefTurn, quietAltCandIdx, quietAltIdx: -1, pairTape, pairIdx,
         tape: fr.tape,
         idx,
         oldLogPi,
@@ -1097,8 +1108,9 @@ export function createRolloutEnv(opts) {
             if (dk.push || !evs[k] || evs[k].outcome !== 'ok') continue;
             if (defCreditW > 0 && defBlocked[k] > 0) shape[k] += defCreditW * Math.min(2, defBlocked[k]);
             else if (zeroThreatDefPen > 0 && defBlocked[k] === 0 && PURE_DEF_KEYS.has(dk.key) && (dk.oppMaxEp || 0) === 0) shape[k] -= zeroThreatDefPen;
-            else if (quietDefPen > 0 && defBlocked[k] === 0 && PURE_DEF_KEYS.has(dk.key) && (dk.protoIncoming || 0) === 0) {
+            else if (quietDefPen > 0 && dk.quietDefTurn && defBlocked[k] === 0 && PURE_DEF_KEYS.has(dk.key)) {
               shape[k] -= quietDefPen;
+              dk.quietAltIdx = dk.quietAltCandIdx >= 0 ? dk.quietAltCandIdx : -1;
               batchStat.quietDefWaste = (batchStat.quietDefWaste || 0) + 1;
             }
           }
@@ -1129,6 +1141,7 @@ export function createRolloutEnv(opts) {
             tauntGuideIdx: ds[i].tauntGuideIdx,
             tauntLowEp: ds[i].tauntLowEp,
             quietDefTurn: ds[i].quietDefTurn,
+            quietAltIdx: ds[i].quietAltIdx,
             pairTape: ds[i].pairTape,
             pairIdx: ds[i].pairIdx,
             hctx: ds[i].hctx,
@@ -1210,8 +1223,16 @@ export function createRolloutEnv(opts) {
       }
       if (tauntRespondW > 0 && it.tauntGuideIdx >= 0 && (t.probs[it.tauntGuideIdx] || 0) < 0.85) {
         const gT = dLogPi(it.tauntGuideIdx, act.logits, it.tape.keys, temp, t);
-        const tw = tauntRespondW * (it.tauntLowEp ? 0.55 : 0.25);
+        const tw = tauntRespondW * (it.tauntLowEp ? 0.55 : 0.45);
         for (let j = 0; j < up.length; j++) up[j] -= tw * gT[j];
+      }
+      if (quietDefPen > 0 && it.quietAltIdx >= 0) {
+        const pPure = t.probs[it.idx] || 0;
+        if (pPure > 0.20) {
+          const gQ = dLogPi(it.quietAltIdx, act.logits, it.tape.keys, temp, t);
+          const qw = quietDefPen * 0.90 * (pPure - 0.20);
+          for (let j = 0; j < up.length; j++) up[j] -= qw * gQ[j];
+        }
       }
       const skipKl = (tauntRespondW > 0 && it.tauntGuideIdx >= 0) || (quietDefPen > 0 && it.quietDefTurn);
       if (klCand > 0 && it.probs0 && !skipKl) {

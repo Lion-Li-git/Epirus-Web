@@ -807,7 +807,7 @@ while (games < GAMES) {
       const mbItems = [];
       for (let k = s0; k < s1; k++) {
         const item = flat[order[k]];
-        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, condIdx: item.stp.condIdx, tauntGuideIdx: item.stp.tauntGuideIdx, tauntLowEp: item.stp.tauntLowEp, quietDefTurn: item.stp.quietDefTurn, pairTape: item.stp.pairTape, pairIdx: item.stp.pairIdx, A: item.A });
+        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, condIdx: item.stp.condIdx, tauntGuideIdx: item.stp.tauntGuideIdx, tauntLowEp: item.stp.tauntLowEp, quietDefTurn: item.stp.quietDefTurn, quietAltIdx: item.stp.quietAltIdx, pairTape: item.stp.pairTape, pairIdx: item.stp.pairIdx, A: item.A });
       }
       const mbAnchors = [];
       let anchorScale = 0;
