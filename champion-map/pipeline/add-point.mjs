@@ -66,6 +66,13 @@ function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, tar
     let links = widLinks.get(w);
     if (!links) { links = []; widLinks.set(w, links); }
     if (m.hotstartFrom) links.push({ wid: String(m.hotstartFrom).trim(), up: m.up ? String(m.up).trim() : '' });
+    if (Array.isArray(m.fusedFrom)) {
+      const fp = Array.isArray(m.fusedPaths) ? m.fusedPaths : [];
+      for (let i = 0; i < m.fusedFrom.length; i++) {
+        const fw = String(m.fusedFrom[i] || '').trim(), fu = String(fp[i] || '').trim();
+        if (fw || fu) links.push({ wid: fw, up: fu });
+      }
+    }
     if (m.soup && Array.isArray(m.soup.sources)) {
       for (const s of m.soup.sources) {
         if (s && (s.wid || s.path)) links.push({ wid: s.wid ? String(s.wid).trim() : '', up: s.path ? String(s.path).trim() : '' });
@@ -88,7 +95,11 @@ function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, tar
     const w = String(wid || '').trim(), u = String(up || '').trim();
     if (w || u) queue.push({ wid: w, up: u });
   };
-  if (startMeta.hotstartFrom) push(startMeta.hotstartFrom, startMeta.up || (startMeta.recipe && startMeta.recipe.env && startMeta.recipe.env.EPIRUS_SEEDPACK) || '');
+  if (startMeta.hotstartFrom) push(startMeta.hotstartFrom, startMeta.up || (Array.isArray(startMeta.fusedPaths) ? startMeta.fusedPaths[0] : '') || (startMeta.recipe && startMeta.recipe.env && startMeta.recipe.env.EPIRUS_SEEDPACK) || '');
+  if (Array.isArray(startMeta.fusedFrom)) {
+    const fp = Array.isArray(startMeta.fusedPaths) ? startMeta.fusedPaths : [];
+    for (let i = 0; i < startMeta.fusedFrom.length; i++) push(startMeta.fusedFrom[i], fp[i] || '');
+  }
   if (startMeta.soup && Array.isArray(startMeta.soup.sources)) {
     for (const s of startMeta.soup.sources) if (s) push(s.wid, s.path);
   }
@@ -114,7 +125,11 @@ function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, tar
       }
     }
     if (fileMeta) {
-      if (fileMeta.hotstartFrom) push(fileMeta.hotstartFrom, fileMeta.up);
+      if (fileMeta.hotstartFrom) push(fileMeta.hotstartFrom, fileMeta.up || (Array.isArray(fileMeta.fusedPaths) ? fileMeta.fusedPaths[0] : '') || '');
+      if (Array.isArray(fileMeta.fusedFrom)) {
+        const fp = Array.isArray(fileMeta.fusedPaths) ? fileMeta.fusedPaths : [];
+        for (let i = 0; i < fileMeta.fusedFrom.length; i++) push(fileMeta.fusedFrom[i], fp[i] || '');
+      }
       if (fileMeta.soup && Array.isArray(fileMeta.soup.sources)) {
         for (const s of fileMeta.soup.sources) if (s) push(s.wid, s.path);
       }
@@ -189,7 +204,7 @@ for (const [t, fk] of [[reg, 'fam'], [linMain, 'fam']]) { const fi = t.ix[fk]; i
  *   registry 的血统列；lineage 列只收显式 --lineage= 的真血统声明，缺省留空。 */
 if (LINEAGE === 'new') LINEAGE = '';
 const parentWid = String(meta.hotstartFrom || '').trim();
-const startUp = normRel(meta.up || (meta.recipe && meta.recipe.env && meta.recipe.env.EPIRUS_SEEDPACK) || '');
+const startUp = normRel(meta.up || (Array.isArray(meta.fusedPaths) ? meta.fusedPaths[0] : '') || (meta.recipe && meta.recipe.env && meta.recipe.env.EPIRUS_SEEDPACK) || '');
 const dispIds = new Set(display.rows.map((r) => r[display.ix.id]));
 const ancDirs = [dirname(PACK), join(rootDir, 'scratch/arms'), join(rootDir, 'docs/artifacts/obs6-coldstart'), join(rootDir, 'docs/artifacts'), join(rootDir, 'champion-map/chain-evidence')];
 const widMatch = (a, b) => Boolean(a && b && (a === b || (a.length >= 12 && b.startsWith(a)) || (b.length >= 12 && a.startsWith(b))));
@@ -207,13 +222,14 @@ const resolveOnMap = (upPath, wid, targetId = '') => {
 };
 let parentId = '', parentSrc = 'root';
 const hasSoupSources = Boolean(meta.soup && Array.isArray(meta.soup.sources) && meta.soup.sources.length);
+const hasFuseSources = Boolean(Array.isArray(meta.fusedFrom) && meta.fusedFrom.length);
 if (PARENT_ARG) {
   if (!dispIds.has(PARENT_ARG)) { console.error('⛔ --parent 指向不在图上的节点：' + PARENT_ARG); process.exit(2); }
   parentId = PARENT_ARG;
   const directOk = Boolean(parentWid && resolveOnMap(startUp, parentWid, PARENT_ARG) === PARENT_ARG);
-  const chainOk = !directOk && Boolean((parentWid || hasSoupSources) && findAncestorOnMap(meta, widOf(packText), ancDirs, resolveOnMap, rootDir, PARENT_ARG) === PARENT_ARG);
+  const chainOk = !directOk && Boolean((parentWid || hasSoupSources || hasFuseSources) && findAncestorOnMap(meta, widOf(packText), ancDirs, resolveOnMap, rootDir, PARENT_ARG) === PARENT_ARG);
   parentSrc = (directOk || chainOk) ? 'seedpack-wid' : 'seedpack';
-} else if (parentWid || hasSoupSources) {
+} else if (parentWid || hasSoupSources || hasFuseSources) {
   const direct = parentWid ? resolveOnMap(startUp, parentWid) : '';
   if (direct && dispIds.has(direct)) { parentId = direct; parentSrc = 'seedpack-wid'; }
   else {

@@ -59,6 +59,7 @@ function ensureChainIndex() {
         DISK_WIDS.add(w); if (w.length > 12) DISK_WIDS.add(w.slice(0, 12));
         const nexts = [];
         if (m.hotstartFrom) nexts.push(String(m.hotstartFrom).trim());
+        if (Array.isArray(m.fusedFrom)) for (const fw of m.fusedFrom) if (fw) nexts.push(String(fw).trim());
         if (m.soup && Array.isArray(m.soup.sources)) for (const s of m.soup.sources) if (s && s.wid) nexts.push(String(s.wid).trim());
         if (!nexts.length) continue;
         if (!WID_PARENT.has(w)) WID_PARENT.set(w, String(m.hotstartFrom || nexts[0]).trim());
