@@ -36,7 +36,7 @@ rejectUnknownFlags(argv, [
   'shapeKey', 'shapeW', 'shapeModes', 'arenaPool', 'arenaShapes', 'wastePen',
   'ecoMix', 'ecoPreset', 'unlock', 'unlockProb', 'payoffW',
   'selfPlayFrac', 'selfPlayEvery', 'poolOppFrac', 'poolOppPaths', 'poolOppPreset', 'workers', 'segEvery', 'snapEvery',
-  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
+  'tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'quietDefPen', 'tauntRespondW', 'tauntOppProb', 'holoPen', 'minePen', 'ruleVariant', 'allowLegacyWidth', 'allowDeadWidth', 'allowNoPayoff', 'crossFireW',
   'lrDecay', 'wd', 'logitL2', 'minibatchKlStop',
 ], 'ppo-train');
 
@@ -153,6 +153,13 @@ const DEF_CREDIT_W = Math.max(0, Number(arg('defCreditW', 0)));
 if (!Number.isFinite(DEF_CREDIT_W)) { console.error('⛔ --defCreditW 非有限'); process.exit(2); }
 const ZERO_THREAT_DEF_PEN = Math.max(0, Number(arg('zeroThreatDefPen', 0)));
 if (!Number.isFinite(ZERO_THREAT_DEF_PEN)) { console.error('⛔ --zeroThreatDefPen 非有限'); process.exit(2); }
+/* 2027-01-02 Route A：静局空防压制（治 R2 扎堆空反弹并拉升条件换招）+ 挑衅应答塑形与对手挑衅造幕面；缺省 0 逐位不变 */
+const QUIET_DEF_PEN = Math.max(0, Number(arg('quietDefPen', 0)));       // 可观威胁 incoming=0 且未挡下任何攻击的纯防/反弹罚分；0=关
+if (!Number.isFinite(QUIET_DEF_PEN)) { console.error('⛔ --quietDefPen 非有限'); process.exit(2); }
+const TAUNT_RESPOND_W = Math.max(0, Number(arg('tauntRespondW', 0)));   // 被挑衅且有合法攻击挑衅者候选时，合规奖/违约罚 + 轻量目标引导；0=关
+if (!Number.isFinite(TAUNT_RESPOND_W)) { console.error('⛔ --tauntRespondW 非有限'); process.exit(2); }
+const TAUNT_OPP_PROB = Math.max(0, Math.min(0.5, Number(arg('tauntOppProb', 0))));   // 训练对手在合法窗口向受训席出【挑衅】的概率（造幕面）；0=关
+if (!Number.isFinite(TAUNT_OPP_PROB)) { console.error('⛔ --tauntOppProb 非有限'); process.exit(2); }
 /* 2026-12-15 技能提效（PLAN-2026-12-15-percast-followup）：全息屏障条件惩罚 + 地雷自覆盖/过期惩罚，缺省 0 关 */
 const HOLO_PEN = Math.max(0, Number(arg('holoPen', 0)));   // 全息屏障"白送普通目标"那一下扣多少；0=关，在用剂量 0.28–0.40
 if (!Number.isFinite(HOLO_PEN)) { console.error('⛔ --holoPen 非有限'); process.exit(2); }
@@ -367,6 +374,9 @@ const envOpts = {
   privCritic: PRIV_CRITIC,
   defCreditW: DEF_CREDIT_W,
   zeroThreatDefPen: ZERO_THREAT_DEF_PEN,
+  quietDefPen: QUIET_DEF_PEN,
+  tauntRespondW: TAUNT_RESPOND_W,
+  tauntOppProb: TAUNT_OPP_PROB,
   holoPen: HOLO_PEN,
   minePen: MINE_PEN,
   lrDecay: LR_DECAY,
@@ -394,7 +404,7 @@ const mainEnv = createRolloutEnv(envOpts);
  * 只能靠人回忆 —— 与 `state.js` 的 `drainHpMax`、`resolve.js` 的 `maxRounds` 同一族 `||` 病，长在记录层。
  * ⇒ 两处落盘都从 `envOpts` 派生；`undefined` 显式写成 `null`（键必须在，0 必须还是 0）。
  * ⚠ 不含 `pv0`（那是权重不是配置）与 `cfg`（网络布局，`.meta.json` 的 `container` 已单列）。 */
-const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'holoPen', 'minePen', 'ruleVariant', 'arenaPool', 'arenaShapes',
+const SNAP_KEYS = ['tacBias', 'pfsp', 'pfspTeamFrac', 'mother', 'isFix', 'payoffDecay', 'shapeNorm', 'seqOutV2', 'bagFix', 'placeW', 'privCritic', 'defCreditW', 'zeroThreatDefPen', 'quietDefPen', 'tauntRespondW', 'tauntOppProb', 'holoPen', 'minePen', 'ruleVariant', 'arenaPool', 'arenaShapes',
   'lamC', 'lamF', 'lamExp', 'penDeadElec',
   'dmgW', 'clearW', 'beadSpendW', 'defTax', 'pierceW', 'condW', 'pairW', 'wastePen',
   'shapeKey', 'shapeW', 'shapeModes', 'crossFireW',
@@ -462,7 +472,7 @@ function dispatchRollout(pvBuf, spPacks, startSeq, count, extra) {
 
 function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
   if (WORKERS <= 1 || mbItems.length < WORKERS * 8) {
-    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, logitL2: LOGIT_L2, anchorScale })]);
+    return Promise.resolve([mainEnv.computeGradShard({ pv: pvBuf, items: mbItems, anchors: mbAnchors, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, tauntRespondW: TAUNT_RESPOND_W, quietDefPen: QUIET_DEF_PEN, logitL2: LOGIT_L2, anchorScale })]);
   }
   const perI = Math.floor(mbItems.length / WORKERS), remI = mbItems.length % WORKERS;
   const perA = Math.floor(mbAnchors.length / WORKERS), remA = mbAnchors.length % WORKERS;
@@ -474,7 +484,7 @@ function dispatchGrad(pvBuf, mbItems, mbAnchors, anchorScale) {
     if (cI <= 0 && cA <= 0) continue;
     const subI = mbItems.slice(offI, offI + cI); offI += cI;
     const subA = mbAnchors.slice(offA, offA + cA); offA += cA;
-    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, logitL2: LOGIT_L2, anchorScale }));
+    jobs.push(workerCall(workerPool[wi], { cmd: 'grad', pv: pvBuf, items: subI, anchors: subA, temp: TEMP, clipEps: CLIP_EPS, entW: ENT_W, klCand: KL_CAND, condW: COND_W, pairW: PAIR_W, tauntRespondW: TAUNT_RESPOND_W, quietDefPen: QUIET_DEF_PEN, logitL2: LOGIT_L2, anchorScale }));
   }
   return Promise.all(jobs);
 }
@@ -519,7 +529,9 @@ function buildAnchorBuffer() {
         if (bestRare) {
           keyHits[bestRare] = (keyHits[bestRare] || 0) + 1;
           captured.push({ tape: fr.tape, probs0: Float64Array.from(t0.probs), tag: bestRare });
-        } else if (genCount < genCap && ancRng() < 0.08) {
+        } else if (genCount < genCap && ancRng() < 0.08 &&
+                   !(QUIET_DEF_PEN > 0 && state.round === 2) &&
+                   !(TAUNT_RESPOND_W > 0 && state.p && state.p[pid] && state.p[pid].tauntActive)) {
           genCount++;
           captured.push({ tape: fr.tape, probs0: Float64Array.from(t0.probs), tag: 'gen' });
         }
@@ -591,6 +603,8 @@ console.log('# ppo-train ‖ 起点 ' + UP.replace(/^.*[\\/]/, '') + ' ‖ param
   (IS_FIX ? ' ‖ isFix=1' : '') + (PAYOFF_DECAY ? ' ‖ payoffDecay=1' : '') + (SHAPE_NORM ? ' ‖ shapeNorm=' + SHAPE_NORM_RAW : '') +
   (PLACE_W > 0 ? ' ‖ placeW=' + PLACE_W : '') + (PRIV_CRITIC ? ' ‖ privCritic=1' : '') +
   (DEF_CREDIT_W > 0 ? ' ‖ defCredit=' + DEF_CREDIT_W : '') + (ZERO_THREAT_DEF_PEN > 0 ? ' ‖ zeroThreatPen=' + ZERO_THREAT_DEF_PEN : '') +
+  (QUIET_DEF_PEN > 0 ? ' ‖ quietDefPen=' + QUIET_DEF_PEN : '') +
+  (TAUNT_RESPOND_W > 0 || TAUNT_OPP_PROB > 0 ? ' ‖ tauntResp=' + TAUNT_RESPOND_W + '/opp=' + TAUNT_OPP_PROB : '') +
   (HOLO_PEN > 0 ? ' ‖ holoPen=' + HOLO_PEN : '') + (MINE_PEN > 0 ? ' ‖ minePen=' + MINE_PEN : '') +
   (TRAIN_CONFIG.seqOutV2 ? ' ‖ seqOutV2=1' : ' ‖ ⚠ seqOutV2=0') +
   (TRAIN_CONFIG.bagFix ? ' ‖ bagFix=1' : ' ‖ ⚠ bagFix=0(self.bag23恒0)') + ' ‖ seed=' + SEED);
@@ -639,6 +653,10 @@ while (games < GAMES) {
     totStat.minePurified = (totStat.minePurified || 0) + (bs.minePurified || 0);
     totStat.clearKills = (totStat.clearKills || 0) + (bs.clearKills || 0);
     totStat.pierceDmg = (totStat.pierceDmg || 0) + (bs.pierceDmg || 0);
+    totStat.quietDefWaste = (totStat.quietDefWaste || 0) + (bs.quietDefWaste || 0);
+    totStat.tauntOk = (totStat.tauntOk || 0) + (bs.tauntOk || 0);
+    totStat.tauntFail = (totStat.tauntFail || 0) + (bs.tauntFail || 0);
+    totStat.tauntOppCasts = (totStat.tauntOppCasts || 0) + (bs.tauntOppCasts || 0);
   }
   episodes.sort((a, b) => a.gameSeq - b.gameSeq);
   if (PFSP) {
@@ -789,7 +807,7 @@ while (games < GAMES) {
       const mbItems = [];
       for (let k = s0; k < s1; k++) {
         const item = flat[order[k]];
-        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, condIdx: item.stp.condIdx, pairTape: item.stp.pairTape, pairIdx: item.stp.pairIdx, A: item.A });
+        mbItems.push({ tape: item.stp.tape, idx: item.stp.idx, oldLogPi: item.stp.oldLogPi, behaviorLogPi: item.stp.behaviorLogPi, explored: item.stp.explored, probs0: item.stp.probs0, condIdx: item.stp.condIdx, tauntGuideIdx: item.stp.tauntGuideIdx, tauntLowEp: item.stp.tauntLowEp, quietDefTurn: item.stp.quietDefTurn, pairTape: item.stp.pairTape, pairIdx: item.stp.pairIdx, A: item.A });
       }
       const mbAnchors = [];
       let anchorScale = 0;
@@ -887,6 +905,8 @@ while (games < GAMES) {
       ((HOLO_PEN > 0 || (totStat.holoHits || 0) > 0) ? ' ‖ holo效/普废/防废=' + (totStat.holoHits || 0) + '/' + (totStat.holoWaste || 0) + '/' + (totStat.holoDefWaste || 0) : '') +
       (MINE_PEN > 0 ? ' ‖ mine覆/罚/无incoming/有incoming但没炸=' + (totStat.mineOverwrites || 0) + '/' + (totStat.mineExpires || 0) + '/' + (totStat.mineExpireNoArrival || 0) + '/' + (totStat.mineExpireWithArrival || 0) : '') +
       ((PIERCE_W > 0 || CLEAR_W > 0) ? ' ‖ 防穿伤害/清防=' + (totStat.pierceDmg || 0) + '/' + (totStat.clearKills || 0) : '') +
+      (QUIET_DEF_PEN > 0 ? ' ‖ 静局空防罚=' + (totStat.quietDefWaste || 0) : '') +
+      ((TAUNT_RESPOND_W > 0 || TAUNT_OPP_PROB > 0) ? ' ‖ 挑衅应答(对/违/注)=' + (totStat.tauntOk || 0) + '/' + (totStat.tauntFail || 0) + '/' + (totStat.tauntOppCasts || 0) : '') +
       /* 12-17：`--penDeadElec` 此前只在 worker 里累加、**从不外露**（与 `batchStat.shapeHits` 老账同族）
        *   ⇒ "开了旋钮却没命中"和"开了也命中了"在日志上长得一样。命中数一条话说清，缺省关时不印。 */
       (PEN_DEAD_ELEC > 0 ? ' ‖ 死电珠罚命中 ' + totStat.deadElec + ' 次' : '') +
@@ -920,6 +940,6 @@ writeFileSync(OUT + '.meta.json', JSON.stringify(Object.assign({
 }, TRAIN_CONFIG, {
   updates: upd, wallSecs: +secs.toFixed(1), gamesPerSec: +(games / Math.max(0.05, secs)).toFixed(1),
   container: { v: packed.v, input: got.cfg.input, dof: packed.dims.dof, gen: packed.dims.gen, hid2: ly.hid2, n: packed.n },
-  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, keyCounts: totStat.keyCounts, shapeHits: totStat.shapeHits, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, deadElecHits: totStat.deadElec, beadSpendBonus: totStat.beadSpendBonus, beadSpendEvents: totStat.beadSpendEvents, beadExpireEvents: totStat.beadExpireEvents, zipBad: totStat.zipBad },
+  loop: { meanScore: totStat.score / Math.max(1, games), protoUses: totStat.keyCounts[R.SK.PROTO] || 0, laserUses: totStat.keyCounts[R.SK.LASER_EYE] || 0, keyCounts: totStat.keyCounts, shapeHits: totStat.shapeHits, payoffHits: totStat.payoffHits, beadSpent: totStat.beadSpent, beadExp: totStat.beadExp, deadElecHits: totStat.deadElec, beadSpendBonus: totStat.beadSpendBonus, beadSpendEvents: totStat.beadSpendEvents, beadExpireEvents: totStat.beadExpireEvents, quietDefWaste: totStat.quietDefWaste || 0, tauntOk: totStat.tauntOk || 0, tauntFail: totStat.tauntFail || 0, tauntOppCasts: totStat.tauntOppCasts || 0, zipBad: totStat.zipBad },
 }), null, 1), 'utf8');
 console.log('  ✔ 完成 耗时 ' + secs.toFixed(1) + 's (' + (games / Math.max(0.05, secs)).toFixed(1) + ' g/s) → ' + OUT);
