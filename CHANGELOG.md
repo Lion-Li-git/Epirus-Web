@@ -10,7 +10,15 @@
 
 ## v2.5.0 — 01-02 午班（**历史首达全池 `60/60` 满覆盖（`hard 30/30 + soft 30/30`，0 欠票）** ‖ `MN-MP3B[hard]` 替 `MN-A6-U1S55` + `TN-HW6[hard]` 替 `TN-PRO3` ‖ 5 枚失败代表批量入图 ‖ 训练/归因/孪生特征/前端全套缺陷修复 `fp 7da4f9a6→b7b58b41` ‖ `fx-pool0102a` ‖ `epirus333`）
 
-> 产物点名（D82）：MN-MP3B.bak, TN-HW6.bak, CS7H1.bak, DP-S1.bak, MINE-W2.bak, M4U-MW2.bak, MN-MP4.bak
+> 产物点名（D82）：MN-MP3B.bak, TN-HW6.bak, CS7H1.bak, DP-S1.bak, MINE-W2.bak, M4U-MW2.bak, MN-MP4.bak, ECO-R2W7S85.bak, EL-R2W7S80.bak, HF-R2W6.bak
+
+- **01-02 晚班补充（本地加载提示修复 + AI 思维简报 + 路线 A 盲弹/挑衅/换招专项三件原地升级，`poolSig 5c302c0821f6 → 0ceaa9bd1dfc`，`invited=0`）**：
+  - **训练侧路线 A 旋钮（[`80bda9f7`](https://github.com/Lion-Li-git/Epirus-Web/commit/80bda9f7) + [`6f8d7d9a`](https://github.com/Lion-Li-git/Epirus-Web/commit/6f8d7d9a)）**：在 [ppo-train.mjs](training/proto2/ppo-train.mjs) 与 [ppo-worker.mjs](training/proto2/ppo-worker.mjs) 新增默认关闭的 `--quietDefPen`（含仅在多人静局低能 `aliveLen≥3 && oppMaxEp≤1 && 无珠` 且 `pPure>20%` 时触发的自限解析铰链）、`--tauntOppProb` 与 `--tauntRespondW`（限定 `n≥3` 多人局），破除 R2 饱和梯度消失并保住 1v1 混合防御；`rulesFingerprint` 保持 `b7b58b41`，默认路径同 seed 逐位一致（`wid=880be770c8259fc6`）。
+  - **三件全门零豁免原地升级（`pool-batch-swap` 全链；`whatif ΔOK=+0`、覆盖保持 `60/60` 满格、`hard:bigT` 效票 `7→8`）**：
+    - `ECO-R2W7S85.bak[hard]` 替 `ECO-F15-P4`（`0.85×ECO-R2W7+0.15×ECO-F15-P4`，`wid=2a1703ec3b93bfba`；纯中转源 `ECO-R2W7` 记入 `chain-meta.tsv`）：R2 盲反弹 `100%→33%(28.8%)`、挑衅 `33%→100%`、换招 JS `0.0473→0.0665(+40.6%)`、反弹出手 `3274→1345(-59%)` 有效率 `18.6%→22.0%`、2P `98.91%/min 85.63%`（0 落后）、`promote --dry --support=0 EXIT=0`、B 轴 `x2=0.662`、双种子人席 `seatKill=0`。
+    - `EL-R2W7S80.bak[soft]` 替 `EL24-50`（`0.80×EL-R2W7+0.20×EL24-50`，`wid=ddbb7ea2e7fdbe9d`；纯中转源 `EL-R2W7` 记入 `chain-meta.tsv`）：R2 盲反弹 `100%→50%(42.4%)`、挑衅 `33%→100%`、换招 JS `0.0333→0.0547(+64.3%)`、反弹出手 `1928→898(-53%)` 有效率 `18.8%→20.7%`、2P `95.50%/min 50.63%` 过门、`promote --dry --support=0 EXIT=0`（`G4 5.0%/28.3%`、花珠 `85.7%`）、双种子人席 `seatKill=0`。
+    - `HF-R2W6.bak[hard]` 替 `HF-MTQ4`（单父直系，`wid=66dbb9ac307c2cab`）：R2 盲反弹 `100%→17%(22.0%)`、反弹出手 `7125→2798(-61%)` 有效率 `18.0%→28.8%`、`miniT 0.354→0.522`、8P 真池配对胜母本 `+20.0pt(multi)/+4.3pt(long)`、2P `97.38%/min 61.25%` 过门、`promote --dry --support=0 EXIT=0`（`E 1%`、`场A 25.9%`）、B 轴 `x2=0.655`、双种子人席 `seatKill=0`。
+  - **24 池终态改善**：全池平均 R2 盲反弹概率 **`68.6% → 60.0%`**（`-8.6pt`）、平均挑衅合规 **`11.1% → 15.3%`**（`+4.2pt`）、平均 `switchJs` **`0.0761 → 0.0771`**；修掉 [measure-point.mjs](champion-map/pipeline/measure-point.mjs) 读取已归档 `coords-gen3-1105.tsv` 的陈旧路径；`diff-ladder`（`fast`：8 组 × 4 seed × 500 局）**16/16 正序分离且 `≥3.06σ`**，`LADDER_CLAIM` 已自动同步；退役 `ECO-F15-P4.json` / `EL24-50.json` / `HF-MTQ4.json` 已按 AGENTS §24 隔离至仓外。
 
 - **训练/归因/引擎/前端缺陷修复（`rulesFingerprint 7da4f9a6 → b7b58b41`）**：
   - **PPO 管线修复**：[ppo-worker.mjs](training/proto2/ppo-worker.mjs) 补齐 `reflect` 分支 `e.by === 'armor'` 的藤甲反伤 `payoffW` 与 `payHit[ai]=1`（消除 `--wastePen` 误罚）；解耦 `--isFix=1` 的离策略截断 IS（`isWeight = min(1, exp(oldLogPi - behaviorLogPi))`）与 PPO 信任域裁剪（`ratio = exp(logPi - oldLogPi)`），修复 `--unlock` 低概率动作遇 `A < 0` 在 Epoch 0 即被截断归零的问题；`--pierceW` 补齐 `card.pierce.reflect`（激光剑破反弹）；同种子默认路径（`payoffW=0`）改前/改后 `wid = 1b0cb57f1278f387` 逐位一致（`AGENTS.md §17`）。新增 `selftest2.mjs` `T24` 行为回归。

@@ -286,10 +286,8 @@ if (!FROM_STAGING) {
       for (const [flag, out] of [['--allLong=1', feasLongOut], ['--allMulti=1', feasShortOut]]) {
         if (REUSE && hasFile(out)) { console.log('↷ 复用已测：' + basename(out)); continue; }
         if (!wroteFin) {
-          const bg = readTable(join(HERE, 'archive/2026-11-11-legacy-data/coords-gen3-1105.tsv'));
-          const row = new Array(bg.header.length).fill('');
-          row[bg.ix.id] = ID; row[bg.ix.path] = rel;
-          writeTable(fIn, { header: bg.header, rows: bg.rows.concat([row]) }, { backup: false });
+          /* feas.mjs 只读 id 与 path 两列（--ids=ID 下无需加载已归档的 legacy coords-gen3-1105.tsv） */
+          writeTable(fIn, { header: ['id', 'path'], rows: [[ID, rel]] }, { backup: false });
           wroteFin = true;
         }
         tasks.push(async () => {
