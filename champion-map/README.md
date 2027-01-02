@@ -14,9 +14,8 @@
 | **非图纯中转链证据** | [`data/chain-meta.tsv`](data/chain-meta.tsv)（说明见 [`chain-evidence/README.md`](chain-evidence/README.md)） | 200 行轻量台账（`251.1 KB`，替代 `70.91 MB` 中转 `.bak`），供 `add-point` / `pipeline-audit` 验链 |
 | **池成员两级技能覆盖报告** | `skill-report.html` + `data/skill-report/` | 由 `build-skill-page.mjs` 生成；夹具锚在 `data/skill-report/fixtures.tsv` |
 | **某枚包能不能上槽** | `data/page/promote.tsv` | `promote-champion` 落盘结果 |
-| **人席回归基准** | `pool-seat-90210.tsv` / `pool-seat-90211.tsv` | 双种子 canonical 人席结果；历史原始回执为 `seat-raw-*.txt` |
+| **人席回归基准** | `pool-seat-90210.tsv` / `pool-seat-90211.tsv` | 双种子 canonical 人席结果（新运行原始回执落 `scratch/seat-raw/`；旧 42 份 `seat-raw-*.txt` 已于 2027-01-02 迁出仓外冷备） |
 | **重复包与别名** | `dupes-manifest.tsv` / `coords-aliases.tsv` / `pack-aliases.tsv` | 与去重及别名解析配套 |
-| **历史归档表** | `archive/` | 旧批次与 `2026-12-19-legacy-data/`（不进 git，仅本机留档） |
 
 ## 二、页面（产物，不许手改）
 

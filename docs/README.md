@@ -22,8 +22,7 @@
 | [`MAP-PIPELINE.md`](MAP-PIPELINE.md) | **地图测点与统一数据管线说明** | 进图与重烘排查 |
 | [`TRAINING-RUN-LOG.md`](TRAINING-RUN-LOG.md) | **训练参数固定台账**（超参 / 上游 / 读数流水） | 训练复现 |
 | [`MEASUREMENTS.md`](MEASUREMENTS.md) | **测量口径与尺度总表** | 评测对照 |
-| [`CHAMPION-CANDIDATES.md`](CHAMPION-CANDIDATES.md) | 历史候选登记说明 | 历史查档 |
-| `skill-report*.html` | 早期冠军技能分布报表（4 份；现役池页见 `champion-map/skill-report.html`） | 由 `tools/skill-report*.mjs` 重新生成 |
+| `skill-report.html` / `skill-report-cmp.html` | 技能分布报表（现役池页见 `champion-map/skill-report.html`） | 由 `tools/skill-report*.mjs` 重新生成 |
 
 ⚠️ **规则是用户的**：`js/core/*` 与这两份 RULES 文档里的裁定，改动一律只能由用户裁定；两个代理（DS / Qoder）不许自行"还原"或"顺手统一"。
 
@@ -72,6 +71,7 @@
 | `CHANGELOG.md` 里 v1.5.129 及更早的逐字条目 | 同上（第一次压缩留下的那一段索引，现在并成一份 384 行） | v1.5.145（DS） |
 | `docs/research/` 顶层 **2026-10-31 及更早**的 49 份过程账 | `docs/research/archive/2026-11-06-october-sweep/` 同名文件 | 11-06（v2.0.1 收尾；16 处活引用已同步改：`docs/README` 三处、`GATE-SHIFTS` 三处、源码注释 13 处） |
 | `docs/research/handoff/` 24 份旧交接 ‖ `docs/research/` 顶层 10 份零引用旧 PLAN/STATUS/HANDOFF/FINDING | `docs/research/archive/2026-11-25-doc-sweep/` 同名文件 | 11-25（通宵清理；活引用面零命中，历史软引用保留） |
+| `docs/research/` 顶层 149 份无活引用散文档 ‖ 35 个零引用 `evidence-*` 目录 ‖ `docs/research/archive/` 未跟踪旧归档（1,536 份）‖ `docs/` 5 份零引用旧件（`CHAMPION-CANDIDATES.md` 等） | 迁入仓外冷备 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-2027-01-02-b\`（git 历史与 `v2.5.0` 标签永久可查；`docs/research/` 顶层现仅留 29 份活引用/`2027-01` 最新记录及 20 个被引 `evidence-*`） | 2027-01-02 |
 | `champion-map/index-2v-18.html` ‖ `index-2v-20.html` ‖ `index-2v-all.html`（3.4 MB） | **已删除** —— 三合一后由单页 `champion-map/index.html` 取代；要读旧版从 git 历史取 | 11-06 |
 | `champion-map/` 里 25 份**零代码引用**的数据回执（`seat-*` / `k8*` / `opphuman-verdict-*` 等） | `docs/research/archive/2026-11-06-champion-map-cleanup/`（对照表 `INDEX.tsv`） | 11-06 |
 | `champion-map/*.tsv` ‖ `*.txt` 里**没有任何人按文件名点名**的 77 张点数据表 | 同一目录下那份单文件容器 `champion-map/point-data.tsv`（读法：`node champion-map/point-data.mjs` 的 `rows(batch)` / `valueOf(batch,id,metric)` / `reconstruct('<旧表名>')`） | 10-13（v1.7.4 · §E593 夜班 S1；**判据在 v1.7.6 改过一次** —— "文件名被源码点名"的表**一律留盘，注释里点名也算**，所以 `epsfull-tier-*`、`cont1200-*` 这 6 张又回到了盘上） |
