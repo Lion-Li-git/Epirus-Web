@@ -55,15 +55,26 @@
       try { return _ok(JSON.parse(t), 'json', null); } catch (e) { /* 落到外壳分支 */ }
     }
 
-    /* ② 产物外壳：window.EPIRUS_CHAMPION_3P = { ... }; —— 槽位由外壳名判定 */
-    const m = /EPIRUS_CHAMPION(_3P)?\s*=\s*/.exec(s);
-    if (m) {
-      const b = s.indexOf('{', m.index + m[0].length);
-      const body = b >= 0 ? _balancedObject(s, b) : null;
-      if (body) {
-        try { return _ok(JSON.parse(body), 'bundle', m[1] ? '3p' : '2p'); }
-        catch (e) { return { ok: false, reason: 'parse-error' }; }
-      }
+    /* ② 产物外壳：window.EPIRUS_CHAMPION_3P = { ... }; —— 槽位由外壳名判定
+     * 2027-01-02（§154 对齐 arch2.mjs:readPack2）：同一文件里出现多处非 _META 的载荷赋值必拒，
+     * 避免静默只取第一块造成浏览器与训练侧身份分裂。 */
+    const reShell = /EPIRUS_CHAMPION(_3P)?\s*=\s*/g;
+    const shellHits = [];
+    let mh;
+    while ((mh = reShell.exec(s)) !== null) {
+      const b = s.indexOf('{', mh.index + mh[0].length);
+      if (b < 0 || /[^\s]/.test(s.slice(mh.index + mh[0].length, b))) continue;
+      const body = _balancedObject(s, b);
+      if (!body) continue;
+      shellHits.push({ slot: mh[1] ? '3p' : '2p', body: body });
+      reShell.lastIndex = b + body.length;
+    }
+    if (shellHits.length > 1) {
+      return { ok: false, reason: 'multi-payload', got: shellHits.length, want: 1 };
+    }
+    if (shellHits.length === 1) {
+      try { return _ok(JSON.parse(shellHits[0].body), 'bundle', shellHits[0].slot); }
+      catch (e) { return { ok: false, reason: 'parse-error' }; }
     }
 
     /* ③ 兜底：把最外层那对花括号切出来 */

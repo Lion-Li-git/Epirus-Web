@@ -14,7 +14,8 @@
  * 用法：node training/proto2/browser-parity.mjs [--pack=docs/artifacts/obs6-coldstart/EQ-S4-E9.bak] [--perShape=6]
  */
 import { sandbox, loadChamp } from '../../tools/audit-lib.mjs';
-import { install, layout, packInstallCfg, readPack2, packCfgExit } from './arch2.mjs';
+import { install, layout, packInstallCfg, readPack2, packCfgExit, make as makeArch2 } from './arch2.mjs';
+import { scene as obs3Scene, candOf as obs3CandOf } from './obs3.mjs';
 import { collectFixtures } from './head-health.mjs';
 
 const W = sandbox();
@@ -215,6 +216,47 @@ if (!sameSeq) {
     seqRepacked.trace.every((v, i) => v === seqBrowse.trace[i]);
   console.log('P7 浏览器侧 `P.pack(2.0)` 往返：v=' + packed.v + ' ‖ len=' + packed.a.length + ' ‖ 重打 4242 逐手相同=' + sameRt + (sameRt ? ' ✔' : ''));
   if (!sameRt) { console.error('⛔ P7 不过：P.pack→P.unpack 后推理行为分叉'); process.exit(8); }
+}
+
+/* ---- P9（2027-01-02 回归）：obs3b 训练/浏览器逐位一致（锁 acts[k].e.key）+ obs6 beadAfford/pierceVsVisible ---- */
+{
+  const W3t = sandbox(), W3b = sandbox();
+  const cfg3b = { input: 'obs3b', seatH: 16, actH: 8, hid: 32, hid2: 24 };
+  const ins3 = install(W3t, cfg3b);
+  const a3 = makeArch2(ins3.L, W3t.EpirusTrainer.mulberry32(20270102));
+  const pk3 = W3t.EpirusPolicy.pack(a3);
+  const bp3 = W3b.EpirusPolicy2.unpack(pk3, W3b);
+  if (!bp3) { console.error('⛔ P9：obs3b 包在浏览器侧解包失败'); process.exit(8); }
+  const st3 = W3t.EpirusState.createState('multi', { next: W3t.EpirusTrainer.mulberry32(77) }, 5);
+  for (let r = 0; r < 3; r++) {
+    W3t.EpirusResolve.startTurn(st3);
+    for (let pid = 0; pid < 5; pid++) {
+      if (st3.p[pid].hp <= 0) continue;
+      W3t.EpirusState.attemptAction(st3, pid, r === 0 ? W3t.EpirusRules.SK.JI : (pid === 0 ? W3t.EpirusRules.SK.GUARD : W3t.EpirusRules.SK.JI), {});
+    }
+    W3t.EpirusResolve.resolveActions(st3);
+    W3t.EpirusResolve.endTurn(st3);
+  }
+  const cands3 = W3t.EpirusPolicy.candidatesFor(st3, 0, W3t.EpirusPlay.legalActions(st3, 0).filter((l) => l.affordable));
+  const o3t = W3t.EpirusPolicy.forwardCands(st3, 0, cands3, a3, { temp: 0.5 });
+  const o3b = W3b.EpirusPolicy2.forwardCands(W3b, st3, 0, cands3, bp3, { temp: 0.5 });
+  let max3Diff = 0;
+  for (let i = 0; i < o3t.logits.length; i++) max3Diff = Math.max(max3Diff, Math.abs(o3t.logits[i] - o3b.logits[i]));
+  /* obs6 特征语义：beadAfford 读 cost.beads；pierceVsVisible 只对 LASER_EYE vs baguaExtra 亮 1 */
+  const stF = W3t.EpirusState.createState('long', { next: W3t.EpirusTrainer.mulberry32(88) }, 5);
+  stF.p[0].ep = 5; stF.p[0].elec = 0; stF.p[0].boom = 1;
+  stF.p[1].baguaExtra = true;
+  const scF = obs3Scene(W3t, stF, 0, 'obs6', 1, 1);
+  const bRailNo = obs3CandOf(scF, { key: W3t.EpirusRules.SK.RAILGUN, target: 1 }).base[20];
+  stF.p[0].elec = 1;
+  const scF2 = obs3Scene(W3t, stF, 0, 'obs6', 1, 1);
+  const bRailOk = obs3CandOf(scF2, { key: W3t.EpirusRules.SK.RAILGUN, target: 1 }).base[20];
+  const pTank = obs3CandOf(scF2, { key: W3t.EpirusRules.SK.TANK, target: 1 }).base[23];
+  const pLaser = obs3CandOf(scF2, { key: W3t.EpirusRules.SK.LASER_EYE, target: 1 }).base[23];
+  const featOk = bRailNo === 0 && bRailOk === 1 && pTank === 0 && pLaser === 1;
+  console.log('P9 obs3b 逐位一致 & obs6 特征修复：obs3b maxDiff=' + max3Diff.toExponential(2) +
+    ' ‖ beadAfford(0/1)=' + bRailNo + '/' + bRailOk + ' ‖ pierceVsVisible(tank/laser)=' + pTank + '/' + pLaser + (max3Diff === 0 && featOk ? ' ✔' : ''));
+  if (max3Diff !== 0 || !featOk) { console.error('⛔ P9 不过：obs3b 分叉或 beadAfford/pierceVsVisible 特征回归'); process.exit(8); }
 }
 
 console.log('\n⇒ 浏览器侧与训练侧对同一枚 2.0 包**逐位同分**，且四种拒读都有牙。包=' + PACK + ' ‖ 观测面 dof=' + (raw.dims && raw.dims.dof) + ' ‖ 参数 ' + raw.a.length + ' 条');

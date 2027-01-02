@@ -715,7 +715,7 @@ while (games < GAMES) {
       }
       if (CLEAR_W > 0 && allowPosShape) {
         const cs = preShrinkClearStats(row.evs || [], seat, ds.length);
-        for (const r of cs.rewards) shape[r.decision] += CLEAR_W;
+        for (const r of cs.rewards) shape[r.decision] += CLEAR_W * (r.share != null ? r.share : 1);
         stat.clearKills += cs.rewarded;
         stat.clearDeaths += cs.deaths;
         stat.clearShrink += cs.shrink;

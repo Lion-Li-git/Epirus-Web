@@ -22,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { dirname, join, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { damageCreditShare } from './damage-attribution.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CORE = ['js/core/rules.js', 'js/core/state.js', 'js/core/resolve.js', 'js/core/play.js',
@@ -372,9 +373,12 @@ export function ringWallProbe(W, params, mode, GAMES) {
     Play.autoGameN(st, ch);
     for (const e of st.events) {
       if (e.type === 'action' && e.pid === seat && e.outcome === 'ok' && e.key === R.SK.MINI_T) miniT++;
-      if (e.type === 'damage' && e.source === seat) {
-        dmg += e.amt || 0;
-        if (e.via) hitsByKey[e.via] = (hitsByKey[e.via] || 0) + 1;
+      if (e.type === 'damage') {
+        const dShare = damageCreditShare(e, seat);
+        if (dShare > 0) {
+          dmg += (e.amt || 0) * dShare;
+          if (e.via) hitsByKey[e.via] = (hitsByKey[e.via] || 0) + dShare;
+        }
       }
       /* v1.5.38（复核 §5-5）：验收要看的第二栏 —— **由我造成的作废**（`byPid === 我`）。
        * 旧工具只数 `voided` 总数（含别人造成的），而 §5-1 修好后事件里才有 `byPid`。 */
@@ -465,11 +469,12 @@ export function attackAttribution(events, seat) {
   const byTarget = {}, byTargetDmg = {}; let total = 0, dmg = 0;
   for (const e of (events || [])) {
     if (e.type !== 'damage') continue;
-    if (e.source !== seat) continue;
+    const share = damageCreditShare(e, seat);
+    if (!(share > 0)) continue;
     if (!e.via) continue;              // 无 via = 非技能伤害（梦魇/挑衅违约）⇒ 不算"出手瞄准"
-    total++; dmg += (e.amt || 0);
-    byTarget[e.to] = (byTarget[e.to] || 0) + 1;
-    byTargetDmg[e.to] = (byTargetDmg[e.to] || 0) + (e.amt || 0);
+    total += share; dmg += (e.amt || 0) * share;
+    byTarget[e.to] = (byTarget[e.to] || 0) + share;
+    byTargetDmg[e.to] = (byTargetDmg[e.to] || 0) + (e.amt || 0) * share;
   }
   return { total: total, dmg: dmg, byTarget: byTarget, byTargetDmg: byTargetDmg, targets: Object.keys(byTarget).length };
 }
@@ -913,8 +918,9 @@ export function densityProfile(W, params, mode, GAMES) {
         acts++;
         if (e.key === R.SK.JI) ji++;
         if (isDmg(e.key)) { dmgActs++; gAtk++; }
-      } else if (e.type === 'damage' && e.source != null) {
-        dealt += e.amt;   // source==null 的伤害是终局收缩（不可归因）⇒ 不计
+      } else if (e.type === 'damage' && e.reason !== '终局收缩' &&
+        (e.source != null || e.attributedTo != null || (Array.isArray(e.sourceShares) && e.sourceShares.length > 0))) {
+        dealt += e.amt;   // 终局收缩等不可归因伤害不计；激光眼/天火/地雷/爆头按真实归因计入
         gDealt += e.amt;
       }
     }
@@ -1164,12 +1170,18 @@ export function aggressionProfile(W, params, GAMES, opts) {
            * **不能再用 `source == null`** —— 地雷伤害按规则就是无来源（N20 第 6 条），
            * 天火刚被裁定为无目标伤害（R57）也是 `null` ⇒ 旧哨兵会把"收缩前第一颗雷/第一发天火"
            * 误判成收缩开始 ⇒ **场B 清场被系统性少读**（而它正是这一夜的拦路门）。 */
-          if (e.source === me) dealt += e.amt;
+          const myShare = e.source === me ? 1 : damageCreditShare(e, me);
+          if (myShare > 0) dealt += e.amt * myShare;
           if (e.to === me) {
             taken += e.amt;
             /* v1.5.65：终局收缩的伤害**没有 source**（不可格挡、不计来源）⇒ 单独统计，
              * 否则"场 B 里冠军不该挨打"会被收缩的伤打破（实测 3.00/局 = 3 血全掉）。 */
-            if (e.source != null) takenOpp += e.amt;
+            const fromOpp = e.reason !== '终局收缩' && (
+              (e.source != null && e.source !== me) ||
+              (e.attributedTo != null && e.attributedTo !== me) ||
+              (Array.isArray(e.sourceShares) && e.sourceShares.some((p) => p != null && p !== me))
+            );
+            if (fromOpp) takenOpp += e.amt;
           }
         }
       }
@@ -1251,7 +1263,14 @@ export function preShrinkClearStats(events, seat, actionCount) {
     if (e.type === 'damage') {
       const shrink = e.reason === '终局收缩';
       if (shrink) shrinkStarted = true;
-      lastDamage.set(e.to, { source: e.source == null ? null : e.source, ai, shrink });
+      lastDamage.set(e.to, {
+        type: 'damage',
+        source: e.source == null ? null : e.source,
+        attributedTo: e.attributedTo == null ? null : e.attributedTo,
+        sourceShares: Array.isArray(e.sourceShares) ? e.sourceShares : null,
+        ai,
+        shrink,
+      });
       continue;
     }
     if (e.type !== 'death' || e.pid === seat) continue;
@@ -1259,10 +1278,11 @@ export function preShrinkClearStats(events, seat, actionCount) {
     const d = lastDamage.get(e.pid);
     if (e.reason === '回魂回合结束' || !d) { stats.unattributed++; continue; }
     if (shrinkStarted || d.shrink) { stats.shrink++; continue; }
-    if (d.source !== seat) { stats.foreign++; continue; }
+    const share = damageCreditShare(d, seat);
+    if (!(share > 0)) { stats.foreign++; continue; }
     if (d.ai !== ai || d.ai < 0 || d.ai >= actionCount) { stats.stale++; continue; }
     stats.rewarded++;
-    stats.rewards.push({ decision: d.ai, pid: e.pid });
+    stats.rewards.push({ decision: d.ai, pid: e.pid, share });
   }
   return stats;
 }

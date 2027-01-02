@@ -3705,12 +3705,20 @@ if (DOSE_ON) varietyMaxLanded = Math.max(varietyMaxLanded, countVarietyLanded(r.
         seen[e.pid] = true;
         if (!rounds[cur]) rounds[cur] = {};
       } else if (e.type === 'damage') {
-        if (cur < 0 || e.to == null || e.source == null) continue;
+        if (cur < 0 || e.to == null) continue;
         if (!rounds[cur]) rounds[cur] = {};
         const rr = rounds[cur][e.to] || (rounds[cur][e.to] = {});
-        rr[e.source] = (rr[e.source] || 0) + (e.amt || 0);
+        if (e.source != null) {
+          rr[e.source] = (rr[e.source] || 0) + (e.amt || 0);
+        } else if (e.attributedTo != null) {
+          rr[e.attributedTo] = (rr[e.attributedTo] || 0) + (e.amt || 0);
+        } else if (Array.isArray(e.sourceShares) && e.sourceShares.length) {
+          const shareAmt = (e.amt || 0) / e.sourceShares.length;
+          for (const sp of e.sourceShares) if (sp != null) rr[sp] = (rr[sp] || 0) + shareAmt;
+        }
       } else if (e.type === 'voided') {
-        if (e.byPid !== seat) continue;
+        const hitMe = e.byPid === seat || (Array.isArray(e.byPids) && e.byPids.indexOf(seat) >= 0);
+        if (!hitMe) continue;
         const v = e.voids;
         if (!v || v === R.SK.JI) continue;
         hits.push({ r: cur, to: e.pid, guard: R.GUARD_FAMILY.indexOf(v) >= 0 });
@@ -3858,9 +3866,11 @@ function countVariety(events, seat) {
         /* v1.5.113（与 `audit-lib` 同步修）：哨兵用收缩**自己的标记**，不能用 `source == null`
          * （地雷/天火按规则就是无来源伤害 ⇒ 旧口径会提前停止计数、**少算清场**）。 */
         if (e.reason === '终局收缩') shrink = true;
-        else if (e.to != null) lastBy[e.to] = e.source;       // 覆盖式：最后一次伤害者才可能算凶手
+        else if (e.to != null) lastBy[e.to] = { source: e.source, attributedTo: e.attributedTo, sourceShares: e.sourceShares };       // 覆盖式：最后一次伤害者才可能算凶手
       } else if (e.type === 'death') {
-        if (!shrink && e.pid !== seat && lastBy[e.pid] === seat) n++;
+        const lb = lastBy[e.pid];
+        const bySeat = !!lb && (lb.source === seat || (lb.source == null && (lb.attributedTo === seat || (Array.isArray(lb.sourceShares) && lb.sourceShares.indexOf(seat) >= 0))));
+        if (!shrink && e.pid !== seat && bySeat) n++;
       }
     }
     return n;

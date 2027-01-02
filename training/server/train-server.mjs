@@ -24,7 +24,7 @@ const PORT = Math.max(1024, Math.min(65535, Number(portFlag ? portFlag.slice(7) 
 const TOKEN = tokenFlag ? tokenFlag.slice(8) : randomBytes(24).toString('hex');
 if (!TOKEN) throw new Error('--token 不能为空');
 
-const DEFAULT_UP = 'docs/artifacts/CN-CS8-GS3.bak';
+const DEFAULT_UP = 'docs/artifacts/MN-MP3B.bak';
 const LATEST_OUT_REL = 'scratch/arms/ui-train-latest.bak';
 
 let activeChild = null;

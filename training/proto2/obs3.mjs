@@ -603,10 +603,12 @@ export function candOf(sc, cand) {
   const dmg = (def.dmg && def.dmg.amt) || 0;
   const t1 = cand.target != null ? sc.state.p[cand.target] : null;
   const t2 = cand.target2 != null ? sc.state.p[cand.target2] : null;
+  const needElec = (cost.beads && cost.beads.elec) || (!cost.ok && !me.infiniteEnergy && def.energyNeeds && def.energyNeeds.elec) || 0;
+  const needBoom = (cost.beads && cost.beads.boom) || (!cost.ok && !me.infiniteEnergy && def.energyNeeds && def.energyNeeds.boom) || 0;
   const beadAfford = sc.bagFix
     ? (cand.bead === 'elec' ? Math.min(me.elec || 0, 1)
       : cand.bead === 'boom' ? Math.min(me.boom || 0, 1)
-      : (((me.elec || 0) >= (cost.elec || 0) && (me.boom || 0) >= (cost.boom || 0)) ? 1 : 0))
+      : (((me.elec || 0) >= needElec && (me.boom || 0) >= needBoom) ? 1 : 0))
     : (cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1));
   const hiddenReady = ((me.chains || []).length > 0 && cand.key === R.SK.DRAIN) || (me.hp <= 1 && (me.vampire || me.nightmare));
   const oppN = sc.seats.length - 1;
@@ -617,10 +619,10 @@ export function candOf(sc, cand) {
     def.continuous ? 1 : 0, def.energyNeeds ? 1 : 0, cand.bead === 'elec' ? 1 : 0, cand.bead === 'boom' ? 1 : 0,
     cost.ok ? 1 : 0, Math.max(-1, Math.min(1, (me.ep - c) / 4)), beadAfford,
     !!(t1 && dmg > 0 && dmg >= t1.hp) ? 1 : 0, dmg > 0 ? 1 : 0,
-    /* ⚑ `pierceVsVisible` 只该看**决策时刻真存在的盾**：`baguaExtra` 是上回合架势过到本回合的唯一一位
-     *   （`resolve.js:172` 的 `p.baguaExtra = !!p.guardNext`，而 `guardNext` 只由无极变速写）。
-     *   旧写法把 `tauntActive`（挑衅义务）也算进"可见盾"——那不是盾，且它在 `t?obligation` 里已经各写一遍。 */
-    !!(t1 && def.pierce && def.pierce.defense && t1.baguaExtra) ? 1 : 0,
+    /* ⚑ `pierceVsVisible` 只该看**决策时刻真存在且本招真能破的盾**：`baguaExtra` 是上回合架势过到本回合的唯一一位
+     *   （`resolve.js:227` 的 `p.baguaExtra = !!p.guardNext`，而 `guardNext` 只由无极变速写）；
+     *   `pierce.defense` 不破八卦阵，唯一能破可见 `baguaExtra` 的单体招是 `LASER_EYE`（2027-01-02 修正）。 */
+    !!(t1 && t1.baguaExtra && cand.key === R.SK.LASER_EYE) ? 1 : 0,
     isAoe ? Math.max(0, oppN) / NMAX : 0, isAoe ? Math.min(sc.sums[0] * 12, 12) / 12 : 0,
     /* `endgame` = 本局真的进终局了：只剩两人 / 逼近**本模式**回合上限 / 已进入收缩掉血段 */
     (sc.alive.length <= 2 || sc.state.round >= sc.maxR - 4 || (sc.sd > 0 && sc.state.round >= sc.sd)) ? 1 : 0, hiddenReady ? 1 : 0,

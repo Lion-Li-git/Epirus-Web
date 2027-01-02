@@ -855,6 +855,10 @@ t('D110 冠军包解析单一来源：吃得下产物 .bak 外壳 / 纯 JSON / �
   ok(X.extract('/* 注释 */\nwindow.EPIRUS_CHAMPION = {"v":7,"params":[1,2]};\n').slot === '2p', '2P 外壳（含前置注释）必须判成 2p');
   const tricky = X.extract('window.EPIRUS_CHAMPION_3P = {"v":7,"note":"}; not end"};');
   ok(tricky.ok && tricky.slot === '3p' && tricky.pack.note === '}; not end', '外壳解析必须按花括号配对，字符串里的 `};` 不得截断包');
+  const withMeta = X.extract('window.EPIRUS_CHAMPION_3P = {"v":7,"note":"EPIRUS_CHAMPION_3P = {}"};\nwindow.EPIRUS_CHAMPION_3P_META = {"id":"x"};');
+  ok(withMeta.ok && withMeta.slot === '3p', '单载荷 + _META 与载荷字符串内的伪匹配必须正常解出');
+  const multiPayload = X.extract('window.EPIRUS_CHAMPION_3P = {"v":7,"a":[1]};\nwindow.EPIRUS_CHAMPION_3P = {"v":7,"a":[2]};');
+  ok(multiPayload.ok === false && multiPayload.reason === 'multi-payload', '双载荷 .bak 必须拒绝（对齐 arch2.mjs:readPack2 §154，实测 ' + JSON.stringify(multiPayload) + '）');
 });
 
 t('D146 G4 `--force` 越线例外的判定必须是被**覆盖**的纯函数（v1.5.202）：它原来只在"在位包 G4 红了"那天才求值', function () {

@@ -535,6 +535,27 @@ t('D106 场A/场B 打印器必须真的能工作（`probe-aggr` 曾长期每行�
   ], 0, 1);
   ok(clearUnattributed.rewarded === 0 && clearUnattributed.unattributed === 1,
     'clearW 无目标伤害或回魂结束死亡时不许兜底奖励最近攻击');
+  const clearLaser = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: null, attributedTo: null, sourceShares: [0], to: 1, amt: 1, via: R.SK.LASER_EYE },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearLaser.rewarded === 1 && clearLaser.rewards[0].share === 1,
+    'clearW 必须认单人激光眼 sourceShares=[seat] 击杀');
+  const clearSharedLaser = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: null, attributedTo: null, sourceShares: [0, 2], to: 1, amt: 1, via: R.SK.LASER_EYE },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearSharedLaser.rewarded === 1 && clearSharedLaser.rewards[0].share === 0.5,
+    'clearW 多人合波激光眼 sourceShares=[0,2] 按 0.5 份额归因');
+  const clearFirestorm = preShrinkClearStats([
+    { type: 'action', pid: 0, outcome: 'ok' },
+    { type: 'damage', source: null, attributedTo: 0, to: 1, amt: 2, via: R.SK.FIRESTORM },
+    { type: 'death', pid: 1, reason: 'HP 归零' },
+  ], 0, 1);
+  ok(clearFirestorm.rewarded === 1 && clearFirestorm.rewards[0].share === 1,
+    'clearW 必须认天火 attributedTo=seat 击杀');
 });
 
 /* 〔撤编 2026-11-19〕原 D158 产物自证 EPIRUS_* 配方 —— 主语 train-3p（EFFECTIVE_ENV）已删；pg-train/supfit-gd 的配方自证走 --flag 与 meta，见 training/README.md */

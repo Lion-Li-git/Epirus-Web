@@ -130,7 +130,7 @@
     me.vampire = false; me.vampHeal = 0;                   // 吸血鬼公爵（R47；2026-12-22 用户裁定：净化可以清，进度清零）
     me.chains = [];                                        // 铁索连环（R45；2026-12-22 用户裁定：净化可断链，双向）
     for (const q of state.p) if (q && q.chains && q.chains.length) q.chains = q.chains.filter(function (x) { return x !== pid; });
-    if (n >= 1) { me.hp += n - 1; ev(state, { type: 'heal', pid: pid, amt: n - 1, reason: '净化' }); }
+    if (n > 1) { me.hp += n - 1; ev(state, { type: 'heal', pid: pid, amt: n - 1, reason: '净化' }); }
     ev(state, { type: 'purify', pid: pid, curses: stickers, buffs: n });
   }
 
@@ -1038,7 +1038,7 @@
         if (!iA || !iB || iA.t1 == null || iB.t1 == null || iA.t2 == null) continue;
         if (iA.t1 === B && iB.t1 === A && iA.t2 === iB.t2) {
           ev(state, { type: 'hidden', name: '聚光炮', pid: A, to: iA.t2 });
-          rawDamage(state, iA.t2, 1, '聚光炮', 'focusCannon', { type: R.DMG.FIRELIGHT });
+          rawDamage(state, iA.t2, 1, '聚光炮', 'focusCannon', { type: R.DMG.FIRELIGHT, sourceShares: [A, B] });
           usedEdge[A] = true; usedEdge[B] = true;
           usedByHidden[A] = true; usedByHidden[B] = true;
         }
@@ -1124,7 +1124,9 @@
         let totalCost = 0;
         for (const l of lightning) {
           setVoid(state, l.pid, '避雷针');
-          rawDamage(state, l.pid, 1, '避雷针反噬', 'rod', { type: R.DMG.ELECTRIC, noMine: true });
+          rawDamage(state, l.pid, 1, '避雷针反噬', 'rod', rodUsers.length === 1
+            ? { type: R.DMG.ELECTRIC, noMine: true, attributedTo: rodUsers[0] }
+            : { type: R.DMG.ELECTRIC, noMine: true, sourceShares: rodUsers.slice() });
           totalCost += (R.byKey[l.key].cost || 0);
         }
         const share = round2(totalCost / rodUsers.length);
@@ -1145,7 +1147,7 @@
     runMiniTRing(state, miniEntries);
     for (const ent of miniTChainOrder(state, miniEntries)) runMiniTHit(state, ent);
 
-    // ====== ②b 镜面复制小雷 pri5（若自身与来源皆未被真实小雷作废且不属 N15/N16 隐藏边，按小雷口径执行） ======
+    // ====== ②b 镜面复制小雷 pri5（若自身未被真实小雷作废且不属 N15/N16 隐藏边，来源被作废不影响复制） ======
     const miniHidden = hiddenMirrorSetOf(state);
     const mirMiniEntries = [];
     for (const m of turnOrder(state)) {
@@ -1170,7 +1172,7 @@
     for (const tk in miniByTarget) {
       if (miniByTarget[tk].length >= 2) {
         ev(state, { type: 'hidden', name: '合二为一', pids: miniByTarget[tk].slice(), to: +tk });
-        rawDamage(state, +tk, 1, '合二为一', 'unite', { type: R.DMG.ELECTRIC });
+        rawDamage(state, +tk, 1, '合二为一', 'unite', { type: R.DMG.ELECTRIC, sourceShares: miniByTarget[tk].slice() });
       }
     }
 
@@ -1182,7 +1184,7 @@
     }
     runBigTBatch(state, bigEntries);
 
-    // ====== ③b 镜面复制大雷 pri4（自身与来源未被前面小雷/大雷作废且不属 N15/N16 隐藏边时，按大雷规则作废/禁用/传导） ======
+    // ====== ③b 镜面复制大雷 pri4（若自身未被前面小雷/大雷作废且不属 N15/N16 隐藏边，来源被作废不影响复制） ======
     const bigHidden = hiddenMirrorSetOf(state);
     const mirBigEntries = [];
     for (const m of turnOrder(state)) {

@@ -16,7 +16,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requirePayoff, requireWidened, requireLiveWidth, requireLiveStart } from './net-banner.mjs';
-import { install, layout, paramCount, make, verifyWired, V_FOR_GEN, packInstallCfg, genOf } from './arch2.mjs';
+import { install, layout, paramCount, make, verifyWired, V_FOR_GEN, packInstallCfg, genOf, readPack2 } from './arch2.mjs';
+import { createRolloutEnv } from './ppo-worker.mjs';
+import { tapeForward, tailOf } from './pg-lib.mjs';
 import { encode as obs3Encode, setAblate, seqLayout } from './obs3.mjs';
 import { createArena2 } from './arena2.mjs';
 import { shapesFromArg } from './roster-lib.mjs';
@@ -725,6 +727,59 @@ const O3 = await import('./obs3.mjs');
      ' ‖ unlock=firestorm 读 fireWeakNow=' + fsUsesFireWeak +
      ' ‖ holo 正奖与 holoPen 解耦=' + holoDecoupled +
      ' ‖ privCritic 维度同步=' + privTrainDim + '/' + privWorkerDim);
+}
+
+{
+  /* T24（2027-01-02 修复回归）：
+   *   ① ppo-worker reflect 分支覆盖 e.by === 'armor'（藤甲反伤兑现 + payHit 防 wastePen 误罚）；
+   *   ② --pierceW 覆盖 card.pierce.reflect（剑破反弹）；
+   *   ③ --isFix=1 行为测试：解耦 off-policy 截断 IS (π_old / μ) 与 PPO 信任域裁剪 (π_θ / π_old)，
+   *      unlock 抬升的低概率动作在 Epoch 0 遇到负优势 A < 0 时不得被立即裁剪归零，且 ratio 越界仍须裁剪。 */
+  const pwCode = readFileSync(join(import.meta.dirname, 'ppo-worker.mjs'), 'utf8');
+  const hasArmorReflect = pwCode.indexOf("e.by === 'armor' && ds[ai].key === R.SK.ARMOR") >= 0;
+  const hasPierceReflect = pwCode.indexOf('card.pierce.defense || card.pierce.reflect') >= 0;
+  const pack24 = readPack2('docs/artifacts/MN-A6-U1S55.bak');
+  const env24 = createRolloutEnv({ cfg: packInstallCfg(pack24).cfg, isFix: true });
+  const pv24 = Float64Array.from(pack24.a);
+  const rb24 = env24.runBatch({ pv: pv24, seed: 7, startSeq: 0, count: 4, temp: 0.5 });
+  let st24 = null, pickIdx24 = -1, logPi24 = 0;
+  for (const ep of rb24.episodes || []) {
+    for (const s of ep.steps || []) {
+      const a = tapeForward(s.tape, pv24, env24.ly);
+      const t = tailOf(a.logits, s.tape.keys, 0.5);
+      for (let i = 0; i < t.probs.length; i++) {
+        if (t.probs[i] >= 1e-3 && t.probs[i] <= 0.15) {
+          st24 = s; pickIdx24 = i; logPi24 = Math.log(t.probs[i]); break;
+        }
+      }
+      if (st24) break;
+    }
+    if (st24) break;
+  }
+  /* 模拟 unlock 将稀有动作 (π_old ∈ [0.001, 0.15]) 抬升到 μ = min(0.5, 4*π_old)：Epoch 0 时 ratio = 1，但 π_old / μ = 0.25 << 1 - clipEps */
+  const behLogPi24 = logPi24 + Math.log(4);
+  const gNegUnclipped = env24.computeGradShard({
+    pv: pv24, temp: 0.5, clipEps: 0.15, entW: 0, klCand: 0, anchorScale: 0, condW: 0, pairW: 0, logitL2: 0,
+    items: [{ tape: st24.tape, idx: pickIdx24, oldLogPi: logPi24, behaviorLogPi: behLogPi24, explored: false, A: -1.0, condIdx: -1 }],
+    anchors: [],
+  });
+  let gNorm1 = 0;
+  for (let i = 0; i < gNegUnclipped.grad.length; i++) gNorm1 += gNegUnclipped.grad[i] * gNegUnclipped.grad[i];
+  /* 对照：当 π_θ / π_old = exp(-0.5) ≈ 0.606 < 0.85 时，负优势必须被信任域裁剪 */
+  const gNegClipped = env24.computeGradShard({
+    pv: pv24, temp: 0.5, clipEps: 0.15, entW: 0, klCand: 0, anchorScale: 0, condW: 0, pairW: 0, logitL2: 0,
+    items: [{ tape: st24.tape, idx: pickIdx24, oldLogPi: logPi24 + 0.5, behaviorLogPi: behLogPi24, explored: false, A: -1.0, condIdx: -1 }],
+    anchors: [],
+  });
+  let gNorm2 = 0;
+  for (let i = 0; i < gNegClipped.grad.length; i++) gNorm2 += gNegClipped.grad[i] * gNegClipped.grad[i];
+  const isFixOk = gNegUnclipped.clipCnt === 0 && gNorm1 > 1e-12 && gNegClipped.clipCnt === 1 && gNorm2 === 0;
+  ok(hasArmorReflect && hasPierceReflect && isFixOk,
+     'T24 ppo-worker 2027-01-02 修复 ‖ armor反伤payoff=' + hasArmorReflect +
+     ' ‖ pierceW含reflect=' + hasPierceReflect +
+     ' ‖ isFix负优势Epoch0不误裁=' + isFixOk +
+     ' (clip0=' + gNegUnclipped.clipCnt + ' norm0=' + Math.sqrt(gNorm1).toExponential(2) +
+     ' clipDrift=' + gNegClipped.clipCnt + ' normDrift=' + Math.sqrt(gNorm2).toExponential(2) + ')');
 }
 console.log(fails.length ? '\n⛔ 自证未过 ' + fails.length + ' 条 ⇒ 结构不进下一环' : '\n⇒ ' + done + ' 条自证全过：2.0 原型可以进训练环');
 process.exit(fails.length ? 8 : 0);

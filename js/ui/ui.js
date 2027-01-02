@@ -2202,7 +2202,19 @@ function toast(msg, ms) {
     const el = $('tr-token');
     let token = (el && el.value) || '';
     if (!token) { try { token = sessionStorage.getItem('epirus.trainToken') || ''; } catch (e) { /* ignore */ } }
-    if (!token) { try { token = new URL(location.href).searchParams.get('token') || ''; } catch (e) { /* ignore */ } }
+    if (!token) {
+      try {
+        const u = new URL(location.href);
+        const qTok = u.searchParams.get('token') || '';
+        if (qTok) {
+          token = qTok;
+          u.searchParams.delete('token');
+          if (typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+            history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+          }
+        }
+      } catch (e) { /* ignore */ }
+    }
     token = String(token || '').trim();
     if (token && el) el.value = token;
     if (token) { try { sessionStorage.setItem('epirus.trainToken', token); } catch (e) { /* ignore */ } }
@@ -2225,19 +2237,37 @@ function toast(msg, ms) {
   }
   const EVAL_GAMES = 30;
   if ($('btn-eval')) $('btn-eval').textContent = '评测冠军(' + EVAL_GAMES + '局/基线)';
+  function pickPoolEvalMember() {
+    const ms = loadPool();
+    if (!ms || !ms.length) return null;
+    for (const m of ms) if (m.tier === 'hard' && POOL.params[m.id]) return m;
+    for (const m of ms) if (POOL.params[m.id]) return m;
+    for (const m of ms) if (m.tier === 'hard') return m;
+    return ms[0];
+  }
   function evalTargetChamp() {
     resetMultiChampCache();
     const multi = loadMultiChamp();
     if (multi && (multiChampFrom === 'local' || sessionMultiChampSet)) {
       return { params: multi, label: '本机 2.0/多人冠军' };
     }
+    const c2 = Champ.store.load();
+    if (c2 && Champ.store.lastSource === 'local') {
+      return { params: c2, label: '本机 2P 冠军' };
+    }
+    const pm = pickPoolEvalMember();
+    if (pm && POOL.params[pm.id]) {
+      return { params: POOL.params[pm.id], label: '2.0 冠军池代表（' + pm.id + '）' };
+    }
+    if (pm) {
+      return { poolId: pm.id, label: '2.0 冠军池代表（' + pm.id + '）' };
+    }
     const cf = champForCount(B.players || 2);
     if (cf && cf.params) {
-      const tag = (cf.from && String(cf.from).indexOf('local') === 0) ? '本机自训/导入冠军' : '内置冠军';
+      const tag = (cf.from && String(cf.from).indexOf('local') === 0) ? '本机自训/导入冠军' : '内置回退单包';
       return { params: cf.params, label: tag };
     }
-    const c2 = Champ.store.load();
-    if (c2) return { params: c2, label: Champ.store.lastSource === 'local' ? '本机 2P 冠军' : '内置 2P 冠军' };
+    if (c2) return { params: c2, label: '内置 2P 回退单包' };
     return null;
   }
   let evalJob = null;
@@ -2251,12 +2281,13 @@ function toast(msg, ms) {
     h += '</table>';
     box.innerHTML = h;
   }
-  function doEval() {
-    if (evalJob) { evalJob.cancel(); evalJob = null; }
-    const target = evalTargetChamp();
-    if (!target) { if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>'; return; }
+  function startEvalWithTarget(target) {
     const btn = $('btn-eval');
-    if (btn) btn.disabled = true;
+    if (!target || !target.params) {
+      if (btn) btn.disabled = false;
+      if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>';
+      return;
+    }
     if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--dim)">评测中（' + target.label + '）… 0%</p>';
     evalJob = Champ.quickEvalAsync(EVAL_GAMES, Date.now() % 100000, target.params,
       function (done, total, nm, rows) {
@@ -2269,6 +2300,35 @@ function toast(msg, ms) {
         renderEvalTable(target, rows, '完成');
       });
   }
+  function doEval() {
+    if (evalJob) { evalJob.cancel(); evalJob = null; }
+    const target = evalTargetChamp();
+    if (!target) { if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--red)">还没有冠军可评测。</p>'; return; }
+    const btn = $('btn-eval');
+    if (btn) btn.disabled = true;
+    if (target.poolId && !target.params) {
+      const L = (typeof window !== 'undefined') ? window.EpirusPoolLoader : null;
+      if (L && typeof L.ensure === 'function') {
+        if ($('tr-evalbox')) $('tr-evalbox').innerHTML = '<p style="color:var(--dim)">正在按需加载 ' + target.label + '…</p>';
+        L.ensure([target.poolId]).then(function () {
+          const pk = L.get(target.poolId);
+          let p = null;
+          try { p = pk ? P.unpack(pk, true) : null; } catch (e) { p = null; }
+          if (p) { POOL.params[target.poolId] = p; startEvalWithTarget({ params: p, label: target.label }); return; }
+          const cf = champForCount(B.players || 2);
+          startEvalWithTarget(cf && cf.params ? { params: cf.params, label: '内置回退单包' } : null);
+        }).catch(function () {
+          const cf = champForCount(B.players || 2);
+          startEvalWithTarget(cf && cf.params ? { params: cf.params, label: '内置回退单包' } : null);
+        });
+        return;
+      }
+      const cf = champForCount(B.players || 2);
+      startEvalWithTarget(cf && cf.params ? { params: cf.params, label: '内置回退单包' } : null);
+      return;
+    }
+    startEvalWithTarget(target);
+  }
   function fetchProbe(base) {
     const token = remoteToken();
     if (!token) return Promise.resolve({ ok: false, needToken: true });
@@ -2280,7 +2340,7 @@ function toast(msg, ms) {
   }
   function trainParams() {
     const mode = ($('tr-mode') && $('tr-mode').value) || 'ppo';
-    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/CN-CS8-GS3.bak';
+    const up = ($('tr-up') && $('tr-up').value) || 'docs/artifacts/MN-MP3B.bak';
     const defGens = mode === 'supfit' ? 60 : 1000;
     const defBatch = mode === 'ppo' ? 96 : mode === 'pg' ? 48 : 600;
     const defLr = mode === 'ppo' ? 0.00008 : mode === 'pg' ? 0.0003 : 0.0004;
@@ -2309,6 +2369,14 @@ function toast(msg, ms) {
     if (!remoteToken()) {
       if ($('tr-remote')) $('tr-remote').textContent = '请先填写启动服务时显示的令牌';
       return;
+    }
+    if (cfg.mode === 'ppo' && !(cfg.payoffW > 0)) {
+      const upId = String(cfg.up || '').replace(/^.*[\\/]/, '').replace(/\.bak$/i, '');
+      const ms = loadPool() || [];
+      if (ms.some(function (m) { return m && m.id === upId; })) {
+        if ($('tr-remote')) $('tr-remote').textContent = '⛔ 起点包 ' + upId + ' 属于现役冠军池，PPO 入口闸要求收益权重 payoffW > 0（防止洗掉母本稀有技能）；请将「收益权重」调回 > 0（推荐 0.14）后再启动';
+        return;
+      }
     }
     remoteHistory = [];
     if ($('tr-seeds-status')) $('tr-seeds-status').textContent = '';
@@ -2648,6 +2716,7 @@ function toast(msg, ms) {
       case 'empty': return '文件为空或没有可解出的权重';
       case 'shell': return '文件格式不支持，请使用纯 JSON 或 window.EPIRUS_CHAMPION* 赋值包装';
       case 'weights': return '权重数组含非数值/NaN（第 ' + (info.got != null ? info.got : '?') + ' 个），请重新导出';
+      case 'multi-payload': return '文件包含多份冠军权重载荷（' + got + want + '），请先清理为单载荷文件再导入';
       default: return '无法识别为冠军 JSON（' + (reason || 'unknown') + '）';
     }
   }

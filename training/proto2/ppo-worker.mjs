@@ -876,7 +876,7 @@ export function createRolloutEnv(opts) {
                 const tl = ds[ai].targetLastSkill;
                 const defTarget = R.GUARD_FAMILY.includes(tl) || tl === R.SK.REFLECT || tl === R.SK.TRANSFER;
                 const card = R.byKey[e.via];
-                const isPierce = !!(card && card.pierce && card.pierce.defense) || e.via === R.SK.CANNON || e.via === R.SK.LASER_EYE;
+                const isPierce = !!(card && card.pierce && (card.pierce.defense || card.pierce.reflect)) || e.via === R.SK.CANNON || e.via === R.SK.LASER_EYE;
                 if (defTarget && isPierce) { shape[ai] += pierceW * Math.min(2, sdAmt); batchStat.pierceDmg = (batchStat.pierceDmg || 0) + sdAmt; }
               }
               if ((effPayoffW > 0 || payHit) && e.via === R.SK.TANK && ds[ai].key === R.SK.TANK) {
@@ -934,6 +934,12 @@ export function createRolloutEnv(opts) {
               if (effPayoffW > 0) {
                 const inc = Math.min(2.0 * effPayoffW - protoPaid, effPayoffW * Math.min(2, e.amt || 1));
                 if (inc > 0) { shape[ai] += inc; protoPaid += inc; batchStat.payoffHits.proto++; }
+              }
+              if (payHit) payHit[ai] = 1;
+            } else if (e.by === 'armor' && ds[ai].key === R.SK.ARMOR) {
+              if (effPayoffW > 0) {
+                const inc = Math.min(2.0 * effPayoffW - armorPaid, effPayoffW * Math.min(2, e.amt || 1));
+                if (inc > 0) { shape[ai] += inc; armorPaid += inc; batchStat.payoffHits.armor++; }
               }
               if (payHit) payHit[ai] = 1;
             }
@@ -1050,7 +1056,7 @@ export function createRolloutEnv(opts) {
         }
         if (clearW > 0 && allowPosShape) {
           const cs = preShrinkClearStats(row.evs || [], seat, ds.length);
-          for (const r of cs.rewards) shape[r.decision] += clearW;
+          for (const r of cs.rewards) shape[r.decision] += clearW * (r.share != null ? r.share : 1);
           batchStat.clearKills += cs.rewarded;
         }
       }
@@ -1118,10 +1124,12 @@ export function createRolloutEnv(opts) {
       let clipped = false;
       let effRatio = ratio;
       if (isFixOn && it.behaviorLogPi != null) {
-        const isLogRatio = Math.max(-20, Math.min(20, logPi - it.behaviorLogPi));
-        const isRatio = Math.exp(isLogRatio);
-        effRatio = Math.min(1 + clipEps, Math.max(0, isRatio));
-        clipped = (A >= 0 && isRatio > 1 + clipEps) || (A < 0 && isRatio < 1 - clipEps);
+        /* 2027-01-02 修复：解耦 off-policy 截断重要性权重 (π_old / μ, 封顶 1) 与 PPO 信任域裁剪 (π_θ / π_old)。
+         * 旧写法拿 isRatio = π_θ / μ 直接与 1 - clipEps 比，导致 unlock 抬升的低概率动作在 Epoch 0 就把所有 A < 0 裁剪归零。 */
+        const isLogWeight = Math.max(-20, Math.min(20, it.oldLogPi - it.behaviorLogPi));
+        const isWeight = Math.min(1, Math.exp(isLogWeight));
+        effRatio = isWeight * ratio;
+        clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);
         if (clipped) clipCnt++;
       } else {
         clipped = (A >= 0 && ratio > 1 + clipEps) || (A < 0 && ratio < 1 - clipEps);

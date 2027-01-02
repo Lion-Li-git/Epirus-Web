@@ -1171,6 +1171,7 @@
     play(st3, SK.PURIFY, SK.JI);
     eq(st3.p[0].vampHeal, 0, '净化清除尚未触发的吸血鬼累计');
     eq(st3.p[0].hp, 3, '单状态 n=1 回0');
+    ok(!st3.events.some(function (e) { return e.type === 'heal' && e.pid === 0; }), '单状态 n=1 不得发出 amt=0 的幽灵 heal 事件');
   });
 
   t('R60d 铁索连环可被净化：双向清 chains，每条连边计1项（2026-12-22 用户裁定）', function () {
@@ -1193,6 +1194,41 @@
     const pe2 = m.events.filter(function (e) { return e.type === 'purify' && e.pid === 0; })[0];
     eq(pe2 && pe2.buffs, 2, '两条铁索连边各计1');
     eq(m.p[0].hp, 6, '两条连边 n=2 回1');
+  });
+
+  t('R60e 特殊/隐藏伤害归因（避雷针反噬/合二为一/聚光炮带 attributedTo 或 sourceShares）', function () {
+    // ① 单避雷针反噬 ⇒ attributedTo = 避雷针施法者
+    const sRod = S.createState('multi', noJudge(), 3);
+    for (const p of sRod.p) p.ep = 10;
+    X.startTurn(sRod);
+    S.attemptAction(sRod, 0, SK.ROD, {});
+    S.attemptAction(sRod, 1, SK.BIG_T, { target: 2 });
+    S.attemptAction(sRod, 2, SK.JI, {});
+    X.resolveActions(sRod);
+    const dRod = sRod.events.find(function (e) { return e.type === 'damage' && e.via === 'rod'; });
+    ok(!!dRod && dRod.attributedTo === 0, '单避雷针反噬必须归因 attributedTo=0');
+    // ② N17 合二为一 ⇒ sourceShares 包含两位施法者
+    const sUni = S.createState('multi', noJudge(), 3);
+    for (const p of sUni.p) p.ep = 10;
+    X.startTurn(sUni);
+    S.attemptAction(sUni, 0, SK.MINI_T, { target: 2 });
+    S.attemptAction(sUni, 1, SK.MINI_T, { target: 2 });
+    S.attemptAction(sUni, 2, SK.JI, {});
+    X.resolveActions(sUni);
+    const dUni = sUni.events.find(function (e) { return e.type === 'damage' && e.via === 'unite'; });
+    ok(!!dUni && Array.isArray(dUni.sourceShares) && dUni.sourceShares.indexOf(0) >= 0 && dUni.sourceShares.indexOf(1) >= 0,
+      '合二为一必须以 sourceShares 均摊给两位小雷施法者');
+    // ③ N16 聚光炮 ⇒ sourceShares 包含两位镜面施法者
+    const sFoc = S.createState('multi', noJudge(), 3);
+    for (const p of sFoc.p) p.ep = 10;
+    X.startTurn(sFoc);
+    S.attemptAction(sFoc, 0, SK.MIRROR, { target: 1, target2: 2 });
+    S.attemptAction(sFoc, 1, SK.MIRROR, { target: 0, target2: 2 });
+    S.attemptAction(sFoc, 2, SK.JI, {});
+    X.resolveActions(sFoc);
+    const dFoc = sFoc.events.find(function (e) { return e.type === 'damage' && e.via === 'focusCannon'; });
+    ok(!!dFoc && Array.isArray(dFoc.sourceShares) && dFoc.sourceShares.indexOf(0) >= 0 && dFoc.sourceShares.indexOf(1) >= 0,
+      '聚光炮必须以 sourceShares 均摊给两位镜面施法者');
   });
 
   t('R60b 净化清除无极变速次轮八卦（用户裁定 2026-12-01）', function () {

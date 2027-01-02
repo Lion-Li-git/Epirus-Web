@@ -390,7 +390,7 @@
     for (const [cf, o] of per) { s1.push(...cf); s3.push(...o); }
     const ordered = new Array(R.skills.length).fill(0);
     for (let k = 0; k < acts.length; k++) {
-      const at = R.skills.findIndex((s) => s.key === acts[k].key);
+      const at = R.skills.findIndex((s) => s.key === acts[k].e.key);
       if (at >= 0) ordered[at] += Math.pow(2, -k) / 1.875;
     }
     /* ⚑ obs3b 块序 = [Q.seq 32 ‖ Q.out 16 ‖ Q.bag 30]（与训练侧 manifest 严格同序） */
@@ -409,10 +409,12 @@
     const dmg = (def.dmg && def.dmg.amt) || 0;
     const t1 = cand.target != null ? sc.state.p[cand.target] : null;
     const t2 = cand.target2 != null ? sc.state.p[cand.target2] : null;
+    const needElec = (cost.beads && cost.beads.elec) || (!cost.ok && !me.infiniteEnergy && def.energyNeeds && def.energyNeeds.elec) || 0;
+    const needBoom = (cost.beads && cost.beads.boom) || (!cost.ok && !me.infiniteEnergy && def.energyNeeds && def.energyNeeds.boom) || 0;
     const beadAfford = sc.bagFix
       ? (cand.bead === 'elec' ? Math.min(me.elec || 0, 1)
         : cand.bead === 'boom' ? Math.min(me.boom || 0, 1)
-        : (((me.elec || 0) >= (cost.elec || 0) && (me.boom || 0) >= (cost.boom || 0)) ? 1 : 0))
+        : (((me.elec || 0) >= needElec && (me.boom || 0) >= needBoom) ? 1 : 0))
       : (cand.bead === 'elec' ? Math.min(me.elec || 0, 1) : cand.bead === 'boom' ? Math.min(me.boom || 0, 1) : (def.energyNeeds ? 0 : 1));
     const hiddenReady = ((me.chains || []).length > 0 && cand.key === R.SK.DRAIN) || (me.hp <= 1 && (me.vampire || me.nightmare));
     const oppN = sc.seats.length - 1;
@@ -423,7 +425,7 @@
       def.continuous ? 1 : 0, def.energyNeeds ? 1 : 0, cand.bead === 'elec' ? 1 : 0, cand.bead === 'boom' ? 1 : 0,
       cost.ok ? 1 : 0, Math.max(-1, Math.min(1, (me.ep - c) / 4)), beadAfford,
       !!(t1 && dmg > 0 && dmg >= t1.hp) ? 1 : 0, dmg > 0 ? 1 : 0,
-      !!(t1 && def.pierce && def.pierce.defense && t1.baguaExtra) ? 1 : 0,
+      !!(t1 && t1.baguaExtra && cand.key === R.SK.LASER_EYE) ? 1 : 0,
       isAoe ? Math.max(0, oppN) / 10 : 0, isAoe ? Math.min(sc.sums[0] * 12, 12) / 12 : 0,
       (sc.alive.length <= 2 || sc.state.round >= sc.maxR - 4 || (sc.sd > 0 && sc.state.round >= sc.sd)) ? 1 : 0, hiddenReady ? 1 : 0,
       (twoTgt && cand.key === R.SK.MIRROR) ? 1 : 0, (twoTgt && cand.key !== R.SK.MIRROR) ? 1 : 0];
