@@ -26,7 +26,146 @@
     }
   }
 
-  function captureFrame(state, parts, styledLines, events) {
+  function cloneThoughtCand(c) {
+    if (!c) return null;
+    return {
+      key: c.key,
+      target: c.target == null ? null : c.target,
+      target2: c.target2 == null ? null : c.target2,
+      bead: c.bead || null,
+      prob: typeof c.prob === 'number' ? c.prob : 0
+    };
+  }
+
+  function cloneThoughts(list) {
+    if (!Array.isArray(list) || !list.length) return [];
+    return list.map(function (th) {
+      return {
+        pid: th.pid,
+        name: th.name || ('玩家' + ((th.pid || 0) + 1)),
+        pack: th.pack || '',
+        kind: th.kind || 'nn',
+        mode: th.mode || 'greedy',
+        picked: cloneThoughtCand(th.picked),
+        greedy: cloneThoughtCand(th.greedy),
+        top: Array.isArray(th.top) ? th.top.map(cloneThoughtCand).filter(Boolean) : [],
+        ctx: th.ctx ? {
+          ep: th.ctx.ep || 0,
+          hp: th.ctx.hp || 0,
+          hasBead: !!th.ctx.hasBead,
+          tauntedBy: Array.isArray(th.ctx.tauntedBy) ? th.ctx.tauntedBy.slice() : []
+        } : null
+      };
+    });
+  }
+
+  function thoughtSkillName(key, opts) {
+    if (opts && typeof opts.skillName === 'function') return opts.skillName(key);
+    var R = global.EpirusRules;
+    return (R && R.byKey && R.byKey[key]) ? R.byKey[key].name : String(key || '');
+  }
+
+  function formatThoughtCand(c, pid, seatNames, revealHidden, opts) {
+    if (!c || !c.key) return { id: '', label: '' };
+    var isCharge = c.key === 'charge';
+    var beadTag = (isCharge && revealHidden && c.bead) ? (c.bead === 'elec' ? '电' : (c.bead === 'boom' ? '爆' : '')) : '';
+    var t1 = (c.target != null && c.target !== pid) ? c.target : null;
+    var t2 = (c.target2 != null && c.target2 !== pid && c.target2 !== t1) ? c.target2 : null;
+    var t1Nm = t1 != null ? ((seatNames && seatNames[t1]) || ('玩家' + (t1 + 1))) : '';
+    var t2Nm = t2 != null ? ((seatNames && seatNames[t2]) || ('玩家' + (t2 + 1))) : '';
+    var label = thoughtSkillName(c.key, opts) +
+      (beadTag ? ('(' + beadTag + ')') : '') +
+      (t1Nm ? ('→' + t1Nm) : '') +
+      (t2Nm ? ('、' + t2Nm) : '');
+    var id = c.key + '|' + (beadTag || '') + '|' + (t1 == null ? '' : t1) + '|' + (t2 == null ? '' : t2);
+    return { id: id, label: label };
+  }
+
+  /* 规范化单席候选列表：未揭示隐藏信息时把蓄能(电/爆)合并为同一项并求和概率，杜绝珠种泄漏。 */
+  function normalizeThoughtTop(th, opts) {
+    opts = opts || {};
+    var revealHidden = !!opts.revealHidden;
+    var seatNames = opts.seatNames || [];
+    var limit = opts.limit || 3;
+    var pid = th ? th.pid : -1;
+    var raw = (th && Array.isArray(th.top)) ? th.top : [];
+    var byId = {};
+    var merged = [];
+    for (var i = 0; i < raw.length; i++) {
+      var c = raw[i];
+      if (!c || !c.key) continue;
+      var fmt = formatThoughtCand(c, pid, seatNames, revealHidden, opts);
+      if (!fmt.id) continue;
+      if (byId[fmt.id]) {
+        byId[fmt.id].prob += (c.prob || 0);
+      } else {
+        var entry = { id: fmt.id, label: fmt.label, prob: c.prob || 0 };
+        byId[fmt.id] = entry;
+        merged.push(entry);
+      }
+    }
+    merged.sort(function (a, b) { return b.prob - a.prob; });
+    var pickedFmt = formatThoughtCand(th && th.picked, pid, seatNames, revealHidden, opts);
+    return {
+      top: merged.slice(0, limit),
+      pickedId: pickedFmt.id,
+      pickedLabel: pickedFmt.label
+    };
+  }
+
+  function pctText(p) {
+    var x = Number(p) || 0;
+    if (x <= 0) return '0%';
+    var r = Math.round(x * 100);
+    return r === 0 ? '<1%' : (r + '%');
+  }
+
+  function renderThoughtsHtml(thoughts, opts) {
+    if (!Array.isArray(thoughts) || !thoughts.length) return '';
+    opts = opts || {};
+    var seatNames = opts.seatNames || [];
+    var modeMap = {
+      explore: ['exp', '🎲 探索', '难度随机探索覆盖了网络贪心首选'],
+      sample: ['smp', '🎯 次选', 'softmax 温度抽样命中非首选候选'],
+      bigt: ['bigt', '⚡ 大雷窗', '触发大雷演出窗口'],
+      belief: ['exp', '🔎 搜索', '在线对手模型重放搜索'],
+      prior: ['exp', '⚙ 先验', '部署先验改判'],
+      script: ['scr', '📜 脚本', '固定套路脚本决策']
+    };
+    return thoughts.map(function (th) {
+      var norm = normalizeThoughtTop(th, opts);
+      var meta = [];
+      if (th.pack) meta.push(th.pack);
+      if (th.ctx && typeof th.ctx.ep === 'number') meta.push('ジ' + th.ctx.ep);
+      var seatHead = '<span class="ai-th-seat">' + esc(th.name || ('玩家' + ((th.pid || 0) + 1))) +
+        (meta.length ? (' <span class="ai-th-pack">(' + esc(meta.join(' · ')) + ')</span>') : '') + '</span>';
+      var tags = '';
+      if (th.ctx && Array.isArray(th.ctx.tauntedBy) && th.ctx.tauntedBy.length) {
+        var tNms = th.ctx.tauntedBy.map(function (id) { return seatNames[id] || ('玩家' + (id + 1)); }).join('/');
+        tags += '<span class="ai-tag taunt" title="本回合处于被挑衅状态，须攻击挑衅者否则扣1血">⚠ 被挑衅(' + esc(tNms) + ')</span>';
+      }
+      var mb = modeMap[th.mode];
+      if (mb) tags += '<span class="ai-tag ' + mb[0] + '" title="' + esc(mb[2]) + '">' + mb[1] + '</span>';
+
+      var body = '';
+      if (th.kind === 'script' || !norm.top.length) {
+        body = norm.pickedLabel ? ('<span class="ai-cand chosen">【' + esc(norm.pickedLabel) + '】</span>') : '<span class="ai-cand dim">—</span>';
+      } else {
+        var matched = false;
+        body = norm.top.map(function (item) {
+          var hit = !!(norm.pickedId && item.id === norm.pickedId);
+          if (hit) matched = true;
+          return '<span class="ai-cand' + (hit ? ' chosen' : '') + '">' + esc(item.label) + ' <b>' + pctText(item.prob) + '</b></span>';
+        }).join('<span class="ai-sep">·</span>');
+        if (!matched && norm.pickedLabel) {
+          body += '<span class="ai-sep">→</span><span class="ai-cand chosen">实出 ' + esc(norm.pickedLabel) + '</span>';
+        }
+      }
+      return '<div class="ai-th-row">' + seatHead + tags + '<span class="ai-th-cands">' + body + '</span></div>';
+    }).join('');
+  }
+
+  function captureFrame(state, parts, styledLines, events, thoughts) {
     if (!state || !state.p) return null;
     var players = state.p.map(function (p, i) {
       return {
@@ -84,7 +223,8 @@
       styledLines: (styledLines || []).map(function (sl) {
         return { cls: sl.cls || 'ev', html: sl.html || '' };
       }),
-      events: liteEvs
+      events: liteEvs,
+      thoughts: cloneThoughts(thoughts)
     };
   }
 
@@ -249,6 +389,7 @@
       '<div class="rpl-board" id="rpl-board"></div>' +
       '<div class="rpl-acts" id="rpl-acts"></div>' +
       '<div class="rpl-log" id="rpl-log"></div>' +
+      '<div class="rpl-thoughts-wrap" id="rpl-thoughts"></div>' +
       '<details class="rpl-stats-wrap"><summary>📊 本局战报统计（分数 / 伤害 / 辅助 / 承伤 / 格挡 / 反弹）</summary>' +
         '<table class="eval rpl-stats"><tr><th>玩家</th><th>个人分数</th><th>造成伤害</th><th>辅助次数</th><th>承受伤害</th><th>格挡</th><th>反弹</th></tr>' + statsRows + '</table>' +
       '</details>' +
@@ -264,9 +405,11 @@
     var boardEl = document.getElementById('rpl-board');
     var actsEl = document.getElementById('rpl-acts');
     var logEl = document.getElementById('rpl-log');
+    var thoughtsEl = document.getElementById('rpl-thoughts');
 
     function render() {
       var f = frames[idx];
+      var seatNames = (f.players || []).map(function (p) { return p.name; });
       var actionsHtml = (f.parts && f.parts.length)
         ? f.parts.map(function (pt, pi) {
             return '<span class="logsum-act' + (pi === 0 ? ' you' : '') + '">' + esc(pt) + '</span>';
@@ -285,6 +428,16 @@
       boardEl.innerHTML = renderBoardCards(f);
       actsEl.innerHTML = actionsHtml;
       logEl.innerHTML = logsHtml;
+      if (thoughtsEl) {
+        if (f.thoughts && f.thoughts.length) {
+          var thHtml = renderThoughtsHtml(f.thoughts, { revealHidden: true, seatNames: seatNames });
+          thoughtsEl.innerHTML = '<details class="rpl-thoughts"' + (opts.showThoughts ? ' open' : '') + '>' +
+            '<summary>🧠 本回合 AI 思维简报（' + f.thoughts.length + ' 席 · 含完整概率与珠种）</summary>' +
+            '<div class="ai-thoughts-inner">' + thHtml + '</div></details>';
+        } else {
+          thoughtsEl.innerHTML = '';
+        }
+      }
     }
 
     document.getElementById('rpl-first').onclick = function () { stopAuto(); idx = 0; render(); };
@@ -333,6 +486,8 @@
     readCareer: readCareer,
     recordCareer: recordCareer,
     careerSummary: careerSummary,
+    normalizeThoughtTop: normalizeThoughtTop,
+    renderThoughtsHtml: renderThoughtsHtml,
     open: open,
     stopAuto: stopAuto
   };

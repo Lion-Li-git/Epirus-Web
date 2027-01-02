@@ -99,9 +99,11 @@ button.ctl.is-dim{opacity:.45}
 .logdock-bar{display:flex;align-items:center;gap:10px;padding:0 0 6px;font-size:12px;color:var(--dim)}
 .logdock-title{color:var(--ink);font-weight:600;letter-spacing:.5px}
 .logdock-sub{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.logdock-btn{margin-left:auto;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
-  border-radius:6px;padding:2px 12px;font-size:12px;cursor:pointer;flex:0 0 auto}
+.logdock-btns{margin-left:auto;display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.logdock-btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+  border-radius:6px;padding:2px 10px;font-size:12px;cursor:pointer;flex:0 0 auto}
 .logdock-btn:hover{border-color:var(--accent);color:var(--accent)}
+.logdock-btn.on{border-color:var(--accent);color:#fff;background:rgba(90,208,255,.16)}
 .logdock .logsummary{display:flex;flex-direction:column;gap:6px}
 .logsum-actions,.logsum-events{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .logsum-actions{padding-bottom:6px;border-bottom:1px solid rgba(44,53,96,.55)}
@@ -319,3 +321,31 @@ footer{margin-top:22px;color:var(--dim);font-size:12px;text-align:center;line-he
 .rpl-stats-wrap summary{cursor:pointer;color:var(--accent);margin-bottom:6px}
 .rpl-stats{width:100%}
 .rpl-mvp{background:rgba(255,209,102,.18);color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 4px;font-size:10px}
+
+/* ---------- 局内 AI 思维简报（日志摘要 + 展开日志 + 复盘器共用） ---------- */
+.logdock .ai-thoughts{display:none}
+.logdock.show-thoughts .ai-thoughts{display:block}
+.ai-thoughts:empty{display:none!important}
+.logsum-thoughts{margin-top:2px;padding-top:6px;border-top:1px dashed rgba(90,208,255,.28)}
+.logbox .ai-thoughts{margin:4px 0 8px 6px;padding:5px 8px;border-left:2px solid rgba(90,208,255,.45);
+  border-radius:0 6px 6px 0;background:rgba(90,208,255,.05);font-size:11.5px}
+.ai-th-hd{color:var(--accent);font-size:11px;font-weight:600;margin-bottom:3px}
+.ai-th-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:2px 0;line-height:1.45;font-size:11.5px}
+.ai-th-seat{color:#dbe6ff;font-weight:600;flex:0 0 auto}
+.ai-th-pack{color:var(--dim);font-weight:400;font-size:11px}
+.ai-th-cands{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 5px}
+.ai-cand{padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.04);border:1px solid rgba(44,53,96,.7);color:#b9c4ec}
+.ai-cand b{color:#dfe7ff;font-weight:600}
+.ai-cand.chosen{border-color:var(--accent);background:rgba(90,208,255,.14);color:#eff6ff}
+.ai-cand.chosen b{color:var(--accent)}
+.ai-sep{color:var(--dim);font-size:10px}
+.ai-tag{font-size:10.5px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);line-height:1.3}
+.ai-tag.exp{color:var(--gold);border-color:rgba(255,209,102,.5);background:rgba(255,209,102,.1)}
+.ai-tag.smp{color:#b7d8ff;border-color:rgba(127,178,255,.45);background:rgba(127,178,255,.1)}
+.ai-tag.bigt{color:var(--purple);border-color:rgba(182,139,255,.5);background:rgba(182,139,255,.12)}
+.ai-tag.scr{color:var(--dim);background:rgba(255,255,255,.04)}
+.ai-tag.taunt{color:var(--red);border-color:rgba(255,93,115,.55);background:rgba(255,93,115,.12)}
+.rpl-thoughts-wrap{margin-top:8px}
+.rpl-thoughts{background:#0b0e1c;border:1px solid rgba(90,208,255,.32);border-radius:8px;padding:6px 10px;font-size:12px}
+.rpl-thoughts summary{cursor:pointer;color:var(--accent);font-weight:600}
+.rpl-thoughts .ai-thoughts-inner{margin-top:6px;padding-top:4px;border-top:1px solid rgba(44,53,96,.55)}

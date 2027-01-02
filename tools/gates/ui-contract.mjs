@@ -30,7 +30,7 @@ const {
   fnBody,
 } = makeCtx();
 /* 每个门单元的**原始行号**（与下面 register() 里 t() 的调用次序一一对应）⇒ runner 按它排序执行。 */
-export const ords = [3751, 3772, 3993, 5846, 6671, 8132, 8542, 8543, 8544];
+export const ords = [3751, 3772, 3993, 5846, 6671, 8132, 8542, 8543, 8544, 8545];
 /* 8543 = v1.7.115 的 D236（新门）。取上一枚之后的合成号：排序仍落在最后，且与既有门的原始行号不冲突。 */
 /* ⚠ 本文件**不执行**任何门：只把 [[原始行号, 门名, 门函数]] 交给 runner 的 t()。 */
 export function register(t) {
@@ -616,6 +616,113 @@ t('D259 战报统计：个人分数与辅助次数记录激光眼破盾/过载�
   eq(stats[2].blocked, 2, '格挡数保留');
   eq(stats[2].assist, 1, '挑衅记入辅助次数');
   eq(stats[2].score, 2, '格挡×0.5 + 辅助=2');
+});
+
+t('D260 本地加载状态同步 + 局内 AI 思维简报（零随机流扰动 / 蓄能珠种脱敏 / 真 file:// 页面闭环）', function () {
+  /* ① 观测钩子必须零行为/零随机流扰动（关钩 vs 开钩逐手同结果 + 同 rng 状态） */
+  const params = loadChampParams(Pol, 'js/bundled-champion-3p.js');
+  const keys = [R.SK.JI, R.SK.GUN, R.SK.REFLECT, R.SK.GUARD, R.SK.SWORD, R.SK.CHARGE];
+  const legal = keys.map(function (k) { return { key: k, affordable: true }; });
+  const runBatch = function (withHook) {
+    const rng = T.mulberry32(20270102);
+    const st = S.createState('multi', { next: rng }, 5);
+    st.p.forEach(function (p) { p.ep = 3; });
+    const sel = T.policyChooserN(params, 0.15, 0.25, 5, 'soft');
+    const traces = [];
+    if (withHook) T.setTraceHook(function (tr) { traces.push(tr); });
+    else T.setTraceHook(null);
+    const picks = [];
+    try {
+      for (let i = 0; i < 30; i++) {
+        st.round = (i % 6) + 2;
+        picks.push(sel(st, 1, legal));
+      }
+    } finally {
+      T.setTraceHook(null);
+    }
+    return { picks: picks, rngEnd: rng.getState(), traces: traces };
+  };
+  const off = runBatch(false), on = runBatch(true);
+  eq(JSON.stringify(on.picks), JSON.stringify(off.picks), '① 开/关 setTraceHook 必须逐手选出完全相同的动作与目标');
+  eq(on.rngEnd, off.rngEnd, '① 开/关 setTraceHook 后的 rng 内部状态必须逐位相等（观测不许消耗 state.rng）');
+  eq(on.traces.length, 30, '① 30 次调用必须全部产出思维轨迹（实测 ' + on.traces.length + '）');
+  ok(on.traces.every(function (tr) {
+    return Array.isArray(tr.top) && tr.top.length >= 1 && tr.top[0].prob >= 0 && tr.top[0].prob <= 1.0001 &&
+      ['greedy', 'sample', 'explore', 'bigt', 'belief', 'prior'].indexOf(tr.mode) >= 0;
+  }), '① 每条思维轨迹都必须包含合法候选概率与模式标记');
+
+  /* ② 蓄能珠种脱敏与揭示（replay.js 单一真源） */
+  const box = { console, Math, JSON, Object, Array, Number, String, Error, isNaN, localStorage: null, EpirusRules: R };
+  box.window = box; box.globalThis = box;
+  vm.runInNewContext(readFileSync('js/ui/replay.js', 'utf8'), box, { filename: 'js/ui/replay.js' });
+  const ER = box.EpirusReplay;
+  ok(ER && typeof ER.normalizeThoughtTop === 'function' && typeof ER.renderThoughtsHtml === 'function',
+    '② EpirusReplay 必须导出 normalizeThoughtTop 与 renderThoughtsHtml');
+  const sampleTh = {
+    pid: 1, name: '玩家2', pack: 'TN-HW6', kind: 'nn', mode: 'explore',
+    picked: { key: R.SK.CHARGE, target: null, target2: null, bead: 'elec' },
+    top: [
+      { key: R.SK.GUN, target: 0, target2: null, bead: null, prob: 0.40 },
+      { key: R.SK.CHARGE, target: null, target2: null, bead: 'elec', prob: 0.35 },
+      { key: R.SK.CHARGE, target: null, target2: null, bead: 'boom', prob: 0.25 }
+    ],
+    ctx: { ep: 2, hp: 3, hasBead: false, tauntedBy: [0] }
+  };
+  const masked = ER.normalizeThoughtTop(sampleTh, { revealHidden: false, seatNames: ['你', '玩家2'] });
+  eq(masked.top.length, 2, '② 对局中未揭示时，蓄能(电/爆)必须合并为同一项（实测 ' + masked.top.length + ' 项）');
+  eq(masked.top[0].label, '蓄能', '② 合并后蓄能合计 60% 排第一（实测 ' + masked.top[0].label + '）');
+  ok(Math.abs(masked.top[0].prob - 0.60) < 1e-9, '② 合并概率必须为两珠之和 0.60（实测 ' + masked.top[0].prob + '）');
+  const htmlMasked = ER.renderThoughtsHtml([sampleTh], { revealHidden: false, seatNames: ['你', '玩家2'] });
+  ok(htmlMasked.indexOf('蓄能') >= 0 && htmlMasked.indexOf('60%') >= 0 && htmlMasked.indexOf('被挑衅') >= 0 && htmlMasked.indexOf('探索') >= 0,
+    '② 渲染必须包含合并后的蓄能 60%、被挑衅与探索标记');
+  ok(htmlMasked.indexOf('(电)') < 0 && htmlMasked.indexOf('(爆)') < 0,
+    '② 对局中严禁泄漏蓄能珠种（电/爆）：' + htmlMasked);
+  const htmlReveal = ER.renderThoughtsHtml([sampleTh], { revealHidden: true, seatNames: ['你', '玩家2'] });
+  ok(htmlReveal.indexOf('蓄能(电)') >= 0 && htmlReveal.indexOf('蓄能(爆)') >= 0,
+    '② 局终/复盘模式必须完整揭示蓄能(电)与蓄能(爆)：' + htmlReveal);
+
+  /* ③ 真 Chrome file:// 端到端闭环：首局/续局顶栏不卡「加载中」+ 局内 AI 思维简报与复盘联动 */
+  const e2eExpr = '(async()=>{const U=window.EpirusUI;if(!U||!U.B)return "NO_UI";'
+    + 'const waitReady=async()=>{for(let i=0;i<150&&U.B.packsReady===false;i++)await new Promise(r=>setTimeout(r,50));};'
+    + 'await waitReady();'
+    + 'const sum1=document.getElementById("logsum-events").textContent||"";'
+    + 'const seed1=U.B.matchSeed;'
+    + 'document.getElementById("inp-seed").value=String(seed1);'
+    + 'U.newGame();'
+    + 'const syncReady=U.B.packsReady===true;'
+    + 'const sum2=document.getElementById("logsum-events").textContent||"";'
+    + 'document.getElementById("inp-seed").value="";'
+    + 'U.newGame();await waitReady();'
+    + 'const sum3=document.getElementById("logsum-events").textContent||"";'
+    + 'const thBtn=document.getElementById("btn-ai-thoughts");'
+    + 'if(thBtn&&!U.B.showThoughts)thBtn.click();'
+    + 'const ji=[].slice.call(document.querySelectorAll(".skillbtn")).find(b=>b.querySelector(".nm")&&b.querySelector(".nm").textContent==="ジ");'
+    + 'if(ji)ji.click();'
+    + 'for(let i=0;i<80&&(U.B.locked||U.B.state.round<1);i++)await new Promise(r=>setTimeout(r,50));'
+    + 'const thRowsSum=document.querySelectorAll("#logsum-thoughts .ai-th-row").length;'
+    + 'const thRowsBox=document.querySelectorAll("#logbox .ai-thoughts .ai-th-row").length;'
+    + 'const trLen=U.B.transcript.length&&U.B.transcript[0].thoughts?U.B.transcript[0].thoughts.length:0;'
+    + 'const rfLen=U.B.replayFrames&&U.B.replayFrames[1]&&U.B.replayFrames[1].thoughts?U.B.replayFrames[1].thoughts.length:0;'
+    + 'const dockShow=document.getElementById("logdock").classList.contains("show-thoughts");'
+    + 'return JSON.stringify({sum1HasLoad:sum1.indexOf("加载中")>=0,syncReady:syncReady,sum2HasLoad:sum2.indexOf("加载中")>=0,sum3HasLoad:sum3.indexOf("加载中")>=0,aiSeats:U.B.state.p.length-1,thRowsSum:thRowsSum,thRowsBox:thRowsBox,trLen:trLen,rfLen:rfLen,dockShow:dockShow});})()';
+  const pr = spawnSync(process.execPath, ['tools/page-chrome.mjs', '--expr=' + e2eExpr], { encoding: 'utf8', timeout: 90000 });
+  if (pr.status === 4) throw new Skip('本机没有 Chrome ⇒ file:// 加载与 AI 思维简报页面腿跳过（环境限制）');
+  eq(pr.status, 0, '③ 真 Chrome file:// 页面求值必须成功：' + String(pr.stderr || '').slice(0, 160));
+  let val = null;
+  try {
+    val = JSON.parse(String((pr.stdout || '').split('RESULT ').slice(-1)[0] || '').trim());
+    if (typeof val === 'string') val = JSON.parse(val);
+  } catch (e) { val = null; }
+  ok(val && typeof val === 'object' && !val.error && !val.timeout, '③ 页面返回合法对象（实测 ' + JSON.stringify(val) + '）');
+  eq(val.sum1HasLoad, false, '③ file:// 首局就绪后顶栏摘要条不得仍显示「加载中」（实测 ' + JSON.stringify(val) + '）');
+  eq(val.syncReady, true, '③ 同池成员已缓存时新局必须同步就绪（B.packsReady 保持 true）');
+  eq(val.sum2HasLoad, false, '③ 缓存命中的新局顶栏不得闪现「加载中」');
+  eq(val.sum3HasLoad, false, '③ 抽到新包的后续新局就绪后顶栏不得卡在「加载中」');
+  eq(val.dockShow, true, '③ 点击 AI 思维开关后 logdock 必须进入 show-thoughts 态');
+  eq(val.trLen, val.aiSeats, '③ transcript 必须记录全部 AI 席位的思维简报');
+  eq(val.rfLen, val.aiSeats, '③ replayFrames 必须同步保存全部 AI 席位的思维简报');
+  eq(val.thRowsSum, val.aiSeats, '③ 顶栏摘要区必须渲染全部 AI 席位的思维简报行');
+  eq(val.thRowsBox, val.aiSeats, '③ 战斗日志正文区必须渲染全部 AI 席位的思维简报行');
 });
 
 }

@@ -48,7 +48,7 @@
     roundStarted: false, locked: false, snap: null, aiKey: null,
     evCursor: 0, transcript: [], replayFrames: [], aiHistory: [],
     roundStartSnapshot: null, roundStartRngState: null, roundStartOppMid: null, roundEvStart: null,
-    catFilter: 'all', inspectMode: false, warnedChampNoTrain: false, undoUsed: false,
+    catFilter: 'all', inspectMode: false, showThoughts: false, warnedChampNoTrain: false, undoUsed: false,
     /* §E667（2026-10-20，用户："给导出对局记录里面加上本次的对手"）：开局/换档**当场**记下的历史，
      *   导出的头部只读这几格，不在那里重推（理由见 `seatOppLabel` 头上那段）。`diffLabel` 跟着一起快照，
      *   否则 `难度=`（活读）会与 `对手=`（快照）不同档 ⇒ 一张头部自相矛盾。 */
@@ -226,10 +226,16 @@
     logClear(B.headLine);
     const headEl = $('logbox') ? $('logbox').firstElementChild : null;
     if (B.packsReady === false && B.packsLoad && headEl) {
+      const loadState = B.state, loadTranscript = B.transcript;
       B.packsLoad.then(function () {
         if (!headEl.parentNode) return;             /* 换局/清日志 ⇒ 这一行已不属于当前局 */
         B.headLine = newGameHead();
         headEl.textContent = B.headLine;
+        /* 2027-01-02：修本地/首局顶栏摘要条卡在「池·加载中…」—— 此前只刷了 #logbox 首行，
+         * 漏掉了同步刷新 #logsum-events（logClear 写入的两处之一）。 */
+        if (B.state === loadState && B.transcript === loadTranscript && B.state.round === 0 && !B.transcript.length) {
+          renderLogSummary(0, null, B.headLine, null);
+        }
       });
     }
     /* v1.8.45（11-06 晨，用户报"刚进入时 3P 未加载静默回退"）：defer 池 bundle 与首局点击的竞态窗口
@@ -569,7 +575,50 @@ function toast(msg, ms) {
     }
     return ordered.map(function (x) { return x.text + (x.n > 1 ? ' ×' + x.n : ''); });
   }
-  function renderLogSummary(round, parts, events) {
+  function renderThoughtsBlockHtml(thoughts, revealHidden) {
+    if (!thoughts || !thoughts.length || !window.EpirusReplay || !window.EpirusReplay.renderThoughtsHtml) return '';
+    const seatNames = (B.state && B.state.p) ? B.state.p.map(function (p) { return p.name; }) : [];
+    const inner = window.EpirusReplay.renderThoughtsHtml(thoughts, {
+      revealHidden: !!revealHidden,
+      seatNames: seatNames,
+      skillName: skillName
+    });
+    if (!inner) return '';
+    const hd = '🧠 AI 思维简报' + (revealHidden ? '（含完整珠种）' : '（Top-3 候选概率 · 珠种隐藏）');
+    return '<div class="ai-th-hd">' + hd + '</div>' + inner;
+  }
+  function appendLogThoughts(thoughts, revealHidden, trIdx) {
+    const html = renderThoughtsBlockHtml(thoughts, revealHidden);
+    if (!html) return;
+    const lb = $('logbox');
+    if (!lb) return;
+    const el = document.createElement('div');
+    el.className = 'ai-thoughts';
+    if (trIdx != null) el.setAttribute('data-tr-idx', String(trIdx));
+    el.innerHTML = html;
+    lb.appendChild(el);
+    lb.scrollTop = lb.scrollHeight;
+  }
+  function refreshDisplayedThoughts(revealHidden) {
+    const lb = $('logbox');
+    if (lb) {
+      const nodes = lb.querySelectorAll('.ai-thoughts[data-tr-idx]');
+      for (let i = 0; i < nodes.length; i++) {
+        const idx = Number(nodes[i].getAttribute('data-tr-idx'));
+        const tr = (Number.isInteger(idx) && B.transcript[idx]) ? B.transcript[idx] : null;
+        if (tr && tr.thoughts && tr.thoughts.length) {
+          nodes[i].innerHTML = renderThoughtsBlockHtml(tr.thoughts, revealHidden);
+        }
+      }
+    }
+    const thSum = $('logsum-thoughts');
+    if (thSum) {
+      const last = B.transcript[B.transcript.length - 1];
+      thSum.innerHTML = (last && last.thoughts && last.thoughts.length)
+        ? renderThoughtsBlockHtml(last.thoughts, revealHidden) : '';
+    }
+  }
+  function renderLogSummary(round, parts, events, thoughts) {
     const actions = $('logsum-actions'), special = $('logsum-events');
     if (!actions || !special) return;
     actions.innerHTML = ''; special.innerHTML = '';
@@ -597,10 +646,15 @@ function toast(msg, ms) {
       chip.className = 'logsum-event'; chip.textContent = text; chip.title = text;
       special.appendChild(chip);
     });
+    const thSum = $('logsum-thoughts');
+    if (thSum) {
+      thSum.innerHTML = (thoughts && thoughts.length)
+        ? renderThoughtsBlockHtml(thoughts, !!(B.state && B.state.over)) : '';
+    }
   }
   function logClear(first) {
     const lb = $('logbox'); lb.innerHTML = '';
-    renderLogSummary(0, null, first || '等待首次出招');
+    renderLogSummary(0, null, first || '等待首次出招', null);
     if (first) addLog('div', 'rnd', esc(first));
   }
   function addLog(tag, cls, html) {
@@ -890,9 +944,6 @@ function toast(msg, ms) {
       if (s && s.kind !== 'script' && s.id && ids.indexOf(s.id) < 0) ids.push(s.id);
     }
     if (!ids.length) return Promise.resolve();
-    B.packsReady = false;
-    hint('本局冠军包加载中…（技能格暂时置灰）');
-    buildSkillGrid(); decorateSkillGrid();
     /* 把「加载结束后仍拿得到的包」尽量收进 params，再只把真的拿不到的判出局。
      * 2026-12-13（审计 P1）：旧 catch 分支对 ids 一律 markPoolMemberBad —— 但 ensure 是 Promise.all，
      *   一个分片失败时其余分片/整表可能已经加载成功（L.get 拿得到）⇒ 旧写法会把它们一并永久踢出池。
@@ -911,6 +962,19 @@ function toast(msg, ms) {
         if (markMissing) markPoolMemberBad(id);
       }
     };
+    /* 2027-01-02：本局所需成员已全部解包在 POOL.params 或已由 L.get 验证就绪 ⇒ 同步直通，
+     * 不再把 B.packsReady 置 false、不闪「冠军包加载中…」。 */
+    absorb(false);
+    const need = ids.filter(function (id) { return !POOL.params[id] && POOL.bad.indexOf(id) < 0; });
+    if (!need.length) {
+      B.packsReady = true;
+      B.packsLoad = Promise.resolve();
+      buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
+      return B.packsLoad;
+    }
+    B.packsReady = false;
+    hint('本局冠军包加载中…（技能格暂时置灰）');
+    buildSkillGrid(); decorateSkillGrid();
     const done = L.ensure(ids).then(function () {
       if (B.packToken !== token) return;
       absorb(true);
@@ -1388,6 +1452,57 @@ function toast(msg, ms) {
     return finish(Trainer.wrapBigTPush(scriptChooser || (st ? st.pick : Bots.pickBalanced))(state, pid, legal));
   }
 
+  /* 局内 AI 思维简报观测包装：不改 chooseAIMulti 决策/随机流，仅在浏览器决策时捕获网络 Top-K 概率与探索标记。 */
+  function seatThoughtPack(state, pid) {
+    const tier = tierOf(B.diff);
+    if (tier && tier.kind === 'champ') {
+      const cf = champForSeat(pid, state, tier);
+      if (cf.seatId) return cf.seatId;
+      if (cf.scriptName) return cf.scriptName;
+      if (cf.from && String(cf.from).indexOf('local') === 0) return '本机冠军';
+      if (cf.from && String(cf.from).indexOf('builtin') === 0) return '内置v7';
+      return fallbackNameFor(state.p.length);
+    }
+    const st = styleOf(tier ? tier.style : B.diff) || styleOf(B.diff);
+    if (st && st.id === 'mixtable' && Bots.mixSeatFor) {
+      const ms = Bots.mixSeatFor(state, pid);
+      if (ms) return '脚本·' + ms.name;
+    }
+    return st ? ('脚本·' + st.name) : '脚本';
+  }
+  function chooseAIWithTrace(preState, pid, legal, outList) {
+    let captured = null;
+    if (Trainer && typeof Trainer.setTraceHook === 'function') {
+      Trainer.setTraceHook(function (tr) { captured = tr; });
+    }
+    let pick;
+    try {
+      pick = chooseAIMulti(preState, pid, legal);
+    } finally {
+      if (Trainer && typeof Trainer.setTraceHook === 'function') Trainer.setTraceHook(null);
+    }
+    if (Array.isArray(outList) && preState && preState.p && preState.p[pid]) {
+      const p = preState.p[pid];
+      outList.push({
+        pid: pid,
+        name: p.name,
+        pack: seatThoughtPack(preState, pid),
+        kind: captured ? 'nn' : 'script',
+        mode: captured ? captured.mode : 'script',
+        picked: pick ? { key: pick.key, target: pick.target == null ? null : pick.target, target2: pick.target2 == null ? null : pick.target2, bead: pick.bead || null } : null,
+        greedy: captured ? captured.greedy : null,
+        top: captured ? captured.top : [],
+        ctx: {
+          ep: p.ep || 0,
+          hp: p.hp || 0,
+          hasBead: !!(p.elec || p.boom),
+          tauntedBy: (p.tauntActive && Array.isArray(p.tauntBy)) ? p.tauntBy.slice() : []
+        }
+      });
+    }
+    return pick;
+  }
+
   /* ===== v1.5.21：回合行与 transcript 的**单一真源** =====
    * 用户实测报的三个 bug 都在这两个函数上：
    *  ① 死掉的玩家仍在回合列表里出【ジ】（本回合没出手 + 已死 ⇒ 应显示【已淘汰】）；
@@ -1416,7 +1531,7 @@ function toast(msg, ms) {
     }
     return parts;
   }
-  function pushTranscript(parts, events) {
+  function pushTranscript(parts, events, thoughts) {
     const ordered = (typeof orderEventsForDisplay === 'function') ? orderEventsForDisplay(events) : events;
     const styledLines = ordered.map(function (e) {
       const t = evText(e, ordered);
@@ -1428,7 +1543,8 @@ function toast(msg, ms) {
     B.transcript.push({
       round: B.state.round, line: parts.join('  '),
       human: parts[0], ai: parts.slice(1).join(' '), lines: lines, styledLines: styledLines,
-      parts: parts.slice(), events: events.slice()
+      parts: parts.slice(), events: events.slice(),
+      thoughts: Array.isArray(thoughts) ? thoughts.slice() : null
     });
   }
 
@@ -1483,8 +1599,9 @@ function toast(msg, ms) {
       const preState = S.cloneState(B.state);
       const N = B.state.p.length;
       const picks = [];
+      const roundThoughts = [];
       for (let pid = 1; pid < N; pid++) {
-        picks.push(preState.p[pid].hp > 0 ? chooseAIMulti(preState, pid, Play.legalActions(preState, pid)) : null);
+        picks.push(preState.p[pid].hp > 0 ? chooseAIWithTrace(preState, pid, Play.legalActions(preState, pid), roundThoughts) : null);
       }
       for (let pid = 1; pid < N; pid++) {
         if (!picks[pid - 1]) continue;
@@ -1497,13 +1614,14 @@ function toast(msg, ms) {
       const roundEvents = B.state.events.slice(idx0);
       addLog('div', 'rnd', '第 ' + B.state.round + ' 回合（观战）：' + parts.join('  '));
       logEvents(roundEvents);
-      pushTranscript(parts, roundEvents);
+      pushTranscript(parts, roundEvents, roundThoughts);
+      appendLogThoughts(roundThoughts, B.state.over, B.transcript.length - 1);
       if (window.EpirusReplay && B.replayFrames) {
         const lastTr = B.transcript[B.transcript.length - 1];
-        const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], roundEvents);
+        const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], roundEvents, roundThoughts);
         if (rf) B.replayFrames.push(rf);
       }
-      renderLogSummary(B.state.round, parts, roundEvents);
+      renderLogSummary(B.state.round, parts, roundEvents, roundThoughts);
       renderSide(0); renderSide(1);
       persistBattle();
       B.watchTimer = setTimeout(stepWatch, 16);
@@ -1592,9 +1710,10 @@ function toast(msg, ms) {
     const preState = S.cloneState(B.state);
     const N = B.state.p.length;
     const picks = [];
+    const roundThoughts = [];
     try {
       for (let pid = 1; pid < N; pid++) {
-        picks.push(preState.p[pid].hp > 0 ? chooseAIMulti(preState, pid, Play.legalActions(preState, pid)) : null);
+        picks.push(preState.p[pid].hp > 0 ? chooseAIWithTrace(preState, pid, Play.legalActions(preState, pid), roundThoughts) : null);
       }
       if (B.state.p[0] && B.state.p[0].hp > 0) {
         S.attemptAction(B.state, 0, key, { bead: bead, target: target, target2: target2 });
@@ -1631,13 +1750,14 @@ function toast(msg, ms) {
         const parts = roundLineParts();
         addLog('div', 'rnd', '第 ' + B.state.round + ' 回合：' + parts.join('  '));
         logEvents(postEvents);
-        pushTranscript(parts, allEvents);
+        pushTranscript(parts, allEvents, roundThoughts);
+        appendLogThoughts(roundThoughts, B.state.over, B.transcript.length - 1);
         if (window.EpirusReplay && B.replayFrames) {
           const lastTr = B.transcript[B.transcript.length - 1];
-          const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], allEvents);
+          const rf = window.EpirusReplay.captureFrame(B.state, parts, lastTr ? lastTr.styledLines : [], allEvents, roundThoughts);
           if (rf) B.replayFrames.push(rf);
         }
-        renderLogSummary(B.state.round, parts, allEvents);
+        renderLogSummary(B.state.round, parts, allEvents, roundThoughts);
         persistBattle();
         B.evCursor = B.state.events.length;
         buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
@@ -1691,17 +1811,19 @@ function toast(msg, ms) {
      * 这行被永久抹掉（真机实测 194B → 14B，只剩悔棋提示）。现在先补回首行。 */
     if (B.headLine) addLog('div', 'rnd', esc(B.headLine));
     addLog('div', 'rnd', '（悔一步）回到上一回合开始前');
-    for (const r of B.transcript) {
+    for (let ri = 0; ri < B.transcript.length; ri++) {
+      const r = B.transcript[ri];
       addLog('div', 'rnd', '第 ' + r.round + ' 回合：' + (r.line ? r.line : '你=【' + r.human + '】 电脑=【' + r.ai + '】'));
       if (r.styledLines && r.styledLines.length) {
         for (const sl of r.styledLines) addLog('div', sl.cls || 'ev', sl.html);
       } else {
         for (const l of r.lines) addLog('div', 'ev', esc(l));
       }
+      if (r.thoughts && r.thoughts.length) appendLogThoughts(r.thoughts, !!(B.state && B.state.over), ri);
     }
     const last = B.transcript[B.transcript.length - 1];
     renderLogSummary(last ? last.round : 0, last ? last.parts : null,
-      last ? last.events : '已悔一步：回到上一回合开始前');
+      last ? last.events : '已悔一步：回到上一回合开始前', last ? last.thoughts : null);
   }
 
   function undo() {
@@ -1743,6 +1865,7 @@ function toast(msg, ms) {
   }
 
   function finish() {
+    refreshDisplayedThoughts(true);
     persistBattle();
     buildSkillGrid(); decorateSkillGrid(); renderSide(0); renderSide(1);
     syncUndoBtn();
@@ -1777,6 +1900,7 @@ function toast(msg, ms) {
         modeName: MODE_NM[B.modeKey] || B.modeKey,
         diffLabel: B.diffLabel || diffName(B.diff),
         matchSeed: B.matchSeed,
+        showThoughts: !!B.showThoughts,
         onExport: exportLog,
         onNewGame: newGame,
         onClose: closeOverlay
@@ -2794,6 +2918,22 @@ function toast(msg, ms) {
         logBox.scrollTop = logBox.scrollHeight;
       };
     }
+    const thBtn = $('btn-ai-thoughts');
+    if (thBtn && dock) {
+      const syncThoughtsBtn = function (on) {
+        B.showThoughts = !!on;
+        dock.classList.toggle('show-thoughts', B.showThoughts);
+        thBtn.classList.toggle('on', B.showThoughts);
+        thBtn.textContent = B.showThoughts ? '🧠 AI 思维：开' : '🧠 AI 思维：关';
+        thBtn.setAttribute('aria-pressed', B.showThoughts ? 'true' : 'false');
+      };
+      try { syncThoughtsBtn(localStorage.getItem('epirus.aiThoughts') === '1'); } catch (e) { syncThoughtsBtn(false); }
+      thBtn.onclick = function () {
+        syncThoughtsBtn(!B.showThoughts);
+        try { localStorage.setItem('epirus.aiThoughts', B.showThoughts ? '1' : '0'); } catch (e) { /* ignore */ }
+        if (logBox && dock.classList.contains('open')) logBox.scrollTop = logBox.scrollHeight;
+      };
+    }
     const syncSfxBtn = function () {
       const b = $('btn-sfx');
       if (!b || !window.EpirusSfx) return;
@@ -2887,7 +3027,18 @@ function toast(msg, ms) {
         const nt2 = tierOf(B.diff);
         /* 池档的逐席标签不含剂量，复用 tierEpsLabel（同步 2 人桌 eps2）；非池档时 `seatOppLabel` 已带 ε */
         const dose = (oi.poolDraw && nt2) ? tierEpsLabel(nt2) : '';
+        const midIdx = (B.oppMid || []).length;
         noteOppChange(diffName(B.diff) + '：' + seatOppLabel(oi) + dose);
+        if (B.packsReady === false && B.packsLoad) {
+          const swState = B.state, swDiff = B.diff;
+          B.packsLoad.then(function () {
+            if (B.state !== swState || B.diff !== swDiff || !B.oppMid || !B.oppMid[midIdx]) return;
+            const oi2 = aiInfo();
+            const nt3 = tierOf(B.diff);
+            const dose2 = (oi2.poolDraw && nt3) ? tierEpsLabel(nt3) : '';
+            B.oppMid[midIdx] = B.oppMid[midIdx].replace(/起改 .*$/, '起改 ' + diffName(B.diff) + '：' + seatOppLabel(oi2) + dose2);
+          });
+        }
       }
       hint(B.packsReady === false
         ? ('难度已切换：' + diffName(B.diff) + '；本档冠军包加载中…')

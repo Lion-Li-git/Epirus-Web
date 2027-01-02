@@ -1036,6 +1036,60 @@ function supportPriorRand(state, pid, salt) {
     };
   }
 
+  let TRACE_HOOK = null;
+  function setTraceHook(fn) { TRACE_HOOK = (typeof fn === 'function') ? fn : null; }
+  function emitPolicyTrace(state, pid, cands, params, temp, mode, out) {
+    if (!TRACE_HOOK || !cands || !cands.length) return;
+    const f = P.forwardCands(state, pid, cands, params, { temp: temp != null ? temp : 0.15 });
+    const probs = f && f.probs ? f.probs : [];
+    const logits = f && f.logits ? f.logits : null;
+    const idx = [];
+    for (let i = 0; i < cands.length; i++) idx.push(i);
+    idx.sort(function (a, b) {
+      const dp = (probs[b] || 0) - (probs[a] || 0);
+      if (Math.abs(dp) > 1e-12) return dp;
+      if (logits) return (logits[b] || 0) - (logits[a] || 0);
+      return a - b;
+    });
+    const top = [];
+    const lim = Math.min(6, idx.length);
+    for (let j = 0; j < lim; j++) {
+      const ci = idx[j], cc = cands[ci];
+      top.push({
+        key: cc.key,
+        target: cc.target == null ? null : cc.target,
+        target2: cc.target2 == null ? null : cc.target2,
+        bead: cc.bead || null,
+        prob: probs[ci] || 0
+      });
+    }
+    const arg = (f && typeof f.argmax === 'number' && cands[f.argmax]) ? f.argmax : (idx.length ? idx[0] : -1);
+    const gc = arg >= 0 ? cands[arg] : null;
+    const greedy = gc ? {
+      key: gc.key,
+      target: gc.target == null ? null : gc.target,
+      target2: gc.target2 == null ? null : gc.target2,
+      bead: gc.bead || null,
+      prob: probs[arg] || 0
+    } : null;
+    let finalMode = mode || 'greedy';
+    if (finalMode === 'greedy' && greedy && out) {
+      const same = out.key === greedy.key &&
+        (out.target == null ? null : out.target) === greedy.target &&
+        (out.target2 == null ? null : out.target2) === greedy.target2 &&
+        (out.bead || null) === greedy.bead;
+      if (!same) finalMode = 'sample';
+    }
+    TRACE_HOOK({
+      pid: pid,
+      mode: finalMode,
+      picked: out ? { key: out.key, target: out.target == null ? null : out.target, target2: out.target2 == null ? null : out.target2, bead: out.bead || null } : null,
+      greedy: greedy,
+      top: top,
+      candCount: cands.length
+    });
+  }
+
   function policyChooserN(params, temp, eps, epsK, epsMode) {
     params = normChampParams(params);
     const legacy = LEGACY(params);
@@ -1083,7 +1137,10 @@ function supportPriorRand(state, pid, salt) {
        *   更猛的 N=6 是每 4.2 局一张、−0.85 ±0.19pt；更省的 N=10/12 在 5 血桌已到 −0.17/−0.22pt（贴着 0，没有再降的空间）。 */
       if (BIGT_PUSH >= 1) {
         const pushed = bigTPushPick(state, pid, cands);
-        if (pushed) return pushed;
+        if (pushed) {
+          if (TRACE_HOOK) emitPolicyTrace(state, pid, cands, params, temp, 'bigt', pushed);
+          return pushed;
+        }
       }
       /* v1.5.30x：**默认关**的在线对手模型 + 1-ply 重放搜索（`setBeliefSearch(1)`）。
          关档时这一行短路都不进 ⇒ 现网行为逐字不变（门 D2xx 钉"默认值 / 关档逐字同结果 / 开档真的改变选择"三段）。 */
@@ -1095,11 +1152,12 @@ function supportPriorRand(state, pid, salt) {
        * `epsK` 默认 5；只在**浏览器运行时**（ui 传 eps>0）生效，训练/评测/门禁 eps=0 ⇒ 读数逐字不变。 */
       let pick;
       let chainOnly = null;   // v1.8.33 窄锁档：非 null = 本回合被锁且开了 LOCK_NARROW，探索集只许这些键
+      let traceMode = 'greedy';
       const greedyOf = function () {
         /* v1.5.305：开档时**只有"贪心那一支"换成搜索**，探索支一字不动 ⇒ ε 的 rng 消耗与关档逐字相同。
            （门 D204⑧ 一开始就是为这条而红的：我先前把钩子挂在 ε 之前、又在搜索里自己抽了一次 ε ⇒
             `policyChooserBelief` 与 `policyChooserN` 的随机流错开一格，整局选择序列完全不同 ⇒ 同构漂移被抓现行。） */
-        if (bsMine) { const bs = beliefSearchPick(state, pid, cands, params); if (bs) return bs; }
+        if (bsMine) { const bs = beliefSearchPick(state, pid, cands, params); if (bs) { traceMode = 'belief'; return bs; } }
         return P.chooseCandidates(state, pid, cands, params, { temp: temp });
       };
       if (eps && state.rng.next() < eps && cands.length) {
@@ -1209,7 +1267,7 @@ function supportPriorRand(state, pid, salt) {
             if (!inChain.length) { LOCK_NARROW_STAT.greedyFallback++; pick = greedyOf(); }
             else { top.length = 0; Array.prototype.push.apply(top, inChain); LOCK_NARROW_STAT.narrowed++; }
           }
-          if (!pick) pick = cands[keyIdx[top[Math.floor(state.rng.next() * top.length)]]];
+          if (!pick) { pick = cands[keyIdx[top[Math.floor(state.rng.next() * top.length)]]]; traceMode = 'explore'; }
         }
       } else {
         pick = greedyOf();
@@ -1228,7 +1286,11 @@ function supportPriorRand(state, pid, salt) {
            *   ⇒ 档 2 不再等价于「几乎取消送盾」，留了随机性（用户：「免得完全变成脚本工作」）。 */
           if (supportPriorRand(state, pid, 2) < SUPPORT_PRIOR_SKIP_P) {
             const ji = legal.find(function (l) { return l.key === R.SK.JI && l.affordable; });
-            if (ji) return { key: R.SK.JI, target: null, target2: null, bead: null };
+            if (ji) {
+              const skipOut = { key: R.SK.JI, target: null, target2: null, bead: null };
+              if (TRACE_HOOK) emitPolicyTrace(state, pid, cands, params, temp, 'prior', skipOut);
+              return skipOut;
+            }
           }
         }
       }
@@ -1239,7 +1301,9 @@ function supportPriorRand(state, pid, salt) {
       let shipT2 = pick.target2;
       if (shipT2 == null || shipT2 === shipTarget || shipT2 === pid ||
         S.opponentsOf(state, pid).indexOf(shipT2) < 0) shipT2 = null;
-      return { key: pick.key, target: shipTarget, target2: shipT2 != null ? shipT2 : pickTarget2N(state, pid, pick.key, shipTarget), bead: pick.bead };
+      const out = { key: pick.key, target: shipTarget, target2: shipT2 != null ? shipT2 : pickTarget2N(state, pid, pick.key, shipTarget), bead: pick.bead };
+      if (TRACE_HOOK) emitPolicyTrace(state, pid, cands, params, temp, traceMode, out);
+      return out;
     };
   }
   /* ===== v1.5.30x（Qoder 09-30 夜 · **默认关**）· 在线对手模型 + 1-ply 引擎重放搜索 =====
@@ -4326,6 +4390,7 @@ function countVariety(events, seat) {
     setBeliefTarget, beliefTarget, setBeliefTie, beliefTie,
     setBeliefBead, beliefBead, setBeliefRingPrice, beliefRingPrice, setBeliefBeadRedeemable, beliefBeadRedeemable,
     setBeliefFireSpend, beliefFireSpend,
-    setTrainEps, trainEps, countTrainEps, resetTrainEpsStat   // v1.5.237 E28：训练侧执行口径旋钮（默认关）+ **开火计数**
+    setTrainEps, trainEps, countTrainEps, resetTrainEpsStat,   // v1.5.237 E28：训练侧执行口径旋钮（默认关）+ **开火计数**
+    setTraceHook   // 2027-01-02：局内 AI 思维简报观测钩子（默认 null = 零开销、零 rng 消耗）
   };
 })(typeof window !== 'undefined' ? window : globalThis);

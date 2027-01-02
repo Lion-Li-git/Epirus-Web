@@ -100,11 +100,15 @@
       <div class="logdock-bar">
         <span class="logdock-title">战斗日志</span>
         <span class="logdock-sub">最新一行自动滚动到底</span>
-        <button type="button" class="logdock-btn" id="btn-logdock" aria-expanded="false">展开</button>
+        <div class="logdock-btns">
+          <button type="button" class="logdock-btn" id="btn-ai-thoughts" aria-pressed="false" title="回合结算后展示各 AI 席位的候选概率 Top-3 与探索标记（对局中隐藏蓄能珠种，复盘揭示完整珠种）">🧠 AI 思维：关</button>
+          <button type="button" class="logdock-btn" id="btn-logdock" aria-expanded="false">展开</button>
+        </div>
       </div>
       <div class="logsummary" id="logsummary">
         <div class="logsum-actions" id="logsum-actions"></div>
         <div class="logsum-events" id="logsum-events"></div>
+        <div class="logsum-thoughts ai-thoughts" id="logsum-thoughts"></div>
       </div>
       <div class="logbox" id="logbox" role="log" aria-label="战斗日志"></div>
       <div id="a11y-status" class="sr-only" role="status" aria-live="polite"></div>
