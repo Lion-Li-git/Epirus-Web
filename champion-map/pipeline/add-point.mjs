@@ -63,22 +63,39 @@ function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, tar
   const widLinks = new Map();
   const addLinks = (w, m) => {
     if (!w || !m) return;
-    let links = widLinks.get(w);
-    if (!links) { links = []; widLinks.set(w, links); }
-    if (m.hotstartFrom) links.push({ wid: String(m.hotstartFrom).trim(), up: m.up ? String(m.up).trim() : '' });
-    if (Array.isArray(m.fusedFrom)) {
-      const fp = Array.isArray(m.fusedPaths) ? m.fusedPaths : [];
-      for (let i = 0; i < m.fusedFrom.length; i++) {
-        const fw = String(m.fusedFrom[i] || '').trim(), fu = String(fp[i] || '').trim();
-        if (fw || fu) links.push({ wid: fw, up: fu });
+    const keys = [w];
+    if (w.length > 12) keys.push(w.slice(0, 12));
+    for (const key of keys) {
+      let links = widLinks.get(key);
+      if (!links) { links = []; widLinks.set(key, links); }
+      if (m.hotstartFrom) links.push({ wid: String(m.hotstartFrom).trim(), up: m.up ? String(m.up).trim() : '' });
+      if (Array.isArray(m.fusedFrom)) {
+        const fp = Array.isArray(m.fusedPaths) ? m.fusedPaths : [];
+        for (let i = 0; i < m.fusedFrom.length; i++) {
+          const fw = String(m.fusedFrom[i] || '').trim(), fu = String(fp[i] || '').trim();
+          if (fw || fu) links.push({ wid: fw, up: fu });
+        }
       }
-    }
-    if (m.soup && Array.isArray(m.soup.sources)) {
-      for (const s of m.soup.sources) {
-        if (s && (s.wid || s.path)) links.push({ wid: s.wid ? String(s.wid).trim() : '', up: s.path ? String(s.path).trim() : '' });
+      if (m.soup && Array.isArray(m.soup.sources)) {
+        for (const s of m.soup.sources) {
+          if (s && (s.wid || s.path)) links.push({ wid: s.wid ? String(s.wid).trim() : '', up: s.path ? String(s.path).trim() : '' });
+        }
       }
     }
   };
+  /* 轻量链证据台账（champion-map/data/chain-meta.tsv）：存纯中转 wid + META，免把 200 枚完整权重 .bak 入库 */
+  const chainMetaPath = join(rootDir, 'champion-map/data/chain-meta.tsv');
+  if (existsSync(chainMetaPath)) {
+    const cm = readTable(chainMetaPath);
+    const iw = cm.ix.wid, ij = cm.ix.meta_json;
+    if (iw !== undefined && ij !== undefined) {
+      for (const r of cm.rows) {
+        const w = String(r[iw] || '').trim();
+        if (!w || !r[ij]) continue;
+        try { addLinks(w, JSON.parse(r[ij])); } catch (e) { /* 坏行忽略 */ }
+      }
+    }
+  }
   const seenDirs = new Set();
   for (const dir of dirs) {
     if (!dir || seenDirs.has(dir) || !existsSync(dir)) continue;
@@ -134,7 +151,9 @@ function findAncestorOnMap(startMeta, startWid, dirs, resolveOnMap, rootDir, tar
         for (const s of fileMeta.soup.sources) if (s) push(s.wid, s.path);
       }
     }
-    const indexed = (wid && widLinks.get(wid)) || (fileWid && widLinks.get(fileWid)) || [];
+    const indexed = (wid && (widLinks.get(wid) || (wid.length >= 12 && widLinks.get(wid.slice(0, 12)))))
+      || (fileWid && (widLinks.get(fileWid) || (fileWid.length >= 12 && widLinks.get(fileWid.slice(0, 12)))))
+      || [];
     for (const lk of indexed) push(lk.wid, lk.up);
   }
   return '';

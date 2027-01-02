@@ -9,16 +9,21 @@
 
 ---
 
-## 一、顶层：长期文档（六份）
+## 一、顶层：长期文档
 
 | 文件 | 它管什么 | 谁在读它 |
 |---|---|---|
-| [`RULES-2P.md`](RULES-2P.md) | **2 人规则裁定版**：R1..R66 + 子证（R19'/R23'/R34'） | 引擎注释逐条对应；`spec-run` / `np-test` 有多道门读它（钉的是"这条裁定在不在册"，不是措辞） |
-| [`RULES-NP.md`](RULES-NP.md) | **多人（2~8 人）裁定版**：N1..N28（血量轴 N26、难度阶梯 N27） | 同上 |
-| [`METHODOLOGY.md`](METHODOLOGY.md) | **方法学与口径陷阱**（编号逐条累积） | 人读；`np-test` 有腿读它的段落存在性 |
-| [`GATE-SHIFTS.md`](GATE-SHIFTS.md) | **班次 → 该跑哪几组门禁**（§E335 六组 + §E341 `--auto` + §E355 CI 整轮） | 值班主任（DS / Qoder）每班对照 |
-| [`CHAMPION-CANDIDATES.md`](CHAMPION-CANDIDATES.md) | 够格当"第三包"的候选登记（页面「导入冠军包」吃得下的那些） | 换包体检前查它 |
-| `skill-report*.html` | 几代冠军 × 实机口径的技能分布报表（4 份：`-2p` / `-cmp` / `-cmp-3p` / 裸名） | 由 `tools/skill-report*.mjs` 重新生成 |
+| [`RULES-2P.md`](RULES-2P.md) | **2 人规则裁定版**：R1–R70 + 子证 | 引擎注释逐条对应；`spec-run` / `np-test` 有多道门读它 |
+| [`RULES-NP.md`](RULES-NP.md) | **多人（2–8 人）裁定版**：N1–N28（血量轴 N26、难度阶梯 N27） | 同上 |
+| [`POOL-CONTRACT.md`](POOL-CONTRACT.md) | **冠军池装配、抽签、换池与降级契约**（含 `pool-batch-swap` 链） | 产品抽签、换池工具、`D234` |
+| [`METHODOLOGY.md`](METHODOLOGY.md) | **方法学与口径陷阱**（编号逐条累积） | 人读；开臂前先查（`AGENTS.md §15`） |
+| [`GATE-SHIFTS.md`](GATE-SHIFTS.md) | **班次 → 该跑哪几组门禁**（§E335 六组 + §E341 `--auto` + §E355 CI 整轮） | 每班对照 |
+| [`MAP-PACK-INVENTORY.md`](MAP-PACK-INVENTORY.md) | **全图谱冠军包盘存与现役池总表**（`registry.tsv` / `pool-members.tsv` 快照） | 盘点、查在盘状态 |
+| [`MAP-PIPELINE.md`](MAP-PIPELINE.md) | **地图测点与统一数据管线说明** | 进图与重烘排查 |
+| [`TRAINING-RUN-LOG.md`](TRAINING-RUN-LOG.md) | **训练参数固定台账**（超参 / 上游 / 读数流水） | 训练复现 |
+| [`MEASUREMENTS.md`](MEASUREMENTS.md) | **测量口径与尺度总表** | 评测对照 |
+| [`CHAMPION-CANDIDATES.md`](CHAMPION-CANDIDATES.md) | 历史候选登记说明 | 历史查档 |
+| `skill-report*.html` | 早期冠军技能分布报表（4 份；现役池页见 `champion-map/skill-report.html`） | 由 `tools/skill-report*.mjs` 重新生成 |
 
 ⚠️ **规则是用户的**：`js/core/*` 与这两份 RULES 文档里的裁定，改动一律只能由用户裁定；两个代理（DS / Qoder）不许自行"还原"或"顺手统一"。
 
@@ -39,7 +44,8 @@
 
 **冠军架构 2.0 研究（原分支 `research/champion-2.0-repr-2026-10-28` —— 该分支 2026-11-06 已并进 main 并删除；本文档**已归档**）**：[`research/archive/2026-11-06-october-sweep/CHAMPION-2.0-ARCH-2026-10-28-qoder.md`](research/archive/2026-11-06-october-sweep/CHAMPION-2.0-ARCH-2026-10-28-qoder.md) —— 现形状底账（5689 = `W1(24×235)‖b1‖W2‖b2` 单隐层标量头）+ 两把新尺的实测（§E815 隐元利用率与组内判别力 ‖ §E816 哪些"后果量"是当前输入的真空）+ 表示层/层数/训练的草案。**研究记录，非实施裁定**；台账在 [`research/logs/2026-10-28-afternoon-arch-qoder.md`](research/logs/2026-10-28-afternoon-arch-qoder.md)。
 
-还有三个**产物目录**不属于"文档"：`docs/artifacts/`（臂产物 `.bak` 与仪器脚本 —— 门 D82 读它）‖ `docs/debug/` ‖ `docs/screenshots/`。
+还有三个**产物目录**不属于"文档"：[`docs/artifacts/`](artifacts/README.md)（在册 `.bak`、`kept/` 耐久账本与门禁读取的历史仪器脚本）‖ `docs/debug/` ‖ `docs/screenshots/`。
+另外，非图纯中转链证据统一放 [`champion-map/chain-evidence/`](../champion-map/chain-evidence/README.md)，临时训练输出放 `scratch/`（`.gitignore` 忽略），清理时统一按相对路径迁入仓外隔离目录 `D:\code\Epirus-Web-artifacts-quarantine\cleanup-<日期>\`（不直接物理删除）。
 
 ## 三、引用规矩（本仓栽过的形状，逐条对着防）
 

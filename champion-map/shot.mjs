@@ -13,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -37,14 +38,10 @@ const OUT = DUMP ? '' : resolve(arg('out', join(HERE, 'shot.png')));
 if (!DUMP && !OUT) { console.error('⛔ 既没给 --out 也没给 --dump'); process.exit(2); }
 if (!DUMP) { const d = dirname(OUT); if (!existsSync(d)) mkdirSync(d, { recursive: true }); }
 
-/* 每次独立 profile：并发跑两个无头 Chrome 会共用默认 profile 而互相掐死（本仓并发改造那节的教训）。
- * 2026-12-13：加 --profile=<tag> —— map-selfcheck 的四个视图现在**并发**跑（原来串行 4 次 Chrome，95 秒）；
- *   没有独立 tag 时四个进程会抢同一个 chrome-profile-d，profile 锁互掐。默认 tag 仍是 d/s，单跑行为不变。 */
-const prof = join(ROOT, 'docs', 'artifacts', 'e337-out', 'chrome-profile');
+/* 每次独立临时 profile（放系统 temp 并在退出后清理，避免在 docs/artifacts/e337-out 堆积数百 MB Chrome 缓存）。
+ * 2026-12-13：加 --profile=<tag> —— map-selfcheck 的四个视图并发跑时不会互掐。 */
 const tag = String(arg('profile', DUMP ? 'd' : 's')).replace(/[^A-Za-z0-9_-]/g, '_') || 'd';
-const profile = prof + '-' + tag;
-if (existsSync(profile)) { try { rmSync(profile, { recursive: true, force: true }); } catch (e) { /* 上一份还在退出 ⇒ 下面用带时间戳的新目录 */ } }
-const userDataDir = existsSync(profile) ? (profile + '-' + Date.now()) : profile;
+const userDataDir = join(tmpdir(), 'epirus-shot-profile-' + tag + '-' + process.pid + '-' + Date.now());
 
 const flags = ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
   '--force-device-scale-factor=1', '--window-size=' + WIN, '--user-data-dir=' + userDataDir,
@@ -52,7 +49,12 @@ const flags = ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scroll
 if (DUMP) flags.push('--dump-dom'); else flags.push('--screenshot=' + OUT);
 flags.push(PAGE);
 
-const r = spawnSync(CHROME, flags, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+let r;
+try {
+  r = spawnSync(CHROME, flags, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+} finally {
+  if (existsSync(userDataDir)) { try { rmSync(userDataDir, { recursive: true, force: true }); } catch (e) { /* 退出锁残留由系统 temp 回收 */ } }
+}
 if (r.error) { console.error('⛔ 起浏览器失败：' + r.error.message); process.exit(2); }
 
 if (DUMP) {

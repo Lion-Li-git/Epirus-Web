@@ -1,35 +1,32 @@
 # `champion-map/` —— 冠军谱系图 + 数据仓（读我）
 
-> 目的：**找数据不用翻目录**。这个目录同时装三样东西 —— ① 谱系图页面与其源码；② 谱系/体检的**表**；③ 把表补齐的脚本。
-> 规矩：`_` 开头的都是临时产物（`.gitignore` 已挡），**别把它们当数据源**；入库的表一律是 `名字.tsv`。
+> 目的：**找数据不用翻目录**。这个目录同时装四样东西 —— ① 谱系图/趋势/技能覆盖三张单页与其源码；② `data/` 统一数据真源；③ `chain-evidence/` 非图纯中转链证据；④ `pipeline/` 与辅助脚本。
+> 规矩：`_` 开头的都是临时产物（`.gitignore` 已挡），**别把它们当数据源**；现役数据真源一律在 `data/` 下。
 
-## 一、我要找什么 → 看哪个文件
+## 一、我要找什么 → 看哪个位置
 
 | 我想知道 | 看这个 | 说明 |
 |---|---|---|
-| **池里现在有哪些冠军** | `pool-members.tsv` | 列：`id wid path tier invited promoteVerdict seatKill addedAt note`。`tier` 只有 **hard / soft** 两档（§E596 起三带，池里实际两档） |
-| **某枚包的送盾体检** | `holo.tsv` | 列：`id ok H rank holoPerGame holoOther giftShare overCap` ‖ **`holoOtherPrior2` = 开档 2 的口径**（页面默认，`promscan` 优先用它） |
-| **某枚包能不能上槽** | `promote.tsv` | `--run-promote` 的落盘结果（`pass` / `block` + 原因） |
-| **某个包打起来是什么风格** | `e588-usage-*.tsv` | **每局出手次数**：`snipe defense defenseShare holo guard reflect bigT miniT gun railgun charge ring ji atkShare rounds`；四张 = `multi/long` × `ε=0/0.2` |
-| **池成员谁广、谁刷盾**（选池界面看不见的两列） | `archive/pool-traits.tsv`（11-07 归档；需要时按 README 命令再生） | 每枚一行：`Hplong Geff distinctKeys holo裸包 holo开档2 charges rounds noThreatStance 广度过线 送盾偏高` |
-| **攒 ep 的时机**（环/ジ 在什么局面用） | `archive/usage-buckets-2026-10-20.tsv`（归档；`behavior-profile --buckets=1` 再生） | 四格 = 能不能开环 × 这一回合挨没挨打；long 档 `Pearson(环@有ep·安全, 混合桌胜率) = +0.76`（`FINDING-2026-10-20-ring-payoff-ds.md` §十） |
-| **考卷/尺的读数（历史批次）** | `archive/eNNN-*.tsv` | §E608~E825 的 per-experiment 尺表+考卷表；`e328-*`/`e370-*` 已移入 `archive/2026-11-11-legacy-data/`，旧链按归档路径读 |
-| **对打结果（旧）** | `duel-run.mjs` 产出 | 页面不再读；`duel.tsv` / `duelscan.mjs` 已删除（用户 2026-11-11） |
-| **谱系图上的坐标与各列** | `coords.tsv`（活槽解析仍需）‖ `archive/2026-11-11-legacy-data/coords-gen3-1105.tsv`（2.0 历史源）‖ `data/display.tsv`（统一展示表） | 页面由 `data/build/coords-view.tsv` 编译；旧 `coords-projcols.tsv` 已归档到 `archive/2026-11-11-legacy-data/` |
-| **重复包清单** | `dupes-manifest.tsv` | 与 `tools/dedupe-artifacts.mjs` 配套 |
-| **别名** | `coords-aliases.tsv` | 同一枚包的多个文件名 → 一个 `id` |
-| **这一行的 A/B/C 读数来自哪批** | `EXAM-BATCHES.tsv` + coords 的 `examA/examAL/examBs/examBl/examFix/examC` 六列 | 由 `attach-exam-stamp.mjs` 生成；`--check` 会拦 unknown / 旧夹具 / C 不符 |
+| **现役冠军池名单（24 枚）** | [`data/page/pool-members.tsv`](data/page/pool-members.tsv) | 列：`id wid path tier invited promoteVerdict seatKill addedAt note`（`hard 12 / soft 12`，`invited=0`） |
+| **全图谱注册表（1,301 枚）** | [`data/registry.tsv`](data/registry.tsv) | 唯一在册真源：`pack_id path ver fam fam_label ts wid parent*` |
+| **统一展示总表（编译产物）** | `data/unified.tsv` | 由 `pipeline/build-unified.mjs` 生成，不手改 |
+| **血缘与父边证据分级** | `data/page/lineage.tsv` | `hash` / `seedpack-wid` / `soup` 为实线实证；禁全量重跑 `lineage.mjs`（`AGENTS.md §35`） |
+| **非图纯中转链证据** | [`data/chain-meta.tsv`](data/chain-meta.tsv)（说明见 [`chain-evidence/README.md`](chain-evidence/README.md)） | 200 行轻量台账（`251.1 KB`，替代 `70.91 MB` 中转 `.bak`），供 `add-point` / `pipeline-audit` 验链 |
+| **池成员两级技能覆盖报告** | `skill-report.html` + `data/skill-report/` | 由 `build-skill-page.mjs` 生成；夹具锚在 `data/skill-report/fixtures.tsv` |
+| **某枚包能不能上槽** | `data/page/promote.tsv` | `promote-champion` 落盘结果 |
+| **人席回归基准** | `pool-seat-90210.tsv` / `pool-seat-90211.tsv` | 双种子 canonical 人席结果；历史原始回执为 `seat-raw-*.txt` |
+| **重复包与别名** | `dupes-manifest.tsv` / `coords-aliases.tsv` / `pack-aliases.tsv` | 与去重及别名解析配套 |
+| **历史归档表** | `archive/` | 旧批次与 `2026-12-19-legacy-data/`（不进 git，仅本机留档） |
 
 ## 二、页面（产物，不许手改）
 
-- `index.html` —— 谱系图页面，**是产物**：改 `viewer.mjs` 后必须 `node champion-map/rebuild-map.mjs` 重烘。
-- `viewer.mjs` —— 页面源码（内含自检；`node champion-map/lint-viewer.mjs` 先绿再烘）。
-- `map-table.mjs` —— 输入表单一入口（阶段 1）：`resolveTable/readTable/writeTable/assertColumns/assertFullTable/tableStamp`；`map-table-selftest.mjs` 15 条。
-- `attach-exam-stamp.mjs` —— 给 coords 盖 `examA/examAL/examBs/examBl/examFix/examC` 六列；`--check` 只读，拦 unknown/旧夹具/C 不符。
-- `data/` + `pipeline/` —— 统一数据：registry/rulers/batches/readings/features/projections/display/feasibility + page 元数据（lineage/pool/promote/ship/slot/coords）+ 换尺接口 + add-point/measure-point；详见 `pipeline/README.md`。
-- `trends.html` —— A/B/C 考卷趋势（LOWESS span 0.08，x=点序，含加权 15/25/45/15 与 `2P / 3P / 5P / 8P` 各人数专尺/四人数对照；由 `pipeline/build-trends.mjs` 生成，页面左上角有入口）。
-- `rebuild-map.mjs` —— 页面唯一入口（戳 → build-view(data) → viewer → shot 105/0）；页面吃 `data/build/coords-view.tsv`，不再吃散表。
-- `rebuild-coords.mjs` —— **九步链**：把所有 `attach-*.mjs` 串起来重建 `coords.tsv`（漏一步就丢列，v1.7.97 那次的 `Hlong` 就是这么丢的）。
+- `index.html` —— 谱系图主页面（由 `viewer.mjs` 烘焙；改源码后跑 `node champion-map/rebuild-map.mjs`）。
+- `trends.html` —— A/B/C 考卷趋势独立页（由 `pipeline/build-trends.mjs` 生成）。
+- `skill-report.html` —— 现役池技能覆盖与效用普查页（由 `build-skill-page.mjs` 生成）。
+- `viewer.mjs` —— 主页面源码（内含 106 项页内自检；`node champion-map/lint-viewer.mjs` 可预检）。
+- `shot.mjs` —— 无头 Chrome 截图与页内自检跑手（2027-01-02 起临时 profile 走系统 `os.tmpdir()` 并自动清理，不再写入 `docs/artifacts/e337-out/`）。
+- `data/` + `pipeline/` —— 统一数据管线：详见 [`pipeline/README.md`](pipeline/README.md)。
+- `rebuild-map.mjs` —— 页面唯一入口：`build-unified` → `build-trends` → `viewer` → `shot` 页内自检。
 
 ## 三、`attach-*.mjs`：每列一个脚本
 

@@ -42,6 +42,36 @@ function ensureChainIndex() {
   WID_PARENT = new Map(); WID_NEXT = new Map();
   const { widOf, parseMeta } = packLib;
   const dirs = ['scratch/arms', 'docs/artifacts/obs6-coldstart', 'docs/artifacts/2p0-pool', 'docs/artifacts', 'champion-map/chain-evidence'];
+  const registerChainMeta = (w, m) => {
+    if (!w || !m) return;
+    if (!DISK_WIDS) DISK_WIDS = new Set();
+    DISK_WIDS.add(w); if (w.length > 12) DISK_WIDS.add(w.slice(0, 12));
+    const nexts = [];
+    if (m.hotstartFrom) nexts.push(String(m.hotstartFrom).trim());
+    if (Array.isArray(m.fusedFrom)) for (const fw of m.fusedFrom) if (fw) nexts.push(String(fw).trim());
+    if (m.soup && Array.isArray(m.soup.sources)) for (const s of m.soup.sources) if (s && s.wid) nexts.push(String(s.wid).trim());
+    if (!nexts.length) return;
+    if (!WID_PARENT.has(w)) WID_PARENT.set(w, String(m.hotstartFrom || nexts[0]).trim());
+    if (!WID_NEXT.has(w)) WID_NEXT.set(w, nexts);
+    if (w.length > 12) {
+      const w12 = w.slice(0, 12);
+      if (!WID_PARENT.has(w12)) WID_PARENT.set(w12, String(m.hotstartFrom || nexts[0]).trim());
+      if (!WID_NEXT.has(w12)) WID_NEXT.set(w12, nexts);
+    }
+  };
+  /* 轻量链证据台账（champion-map/data/chain-meta.tsv）：存纯中转 wid + META，替代入库 200 枚完整权重 .bak */
+  const chainMetaPath = join(ROOT, 'champion-map/data/chain-meta.tsv');
+  if (existsSync(chainMetaPath)) {
+    const cm = readTsv(chainMetaPath);
+    const iw = cm.ix.wid, ij = cm.ix.meta_json;
+    if (iw !== undefined && ij !== undefined) {
+      for (const r of cm.rows) {
+        const w = String(r[iw] || '').trim();
+        if (!w || !r[ij]) continue;
+        try { registerChainMeta(w, JSON.parse(r[ij])); } catch (e) { /* 坏行不拦全局 */ }
+      }
+    }
+  }
   const seenFile = new Set();
   for (const dir of dirs) {
     const full = join(ROOT, dir);
@@ -55,15 +85,7 @@ function ensureChainIndex() {
         const txt = readFileSync(fp, 'utf8');
         const w = widOf(txt), m = parseMeta(txt);
         if (!w || !m) continue;
-        if (!DISK_WIDS) DISK_WIDS = new Set();
-        DISK_WIDS.add(w); if (w.length > 12) DISK_WIDS.add(w.slice(0, 12));
-        const nexts = [];
-        if (m.hotstartFrom) nexts.push(String(m.hotstartFrom).trim());
-        if (Array.isArray(m.fusedFrom)) for (const fw of m.fusedFrom) if (fw) nexts.push(String(fw).trim());
-        if (m.soup && Array.isArray(m.soup.sources)) for (const s of m.soup.sources) if (s && s.wid) nexts.push(String(s.wid).trim());
-        if (!nexts.length) continue;
-        if (!WID_PARENT.has(w)) WID_PARENT.set(w, String(m.hotstartFrom || nexts[0]).trim());
-        if (!WID_NEXT.has(w)) WID_NEXT.set(w, nexts);
+        registerChainMeta(w, m);
       } catch (e) { /* 目录里有坏件不拦全局 */ }
     }
   }
